@@ -212,6 +212,33 @@ public class PiperCatalogTest {
     }
 
     @Test
+    public void recommendedIsTheBestGradedVoiceThatKeepsUpHere() throws Exception {
+        final java.util.Map<String, java.util.Set<String>> kept = PiperDownloads.parseKept(
+                "{\"ta\": [\"ta_IN-rasa_male-medium\", \"ta_IN-rasa_female-medium\"]}");
+        final List<PiperDownloads.CatalogVoice> tamil = new java.util.ArrayList<>();
+        for (String key : new String[] {"ta_IN-other-medium", "ta_IN-rasa_female-medium",
+                "ta_IN-rasa_male-medium"}) {
+            final PiperDownloads.CatalogVoice v = new PiperDownloads.CatalogVoice();
+            v.key = key;
+            v.family = "ta";
+            tamil.add(v);
+        }
+        // The kept list's order is the ranking, whatever order the catalog has.
+        assertEquals("ta_IN-rasa_male-medium",
+                PiperDownloads.recommended(tamil, kept.get("ta"), v -> false));
+        // Too slow here: the next best graded voice; none graded keeps up: none.
+        assertEquals("ta_IN-rasa_female-medium", PiperDownloads.recommended(tamil, kept.get("ta"),
+                v -> v.key.equals("ta_IN-rasa_male-medium")));
+        assertNull(PiperDownloads.recommended(tamil, kept.get("ta"), v -> v.key.contains("rasa")));
+        // A language never graded recommends nothing.
+        assertNull(PiperDownloads.recommended(tamil, kept.get("hi"), v -> false));
+        // The shipped list ranks by the 2026-11-29 IndicConformer grading.
+        assertEquals("ta_IN-rasa_male-medium", keptAsset().get("ta").iterator().next());
+        assertEquals("kn_IN-chetan-medium", keptAsset().get("kn").iterator().next());
+        assertEquals("hi_IN-rohan-medium", keptAsset().get("hi").iterator().next());
+    }
+
+    @Test
     public void keptVoicesComeFirstAndNoneIsHidden() throws Exception {
         final java.util.Map<String, java.util.Set<String>> kept =
                 PiperDownloads.parseKept("{\"hi\": [\"hi_IN-rohan-medium\", \"hi_IN-priyamvada-medium\"]}");

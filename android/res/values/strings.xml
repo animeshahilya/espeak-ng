@@ -634,10 +634,10 @@
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
   <string name="piper_quality_enhanced">Enhanced</string>
-  <string name="piper_quality_enhanced_recommended">Enhanced, recommended for this phone</string>
   <string name="piper_quality_enhanced_slow">Enhanced, may pause on this phone</string>
   <string name="piper_quality_light">Light</string>
   <string name="piper_quality_may_pause">%1$s, may pause on this phone</string>
+  <string name="piper_quality_recommended">%1$s, recommended</string>
   <string name="setting_piper_snapdragon">Faster on this phone: Snapdragon version</string>
   <string name="setting_piper_snapdragon_summary">This phone\'s NPU can run natural voices much faster. Installs over this app and keeps your voices.</string>
   <string name="piper_catalog_voice_row">%1$s, %2$s</string>

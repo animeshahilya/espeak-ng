@@ -460,21 +460,52 @@ public final class PiperSettings {
     /**
      * In the catalog the label also says whether this phone suits the voice:
      * Enhanced by PiperDevice, Supertonic and SYSPIN/Rasa by whether the NPU
-     * runs them here. Every voice is listed; a slow one is only marked.
+     * runs them here. Every voice is listed; a slow one is only marked. One
+     * voice per language says "recommended" ({@link #recommendedKey}).
      */
     private static String catalogQualityLabel(Context context, PiperDownloads.CatalogVoice v) {
-        if (PiperDownloads.isEnhanced(v.quality)) {
-            switch (PiperDevice.enhancedFit(PiperDevice.tier(context),
-                    PiperDevice.performanceClass(), v.modelSize)) {
-                case RECOMMENDED: return context.getString(R.string.piper_quality_enhanced_recommended);
-                case SLOW: return context.getString(R.string.piper_quality_enhanced_slow);
-                default: break;
-            }
+        if (PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v)) {
+            return context.getString(R.string.piper_quality_enhanced_slow);
         }
         final String label = qualityLabel(context, v.quality);
+        if (v.key.equals(recommendedKey(context, v.family))) {
+            return context.getString(R.string.piper_quality_recommended, label);
+        }
+        return mayBeSlow(v) ? context.getString(R.string.piper_quality_may_pause, label) : label;
+    }
+
+    private static boolean enhancedSlow(Context context, PiperDownloads.CatalogVoice v) {
+        return PiperDevice.enhancedFit(PiperDevice.tier(context), PiperDevice.performanceClass(),
+                v.modelSize) == PiperDevice.Fit.SLOW;
+    }
+
+    private static boolean mayBeSlow(PiperDownloads.CatalogVoice v) {
         final boolean fastCpu = PiperDevice.performanceClass() >= android.os.Build.VERSION_CODES.TIRAMISU;
-        return PiperDownloads.mayBeSlow(v, PiperDownloads.npuHere(), fastCpu)
-                ? context.getString(R.string.piper_quality_may_pause, label) : label;
+        return PiperDownloads.mayBeSlow(v, PiperDownloads.npuHere(), fastCpu);
+    }
+
+    /** The kept list, read once: the recommendation is asked for every row. */
+    private static Map<String, java.util.Set<String>> sKept;
+
+    /**
+     * The voice its language recommends on this phone: the best graded one
+     * that does not fall behind speech here (PiperDownloads.recommended).
+     */
+    private static String recommendedKey(Context context, String family) {
+        if (sCatalog == null || family == null) {
+            return null;
+        }
+        if (sKept == null) {
+            sKept = PiperDownloads.keptVoices(storage(context));
+        }
+        final List<PiperDownloads.CatalogVoice> voices = new ArrayList<>();
+        for (PiperDownloads.CatalogVoice v : sCatalog) {
+            if (family.equals(v.family)) {
+                voices.add(v);
+            }
+        }
+        return PiperDownloads.recommended(voices, sKept.get(family),
+                v -> (PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v));
     }
 
     /** "Priyamvada, India, Standard" for an installed voice. */

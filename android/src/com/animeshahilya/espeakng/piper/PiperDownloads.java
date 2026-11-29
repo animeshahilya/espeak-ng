@@ -390,7 +390,8 @@ public final class PiperDownloads {
         for (Iterator<String> it = root.keys(); it.hasNext(); ) {
             final String family = it.next();
             final org.json.JSONArray keys = root.getJSONArray(family);
-            final java.util.Set<String> set = new java.util.HashSet<>();
+            // Best graded first: recommended() takes the order as the ranking.
+            final java.util.Set<String> set = new java.util.LinkedHashSet<>();
             for (int i = 0; i < keys.length(); i++) {
                 set.add(keys.getString(i));
             }
@@ -428,6 +429,27 @@ public final class PiperDownloads {
             return d != 0 ? d : Boolean.compare(!isKept(a, kept), !isKept(b, kept));
         });
         return out;
+    }
+
+    /**
+     * The one voice a language's list marks "recommended": the best graded of
+     * its kept voices (kept_voices.json order, scratch/voice-eval) that does
+     * not fall behind speech on this phone. Null when the language was never
+     * graded or every graded voice is slow here. Pure for JVM tests.
+     */
+    public static String recommended(List<CatalogVoice> voices, java.util.Set<String> ranked,
+                                     java.util.function.Predicate<CatalogVoice> slowHere) {
+        if (ranked == null) {
+            return null;
+        }
+        for (String key : ranked) {
+            for (CatalogVoice v : voices) {
+                if (key.equals(v.key) && !slowHere.test(v)) {
+                    return key;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean isKept(CatalogVoice v, Map<String, java.util.Set<String>> kept) {

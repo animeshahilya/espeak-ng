@@ -385,16 +385,24 @@ voices" does not, so voices can still be deleted to free space.
   2 on a 2+6 phone. The catalog offers Piper "medium" as Standard, "high"
   as Enhanced and "low"/"x_low" as Light. **No voice is hidden** (user,
   2026-11-16: "no voice should be hidden, just add a warning on the phones
-  where it may be slow"): Enhanced says "recommended" on HIGH tier and
-  "may pause" on LOW; Supertonic without the NPU, and SYSPIN/Rasa letter
+  where it may be slow"): Enhanced says "may pause" on LOW tier (and
+  heavy ones without a fast CPU); Supertonic without the NPU, and SYSPIN/Rasa letter
   voices without the NPU on a phone below performance class 33, say "may
   pause on this phone" (`PiperDownloads.mayBeSlow`, `npuHere`). Phonon is
   the one exception: it runs only on the NPU of `NpuFiles.TARGETS`.
   Samsung declares no media performance class, even on the Galaxy S25 Ultra
   (8 Elite, 12 GB), so every heavy Enhanced voice there said "may pause"
   (screen check, 2026-11-19); `PiperDevice.effectiveClass` counts an
-  undeclared `NpuFiles.TARGETS` chip as class 33, and they now say
-  "recommended for this phone".
+  undeclared `NpuFiles.TARGETS` chip as class 33, so they no longer do.
+  **One "recommended" per language** (2026-11-29, user's plan): the best
+  graded voice (first in `kept_voices.json`, whose order is the ranking -
+  `parseKept` keeps it) that is not slow on this phone says "<quality>,
+  recommended" (`PiperDownloads.recommended`, `PiperSettings.recommendedKey`);
+  if it is slow, the next graded one; ungraded languages recommend none.
+  Enhanced voices no longer say "recommended for this phone" themselves.
+  Tamil (Rasa male 1.9% vs female 4.5%) and Kannada (Chetan 1.9 vs Spoorthi
+  2.4) were reordered by that day's IndicConformer grading
+  (scratch/voice-eval refresh/ninada.json).
 - **No NNAPI** (removed 2026-10-08 with its opt-in switch, user's call):
   on a Pixel 8 it took ~10 of ~2700 VITS nodes, ran them on Android's
   reference CPU driver (15% slower) and failed the run for the unoptimized
