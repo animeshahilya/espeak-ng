@@ -1,0 +1,94 @@
+package com.animeshahilya.espeakng.piper;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+
+import org.junit.Test;
+
+/**
+ * KittenTTS 2 Nano ids from eSpeak IPA. Expected ids come from the PC adapter
+ * the voices were graded with (scratch/voice-eval grade_kitten2.py: CER
+ * 3.5-5.7% on Hindi); the config is the hosted one (sherpa-onnx-respin-syspin
+ * build_kitten.py, kitten-v1).
+ */
+public class KittenTest {
+    private static PiperVoiceConfig config() throws Exception {
+        return PiperVoiceConfig.parse("hi_IN-kitten_arjun-medium", new String(Files.readAllBytes(
+                Paths.get("test", "resources", "kitten_arjun.onnx.json")), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void configReadsAsAnEspeakVoiceWithAStylePack() throws Exception {
+        final PiperVoiceConfig c = config();
+        assertTrue(c.isKitten());
+        assertTrue(c.usesEspeak());
+        assertTrue(c.hasCompanions());
+        assertFalse(c.readsText());
+        assertTrue(c.isSupported());
+        assertEquals("hi", c.espeakVoice);
+        assertEquals(24000, c.sampleRate);
+        assertEquals(600, c.hopLength);
+        assertEquals(new HashSet<>(Arrays.asList(Kitten.STYLE)), c.companionFiles.keySet());
+        assertTrue(c.companionFiles.get(Kitten.STYLE)[0].startsWith(PiperDownloads.KITTEN_RELEASE_PREFIX));
+        assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
+        assertTrue(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
+        assertFalse(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));
+    }
+
+    @Test
+    public void idsMatchTheGradedAdapter() throws Exception {
+        final PiperVoiceConfig c = config();
+        final Object[][] cases = {
+            {"nəmˈəsteː, aːp kˈɛːseː hɛ̃.", new long[] {0, 56, 83, 55, 156, 83, 61, 62, 47, 158, 3, 16, 43, 158, 58, 16, 53, 156, 86, 158, 61, 47, 158, 16, 50, 86, 17, 4, 10, 0}},
+            {"ˈɪsˌiː kˈaːɾəɳ deːʋˈaːsʊɾ səŋɡɾˈaːm mẽː ˈʌsʊɾ ʌnˈeːk bˈaːɾ ɟˈiːteː.", new long[] {0, 156, 102, 61, 157, 51, 158, 16, 53, 156, 43, 158, 125, 83, 113, 16, 46, 47, 158, 136, 156, 43, 158, 61, 135, 125, 16, 61, 83, 112, 92, 125, 156, 43, 158, 55, 16, 55, 47, 17, 158, 16, 156, 138, 61, 135, 125, 16, 138, 56, 156, 47, 158, 53, 16, 44, 156, 43, 158, 125, 16, 90, 156, 51, 158, 62, 47, 158, 4, 10, 0}},
+            // t and s stay two sounds (no tie in the app's IPA, none in Hindi's)
+            {"mˈʌtsjə pʊɾˈaːɳ pɾaːcˈiːn ɡɾˈəntʰ hɛː.", new long[] {0, 55, 156, 138, 62, 61, 52, 83, 16, 58, 135, 125, 156, 43, 158, 113, 16, 58, 125, 43, 158, 45, 156, 51, 158, 56, 16, 92, 125, 156, 83, 56, 62, 162, 16, 50, 86, 158, 4, 10, 0}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], Kitten.ids((String) t[0], c, null));
+        }
+    }
+
+    @Test
+    public void lettersTheVocabularyLacksGoInDecomposed() throws Exception {
+        // NFC's precomposed e-tilde (U+1EBD): the vocabulary has e and the combining tilde
+        assertArrayEquals(new long[] {0, 55, 47, 17, 158, 10, 0}, Kitten.ids("mẽː", config(), null));
+        // The vocabulary has "(" (kittenml reads a bracket as "," only where it
+        // lacks one); a symbol it never saw is dropped
+        assertArrayEquals(new long[] {0, 43, 12, 16, 43, 10, 0}, Kitten.ids("a( a☃", config(), null));
+    }
+
+    @Test
+    public void wordStartsPointAtEachWordsFirstId() throws Exception {
+        final List<Integer> starts = new ArrayList<>();
+        final long[] ids = Kitten.ids("aːp  kˈɛːseː, hɛ̃.", config(), starts);
+        assertEquals(Arrays.asList(1, 5, 14), starts);
+        assertEquals(43, ids[1]);
+        assertEquals(53, ids[5]);
+        assertEquals(50, ids[14]);
+    }
+
+    @Test
+    public void styleRowFollowsTheTokenCount() {
+        final float[] table = new float[3 * Kitten.DIM];
+        for (int r = 0; r < 3; r++) {
+            Arrays.fill(table, r * Kitten.DIM, (r + 1) * Kitten.DIM, r);
+        }
+        final Kitten.Style s = new Kitten.Style(table);
+        assertEquals(3, s.count);
+        assertEquals(0f, s.row(1)[0], 0f);
+        assertEquals(1f, s.row(2)[Kitten.DIM - 1], 0f);
+        // Past the table: its last row (kittenml: min(tokens - 1, rows - 1))
+        assertEquals(2f, s.row(99)[0], 0f);
+    }
+}

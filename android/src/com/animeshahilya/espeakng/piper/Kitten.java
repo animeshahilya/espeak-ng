@@ -1,0 +1,145 @@
+package com.animeshahilya.espeakng.piper;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.channels.FileChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * KittenTTS 2 (KittenML/kitten-tts-2-nano, Apache-2.0): a StyleTTS 2 student
+ * read from this app's eSpeak NG IPA. As kittenml 0.9.8 (kittentts2_tiny)
+ * feeds it: ids are 0, one per IPA character the vocabulary has ("(" and ")"
+ * as ","), the end token 10, 0; the style is the voice pack's row for that
+ * token count; speed is an input. Durations come out as frames of
+ * {@link PiperVoiceConfig#hopLength} (600) samples.
+ *
+ * kittenml's eSpeak call writes tied pairs (t^ʃ, a^ɪ...) as single letters
+ * (ʧ, I...). The app's phonemizer writes no ties, so pairs are not joined:
+ * for Hindi, the one Kitten language offered, eSpeak ties nothing
+ * (scratch/voice-eval corpus: 0 tied pairs), and joining every "ts" turned
+ * मत्स्य's t-s into one sound.
+ */
+final class Kitten {
+    /** The voice's style pack beside its config: rows x {@link #DIM} little-endian float32. */
+    static final String STYLE = "style.bin";
+    static final int DIM = 256;
+    static final int END = 10;
+    /**
+     * The model's own speed limit; libsonic does the rest. As tiny-voca's
+     * (durations scaled down past 1.25 garble short phonemes); not yet
+     * measured for Kitten.
+     */
+    static final float MAX_SPEED = 1.25f;
+
+    private Kitten() {
+    }
+
+    /**
+     * A chunk's eSpeak IPA as Kitten ids.
+     *
+     * @param wordStarts if not null, receives the id index where each word starts
+     */
+    static long[] ids(String ipa, PiperVoiceConfig config, List<Integer> wordStarts) {
+        final Map<String, int[]> map = config.phonemeIdMap;
+        final int[] space = map.get(" ");
+        final int[] comma = map.get(",");
+        final List<Long> out = new ArrayList<>();
+        out.add(0L);
+        boolean inWord = false;
+        final String s = ipa.trim();
+        for (int i = 0; i < s.length(); ) {
+            final int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isWhitespace(cp)) {
+                if (inWord && space != null) {
+                    out.add((long) space[0]);
+                }
+                inWord = false;
+                continue;
+            }
+            final String ch = new String(Character.toChars(cp));
+            int[] id = map.get(ch);
+            if (id == null && (cp == '(' || cp == ')')) {
+                id = comma;
+            }
+            if ("_^$".indexOf(cp) >= 0) {
+                continue;
+            }
+            final List<int[]> parts = new ArrayList<>(2);
+            if (id != null) {
+                parts.add(id);
+            } else {
+                // The vocabulary has the combining tilde, not "ẽ": a letter it
+                // lacks goes in as its base and marks (NFD), each if known.
+                // Anything else the voice never saw is dropped, as kittenml does.
+                final String nfd = java.text.Normalizer.normalize(ch, java.text.Normalizer.Form.NFD);
+                for (int j = 0; j < nfd.length(); j++) {
+                    final int[] p = map.get(String.valueOf(nfd.charAt(j)));
+                    if (p != null) {
+                        parts.add(p);
+                    }
+                }
+                if (parts.isEmpty()) {
+                    continue;
+                }
+            }
+            final boolean mark = ",.?!;:—…\"“”".indexOf(cp) >= 0;
+            if (!mark && !inWord && wordStarts != null) {
+                wordStarts.add(out.size());
+            }
+            inWord = inWord || !mark;
+            for (int[] p : parts) {
+                out.add((long) p[0]);
+            }
+        }
+        if (out.size() > 1 && space != null && out.get(out.size() - 1) == space[0]) {
+            out.remove(out.size() - 1);
+        }
+        out.add((long) END);
+        out.add(0L);
+        final long[] ids = new long[out.size()];
+        for (int j = 0; j < ids.length; j++) {
+            ids[j] = out.get(j);
+        }
+        return ids;
+    }
+
+    /** A voice's style pack, memory-mapped. */
+    static final class Style {
+        private final FloatBuffer rows;
+        final int count;
+
+        Style(File file) throws IOException {
+            try (RandomAccessFile f = new RandomAccessFile(file, "r"); FileChannel ch = f.getChannel()) {
+                final long size = ch.size();
+                if (size == 0 || size % (DIM * 4L) != 0) {
+                    throw new IOException("Kitten style pack has a bad size: " + size);
+                }
+                final ByteBuffer map = ch.map(FileChannel.MapMode.READ_ONLY, 0, size).order(ByteOrder.LITTLE_ENDIAN);
+                rows = map.asFloatBuffer();
+                count = (int) (size / (DIM * 4L));
+            }
+        }
+
+        Style(float[] table) {
+            rows = FloatBuffer.wrap(table);
+            count = table.length / DIM;
+        }
+
+        /** The row for {@code tokens} ids (kittenml: index min(tokens - 1, rows - 1)). */
+        float[] row(int tokens) {
+            final int r = Math.max(0, Math.min(tokens - 1, count - 1));
+            final float[] out = new float[DIM];
+            final FloatBuffer view = rows.duplicate();
+            view.position(r * DIM);
+            view.get(out);
+            return out;
+        }
+    }
+}

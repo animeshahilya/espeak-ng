@@ -26,6 +26,7 @@ ort="$(cd "$1" && pwd)"
 ndk="$2"
 sdk="$(dirname "$(dirname "$ndk")")"
 out="$here/build"
+stamp="$(mktemp)"
 python "$ort/tools/ci_build/github/android/build_aar_package.py" \
   --build_dir "$out" --android_sdk_path "$sdk" --android_ndk_path "$ndk" \
   --include_ops_by_config "$here/voices_ops.config" \
@@ -34,6 +35,16 @@ python "$ort/tools/ci_build/github/android/build_aar_package.py" \
 # refuses without Developer Mode; the per-ABI AAR it would repackage is
 # complete for one ABI (both .so files and the Java API), so it is used as is.
 aar="$out/intermediates/arm64-v8a/Release/java/build/android/outputs/aar/onnxruntime-release.aar"
+# "|| true" above also swallows a failed build, which then left the previous
+# build's AAR here and copied it as if new (2026-11-29: a CMake cache naming a
+# removed NDK). Only an AAR this run wrote counts; a stale cache needs
+# Release/CMakeCache.txt and CMakeFiles deleted.
+if [ ! "$aar" -nt "$stamp" ]; then
+    rm -f "$stamp"
+    echo "build failed: no new $aar" >&2
+    exit 1
+fi
+rm -f "$stamp"
 version="$(cat "$ort/VERSION_NUMBER")"
 cp "$aar" "$here/../../libs/onnxruntime-voices-$version.aar"
 echo "libs/onnxruntime-voices-$version.aar"

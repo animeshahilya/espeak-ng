@@ -137,6 +137,8 @@ public final class PiperModel implements Closeable {
     /** Which model bytes these are ({@link #ModelFiles.stamp(File)}): the original may be gone. */
     public final String stamp;
     private final SessionGroup group;
+    /** A Kitten voice's style pack (its companion style.bin), opened at first use. */
+    private volatile Kitten.Style kittenStyle;
     private boolean closed;
     /** A Supertonic voice's style (each voice of the shared runtime has its own); null otherwise. */
     volatile Supertonic.Style style;
@@ -166,6 +168,8 @@ public final class PiperModel implements Closeable {
         volatile boolean mmsInputs;
         /** The model takes tiny-voca's inputs ({@link #hasTinyVocaInputs}). */
         volatile boolean tinyVocaInputs;
+        /** The model takes KittenTTS 2's inputs ({@link #hasKittenInputs}). */
+        volatile boolean kittenInputs;
         final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
         private int refCount = 1;
         private boolean closed;
@@ -254,6 +258,7 @@ public final class PiperModel implements Closeable {
         private void readNames(OrtSession session) {
             mmsInputs = hasMmsInputs(session.getInputNames());
             tinyVocaInputs = hasTinyVocaInputs(session.getInputNames());
+            kittenInputs = hasKittenInputs(session.getInputNames());
             hasSpeakerInput = session.getInputNames().contains("sid");
             hasDurations = session.getOutputNames().size() > (decoder != null ? boundary.length : 1);
         }
@@ -1521,9 +1526,39 @@ public final class PiperModel implements Closeable {
                 "pitch_shift", "pitch_range"));
     }
 
+    /** KittenTTS 2 ({@link Kitten}): ids, a style row, a speed instead of scales. */
+    static boolean hasKittenInputs(java.util.Set<String> names) {
+        return names.size() == 3 && names.containsAll(java.util.Arrays.asList("input_ids", "style", "speed"));
+    }
+
+    private Kitten.Style kittenStyle() throws OrtException {
+        Kitten.Style s = kittenStyle;
+        if (s == null) {
+            synchronized (this) {
+                s = kittenStyle;
+                if (s == null) {
+                    try {
+                        s = new Kitten.Style(new File(file.getParentFile(), Kitten.STYLE));
+                    } catch (java.io.IOException e) {
+                        throw new OrtException("Kitten style pack unavailable: " + e.getMessage());
+                    }
+                    kittenStyle = s;
+                }
+            }
+        }
+        return s;
+    }
+
     private void putInputs(OrtEnvironment env, Map<String, OnnxTensor> inputs, long[] ids,
                            float lengthScale, int speakerId, float noise, float noiseW)
             throws OrtException {
+        if (group.kittenInputs) {
+            inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
+            inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length)),
+                    new long[] {1, Kitten.DIM}));
+            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
+            return;
+        }
         if (group.tinyVocaInputs) {
             final long[] shape = {1, ids.length};
             inputs.put("tokens", OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.tokens(ids)), shape));

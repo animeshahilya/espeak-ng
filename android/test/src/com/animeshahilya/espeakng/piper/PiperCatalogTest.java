@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(120, voices.size());
+        assertEquals(124, voices.size()); // 120 + the 4 Kitten Nano Hindi voices (kitten-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -146,6 +146,10 @@ public class PiperCatalogTest {
                     // tiny-voca: one shared two-voice model, a config per voice
                     assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);
                     assertEquals(v.key, "tinyvoca-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("kitten-v1/")) {
+                    // Kitten Nano Hindi: one shared four-voice model, a config per voice
+                    assertEquals(v.key, "kitten-v1/kitten-2-nano-hi.onnx", v.modelPath);
+                    assertEquals(v.key, "kitten-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.endsWith("-compact.onnx")) {
                     // Piper "high": the Compact model under the Standard key and config
                     assertTrue(v.key, v.key.endsWith("-high"));
@@ -235,7 +239,8 @@ public class PiperCatalogTest {
         // The shipped list ranks by the 2026-11-29 IndicConformer grading.
         assertEquals("ta_IN-rasa_male-medium", keptAsset().get("ta").iterator().next());
         assertEquals("kn_IN-chetan-medium", keptAsset().get("kn").iterator().next());
-        assertEquals("hi_IN-rohan-medium", keptAsset().get("hi").iterator().next());
+        // Hindi: Kitten Nano Ananya (S25 3.7% CER, PC 3.5%) over Rohan (8.6%).
+        assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
     }
 
     @Test
@@ -257,12 +262,8 @@ public class PiperCatalogTest {
         // Every voice stays; within Hindi the kept one first, the rest in order.
         assertEquals(java.util.Arrays.asList("bho_IN-kajal-medium", "hi_IN-rohan-medium",
                 "hi_IN-pratham-medium", "hi_IN-arjun-medium"), out);
-        // The shipped list: two voices at most per language, plus Indian
-        // English Rahul for English and Kannada's SYSPIN pair (users asked back).
-        for (java.util.Map.Entry<String, java.util.Set<String>> e : keptAsset().entrySet()) {
-            final int most = "en".equals(e.getKey()) ? 3 : "kn".equals(e.getKey()) ? 4 : 2;
-            assertTrue(e.getKey(), e.getValue().size() <= most);
-        }
+        // No cap on kept voices per language: the first is the recommended one.
+        // Indian English Rahul and Kannada's SYSPIN pair stay (users asked back).
         assertTrue(keptAsset().get("en").contains("en_IN-rahul-medium"));
         assertTrue(keptAsset().get("kn").contains("kn_IN-vikram-medium"));
     }

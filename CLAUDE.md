@@ -976,6 +976,32 @@ voices" does not, so voices can still be deleted to free space.
   (`PiperDownloads.ONLY_KEPT`, user: "for Urdu just keep the tiny voca");
   Fasih and Aegis stay bundled so installed copies stay pinned and working.
   Pixel 8 through the TTS framework: 4 Urdu sentences, IndicConformer 0%.
+  **Kitten Nano Hindi** (2026-11-30, `"phoneme_type": "kitten"`, keys
+  `hi_IN-kitten_<ananya|priya|arjun|vikram>-medium`, release `kitten-v1`):
+  KittenML/kitten-tts-2-nano (Apache-2.0, StyleTTS 2 student, 24 kHz), the
+  17 MB int8 file unchanged (SHA-256 = HF commit 0843ae61), one shared model,
+  a config plus a raw `style.bin` pack (510 x 256 float32) per voice, made by
+  sherpa-onnx-respin-syspin `build_kitten.py`. Reads this fork's eSpeak hi
+  IPA: `Kitten.ids` gives 0, one id per IPA character (NFD fallback), 10, 0
+  as kittenml 0.9.8 `kittentts2_tiny` does; no tie joining (Hindi has none,
+  and joining every "ts" merged मत्स्य's t-s). Inputs `input_ids`, `style` =
+  the pack's row min(tokens - 1, 509), `speed` (`PiperModel.putInputs`);
+  the style pack is a companion file (`hasCompanions()`, fetched from
+  `KITTEN_RELEASE_PREFIX` folders). Model speed stops at 1.25
+  (`Kitten.MAX_SPEED`), libsonic does the rest. Needed slim-runtime kernels
+  (LSTM, Resize, Atan, Floor, Greater, Round at opset 17; FastGelu): the
+  AAR was rebuilt for them - a catalog entry must never ship ahead of its
+  kernels. Ananya is Hindi's first kept voice (recommended) over Rohan.
+  Galaxy S25 Ultra through the TTS framework (scratch/voice-eval
+  device_hi_kitten.py, hi corpus, IndicConformer): loads in ~0.6 s; at
+  ~175 wpm Ananya 3.7% CER (lone words 5.0, sentences 1.2; PC 3.5) - the
+  app reproduces the graded model. At the user's 450 wpm (their saved rate:
+  on that phone `-e rate 100` is 450 wpm and higher asks are capped): Priya
+  25.4%, Ananya 31.3, Arjun 31.3, Vikram 41.5 vs Rohan 29.7; lone words
+  35-43% vs Rohan 50%; paragraph 5.6-6.4 s vs Rohan 6.6 s, so no pace fix
+  (unlike tiny-voca). S25 CPU benchmark: ~10x real time on phrases, ~18x on
+  sentences. KittenML publishes no NPU build; Kitten Mini (better by ear)
+  runs only ~2.2x on the S25 CPU, too slow for screen-reader use.
 - **NPU decoders** (Snapdragon build): `assets/piper/npu_decoders.json`
   (voice key -> `npu-v1/<model>-npu.onnx` on sherpa-onnx-respin-syspin, made
   by its `build_npu.py`): each voice's decoder fully INT8 (Conv, ConvTranspose,

@@ -76,7 +76,8 @@ public final class PiperEngine {
     static float maxModelSpeed(PiperVoiceConfig config) {
         return config.isSupertonic() ? Supertonic.MAX_SPEED
                 : config.isPocket() ? Pocket.MAX_SPEED
-                : config.isTinyVoca() ? TinyVoca.MAX_SPEED : MAX_MODEL_SPEED;
+                : config.isTinyVoca() ? TinyVoca.MAX_SPEED
+                : config.isKitten() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
     }
 
     /** This fork's eSpeak NG as Piper's phonemizer (piperPhonemizer.c records). */
@@ -994,6 +995,7 @@ public final class PiperEngine {
                     : model.isSupertonic() ? model.supertonicIds(chunk.ipa)
                     : model.isPocket() ? model.pocketIds(chunk.ipa)
                     : config.isTinyVoca() ? TinyVoca.ids(chunk.ipa, config, wordStarts)
+                    : config.isKitten() ? Kitten.ids(chunk.ipa, config, wordStarts)
                     : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),
                     config, missing, wordStarts);
             // More than BOS PAD EOS (a Phonon chunk is its text: any character).

@@ -184,6 +184,12 @@ public class EnglishVoicesDeviceTest {
             @Override public void onError(String id) { done(id); }
         });
         assertTrue(tts.setLanguage(locale) >= TextToSpeech.LANG_AVAILABLE);
+        // -e rate <percent>: the caller's speech rate, as TalkBack sends it
+        // (257 = 450 wpm over the default 175).
+        final String rate = InstrumentationRegistry.getArguments().getString("rate");
+        if (rate != null) {
+            tts.setSpeechRate(Integer.parseInt(rate) / 100f);
+        }
         // The first requests can go to eSpeak while the natural voice loads.
         for (int i = 0; i < 3; i++) {
             say(tts, "Warming up the voice.", new File(dir, "warm.wav"), "warm" + i);

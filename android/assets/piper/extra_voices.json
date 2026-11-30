@@ -1798,5 +1798,77 @@
       "tinyvoca-v1/tiny-voca.onnx": {"size_bytes": 21394879, "md5_digest": "111756ec428107e84d2016afbc642f08"},
       "tinyvoca-v1/en_US-tiny_voca_m2-medium.onnx.json": {"size_bytes": 2308, "md5_digest": "b75e936960c0dc844a45547ec22f0b95"}
     }
+  },
+  "hi_IN-kitten_priya-medium": {
+    "key": "hi_IN-kitten_priya-medium",
+    "name": "kitten_priya",
+    "language": {"code": "hi_IN", "family": "hi", "region": "IN",
+      "name_native": "हिन्दी", "name_english": "Hindi", "country_english": "India"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v1/kitten-2-nano-hi.onnx": {"size_bytes": 17364795, "md5_digest": "cdc5424916f92bce87fe3f593d109248"},
+      "kitten-v1/hi_IN-kitten_priya-medium.onnx.json": {"size_bytes": 3383, "md5_digest": "61d2c0b20da89b942e662c4e7e25436a"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "90802b07c1af55f48f0af97065d0a77f"}
+    }
+  },
+  "hi_IN-kitten_ananya-medium": {
+    "key": "hi_IN-kitten_ananya-medium",
+    "name": "kitten_ananya",
+    "language": {"code": "hi_IN", "family": "hi", "region": "IN",
+      "name_native": "हिन्दी", "name_english": "Hindi", "country_english": "India"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v1/kitten-2-nano-hi.onnx": {"size_bytes": 17364795, "md5_digest": "cdc5424916f92bce87fe3f593d109248"},
+      "kitten-v1/hi_IN-kitten_ananya-medium.onnx.json": {"size_bytes": 3386, "md5_digest": "0653297658fe7b5ad44da9dedab32b61"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "9c073214ff226fad0a442ec9e028df51"}
+    }
+  },
+  "hi_IN-kitten_arjun-medium": {
+    "key": "hi_IN-kitten_arjun-medium",
+    "name": "kitten_arjun",
+    "language": {"code": "hi_IN", "family": "hi", "region": "IN",
+      "name_native": "हिन्दी", "name_english": "Hindi", "country_english": "India"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v1/kitten-2-nano-hi.onnx": {"size_bytes": 17364795, "md5_digest": "cdc5424916f92bce87fe3f593d109248"},
+      "kitten-v1/hi_IN-kitten_arjun-medium.onnx.json": {"size_bytes": 3381, "md5_digest": "fb51635c481e7dc7cf70bd861dc259dc"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "70304d76b4efe8bafe8821d0b856056e"}
+    }
+  },
+  "hi_IN-kitten_vikram-medium": {
+    "key": "hi_IN-kitten_vikram-medium",
+    "name": "kitten_vikram",
+    "language": {"code": "hi_IN", "family": "hi", "region": "IN",
+      "name_native": "हिन्दी", "name_english": "Hindi", "country_english": "India"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v1/kitten-2-nano-hi.onnx": {"size_bytes": 17364795, "md5_digest": "cdc5424916f92bce87fe3f593d109248"},
+      "kitten-v1/hi_IN-kitten_vikram-medium.onnx.json": {"size_bytes": 3384, "md5_digest": "ceeb4dd3ca06edfaf438ca19e0f44ab9"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "e79f7fb786bd82578fa130af8668eaaa"}
+    }
   }
 }

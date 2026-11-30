@@ -107,6 +107,8 @@ public final class PiperDownloads {
     public static final String PREF_SUPERTONIC_BETA = "piper_supertonic_beta";
     /** Release folders a Supertonic voice's companion files may come from. */
     static final String SUPERTONIC_RELEASE_PREFIX = "supertonic-v";
+    /** Release folders a Kitten voice's style pack may come from. */
+    static final String KITTEN_RELEASE_PREFIX = "kitten-v";
     /** Refetch the catalog after a week; a manual refresh is always possible. */
     public static final long CATALOG_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
 
@@ -1023,7 +1025,7 @@ public final class PiperDownloads {
         }
         // Supertonic voices' companion files (vocoder, text encoder...) live in the store too.
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            if (v.config != null && v.config.readsText()) {
+            if (v.config != null && v.config.hasCompanions()) {
                 for (String[] f : v.config.companionFiles.values()) {
                     if (isMd5(f[2])) {
                         referenced.add(f[2].toLowerCase(Locale.ROOT));
@@ -1419,7 +1421,7 @@ public final class PiperDownloads {
     public static void fetchSupertonicFiles(Context appContext, Context storageContext) {
         final File sharedDir = PiperVoiceStore.sharedDir(storageContext);
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            if (v.config == null || !v.config.readsText()) {
+            if (v.config == null || !v.config.hasCompanions()) {
                 continue;
             }
             boolean added = false;
@@ -1433,7 +1435,7 @@ public final class PiperDownloads {
                         continue;
                     }
                     if (!isMd5(md5) || !isSafePath(path) || !(path.startsWith(SUPERTONIC_RELEASE_PREFIX) || path.startsWith(PHONON_RELEASE_PREFIX)
-                            || path.startsWith(POCKET_RELEASE_PREFIX))
+                            || path.startsWith(POCKET_RELEASE_PREFIX) || path.startsWith(KITTEN_RELEASE_PREFIX))
                             || !isSafeKey(e.getKey()) || e.getKey().indexOf('.') < 0) {
                         throw new IOException("Bad Supertonic file entry " + e.getKey());
                     }

@@ -47,6 +47,11 @@ public final class PiperVoiceConfig {
      * phonemes as the phoneme_id_map, stress as a second input ({@link TinyVoca}).
      */
     static final String PHONEME_TYPE_TINY_VOCA = "tiny_voca";
+    /**
+     * KittenTTS 2 (StyleTTS 2 family): this app's eSpeak IPA as given, one id
+     * per character, and a style row from its companion style.bin ({@link Kitten}).
+     */
+    static final String PHONEME_TYPE_KITTEN = "kitten";
     /** A Phonon voice's shared files beside its own (model.onnx): the bundle's metadata, tokenizer, BOS data. */
     static final List<String> PHONON_FILES = Arrays.asList("metadata.json", "tokenizer.json", "bos.bin");
 
@@ -270,6 +275,10 @@ public final class PiperVoiceConfig {
             return sampleRate > 0 && phononVoice != null && Phonon.available()
                     && companionFiles.keySet().containsAll(PHONON_FILES);
         }
+        if (isKitten()) {
+            return sampleRate > 0 && espeakVoice != null && phonemeIdMap.containsKey(PAD)
+                    && companionFiles.containsKey(Kitten.STYLE);
+        }
         if (isSupertonic()) {
             return sampleRate > 0 && supertonicSteps > 0 && supertonicLang != null
                     && Supertonic.LANGUAGES.contains(supertonicLang)
@@ -283,9 +292,18 @@ public final class PiperVoiceConfig {
                 && (PHONEME_TYPE_TEXT.equals(phonemeType) || espeakVoice != null);
     }
 
-    /** Phonemes from eSpeak NG: plain, Lithuanian's accented ones built on them, or tiny-voca's. */
+    /** Phonemes from eSpeak NG: plain, Lithuanian's accented ones built on them, tiny-voca's or Kitten's. */
     public boolean usesEspeak() {
-        return PHONEME_TYPE_ESPEAK.equals(phonemeType) || isLithuanian() || isTinyVoca();
+        return PHONEME_TYPE_ESPEAK.equals(phonemeType) || isLithuanian() || isTinyVoca() || isKitten();
+    }
+
+    public boolean isKitten() {
+        return PHONEME_TYPE_KITTEN.equals(phonemeType);
+    }
+
+    /** Files beside the model the voice needs (companionFiles): text-in voices and Kitten's style. */
+    public boolean hasCompanions() {
+        return readsText() || isKitten();
     }
 
     public boolean isTinyVoca() {
@@ -454,6 +472,10 @@ public final class PiperVoiceConfig {
         if (pocket != null) {
             b.pocketVoice = pocket.optString("voice", null);
             putFiles(b, pocket.optJSONObject("files"));
+        }
+        final JSONObject kitten = root.optJSONObject("kitten");
+        if (kitten != null) {
+            putFiles(b, kitten.optJSONObject("files"));
         }
         final JSONObject tv = root.optJSONObject("tiny_voca");
         if (tv != null) {
