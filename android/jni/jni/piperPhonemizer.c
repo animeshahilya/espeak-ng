@@ -177,7 +177,7 @@ static void append_without_language_flags(buf_t *b, const char *ph)
 }
 
 char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
-                      int allow_phoneme_input)
+                      int allow_phoneme_input, int tie)
 {
   if (espeak_voice == NULL || text_utf8 == NULL) return NULL;
   const int queued = WcmdqTail();
@@ -186,6 +186,8 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
     return NULL;
   }
 
+  const int phoneme_mode = espeakPHONEMES_IPA
+      | (tie > 0 ? espeakPHONEMES_TIE | (tie << 8) : 0);
   const int saved_phoneme_input = option_phoneme_input;
   option_phoneme_input = allow_phoneme_input ? 1 : 0;
 
@@ -200,7 +202,7 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
     const char *before = (const char *)cursor;
     int terminator = 0;
     const char *ph = espeak_TextToPhonemesWithTerminator(
-        &cursor, espeakCHARS_UTF8, espeakPHONEMES_IPA, &terminator);
+        &cursor, espeakCHARS_UTF8, phoneme_mode, &terminator);
     const char *after = (const char *)cursor;
 
     /* A decoder that does not advance would loop forever: step over one

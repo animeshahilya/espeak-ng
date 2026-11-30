@@ -20,10 +20,12 @@ import java.util.Map;
  * {@link PiperVoiceConfig#hopLength} (600) samples.
  *
  * kittenml's eSpeak call writes tied pairs (t^ʃ, a^ɪ...) as single letters
- * (ʧ, I...). The app's phonemizer writes no ties, so pairs are not joined:
- * for Hindi, the one Kitten language offered, eSpeak ties nothing
- * (scratch/voice-eval corpus: 0 tied pairs), and joining every "ts" turned
- * मत्स्य's t-s into one sound.
+ * (ʧ, I...). Voices whose config lists those folds ({@link
+ * PiperVoiceConfig#ipaReplace}: English, German, Portuguese, Italian) get
+ * tied IPA from the phonemizer ({@link PiperVoiceConfig#wantsTies}), so only
+ * real pairs are joined: joining untied text merged separate sounds (German
+ * "Deutschland" t-ʃ, "bereits" t-s; English "Carolina" ə-l). Hindi lists
+ * none: eSpeak ties nothing there (scratch/voice-eval corpus: 0 tied pairs).
  */
 final class Kitten {
     /** The voice's style pack beside its config: rows x {@link #DIM} little-endian float32. */
@@ -52,7 +54,12 @@ final class Kitten {
         final List<Long> out = new ArrayList<>();
         out.add(0L);
         boolean inWord = false;
-        final String s = ipa.trim();
+        // misaki's folds, longest first, each over the whole chunk as
+        // kittenml applies them; ties left over ("^") are dropped below.
+        String s = ipa.trim();
+        for (String[] r : config.ipaReplace) {
+            s = s.replace(r[0], r[1]);
+        }
         for (int i = 0; i < s.length(); ) {
             final int cp = s.codePointAt(i);
             i += Character.charCount(cp);

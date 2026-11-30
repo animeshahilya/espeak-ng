@@ -45,6 +45,45 @@ public class KittenTest {
         assertFalse(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));
     }
 
+    private static PiperVoiceConfig config(String key, String file) throws Exception {
+        return PiperVoiceConfig.parse(key, new String(Files.readAllBytes(
+                Paths.get("test", "resources", file)), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * kitten-v2 (en/de/pt/it): tied eSpeak IPA through misaki's folds gives the
+     * ids they were graded with (scratch/voice-eval grade_kitten2_multi.py; cases
+     * are that adapter's own espeak-ng --tie=^ output and ids). German's table
+     * is the one Portuguese and Italian carry too.
+     */
+    @Test
+    public void tiedIpaMatchesTheGradedAdapter() throws Exception {
+        final PiperVoiceConfig en = config("en_US-kitten_vincent-medium", "kitten_vincent.onnx.json");
+        final PiperVoiceConfig de = config("de_DE-kitten_lukas-medium", "kitten_lukas.onnx.json");
+        assertTrue(en.wantsTies());
+        assertTrue(de.wantsTies());
+        assertFalse("Hindi stays untied", config().wantsTies());
+        assertEquals("en-us", en.espeakVoice);
+        final org.json.JSONObject all = new org.json.JSONObject(new String(Files.readAllBytes(
+                Paths.get("test", "resources", "kitten_tied_cases.json")), StandardCharsets.UTF_8));
+        int n = 0;
+        for (String lang : new String[] {"en", "de", "pt", "it"}) {
+            final org.json.JSONArray cases = all.getJSONArray(lang);
+            for (int i = 0; i < cases.length(); i++) {
+                final org.json.JSONArray c = cases.getJSONArray(i);
+                final org.json.JSONArray want = c.getJSONArray(2);
+                final long[] ids = new long[want.length()];
+                for (int j = 0; j < ids.length; j++) {
+                    ids[j] = want.getLong(j);
+                }
+                assertArrayEquals(lang + ": " + c.getString(0), ids,
+                        Kitten.ids(c.getString(1), "en".equals(lang) ? en : de, null));
+                n++;
+            }
+        }
+        assertEquals(48, n);
+    }
+
     @Test
     public void idsMatchTheGradedAdapter() throws Exception {
         final PiperVoiceConfig c = config();

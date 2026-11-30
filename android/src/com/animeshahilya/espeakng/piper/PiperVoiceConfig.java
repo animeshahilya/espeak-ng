@@ -182,13 +182,18 @@ public final class PiperVoiceConfig {
     /** Pocket TTS: Kyutai's name for this voice ("alba"); null for other voices. */
     public final String pocketVoice;
     /**
-     * tiny-voca fine-tunes for another language ("tiny_voca" in the config):
      * eSpeak IPA rewritten to the phonemes the voice was trained on before
-     * matching ({from, to}, longest first; tiny-urdu-tts learned short a as
-     * "a", r as "r"), the stand-ins for sounds it has no token for (null:
-     * {@link TinyVoca}'s American ones), and whether it reads stress.
+     * matching ({from, to}, longest first; "replace" in its "tiny_voca" or
+     * "kitten" block): tiny-urdu-tts learned short a as "a", r as "r";
+     * Kitten voices other than Hindi read misaki's folds of tied eSpeak IPA
+     * ("a^ɪ" -> "I"), so their list also asks for ties ({@link #wantsTies}).
      */
-    public final List<String[]> tinyVocaReplace;
+    public final List<String[]> ipaReplace;
+    /**
+     * tiny-voca fine-tunes for another language ("tiny_voca" in the config):
+     * the stand-ins for sounds it has no token for (null: {@link TinyVoca}'s
+     * American ones), and whether it reads stress.
+     */
     public final Map<Character, String> tinyVocaFallback;
     public final boolean tinyVocaStress;
     /**
@@ -238,7 +243,7 @@ public final class PiperVoiceConfig {
         companionFiles = Collections.unmodifiableMap(b.companionFiles);
         phononVoice = b.phononVoice;
         pocketVoice = b.pocketVoice;
-        tinyVocaReplace = Collections.unmodifiableList(b.tinyVocaReplace);
+        ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
     }
@@ -299,6 +304,11 @@ public final class PiperVoiceConfig {
 
     public boolean isKitten() {
         return PHONEME_TYPE_KITTEN.equals(phonemeType);
+    }
+
+    /** Kitten voices with a replace list: eSpeak writes "^" inside multi-letter phonemes for them. */
+    public boolean wantsTies() {
+        return isKitten() && !ipaReplace.isEmpty();
     }
 
     /** Files beside the model the voice needs (companionFiles): text-in voices and Kitten's style. */
@@ -476,21 +486,12 @@ public final class PiperVoiceConfig {
         final JSONObject kitten = root.optJSONObject("kitten");
         if (kitten != null) {
             putFiles(b, kitten.optJSONObject("files"));
+            putReplace(b, kitten.optJSONObject("replace"));
         }
         final JSONObject tv = root.optJSONObject("tiny_voca");
         if (tv != null) {
             b.tinyVocaStress = tv.optBoolean("stress", true);
-            final JSONObject replace = tv.optJSONObject("replace");
-            if (replace != null) {
-                final Iterator<String> from = replace.keys();
-                while (from.hasNext()) {
-                    final String k = from.next();
-                    if (!k.isEmpty()) {
-                        b.tinyVocaReplace.add(new String[] {k, replace.optString(k, "")});
-                    }
-                }
-                Collections.sort(b.tinyVocaReplace, (x, y) -> y[0].length() - x[0].length());
-            }
+            putReplace(b, tv.optJSONObject("replace"));
             final JSONObject fallback = tv.optJSONObject("fallback");
             if (fallback != null) {
                 b.tinyVocaFallback = new HashMap<>();
@@ -507,6 +508,20 @@ public final class PiperVoiceConfig {
     }
 
     /** A config's companion files: name in the voice folder -> {path, size, md5}. */
+    private static void putReplace(Builder b, JSONObject replace) {
+        if (replace == null) {
+            return;
+        }
+        final Iterator<String> from = replace.keys();
+        while (from.hasNext()) {
+            final String k = from.next();
+            if (!k.isEmpty()) {
+                b.ipaReplace.add(new String[] {k, replace.optString(k, "")});
+            }
+        }
+        Collections.sort(b.ipaReplace, (x, y) -> y[0].length() - x[0].length());
+    }
+
     private static void putFiles(Builder b, JSONObject files) {
         if (files == null) {
             return;
@@ -549,7 +564,7 @@ public final class PiperVoiceConfig {
         final Map<String, String[]> companionFiles = new HashMap<>();
         String phononVoice;
         String pocketVoice;
-        final List<String[]> tinyVocaReplace = new ArrayList<>();
+        final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;
     }

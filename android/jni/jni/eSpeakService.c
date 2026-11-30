@@ -760,7 +760,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeTerminate(
  * the Java side accounts for by invalidating its voice memo. */
 JNIEXPORT jstring
 JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
-    JNIEnv *env, jobject object, jstring voice, jstring text) {
+    JNIEnv *env, jobject object, jstring voice, jstring text, jint tie) {
   if (voice == NULL || text == NULL) return NULL;
   const char *c_voice = (*env)->GetStringUTFChars(env, voice, NULL);
   if (c_voice == NULL) return NULL; /* OOM: exception pending */
@@ -770,7 +770,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
     return NULL;
   }
 
-  char *records = piper_phonemize(c_voice, c_text, 1);
+  char *records = piper_phonemize(c_voice, c_text, 1, (int)tie);
   if (records == NULL && DEBUG) LOGE("piper_phonemize failed for voice %s", c_voice);
   (*env)->ReleaseStringUTFChars(env, voice, c_voice);
   free(c_text);

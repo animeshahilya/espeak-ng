@@ -1002,6 +1002,31 @@ voices" does not, so voices can still be deleted to free space.
   (unlike tiny-voca). S25 CPU benchmark: ~10x real time on phrases, ~18x on
   sentences. KittenML publishes no NPU build; Kitten Mini (better by ear)
   runs only ~2.2x on the S25 CPU, too slow for screen-reader use.
+  **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
+  German, Portuguese (pt-BR) and Italian (4 each), keys
+  `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`
+  (it reproduces kitten-v1 byte for byte). French (Tom 11.5% vs Kitten
+  16.7%) and Russian (Irina 6.1% vs Olga 7.7%) lost and were not added;
+  Spanish tied (scratch/voice-eval grade_kitten2_multi.py). Their configs
+  carry misaki's folds as `kitten.replace` (`PiperVoiceConfig.ipaReplace`,
+  shared with tiny-voca's list): EspeakG2P's for de/pt/it (a^ɪ -> I, t^s ->
+  ʦ...), EspeakFallback's for English, whose model learned misaki's US
+  dictionary phonemes (flap T, ᵊ, A/I/O/W/Y, no ː). A non-empty list makes
+  `wantsTies()` true and the phonemizer asks eSpeak for "^" inside
+  multi-letter phonemes (`piper_phonemize(..., tie)`, espeakPHONEMES_TIE, as
+  `espeak-ng --tie=^`); every other voice still gets untied IPA. Joining
+  untied text by pattern instead merged real pairs (German "Deutschland"
+  t-ʃ, "bereits" t-s; English "Carolina" ə-l). `KittenTest.
+  tiedIpaMatchesTheGradedAdapter` pins 48 cases to the grader's ids. Kept:
+  each language's Kitten voices first, ranked by score (recommended: en
+  Vincent, de Lukas, pt Juliana, it Davide), then the Piper voices.
+  Kept voices have no per-language cap (user, 2026-11-30): the first one is
+  the recommended one. Character errors, PC (S25 through the TTS framework,
+  ~175 wpm, `scratch/voice-eval device_kitten.py`): Vincent 2.5% (3.8),
+  Lukas 9.6 (11.1), Juliana 3.3 (3.3), Davide 5.7 (5.9). Score phone clips
+  with 0.3 s of silence added each side: the app trims a lone word to its
+  speech and Omnilingual misreads such clips (German words 56% unpadded,
+  39% padded; PC renders carry their own silence).
 - **NPU decoders** (Snapdragon build): `assets/piper/npu_decoders.json`
   (voice key -> `npu-v1/<model>-npu.onnx` on sherpa-onnx-respin-syspin, made
   by its `build_npu.py`): each voice's decoder fully INT8 (Conv, ConvTranspose,

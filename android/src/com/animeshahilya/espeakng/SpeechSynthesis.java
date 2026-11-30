@@ -490,13 +490,22 @@ public class SpeechSynthesis {
      * dropped: the next eSpeak utterance re-applies its voice.
      */
     public String phonemizeForPiper(String espeakVoice, String text) {
+        return phonemizeForPiper(espeakVoice, text, false);
+    }
+
+    /**
+     * As {@link #phonemizeForPiper(String, String)}; {@code ties} writes "^"
+     * inside multi-letter phonemes ("t^s", "a^ɪ"), as {@code espeak-ng --tie=^}
+     * (Kitten voices: {@link com.animeshahilya.espeakng.piper.PiperVoiceConfig#wantsTies}).
+     */
+    public String phonemizeForPiper(String espeakVoice, String text, boolean ties) {
         if (espeakVoice == null || text == null || !mInitialized) {
             return null;
         }
         synchronized (sSynthLock) {
             sLastVoiceKey = null;
             try {
-                return nativePhonemizeForPiper(espeakVoice, text);
+                return nativePhonemizeForPiper(espeakVoice, text, ties ? '^' : 0);
             } finally {
                 sLastVoiceKey = null;
             }
@@ -676,7 +685,7 @@ public class SpeechSynthesis {
 
     private native void nativeTerminate();
 
-    private native String nativePhonemizeForPiper(String espeakVoice, String text);
+    private native String nativePhonemizeForPiper(String espeakVoice, String text, int tie);
 
     private static native long nativeSonicOpen(int sampleRate, float speed, float pitch);
 

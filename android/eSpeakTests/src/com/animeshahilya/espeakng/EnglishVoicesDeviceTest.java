@@ -31,6 +31,13 @@ import java.util.concurrent.TimeUnit;
  */
 @RunWith(AndroidJUnit4.class)
 public class EnglishVoicesDeviceTest {
+    // Any language (-e locale): a phone's "Supported languages" filter is lifted
+    // for the run and the phone's settings put back after it.
+    @org.junit.ClassRule
+    public static final com.animeshahilya.espeakng.test.KeepUserSettings KEEP =
+            new com.animeshahilya.espeakng.test.KeepUserSettings(
+                    com.animeshahilya.espeakng.ui.LanguageSettings.PREF_SUPPORTED_LANGUAGES);
+
     private static final String[] ITEMS = {
             "w|more",
             "w|these",

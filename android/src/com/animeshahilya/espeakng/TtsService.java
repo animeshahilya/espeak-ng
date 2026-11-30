@@ -1652,10 +1652,10 @@ public class TtsService extends TextToSpeechService {
      * this fork lacks it, the eSpeak voice of the same language.
      */
     private static PiperEngine.Phonemizer naturalPhonemizer(final SpeechSynthesis engine, final Voice voice) {
-        return (espeakVoice, unitText) -> {
-            String raw = engine.phonemizeForPiper(espeakVoice, unitText);
+        return (espeakVoice, unitText, ties) -> {
+            String raw = engine.phonemizeForPiper(espeakVoice, unitText, ties);
             if (raw == null && voice.name != null && !voice.name.equals(espeakVoice)) {
-                raw = engine.phonemizeForPiper(voice.name, unitText);
+                raw = engine.phonemizeForPiper(voice.name, unitText, ties);
             }
             return raw;
         };

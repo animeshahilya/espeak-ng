@@ -1870,5 +1870,401 @@
     "extra_files": {
       "style.bin": {"size_bytes": 522240, "md5_digest": "e79f7fb786bd82578fa130af8668eaaa"}
     }
+  },
+  "en_US-kitten_eleanor-medium": {
+    "key": "en_US-kitten_eleanor-medium",
+    "name": "kitten_eleanor",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_eleanor-medium.onnx.json": {"size_bytes": 3833, "md5_digest": "5ae92579332c41b4ae4bc887305a3305"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "a62b50a296c1fe6ce1283668642b42a2"}
+    }
+  },
+  "en_US-kitten_martha-medium": {
+    "key": "en_US-kitten_martha-medium",
+    "name": "kitten_martha",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_martha-medium.onnx.json": {"size_bytes": 3840, "md5_digest": "8b9fcd155d8061aacf055a1a75ac46a0"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "3e88f0b7411d3bdd69d7d47a71e04974"}
+    }
+  },
+  "en_US-kitten_serena-medium": {
+    "key": "en_US-kitten_serena-medium",
+    "name": "kitten_serena",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_serena-medium.onnx.json": {"size_bytes": 3836, "md5_digest": "ade3f12ea272e6519eec53eab650a811"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "1d28d1234aa2cbb4c89f2322243f7aac"}
+    }
+  },
+  "en_US-kitten_iris-medium": {
+    "key": "en_US-kitten_iris-medium",
+    "name": "kitten_iris",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_iris-medium.onnx.json": {"size_bytes": 3827, "md5_digest": "b03c56a43927cc0c0a6fe2f99e3d6bfe"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "6fa20fbb0448f0807318cb77be9886dd"}
+    }
+  },
+  "en_US-kitten_grace-medium": {
+    "key": "en_US-kitten_grace-medium",
+    "name": "kitten_grace",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_grace-medium.onnx.json": {"size_bytes": 3825, "md5_digest": "e5d74ac1b49e2cb75c2c8874c7c8dfab"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "10e81dc35dc9b03deb449631ed4c9dcf"}
+    }
+  },
+  "en_US-kitten_edith-medium": {
+    "key": "en_US-kitten_edith-medium",
+    "name": "kitten_edith",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_edith-medium.onnx.json": {"size_bytes": 3835, "md5_digest": "b1b784439635819d87d4369ee1c6b2e8"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "60a0462d69de22fc9c37ead68116ab8d"}
+    }
+  },
+  "en_US-kitten_otis-medium": {
+    "key": "en_US-kitten_otis-medium",
+    "name": "kitten_otis",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_otis-medium.onnx.json": {"size_bytes": 3829, "md5_digest": "19ef7abfa985d3812bfffb191625adbd"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "8809c58643790832c418c687a14cf319"}
+    }
+  },
+  "en_US-kitten_vincent-medium": {
+    "key": "en_US-kitten_vincent-medium",
+    "name": "kitten_vincent",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_vincent-medium.onnx.json": {"size_bytes": 3834, "md5_digest": "482fd5ee663fed925c067f7f2bee992b"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "23ac4ca9fbfba94c6687eccaa61478f9"}
+    }
+  },
+  "en_US-kitten_max-medium": {
+    "key": "en_US-kitten_max-medium",
+    "name": "kitten_max",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_max-medium.onnx.json": {"size_bytes": 3829, "md5_digest": "ca4b39980553e5df269e132f0f1af3d4"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "d2d6d6ce2c3c07e7e4123ff9a8d9277e"}
+    }
+  },
+  "en_US-kitten_danny-medium": {
+    "key": "en_US-kitten_danny-medium",
+    "name": "kitten_danny",
+    "language": {"code": "en_US", "family": "en", "region": "US",
+      "name_native": "English", "name_english": "English", "country_english": "United States"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-en.onnx": {"size_bytes": 17364795, "md5_digest": "78a196724d48b99044ab2ddbbebedad8"},
+      "kitten-v2/en_US-kitten_danny-medium.onnx.json": {"size_bytes": 3830, "md5_digest": "64fc08c97a140e597a95892bdec9fa6a"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "6d0bf29a461345c4218ed95c052daab4"}
+    }
+  },
+  "de_DE-kitten_anna-medium": {
+    "key": "de_DE-kitten_anna-medium",
+    "name": "kitten_anna",
+    "language": {"code": "de_DE", "family": "de", "region": "DE",
+      "name_native": "Deutsch", "name_english": "German", "country_english": "Germany"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-de.onnx": {"size_bytes": 17364795, "md5_digest": "4985b431517d200e18152a2b6e34a1a7"},
+      "kitten-v2/de_DE-kitten_anna-medium.onnx.json": {"size_bytes": 3570, "md5_digest": "0379a1073370b6fcd2883d6edc9b26fd"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "f7a0a26ef119333f5f0ac5780253f4ec"}
+    }
+  },
+  "de_DE-kitten_mia-medium": {
+    "key": "de_DE-kitten_mia-medium",
+    "name": "kitten_mia",
+    "language": {"code": "de_DE", "family": "de", "region": "DE",
+      "name_native": "Deutsch", "name_english": "German", "country_english": "Germany"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-de.onnx": {"size_bytes": 17364795, "md5_digest": "4985b431517d200e18152a2b6e34a1a7"},
+      "kitten-v2/de_DE-kitten_mia-medium.onnx.json": {"size_bytes": 3567, "md5_digest": "66edcf359082fdf5b6f7e9b98412f64f"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "93bb08af9cb4899f9507d9fd0a5784d5"}
+    }
+  },
+  "de_DE-kitten_lukas-medium": {
+    "key": "de_DE-kitten_lukas-medium",
+    "name": "kitten_lukas",
+    "language": {"code": "de_DE", "family": "de", "region": "DE",
+      "name_native": "Deutsch", "name_english": "German", "country_english": "Germany"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-de.onnx": {"size_bytes": 17364795, "md5_digest": "4985b431517d200e18152a2b6e34a1a7"},
+      "kitten-v2/de_DE-kitten_lukas-medium.onnx.json": {"size_bytes": 3571, "md5_digest": "47c80835de5dd0b2cd9ddfe3ecb621dc"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "4de9b4a90e78692dd6ffe5bfed5698f7"}
+    }
+  },
+  "de_DE-kitten_paul-medium": {
+    "key": "de_DE-kitten_paul-medium",
+    "name": "kitten_paul",
+    "language": {"code": "de_DE", "family": "de", "region": "DE",
+      "name_native": "Deutsch", "name_english": "German", "country_english": "Germany"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-de.onnx": {"size_bytes": 17364795, "md5_digest": "4985b431517d200e18152a2b6e34a1a7"},
+      "kitten-v2/de_DE-kitten_paul-medium.onnx.json": {"size_bytes": 3568, "md5_digest": "30c7840ce1737c5e535c23fd62c645ee"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "bfa7f8eeb380ad4248082fe33bfa6c24"}
+    }
+  },
+  "pt_BR-kitten_juliana-medium": {
+    "key": "pt_BR-kitten_juliana-medium",
+    "name": "kitten_juliana",
+    "language": {"code": "pt_BR", "family": "pt", "region": "BR",
+      "name_native": "Português", "name_english": "Portuguese", "country_english": "Brazil"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-pt.onnx": {"size_bytes": 17364795, "md5_digest": "d76ab4a96e57580c33d769a51463dcbd"},
+      "kitten-v2/pt_BR-kitten_juliana-medium.onnx.json": {"size_bytes": 3588, "md5_digest": "3d15ceb13b9cc80ea36783f52d186de8"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "79f08eb6bc506d0bf5f3ac1022b552b9"}
+    }
+  },
+  "pt_BR-kitten_larissa-medium": {
+    "key": "pt_BR-kitten_larissa-medium",
+    "name": "kitten_larissa",
+    "language": {"code": "pt_BR", "family": "pt", "region": "BR",
+      "name_native": "Português", "name_english": "Portuguese", "country_english": "Brazil"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-pt.onnx": {"size_bytes": 17364795, "md5_digest": "d76ab4a96e57580c33d769a51463dcbd"},
+      "kitten-v2/pt_BR-kitten_larissa-medium.onnx.json": {"size_bytes": 3588, "md5_digest": "0cf533ce869df896f35b49ed1d5fc233"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "3043c4e7200f57252f008e0853affc34"}
+    }
+  },
+  "pt_BR-kitten_gustavo-medium": {
+    "key": "pt_BR-kitten_gustavo-medium",
+    "name": "kitten_gustavo",
+    "language": {"code": "pt_BR", "family": "pt", "region": "BR",
+      "name_native": "Português", "name_english": "Portuguese", "country_english": "Brazil"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-pt.onnx": {"size_bytes": 17364795, "md5_digest": "d76ab4a96e57580c33d769a51463dcbd"},
+      "kitten-v2/pt_BR-kitten_gustavo-medium.onnx.json": {"size_bytes": 3586, "md5_digest": "0907a975b03f7d3a690430f6bb11f199"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "72221be34262cdee67b610583488f0e7"}
+    }
+  },
+  "pt_BR-kitten_caio-medium": {
+    "key": "pt_BR-kitten_caio-medium",
+    "name": "kitten_caio",
+    "language": {"code": "pt_BR", "family": "pt", "region": "BR",
+      "name_native": "Português", "name_english": "Portuguese", "country_english": "Brazil"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-pt.onnx": {"size_bytes": 17364795, "md5_digest": "d76ab4a96e57580c33d769a51463dcbd"},
+      "kitten-v2/pt_BR-kitten_caio-medium.onnx.json": {"size_bytes": 3577, "md5_digest": "a48b6d43fb2df4eecaf9ccbd0aaea525"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "f969d032ece163d581387f456e2c6952"}
+    }
+  },
+  "it_IT-kitten_francesca-medium": {
+    "key": "it_IT-kitten_francesca-medium",
+    "name": "kitten_francesca",
+    "language": {"code": "it_IT", "family": "it", "region": "IT",
+      "name_native": "Italiano", "name_english": "Italian", "country_english": "Italy"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-it.onnx": {"size_bytes": 17364795, "md5_digest": "6bd5afe25a313fb360795cba3a434818"},
+      "kitten-v2/it_IT-kitten_francesca-medium.onnx.json": {"size_bytes": 3585, "md5_digest": "1ee462c18ded988da19d01040c8cebeb"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "8885cf89715bb6881849fb51ba3fe4e7"}
+    }
+  },
+  "it_IT-kitten_alessandro-medium": {
+    "key": "it_IT-kitten_alessandro-medium",
+    "name": "kitten_alessandro",
+    "language": {"code": "it_IT", "family": "it", "region": "IT",
+      "name_native": "Italiano", "name_english": "Italian", "country_english": "Italy"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-it.onnx": {"size_bytes": 17364795, "md5_digest": "6bd5afe25a313fb360795cba3a434818"},
+      "kitten-v2/it_IT-kitten_alessandro-medium.onnx.json": {"size_bytes": 3586, "md5_digest": "4d5384c7b41c0621e2b33e037d9eeea4"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "4a0c223ba3a2c7c9506d3fdc47ea051c"}
+    }
+  },
+  "it_IT-kitten_giorgio-medium": {
+    "key": "it_IT-kitten_giorgio-medium",
+    "name": "kitten_giorgio",
+    "language": {"code": "it_IT", "family": "it", "region": "IT",
+      "name_native": "Italiano", "name_english": "Italian", "country_english": "Italy"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-it.onnx": {"size_bytes": 17364795, "md5_digest": "6bd5afe25a313fb360795cba3a434818"},
+      "kitten-v2/it_IT-kitten_giorgio-medium.onnx.json": {"size_bytes": 3577, "md5_digest": "b0762267a387ac4d4b6574c904513d12"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "dd4aefc5d36e45641e413621ae9ea78c"}
+    }
+  },
+  "it_IT-kitten_davide-medium": {
+    "key": "it_IT-kitten_davide-medium",
+    "name": "kitten_davide",
+    "language": {"code": "it_IT", "family": "it", "region": "IT",
+      "name_native": "Italiano", "name_english": "Italian", "country_english": "Italy"},
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KittenML/kitten-tts-2-nano",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v2/kitten-2-nano-it.onnx": {"size_bytes": 17364795, "md5_digest": "6bd5afe25a313fb360795cba3a434818"},
+      "kitten-v2/it_IT-kitten_davide-medium.onnx.json": {"size_bytes": 3574, "md5_digest": "a3c363a18e2be368ea5d586635712e9a"}
+    },
+    "extra_files": {
+      "style.bin": {"size_bytes": 522240, "md5_digest": "5abb04d93de5a18bd006e5b02d1159e0"}
+    }
   }
 }

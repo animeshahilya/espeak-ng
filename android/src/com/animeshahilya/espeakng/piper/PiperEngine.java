@@ -82,7 +82,8 @@ public final class PiperEngine {
 
     /** This fork's eSpeak NG as Piper's phonemizer (piperPhonemizer.c records). */
     public interface Phonemizer {
-        String phonemize(String espeakVoice, String text);
+        /** @param ties "^" inside multi-letter phonemes ({@link PiperVoiceConfig#wantsTies}) */
+        String phonemize(String espeakVoice, String text, boolean ties);
     }
 
     /** Speed and pitch change without re-synthesis. */
@@ -941,7 +942,7 @@ public final class PiperEngine {
             final Tashkeel.Result vowelled = config.tashkeel
                     ? Tashkeel.apply(model.file.getParentFile(), text) : null;
             final String said = vowelled != null ? vowelled.text : text;
-            final String raw = phonemizer.phonemize(config.espeakVoice, said);
+            final String raw = phonemizer.phonemize(config.espeakVoice, said, config.wantsTies());
             if (raw == null) {
                 return null;
             }
@@ -949,7 +950,7 @@ public final class PiperEngine {
                     PiperPhonemes.alignToText(PiperPhonemes.parseRecords(raw), said);
             final LithuanianPhonemes lt = config.isLithuanian() ? LithuanianPhonemes.shared() : null;
             if (lt != null) {
-                aligned = lt.clauses(aligned, said, w -> phonemizer.phonemize(config.espeakVoice, w));
+                aligned = lt.clauses(aligned, said, w -> phonemizer.phonemize(config.espeakVoice, w, false));
             }
             clauses = vowelled != null ? PiperPhonemes.remap(aligned, vowelled.toOriginal) : aligned;
         } else if (config.readsText()) {

@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(124, voices.size()); // 120 + the 4 Kitten Nano Hindi voices (kitten-v1)
+        assertEquals(146, voices.size()); // 120 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -146,10 +146,11 @@ public class PiperCatalogTest {
                     // tiny-voca: one shared two-voice model, a config per voice
                     assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);
                     assertEquals(v.key, "tinyvoca-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("kitten-v1/")) {
-                    // Kitten Nano Hindi: one shared four-voice model, a config per voice
-                    assertEquals(v.key, "kitten-v1/kitten-2-nano-hi.onnx", v.modelPath);
-                    assertEquals(v.key, "kitten-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith(PiperDownloads.KITTEN_RELEASE_PREFIX)) {
+                    // Kitten Nano: one shared model per language, a config per voice
+                    final String release = "hi".equals(v.family) ? "kitten-v1/" : "kitten-v2/";
+                    assertEquals(v.key, release + "kitten-2-nano-" + v.family + ".onnx", v.modelPath);
+                    assertEquals(v.key, release + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.endsWith("-compact.onnx")) {
                     // Piper "high": the Compact model under the Standard key and config
                     assertTrue(v.key, v.key.endsWith("-high"));
@@ -241,6 +242,12 @@ public class PiperCatalogTest {
         assertEquals("kn_IN-chetan-medium", keptAsset().get("kn").iterator().next());
         // Hindi: Kitten Nano Ananya (S25 3.7% CER, PC 3.5%) over Rohan (8.6%).
         assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
+        // Kitten Nano kitten-v2 graded first (PC, 2026-11-30): en Vincent 2.5% vs HFC 6.2%,
+        // de Lukas 9.6% vs Thorsten 14.2%, pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
+        assertEquals("en_US-kitten_vincent-medium", keptAsset().get("en").iterator().next());
+        assertEquals("de_DE-kitten_lukas-medium", keptAsset().get("de").iterator().next());
+        assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
+        assertEquals("it_IT-kitten_davide-medium", keptAsset().get("it").iterator().next());
     }
 
     @Test

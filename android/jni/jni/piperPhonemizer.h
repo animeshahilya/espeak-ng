@@ -35,7 +35,10 @@
 #define PIPER_RECORD_SEP '\x1e'
 #define PIPER_FIELD_SEP  '\x1f'
 
+/* tie: 0 for plain IPA (every Piper voice), or a character eSpeak writes
+ * inside multi-letter phonemes ("t^s", "a^ɪ"), as `espeak-ng --tie=^`:
+ * Kitten voices were trained on misaki's folds of tied eSpeak output. */
 char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
-                      int allow_phoneme_input);
+                      int allow_phoneme_input, int tie);
 
 #endif

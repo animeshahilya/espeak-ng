@@ -174,10 +174,10 @@ final class TinyVoca {
 
     /**
      * eSpeak IPA in the phonemes a fine-tuned voice learned
-     * ({@link PiperVoiceConfig#tinyVocaReplace}, longest first at each place).
+     * ({@link PiperVoiceConfig#ipaReplace}, longest first at each place).
      */
     static String trained(String ipa, PiperVoiceConfig config) {
-        final List<String[]> replace = config.tinyVocaReplace;
+        final List<String[]> replace = config.ipaReplace;
         if (replace.isEmpty()) {
             return ipa;
         }

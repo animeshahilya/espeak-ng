@@ -30,6 +30,10 @@
   "da_DK-talesyntese-medium"
  ],
  "de": [
+  "de_DE-kitten_lukas-medium",
+  "de_DE-kitten_mia-medium",
+  "de_DE-kitten_paul-medium",
+  "de_DE-kitten_anna-medium",
   "de_DE-thorsten-high",
   "de_DE-thorsten_scratch-medium"
  ],
@@ -38,6 +42,16 @@
   "el_GR-rapunzelina-medium"
  ],
  "en": [
+  "en_US-kitten_vincent-medium",
+  "en_US-kitten_max-medium",
+  "en_US-kitten_grace-medium",
+  "en_US-kitten_martha-medium",
+  "en_US-kitten_danny-medium",
+  "en_US-kitten_otis-medium",
+  "en_US-kitten_serena-medium",
+  "en_US-kitten_eleanor-medium",
+  "en_US-kitten_edith-medium",
+  "en_US-kitten_iris-medium",
   "en_US-hfc_female-medium",
   "en_US-amy-medium",
   "en_IN-rahul-medium"
@@ -88,7 +102,11 @@
   "is_IS-ugla-medium"
  ],
  "it": [
+  "it_IT-kitten_davide-medium",
   "it_IT-serena-medium",
+  "it_IT-kitten_francesca-medium",
+  "it_IT-kitten_giorgio-medium",
+  "it_IT-kitten_alessandro-medium",
   "it_IT-paola-medium"
  ],
  "ka": [
@@ -144,6 +162,10 @@
   "pl_PL-gosia-medium"
  ],
  "pt": [
+  "pt_BR-kitten_juliana-medium",
+  "pt_BR-kitten_larissa-medium",
+  "pt_BR-kitten_caio-medium",
+  "pt_BR-kitten_gustavo-medium",
   "pt_BR-faber-medium",
   "pt_BR-cadu-medium"
  ],
