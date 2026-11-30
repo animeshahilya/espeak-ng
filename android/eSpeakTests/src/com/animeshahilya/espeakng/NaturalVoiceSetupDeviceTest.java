@@ -69,6 +69,10 @@ public class NaturalVoiceSetupDeviceTest {
             assertNotNull(key + " did not install", PiperVoiceStore.find(storage, key));
             PiperVoiceStore.assign(prefs, voice.languageKey(), key);
         }
+        // Companion and NPU files (Supertonic, Phonon, Kitten's style, NPU
+        // decoders) arrive after the install: without them the voice loads
+        // as eSpeak ("its NPU model has not downloaded yet").
+        PiperDownloads.fetchVoiceExtras(app, storage);
         // assign() applies asynchronously; the process ends with the test, so flush.
         prefs.edit().commit();
     }

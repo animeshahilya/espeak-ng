@@ -147,6 +147,10 @@ public class EnglishVoicesDeviceTest {
     };
 
     private final ConcurrentHashMap<String, CountDownLatch> mDone = new ConcurrentHashMap<>();
+    // Timing through the whole engine path: request -> first audio, -> done (ms).
+    private final ConcurrentHashMap<String, Long> mAsked = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> mFirst = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> mEnded = new ConcurrentHashMap<>();
 
     @Test
     public void render() throws Exception {
@@ -187,6 +191,9 @@ public class EnglishVoicesDeviceTest {
         assertTrue(ready.await(20, TimeUnit.SECONDS));
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override public void onStart(String id) { }
+            @Override public void onAudioAvailable(String id, byte[] audio) {
+                mFirst.putIfAbsent(id, android.os.SystemClock.elapsedRealtime());
+            }
             @Override public void onDone(String id) { done(id); }
             @Override public void onError(String id) { done(id); }
         });
@@ -207,7 +214,11 @@ public class EnglishVoicesDeviceTest {
             final String id = String.format(Locale.ROOT, "%03d", i);
             final String text = items[i].substring(2);
             say(tts, text, new File(dir, id + ".wav"), id);
-            index.append(id).append("\t").append(items[i].charAt(0)).append("\t").append(text).append("\n");
+            final long asked = mAsked.get(id);
+            final Long first = mFirst.get(id);
+            index.append(id).append("\t").append(items[i].charAt(0)).append("\t").append(text)
+                    .append("\t").append(first == null ? -1 : first - asked)
+                    .append("\t").append(mEnded.get(id) - asked).append("\n");
         }
         try (FileOutputStream out = new FileOutputStream(new File(dir, "index.txt"))) {
             out.write(index.toString().getBytes(StandardCharsets.UTF_8));
@@ -218,11 +229,13 @@ public class EnglishVoicesDeviceTest {
     private void say(TextToSpeech tts, String text, File out, String id) throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);
         mDone.put(id, latch);
+        mAsked.put(id, android.os.SystemClock.elapsedRealtime());
         assertEquals(TextToSpeech.SUCCESS, tts.synthesizeToFile(text, new Bundle(), out, id));
         assertTrue(id + " timed out", latch.await(120, TimeUnit.SECONDS));
     }
 
     private void done(String id) {
+        mEnded.putIfAbsent(id, android.os.SystemClock.elapsedRealtime());
         final CountDownLatch latch = mDone.get(id);
         if (latch != null) {
             latch.countDown();

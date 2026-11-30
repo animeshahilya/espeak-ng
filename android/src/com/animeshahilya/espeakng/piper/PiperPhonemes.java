@@ -213,6 +213,18 @@ public final class PiperPhonemes {
      *        voices that garble such input ({@link PiperVoiceConfig#finalStop})
      */
     static List<Chunk> chunk(List<Clause> clauses, int firstBudget, int budget, boolean finalStop) {
+        return chunk(clauses, firstBudget, budget, finalStop, 0);
+    }
+
+    /**
+     * @param maxPhonemes 0, or the most phonemes one model run may take
+     *        ({@link PiperVoiceConfig#maxChunkPhonemes}): a longer clause (a
+     *        run-on list, OCR text: eSpeak only splits clauses near 800
+     *        characters) is cut at word boundaries, and a chunk is closed
+     *        before a clause that would take it past the limit
+     */
+    static List<Chunk> chunk(List<Clause> clauses, int firstBudget, int budget, boolean finalStop,
+                             int maxPhonemes) {
         if (clauses == null || clauses.isEmpty()) {
             return Collections.emptyList();
         }
@@ -221,7 +233,14 @@ public final class PiperPhonemes {
         int start = -1;
         int end = 0;
         int length = 0;
-        for (Clause clause : clauses) {
+        for (Clause clause : maxPhonemes > 0 ? capped(clauses, maxPhonemes) : clauses) {
+            if (maxPhonemes > 0 && start >= 0
+                    && length + clause.ipa.codePointCount(0, clause.ipa.length()) > maxPhonemes) {
+                addChunk(chunks, start, end, ipa, false, finalStop);
+                ipa.setLength(0);
+                start = -1;
+                length = 0;
+            }
             if (start < 0) {
                 start = clause.start;
             }
@@ -240,6 +259,53 @@ public final class PiperPhonemes {
             addChunk(chunks, start, end, ipa, true, finalStop);
         }
         return chunks;
+    }
+
+    /**
+     * Clauses with each one longer than {@code max} phonemes cut at the
+     * last word boundary before the limit (or at the limit, for one endless
+     * word); the pieces share the clause's text span in proportion to their
+     * phonemes, so word reports stay near the words. Only the last piece
+     * keeps the sentence end.
+     */
+    static List<Clause> capped(List<Clause> clauses, int max) {
+        List<Clause> out = null;
+        for (int c = 0; c < clauses.size(); c++) {
+            final Clause clause = clauses.get(c);
+            final String ipa = clause.ipa;
+            final int total = ipa.codePointCount(0, ipa.length());
+            if (total <= max) {
+                if (out != null) {
+                    out.add(clause);
+                }
+                continue;
+            }
+            if (out == null) {
+                out = new ArrayList<>(clauses.subList(0, c));
+            }
+            int from = 0; // char index
+            int done = 0; // code points before from
+            while (from < ipa.length()) {
+                final int left = ipa.codePointCount(from, ipa.length());
+                int cut;
+                if (left <= max) {
+                    cut = ipa.length();
+                } else {
+                    final int limit = ipa.offsetByCodePoints(from, max);
+                    cut = ipa.lastIndexOf(' ', limit);
+                    cut = cut > from ? cut + 1 : limit;
+                }
+                final int n = ipa.codePointCount(from, cut);
+                final int span = clause.end - clause.start;
+                final int s = clause.start + (int) ((long) span * done / total);
+                final int e = cut == ipa.length() ? clause.end
+                        : clause.start + (int) ((long) span * (done + n) / total);
+                out.add(new Clause(cut == ipa.length() && clause.endsSentence, s, e, ipa.substring(from, cut)));
+                done += n;
+                from = cut;
+            }
+        }
+        return out == null ? clauses : out;
     }
 
     private static void addChunk(List<Chunk> chunks, int start, int end, StringBuilder ipa,

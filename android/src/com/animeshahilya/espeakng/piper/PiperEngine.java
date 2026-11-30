@@ -968,7 +968,8 @@ public final class PiperEngine {
         final List<PiperPhonemes.Chunk> chunks = config.readsText()
                 ? Supertonic.chunks(text, config.isSupertonic() ? config.supertonicLang : "en", modelSpeed)
                 : PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
-                config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop);
+                config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop,
+                config.maxChunkPhonemes());
 
         final float residualSpeed = speed / modelSpeed;
         final float pitch = params.pitch;

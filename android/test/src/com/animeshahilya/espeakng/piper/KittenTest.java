@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
@@ -82,6 +83,54 @@ public class KittenTest {
             }
         }
         assertEquals(48, n);
+    }
+
+    /**
+     * A run-on clause (no punctuation for ~1000 phonemes) never reaches the
+     * model as one run: Kitten fails past 512 ids. Pieces end at word
+     * boundaries, share the clause's text span in order, and only the last
+     * one ends the sentence.
+     */
+    @Test
+    public void longClausesAreCutUnderTheModelLimit() throws Exception {
+        final PiperVoiceConfig c = config("en_US-kitten_vincent-medium", "kitten_vincent.onnx.json");
+        assertEquals(400, c.maxChunkPhonemes());
+        assertEquals(0, PiperVoiceConfig.parse("x", "{\"audio\":{\"sample_rate\":22050},"
+                + "\"espeak\":{\"voice\":\"en-us\"},\"phoneme_id_map\":{\"_\":[0]}}").maxChunkPhonemes());
+        final StringBuilder ipa = new StringBuilder();
+        for (int i = 0; i < 200; i++) {
+            ipa.append(i == 0 ? "" : " ").append("wˈʌn");
+        }
+        final List<PiperPhonemes.Clause> clauses = Arrays.asList(
+                new PiperPhonemes.Clause(false, 0, 10, "hˈɛloʊ, "),
+                new PiperPhonemes.Clause(true, 10, 1010, ipa + ". "));
+        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses,
+                PiperPhonemes.FIRST_CHUNK_PHONEMES, PiperPhonemes.CHUNK_PHONEMES, false, c.maxChunkPhonemes());
+        assertTrue(chunks.size() >= 3);
+        int at = 0;
+        for (int i = 0; i < chunks.size(); i++) {
+            final PiperPhonemes.Chunk k = chunks.get(i);
+            assertTrue(k.ipa.codePointCount(0, k.ipa.length()) <= 400);
+            assertTrue("whole words", k.ipa.startsWith("hˈɛloʊ") || k.ipa.startsWith("wˈʌn"));
+            assertTrue(Kitten.ids(k.ipa, c, null).length <= 512);
+            assertEquals("spans follow each other", at, k.start);
+            at = k.end;
+            assertEquals(i == chunks.size() - 1, k.endsSentence);
+        }
+        assertEquals(1010, at);
+        // Without a limit (every other engine) nothing changes: the short first
+        // clause and the long sentence stay one chunk, as before.
+        assertEquals(1, PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
+                PiperPhonemes.CHUNK_PHONEMES, false).size());
+        // One endless word is cut at the limit itself.
+        final StringBuilder word = new StringBuilder();
+        for (int i = 0; i < 900; i++) {
+            word.append('a');
+        }
+        for (PiperPhonemes.Chunk k : PiperPhonemes.chunk(Collections.singletonList(
+                new PiperPhonemes.Clause(true, 0, 900, word.toString())), 60, 220, false, 400)) {
+            assertTrue(k.ipa.length() <= 400);
+        }
     }
 
     @Test

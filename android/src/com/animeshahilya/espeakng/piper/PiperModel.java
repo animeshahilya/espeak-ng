@@ -544,7 +544,7 @@ public final class PiperModel implements Closeable {
             ModelFiles.adoptOlderOptimized(onnx, optimized, encoder, decoderFile);
         }
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && onnx.isFile()) {
-            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads);
+            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads, config.foldsWeights());
         }
         OrtSession session = null;
         ByteBuffer mapped = null;
@@ -587,7 +587,7 @@ public final class PiperModel implements Closeable {
                 // service downloads the voice again (PiperDownloads.restoreMissing).
                 throw new OrtException("No model for " + onnx.getParent());
             }
-            session = open(onnx, null, threads);
+            session = open(onnx, null, threads, config.foldsWeights());
         }
         final SessionGroup group = new SessionGroup(session, mapped, decoder, mappedDecoder);
         group.threads = threads;
@@ -868,7 +868,14 @@ public final class PiperModel implements Closeable {
     /** A session over the original .onnx ({@code model}) or the mapped optimized copy. */
     private static OrtSession open(File model, ByteBuffer mapped, int threads)
             throws OrtException {
+        return open(model, mapped, threads, false);
+    }
+
+    /** @param foldWeights see {@link PiperVoiceConfig#foldsWeights}; the mapped copy already has them folded */
+    private static OrtSession open(File model, ByteBuffer mapped, int threads, boolean foldWeights)
+            throws OrtException {
         try (OrtSession.SessionOptions options = options(threads)) {
+            foldWeights(options, foldWeights && mapped == null);
             if (mapped != null) {
                 // Already optimized; weights read straight from the mapping.
                 options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT);
@@ -878,6 +885,13 @@ public final class PiperModel implements Closeable {
             }
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             return env().createSession(model.getAbsolutePath(), options);
+        }
+    }
+
+    /** {@link PiperVoiceConfig#foldsWeights}: int8 weights turned into float once, at optimization. */
+    static void foldWeights(OrtSession.SessionOptions options, boolean fold) throws OrtException {
+        if (fold) {
+            options.addConfigEntry("session.disable_quant_qdq", "1");
         }
     }
 

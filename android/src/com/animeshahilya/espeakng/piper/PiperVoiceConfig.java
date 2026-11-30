@@ -306,6 +306,28 @@ public final class PiperVoiceConfig {
         return PHONEME_TYPE_KITTEN.equals(phonemeType);
     }
 
+    /**
+     * The most phonemes one model run may take, 0 for no limit. Kitten's
+     * ALBERT has 512 positions (513 ids fail: "/bert/Expand: invalid expand
+     * shape") and tiny-voca takes 512 tokens; ids run a little past the
+     * phonemes (word gaps, start/end), so 400 leaves room.
+     */
+    public int maxChunkPhonemes() {
+        return isKitten() || isTinyVoca() ? 400 : 0;
+    }
+
+    /**
+     * Kitten's int8 weights are dequantized once when the model is optimized
+     * (session.disable_quant_qdq) instead of on every run: ORT otherwise keeps
+     * 222 DequantizeLinear nodes, ALBERT's shared ones redone per layer - 61
+     * of 139 ms of a lone word (PC). Lone word 119 -> 58 ms, 60 ids 243 -> 190,
+     * +41 MB while loaded. Not for Piper/SYSPIN/Rasa: their INT8 decoders run
+     * integer kernels, and folding makes Enhanced/Compact voices 2x slower.
+     */
+    public boolean foldsWeights() {
+        return isKitten();
+    }
+
     /** Kitten voices with a replace list: eSpeak writes "^" inside multi-letter phonemes for them. */
     public boolean wantsTies() {
         return isKitten() && !ipaReplace.isEmpty();

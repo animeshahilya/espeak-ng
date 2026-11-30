@@ -216,7 +216,7 @@ public final class ModelFiles {
      * else one alignment-enabled model. On any failure there is simply none.
      */
     static void buildOptimized(File onnx, File optimized, File encoder, File decoder,
-                                       int threads) {
+                                       int threads, boolean foldWeights) {
         final File dir = onnx.getParentFile();
         final File[] stale = dir.listFiles((d, n) -> staleBeforeOptimizing(n));
         if (stale != null) {
@@ -231,8 +231,8 @@ public final class ModelFiles {
         final File decoderSource = new File(dir, PiperModel.OPTIMIZED_PREFIX + "decoder.tmp");
         try {
             if (PiperSplit.split(onnx, encoderSource, decoderSource)
-                    && saveOptimized(encoderSource, encoder, threads)) {
-                if (saveOptimized(decoderSource, decoder, threads)) {
+                    && saveOptimized(encoderSource, encoder, threads, foldWeights)) {
+                if (saveOptimized(decoderSource, decoder, threads, foldWeights)) {
                     if (sharedEnc != null && !sharedEnc.isFile()) {
                         share(encoder, sharedEnc);
                         share(decoder, sharedDec);
@@ -250,7 +250,7 @@ public final class ModelFiles {
         final File aligned = new File(dir, PiperModel.OPTIMIZED_PREFIX + "aligned.tmp");
         try {
             if (saveOptimized(PiperAlignment.addDurationOutput(onnx, aligned) ? aligned : onnx, optimized,
-                    threads)) {
+                    threads, foldWeights)) {
                 if (sharedOpt != null && !sharedOpt.isFile()) {
                     share(optimized, sharedOpt);
                 }
@@ -275,9 +275,10 @@ public final class ModelFiles {
         }
     }
 
-    private static boolean saveOptimized(File source, File out, int threads) {
+    private static boolean saveOptimized(File source, File out, int threads, boolean foldWeights) {
         final File partial = new File(out.getParentFile(), out.getName() + ".tmp");
         try (OrtSession.SessionOptions options = PiperModel.options(threads)) {
+            PiperModel.foldWeights(options, foldWeights);
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             options.setOptimizedModelFilePath(partial.getAbsolutePath());
             options.addConfigEntry("session.save_model_format", "ORT");

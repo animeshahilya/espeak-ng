@@ -380,6 +380,19 @@ voices" does not, so voices can still be deleted to free space.
   7+ GB), 2 mid-range, 1 on low-RAM phones; `onTrimMemory` keeps only the
   current one. A failed load is not retried for 60 s. Loads (including the
   settings screen's test) all run on the one loader thread.
+- **Engine speed check** (2026-11-30, `scratch/voice-eval engine_bench.py`):
+  one voice per engine through the TTS framework (`EnglishVoicesDeviceTest`
+  records request -> first audio -> done per item; the setup test now waits
+  for companion/NPU files, or Phonon and Supertonic silently ran as eSpeak).
+  S25 Ultra, its saved 450 wpm, lone word / sentence first audio, paragraph
+  done: Phonon 18/18 ms, 0.6 s; tiny-voca 37/79 ms, 0.25 s; Amy 39/42 ms,
+  0.65 s; Thorsten high 56/47 ms, 0.8 s; Chetan 56/74 ms, 0.75 s; Kitten
+  (folded) 64/186 ms, 0.7 s; Supertonic 306/548 ms, 2.0 s (its 8 NPU flow
+  steps, kept by ear). Tried and rejected: ORT `session.dynamic_block_base`
+  = 4 (two alternating rounds, 5 engines: no consistent gain - tiny-voca
+  -40 ms, Thorsten's paragraph possibly slower; same within noise for the
+  rest). KleidiAI is already on in the slim build (build.py's default); its
+  big gains need SME2, which neither test phone has.
 - **Device fit.** Intra-op threads = cores with at least half the top
   core's `cpu_capacity`, max 4 (`PiperEngine.threadsFor`): 4 on a Pixel 8,
   2 on a 2+6 phone. The catalog offers Piper "medium" as Standard, "high"
@@ -1027,6 +1040,27 @@ voices" does not, so voices can still be deleted to free space.
   with 0.3 s of silence added each side: the app trims a lone word to its
   speech and Omnilingual misreads such clips (German words 56% unpadded,
   39% padded; PC renders carry their own silence).
+  **Speed (2026-11-30):** ORT kept Kitten's 222 weight DequantizeLinear
+  nodes and ran them every call (ALBERT's shared weights once per layer):
+  61 of 139 ms of a lone word on the PC. `PiperVoiceConfig.foldsWeights`
+  (Kitten only) optimizes with `session.disable_quant_qdq`, so they fold
+  into float once (`ModelFiles.saveOptimized`, `PiperModel.open`).
+  S25 through the TTS framework (`scratch/voice-eval engine_bench.py`,
+  the phone's 450 wpm, fresh optimized copy each): lone word first audio
+  170 -> 64 ms, sentence 302 -> 186, paragraph done 1095 -> 692; +41 MB
+  while loaded (PC). Scores unchanged (PC, `KITTEN_FOLD=1`: Vincent 2.9 vs
+  2.5, Lukas 9.5/9.6, Juliana 3.3/3.3, Davide 6.0/5.7); waveforms differ
+  only as much as the graph's own RandomNormalLike noise allows. Not for
+  Piper/SYSPIN/Rasa: their INT8 decoders run integer kernels and folding
+  made Enhanced/Compact 2x slower (Amy medium gained ~10%, not worth it).
+  **Long clauses:** Kitten fails past 512 ids ("/bert/Expand: invalid
+  expand shape"), tiny-voca takes 512 tokens, and one eSpeak clause can run
+  to ~800 characters (an unpunctuated list, OCR text).
+  `PiperVoiceConfig.maxChunkPhonemes` (400 for both) makes
+  `PiperPhonemes.chunk` cut such a clause at word boundaries (`capped`; text
+  spans shared in proportion, only the last piece ends the sentence) and
+  close a chunk before a clause would pass it. S25: a 200-word run-on
+  sentence, 33 s of audio, Parakeet 198/200 words (1.2%).
 - **NPU decoders** (Snapdragon build): `assets/piper/npu_decoders.json`
   (voice key -> `npu-v1/<model>-npu.onnx` on sherpa-onnx-respin-syspin, made
   by its `build_npu.py`): each voice's decoder fully INT8 (Conv, ConvTranspose,
