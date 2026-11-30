@@ -1035,8 +1035,16 @@ public final class PiperDownloads {
         }
         final String runtime = PiperModel.loadedRuntimeVersion();
         collectSharedGarbage(PiperVoiceStore.sharedDir(storageContext), referenced, runtime);
+        boolean phonon = false;
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             collectVoiceGarbage(v.dir, runtime);
+            phonon |= v.config != null && v.config.isPhonon();
+        }
+        // Phonon's compiled NPU model (83 MB on an 8 Elite) and its assembled
+        // bundle stayed after the last Phonon voice was deleted; the next
+        // Phonon install fetches the model again, as the first one did.
+        if (!phonon) {
+            FileUtils.deleteRecursively(PhononBundle.dir(PiperVoiceStore.voicesDir(storageContext)));
         }
     }
 
