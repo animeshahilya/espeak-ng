@@ -21,7 +21,6 @@ import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +66,9 @@ final class Pocket implements Closeable {
     final int heads;
     final int headDim;
     final int latentDim;
+    /** The decoder's streaming state ({@link Decode}): its length, and decoder positions per frame. */
+    private final int stateSize;
+    private final int stepsPerFrame;
     private final float temperature;
     private final float eosThreshold;
     private final int minFramesBeforeEos;
@@ -93,6 +95,10 @@ final class Pocket implements Closeable {
         heads = meta.getInt("kv_heads");
         headDim = meta.getInt("head_dim");
         latentDim = meta.getInt("latent_dim");
+        // pocket-v2's decoder carries its streaming state (build_pocket_stream.py); v1's did not.
+        final JSONObject stream = meta.getJSONObject("stream_decoder");
+        stateSize = stream.getInt("state_size");
+        stepsPerFrame = stream.getInt("steps_per_frame");
         temperature = (float) meta.getDouble("temperature");
         eosThreshold = (float) meta.getDouble("eos_threshold");
         minFramesBeforeEos = meta.getInt("min_frames_before_eos");
@@ -473,18 +479,15 @@ final class Pocket implements Closeable {
     }
 
     /**
-     * First streamed decode, in frames: Mimi is causal, so decoding the first n latents
-     * from a fresh state gives exactly the whole chunk's first n frames of audio - from
-     * two frames on (one alone differs, PC check of the INT8 decoder: 2+ frames within
-     * 1e-6). Later decodes double the prefix, so the whole stream decodes at most about
-     * twice the chunk's latents.
+     * First streamed decode, in frames; later ones decode twice as many new frames each
+     * time (2, 2, 4, 8...), so a chunk needs few decoder calls. Each frame is decoded once:
+     * the decoder carries its streaming state between calls ({@link Decode}).
      */
     static final int FIRST_STREAM_FRAMES = 2;
 
     /**
-     * As above, and with {@code out} the audio is also handed out while it is made: each
-     * prefix decode passes on the samples past what was handed before, the last one the
-     * rest. Null when cancelled, or when {@code out} returns false.
+     * As above, and with {@code out} the audio is also handed out while it is made, each
+     * decode's new samples as they come. Null when cancelled, or when {@code out} returns false.
      */
     float[] synthesize(long[] ids, Voice voice, long seed, OrtSession.RunOptions run,
                        java.util.function.BooleanSupplier cancelled, PiperModel.Frames out) throws OrtException {
@@ -499,10 +502,10 @@ final class Pocket implements Closeable {
         final List<float[]> latents = new ArrayList<>();
         final Random rng = new Random(seed);
         final float std = (float) Math.sqrt(temperature);
-        int handed = 0;
         int nextDecode = FIRST_STREAM_FRAMES;
         OrtSession.Result previous = null;
-        try (OnnxTensor past0 = OnnxTensor.createTensor(env, FloatBuffer.wrap(voice.cache), cacheShape);
+        try (Decode dec = new Decode();
+             OnnxTensor past0 = OnnxTensor.createTensor(env, FloatBuffer.wrap(voice.cache), cacheShape);
              OnnxTensor text = OnnxTensor.createTensor(env, LongBuffer.wrap(tokens), new long[] {1, tokens.length});
              OnnxTensor noText = OnnxTensor.createTensor(env, LongBuffer.allocate(0), new long[] {1, 0});
              OnnxTensor noLatent = OnnxTensor.createTensor(env, FloatBuffer.allocate(0), new long[] {1, 0, latentDim});
@@ -538,48 +541,109 @@ final class Pocket implements Closeable {
                 latent = floats(r.get("next").get());
                 latents.add(latent);
                 if (out != null && latents.size() >= nextDecode) {
-                    final float[] audio = decode(latents, run);
-                    if (!out.frame(Arrays.copyOfRange(audio, handed, audio.length))) {
+                    if (!out.frame(dec.next(latents, run))) {
                         return null;
                     }
-                    handed = audio.length;
                     nextDecode *= 2;
                 }
             }
+            if (latents.isEmpty() || cancelled.getAsBoolean()) {
+                return latents.isEmpty() ? new float[0] : null;
+            }
+            final float[] rest = dec.next(latents, run);
+            if (out != null && rest.length > 0 && !out.frame(rest)) {
+                return null;
+            }
+            return dec.all();
         } finally {
             if (previous != null) {
                 previous.close();
             }
         }
-        if (latents.isEmpty() || cancelled.getAsBoolean()) {
-            return latents.isEmpty() ? new float[0] : null;
-        }
-        final float[] audio = decode(latents, run);
-        if (out != null && audio.length > handed
-                && !out.frame(Arrays.copyOfRange(audio, handed, audio.length))) {
-            return null;
-        }
-        return audio;
     }
 
-    /** Mimi's decoder over these latents from a fresh state, faded in. */
-    private float[] decode(List<float[]> latents, OrtSession.RunOptions run) throws OrtException {
-        final float[] all = new float[latents.size() * latentDim];
-        for (int i = 0; i < latents.size(); i++) {
-            System.arraycopy(latents.get(i), 0, all, i * latentDim, latentDim);
+    /**
+     * Mimi's decoder over one chunk, its streaming state carried from call to call
+     * (pocket-decoder-stream.onnx: latents, state, offset -> audio, state_out). The state
+     * starts as zeros - Mimi's fresh state, as pocket-tts starts a fresh decoder for every
+     * text chunk - and each call decodes only the frames not decoded yet. PC: pieces of
+     * 2, 2, 4, 8... frames give the whole chunk's audio within 1e-5 (float). Before, a
+     * streamed chunk re-decoded each growing prefix from a fresh state (Pixel 11 Pro: a
+     * 12-frame phrase decoded ~25 frames).
+     */
+    private final class Decode implements AutoCloseable {
+        private OnnxTensor state;
+        /** The call whose output {@link #state} is; null before the first (then state is ours). */
+        private OrtSession.Result last;
+        private long offset;
+        private int done;
+        private final List<float[]> parts = new ArrayList<>();
+        private int length;
+
+        Decode() throws OrtException {
+            state = OnnxTensor.createTensor(env(), FloatBuffer.allocate(stateSize), new long[] {1, stateSize});
         }
-        final float[] audio;
-        try (OnnxTensor in = OnnxTensor.createTensor(env(), FloatBuffer.wrap(all),
-                new long[] {1, latents.size(), latentDim});
-             OrtSession.Result r = decoder.run(java.util.Collections.singletonMap("latents", in), run)) {
-            audio = floats(r.get(0));
+
+        /** Audio for the latents not decoded yet (empty when there are none). */
+        float[] next(List<float[]> latents, OrtSession.RunOptions run) throws OrtException {
+            final int n = latents.size() - done;
+            if (n <= 0) {
+                return new float[0];
+            }
+            final float[] in = new float[n * latentDim];
+            for (int i = 0; i < n; i++) {
+                System.arraycopy(latents.get(done + i), 0, in, i * latentDim, latentDim);
+            }
+            final OrtSession.Result r;
+            try (OnnxTensor lat = OnnxTensor.createTensor(env(), FloatBuffer.wrap(in), new long[] {1, n, latentDim});
+                 OnnxTensor off = OnnxTensor.createTensor(env(), LongBuffer.wrap(new long[] {offset}), new long[] {1})) {
+                final Map<String, OnnxTensor> feeds = new HashMap<>();
+                feeds.put("latents", lat);
+                feeds.put("state", state);
+                feeds.put("offset", off);
+                r = decoder.run(feeds, run);
+            }
+            final float[] audio = floats(r.get("audio").get());
+            if (last != null) {
+                last.close(); // and with it the state it made
+            } else {
+                state.close();
+            }
+            last = r;
+            state = (OnnxTensor) r.get("state_out").get();
+            if (done == 0) {
+                // A fresh Mimi state puts a small step in its first samples: pocket-tts fades 5 ms in.
+                final int fade = Math.min(audio.length, sampleRate / 200);
+                for (int i = 0; i < fade; i++) {
+                    audio[i] *= fade > 1 ? i / (float) (fade - 1) : 1f;
+                }
+            }
+            done += n;
+            offset += (long) n * stepsPerFrame;
+            parts.add(audio);
+            length += audio.length;
+            return audio;
         }
-        // A fresh Mimi state puts a small step in its first samples: pocket-tts fades 5 ms in.
-        final int fade = Math.min(audio.length, sampleRate / 200);
-        for (int i = 0; i < fade; i++) {
-            audio[i] *= fade > 1 ? i / (float) (fade - 1) : 1f;
+
+        /** Everything decoded so far, in order. */
+        float[] all() {
+            final float[] out = new float[length];
+            int at = 0;
+            for (float[] p : parts) {
+                System.arraycopy(p, 0, out, at, p.length);
+                at += p.length;
+            }
+            return out;
         }
-        return audio;
+
+        @Override
+        public void close() {
+            if (last != null) {
+                last.close();
+            } else {
+                state.close();
+            }
+        }
     }
 
     private OrtSession.Result step(OnnxTensor tokens, OnnxTensor latent, OnnxTensor noise, OnnxTensor past,

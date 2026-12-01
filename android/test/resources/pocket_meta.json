@@ -45,5 +45,9 @@
   "vera": 136
  },
  "append_terminal_punctuation": true,
- "frames_after_eos": null
+ "frames_after_eos": null,
+ "stream_decoder": {
+  "state_size": 157632,
+  "steps_per_frame": 16
+ }
 }

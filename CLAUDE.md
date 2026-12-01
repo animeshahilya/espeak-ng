@@ -913,8 +913,24 @@ voices" does not, so voices can still be deleted to free space.
   **Where the rest goes** (Pixel 11 Pro, per chunk): flow ~8 ms a frame; Mimi decoding
   as much again or more (76 frames 518 ms, growing faster than linear), and streaming
   decodes each growing prefix from a fresh state (a 12-frame phrase decodes ~25
-  frames). A decoder exported with its streaming state (pocket-tts carries one) would
-  decode each frame once - not done.
+  frames).
+  **Stateful decoder (2026-12-01, release pocket-v2):** sherpa-onnx-respin-syspin
+  `build_pocket_stream.py` exports Mimi's decoder with its streaming state as inputs and
+  outputs (`latents, state [1, 157632], offset` -> `audio, state_out`): the transposed
+  convolutions' overlap tails, the causal convolutions' left context, and each of the 12
+  decoder-transformer layers' keys/values for the last 50 positions (its attention
+  `context`, so that window is all the past it reads; unfilled slots sit at negative
+  positions and are masked, so zeros are a fresh start). `Pocket.Decode` feeds each call
+  only the frames not decoded yet; `offset` advances 16 per frame (12.5 Hz latents ->
+  200 Hz transformer). PC: pieces of 2, 2, 4, 8... frames equal a fresh decode of the
+  whole chunk within 6e-6 (float); INT8 is as close to float as the old INT8 decoder
+  (log-mel 0.9-1.0 dB both). It replaces the old decoder outright (one call from zeros =
+  the old fresh decode); pocket.json's `stream_decoder` gives the state size. pocket-v2
+  holds only what changed (that decoder, pocket.json, the configs); flow, tokenizer and
+  voice states stay on pocket-v1. Pixel 11 Pro: paragraph 2.0-2.2 -> 1.89-1.96 s (Alba),
+  3.3-3.5 -> 3.12-3.15 s (Stuart Bell), Stuart's phrases 182-190 -> 155-159 ms done; only
+  the first, streamed chunk gains (later chunks decode once either way). Phone grading
+  unchanged (3.4%, every level), PiperE2E 10/10, 30 stops clean.
   **Load breakdown, other voices** (same phone): Piper medium/high encoder session
   ~450 ms of a ~550-610 ms load (decoder 2-37 ms, warm-up ~55 ms); not its INT8
   weights - folded to float (57 MB encoder) it still took 437 ms - and Microsoft's
