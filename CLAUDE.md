@@ -1157,6 +1157,25 @@ voices" does not, so voices can still be deleted to free space.
   script) before shipping a new kind of model or a new runtime version.
   Pixel 8: same speed as Microsoft's build (SYSPIN fp16 decoder 2.7-3.2x
   for all; Priyamvada whole equal); a session takes ~80 ms longer to create.
+  **Supertonic's ops removed (2026-12-01):** the entries only its commit had
+  added go unless a later model kind uses them (create_reduced_build_config
+  over Kitten, tiny-voca, tiny-urdu, Pocket and an MMS export): .so 16.97 ->
+  16.91 MB. The PC check sees models only as published: `MatMulNBits` had to
+  stay because ORT fuses Pocket's INT8 MatMuls into it on the phone ("Failed
+  to find kernel for com.microsoft.MatMulNBits", Pocket fell back to eSpeak)
+  - after any trim, load every model kind on a device. Pixel 11 Pro: all six
+  engines, an MMS import (VoiceImportDeviceTest) and PiperE2E 10/10.
+  **ONNX Runtime 1.32 (2026-11-13)** - Pixel 11 Pro, six engines, two
+  alternating rounds against our build and Microsoft's 1.30: render speed the
+  same; voice loads 2-3x faster (median ms ours/MS-1.30/MS-1.32: Amy
+  728/735/280, Thorsten 598/622/304, Kitten 721/773/364, tiny-voca
+  331/415/136, Chetan 308/316/223, Pocket ~1240/1858/964). Microsoft's 1.30
+  loads as slowly as ours, so the gain is 1.32's, not the build's. Not
+  adopted: github.com/microsoft/onnxruntime has been a 404 since about
+  2026-11-17 (packages still on Maven/PyPI), so there is no source to build
+  the slim runtime from; Microsoft's AAR is 36 MB unpacked (vs ours 17) and
+  merges `ai.onnxruntime.TelemetryInitializer` and ACCESS_NETWORK_STATE back
+  into the manifest.
 - **Imported voices** (2026-10-27, `piper/VoiceImport`, Natural voices ->
   Import a voice file): a voice the user downloaded elsewhere - a sherpa-onnx
   archive (`vits-piper-*.tar.bz2`, `vits-coqui-*.tar.bz2`), a .zip or .tar.gz
