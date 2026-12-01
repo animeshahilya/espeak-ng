@@ -518,8 +518,7 @@ public final class PiperDownloads {
      */
     public static final String POCKET_CATALOG_ASSET = "piper/pocket_voices.json";
     static final String POCKET_RELEASE_PREFIX = "pocket-v";
-    /** Off until release pocket-v1 is published and the voices are device-tested (work paused 2026-11-26). */
-    static final boolean POCKET_OFFERED = false;
+    static final boolean POCKET_OFFERED = true;
 
     /** Gradium Phonon 31M English voices (phonon-v1, build_phonon_catalog.py): Snapdragon NPU only. */
     public static final String PHONON_CATALOG_ASSET = "piper/phonon_voices.json";

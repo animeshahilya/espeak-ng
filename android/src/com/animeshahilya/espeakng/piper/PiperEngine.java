@@ -464,15 +464,17 @@ public final class PiperEngine {
     }
 
     /**
-     * A Phonon voice says a sentence while it loads, so its first chunk can
+     * A streaming voice (Phonon, Pocket) says a sentence while it loads, so its first chunk can
      * already stream ({@code Pass.renderStream} needs the voice's level);
      * without it every service start's first utterance waited for its whole
      * chunk (~110 ms for a phrase instead of ~30, Galaxy S25 Ultra).
      */
     private PiperModel learnStreamLevel(PiperModel model) {
-        if (model.isPhonon() && !mVoiceLevel.containsKey(model.config.key)) {
+        if (model.streamsFrames() && !mVoiceLevel.containsKey(model.config.key)) {
             try {
-                final PiperModel.Output o = model.infer(PiperModel.phononIds("Hello, this is a test."),
+                final String probe = "Hello, this is a test.";
+                final PiperModel.Output o = model.infer(model.isPocket() ? model.pocketIds(probe)
+                                : PiperModel.phononIds(probe),
                         model.config.lengthScale, 0, 1f, 1f, null);
                 if (o != null) {
                     noteLevel(model.config.key, o.audio, model.config.sampleRate);
@@ -1387,7 +1389,7 @@ public final class PiperEngine {
                 timed(true, started);
                 return r;
             }
-            final Double streamLevel = split && model.isPhonon() ? mVoiceLevel.get(key) : null;
+            final Double streamLevel = split && model.streamsFrames() ? mVoiceLevel.get(key) : null;
             if (streamLevel != null) {
                 return renderStream(job, streamLevel, passage, cacheKey, started);
             }

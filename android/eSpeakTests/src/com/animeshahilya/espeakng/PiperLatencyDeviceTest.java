@@ -150,18 +150,21 @@ public class PiperLatencyDeviceTest {
      */
     @Test
     public void stopDuringFirstChunkPieces() throws Exception {
-        assertTrue(mTts.setLanguage(new Locale("hi", "IN")) >= TextToSpeech.LANG_AVAILABLE);
-        synth("stop_warm0", HI);
+        // -e stoplang en: the English voice (a streaming one, Pocket or Phonon, stops mid-stream)
+        final boolean en = "en".equals(InstrumentationRegistry.getArguments().getString("stoplang"));
+        final String text = en ? EN : HI;
+        assertTrue(mTts.setLanguage(en ? Locale.US : new Locale("hi", "IN")) >= TextToSpeech.LANG_AVAILABLE);
+        synth("stop_warm0", text);
         Thread.sleep(2000);
-        final long[] before = synth("stop_warm1", HI);
+        final long[] before = synth("stop_warm1", text);
         final Bundle quiet = new Bundle();
         quiet.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 0f);
         for (int i = 0; i < 30; i++) {
-            assertEquals(TextToSpeech.SUCCESS, mTts.speak(HI, TextToSpeech.QUEUE_FLUSH, quiet, "stop" + i));
+            assertEquals(TextToSpeech.SUCCESS, mTts.speak(text, TextToSpeech.QUEUE_FLUSH, quiet, "stop" + i));
             Thread.sleep(40 + (i % 6) * 60); // 40-340 ms: before, during and after the first piece
             assertEquals(TextToSpeech.SUCCESS, mTts.stop());
         }
-        final long[] after = synth("stop_after", HI);
+        final long[] after = synth("stop_after", text);
         // Compared with the same text before the stops, not a fixed length:
         // its duration depends on the phone's voice style and speed.
         assertTrue("speech still works: " + after[3] + " vs " + before[3] + " samples",

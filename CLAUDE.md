@@ -391,8 +391,16 @@ voices" does not, so voices can still be deleted to free space.
   steps, kept by ear). Tried and rejected: ORT `session.dynamic_block_base`
   = 4 (two alternating rounds, 5 engines: no consistent gain - tiny-voca
   -40 ms, Thorsten's paragraph possibly slower; same within noise for the
-  rest). KleidiAI is already on in the slim build (build.py's default); its
-  big gains need SME2, which neither test phone has.
+  rest). KleidiAI is already on in the slim build (build.py's default).
+  **Pixel 11 Pro** (Tensor G6, 1+4+2 Arm C1 cores, SME2 present in
+  /proc/cpuinfo; 2026-12-01, standard build, CPU only, 450 wpm via
+  `EB_RATE=257`): lone word / sentence first audio, paragraph done -
+  tiny-voca ~28/64 ms, 0.21 s; Amy ~49/77 ms, 0.54 s; Kitten ~69/190 ms,
+  0.70 s; Thorsten high ~78/120 ms, 1.45 s; Chetan (Rasa) ~77/162 ms,
+  2.05 s (S25 with its NPU decoder: 0.75 s). SME2 A/B on the same build
+  (`mlas.disable_kleidiai` per session, off/on/off/on): no difference
+  beyond noise for any of the five - these models' hot ops do not reach
+  KleidiAI's SME2 kernels, so SME2 phones gain nothing as is.
 - **Device fit.** Intra-op threads = cores with at least half the top
   core's `cpu_capacity`, max 4 (`PiperEngine.threadsFor`): 4 on a Pixel 8,
   2 on a 2+6 phone. The catalog offers Piper "medium" as Standard, "high"
@@ -1061,6 +1069,35 @@ voices" does not, so voices can still be deleted to free space.
   spans shared in proportion, only the last piece ends the sentence) and
   close a chunk before a clause would pass it. S25: a 200-word run-on
   sentence, 33 s of audio, Parakeet 198/200 words (1.2%).
+- **Pocket TTS 18M** (2026-12-01, `"phoneme_type": "pocket"`, keys
+  `en_US-pocket_<voice>-medium`, release `pocket-v1`, `PiperDownloads.POCKET_OFFERED`):
+  Kyutai's English 18M (english_18m_refl_2026-10, CC BY 4.0; 21 voices, 13 CC BY, 6
+  CC0, cosette and jean CC BY-NC - NOTICE.txt in the release), every phone, CPU only.
+  sherpa-onnx-respin-syspin `build_pocket.py` exports the flow LM as one step graph
+  (its KV cache as inputs/outputs, the one-step sampler inside) and Mimi's decoder,
+  both INT8-weight (16.2 + 3.6 MB; PC grading INT8 3.1% vs fp32 6.0%, noise);
+  `build_pocket_catalog.py` writes the configs and `assets/piper/pocket_voices.json`.
+  Each voice is a ~2 MB fp16 KV cache (`voice.bin`, Kyutai's precomputed state) beside
+  the shared flow model and companions (decoder, tokenizer, pocket.json). `piper/Pocket`
+  ports pocket-tts 4.0.1's text preparation and SentencePiece tokenizer (`PocketTest`
+  pins them to its output) and its generation loop. Text in, model speed 1 (libsonic
+  does rate and pitch), noise seeded per chunk (the phrase cache relies on it).
+  **Streamed** like Phonon (`PiperModel.streamsFrames`, `Pass.renderStream`): Mimi is
+  causal, so decoding a chunk's first n latents from a fresh state gives exactly its
+  first n frames of audio (2+ frames, within 1e-6 on the PC; one alone differs), and
+  `Pocket.synthesize` hands out audio after prefix decodes at 2, 4, 8... frames
+  (`FIRST_STREAM_FRAMES`, doubling, so the whole stream decodes about twice the
+  latents); each voice says a sentence at load to learn its level
+  (`learnStreamLevel`). Pixel 11 Pro (CPU, 450 wpm, `engine_bench.py`): lone word /
+  sentence first audio 153/477 -> 64/70 ms, paragraph done 2.1 -> 2.3 s (Amy 52/82 ms,
+  0.54 s). Through the framework at ~175 wpm (`device_kitten.py 100`, Parakeet): Alba
+  3.4% (PC 3.1), lone words 2.8%. 30 stops mid-stream clean
+  (`PiperLatencyDeviceTest#stopDuringFirstChunkPieces -e stoplang en`), PiperE2E 10/10.
+  All 21 graded on the PC (voice-eval `grade_pocket_onnx.py`, INT8, 0.3 s tail,
+  refresh/pocket_onnx.json): the seven that beat HFC (6.2%) are merged into English's
+  kept list by score - alba 3.1 (second, after Kitten Vincent 2.5), stuart_bell 4.5,
+  eponine 5.3, jane 5.5, caro_davy 5.7, javert 5.8, azelma 5.9; the rest (6.7-16.7%,
+  cosette worst) stay listed after the kept voices.
 - **NPU decoders** (Snapdragon build): `assets/piper/npu_decoders.json`
   (voice key -> `npu-v1/<model>-npu.onnx` on sherpa-onnx-respin-syspin, made
   by its `build_npu.py`): each voice's decoder fully INT8 (Conv, ConvTranspose,

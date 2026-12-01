@@ -1097,6 +1097,9 @@ public final class PiperModel implements Closeable {
      * @return true when the whole chunk was made, false when stopped
      */
     boolean streamPhonon(long[] ids, RunHandle handle, Phonon.Frames frames) throws OrtException {
+        if (group.pocket != null) {
+            return streamPocket(ids, handle, frames);
+        }
         group.lock.readLock().lock();
         try {
             if (closed || group.isClosed() || cancelled(handle)) {
@@ -1130,6 +1133,27 @@ public final class PiperModel implements Closeable {
             return audio == null ? null : new Output(audio, null);
         } catch (IOException e) {
             throw new OrtException("Phonon: " + e.getMessage());
+        } finally {
+            group.lock.readLock().unlock();
+        }
+    }
+
+    /** True for engines that hand audio out while they make it (Phonon, Pocket): {@link #streamPhonon}. */
+    boolean streamsFrames() {
+        return group.phonon != null || group.pocket != null;
+    }
+
+    /** {@link #inferPocket}, the audio handed to {@code frames} as its prefix decodes finish. */
+    private boolean streamPocket(long[] ids, RunHandle handle, Phonon.Frames frames) throws OrtException {
+        group.lock.readLock().lock();
+        try {
+            final Pocket.Voice v = pocketVoice;
+            if (closed || group.isClosed() || v == null || cancelled(handle)) {
+                return false;
+            }
+            final Boolean done = cancellable(handle, null, run -> group.pocket.synthesize(ids, v,
+                    Arrays.hashCode(ids), run, () -> cancelled(handle), frames) != null);
+            return Boolean.TRUE.equals(done) && !cancelled(handle);
         } finally {
             group.lock.readLock().unlock();
         }
