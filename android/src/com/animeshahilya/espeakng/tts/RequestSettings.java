@@ -49,12 +49,11 @@ public final class RequestSettings {
 
     /**
      * True when a natural voice cannot read digits itself (its language has
-     * no ICU number words and it is not letter-reading): digit runs must go
+     * no ICU number words and it does not read text itself): digit runs must go
      * to eSpeak instead of being skipped ("ಸಮಯ 10:30" lost its time).
      */
     public static boolean needsDigitHelp(PiperVoiceStore.Installed natural) {
-        return natural != null && !natural.config.usesEspeak() && !natural.config.isSupertonic()
-                && !natural.config.isPhonon()
+        return natural != null && !natural.config.usesEspeak() && !natural.config.readsText()
                 && PiperEngine.numberWords(natural.config.languageFamily) == null;
     }
 

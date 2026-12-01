@@ -306,6 +306,21 @@ public final class PiperAudio {
         return Math.max(own / 2, Math.min(own * 2, Math.sqrt(passage * own)));
     }
 
+    /** The parts end to end (a streamed chunk's pieces). */
+    static float[] concat(java.util.List<float[]> parts) {
+        int length = 0;
+        for (float[] p : parts) {
+            length += p.length;
+        }
+        final float[] out = new float[length];
+        int at = 0;
+        for (float[] p : parts) {
+            System.arraycopy(p, 0, out, at, p.length);
+            at += p.length;
+        }
+        return out;
+    }
+
     /** Mean power of the speaking 10 ms frames: what the level is set from; 0 for silence. */
     static double speechPower(float[] audio, int sampleRate) {
         return audio == null || audio.length == 0 ? 0 : speech(framePowers(audio, frameSize(sampleRate)));

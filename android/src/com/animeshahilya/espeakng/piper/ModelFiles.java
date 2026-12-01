@@ -30,8 +30,7 @@ public final class ModelFiles {
      * model (all Rasa voices) goes too; its optimized copy stays in the
      * shared store. Kept where a voice has no {@code source} record: it could
      * not be matched to its catalog entry again, or was imported (no catalog
-     * has it). (The Snapdragon build kept originals to cut NPU graphs from
-     * until its NPU files came hosted.)
+     * has it).
      */
     static void dropOriginal(File onnx) {
         if (!new File(onnx.getParentFile(), PiperModel.SOURCE_FILE).isFile()
@@ -135,36 +134,6 @@ public final class ModelFiles {
                 || new File(sharedDir, base + PiperModel.OPTIMIZED_SUFFIX).isFile();
     }
 
-    /**
-     * Forgets a voice's optimized copies, and the shared store's for its
-     * model, so the next load splits it again (a Compact voice split before
-     * PiperSplit moved its quantize pair into the decoder, whose boundary no
-     * INT8 NPU decoder reads). Only while the original is here to split
-     * from: the Snapdragon build keeps it, the standard build has no NPU.
-     */
-    static void forgetOptimized(File dir) {
-        if (!new File(dir, "model.onnx").isFile()) {
-            return;
-        }
-        deleteOptimized(dir, PiperModel.OPTIMIZED_PREFIX);
-        final String md5 = sourceMd5(dir);
-        final File voices = dir.getParentFile();
-        if (md5 != null && voices != null && voices.getParentFile() != null) {
-            deleteOptimized(new File(voices.getParentFile(), PiperVoiceStore.SHARED_DIR), md5 + ".");
-        }
-    }
-
-    private static void deleteOptimized(File dir, String prefix) {
-        final File[] files = dir.listFiles((d, n) -> n.startsWith(prefix)
-                && (n.endsWith(".ort") || n.contains(".npu")));
-        if (files != null) {
-            for (File f : files) {
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            }
-        }
-    }
-
     /** model.onnx -> model.<ONNX Runtime version><suffix>: a runtime update re-optimizes. */
     static File derivedFile(File onnx, String suffix) {
         return new File(onnx.getParentFile(), PiperModel.OPTIMIZED_PREFIX + PiperModel.env().getVersion() + suffix);
@@ -198,16 +167,10 @@ public final class ModelFiles {
 
     /**
      * What a new optimized copy replaces: earlier optimized copies of
-     * model.onnx and unfinished ones. Not the NPU files (".npu"): those are
-     * compiled from hosted graphs, not from model.onnx, and arrive right
-     * after a voice installs, before its first load - deleting them here put
-     * every new voice on the CPU until a later start downloaded them again
-     * (Galaxy S25 Ultra, 2026-11-16). Partial NPU downloads (.tmp) are being
-     * written at that moment too. Stale NPU files have their own clean-ups
-     * (PiperModel.attachNpu, NpuFiles.forgetCompiled, collectVoiceGarbage).
+     * model.onnx and unfinished ones.
      */
     static boolean staleBeforeOptimizing(String name) {
-        return name.startsWith(PiperModel.OPTIMIZED_PREFIX) && !name.contains(".npu")
+        return name.startsWith(PiperModel.OPTIMIZED_PREFIX)
                 && (name.endsWith(".ort") || name.endsWith(".tmp"));
     }
 

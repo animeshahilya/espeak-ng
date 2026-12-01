@@ -84,9 +84,8 @@ public class EspeakApp extends Application {
         private static final String TAG = "PiperVoices";
 
         @Override
-        public void onLoaded(String key, long millis, String npu) {
-            Log.i(TAG, "Natural voice " + key + " loaded in " + millis + " ms"
-                    + (npu != null ? ", decoder " + npu : ""));
+        public void onLoaded(String key, long millis) {
+            Log.i(TAG, "Natural voice " + key + " loaded in " + millis + " ms");
         }
 
         @Override
@@ -347,7 +346,7 @@ public class EspeakApp extends Application {
 
     /** Dispatches a task to the shared background worker pool. */
     public static void runAsync(Runnable task) {
-        // Unbounded on purpose: tasks include NPU compiles (~30 s) and network
+        // Unbounded on purpose: tasks include voice optimizing (seconds) and network
         // checks, and a voice reload or download receiver must not queue behind them.
         BACKGROUND_EXECUTOR.execute(task);
     }

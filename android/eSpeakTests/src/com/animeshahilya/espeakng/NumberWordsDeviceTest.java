@@ -135,7 +135,7 @@ public class NumberWordsDeviceTest {
         int checked = 0;
         for (PiperVoiceStore.Installed voice : PiperVoiceStore.list(mStorage)) {
             final String family = voice.config.languageFamily;
-            if (voice.config.usesEspeak() || voice.config.isSupertonic() || !WORD.containsKey(family)) {
+            if (voice.config.usesEspeak() || voice.config.readsText() || !WORD.containsKey(family)) {
                 continue;
             }
             assertNotNull(family + " has number words", PiperEngine.numberWords(family));

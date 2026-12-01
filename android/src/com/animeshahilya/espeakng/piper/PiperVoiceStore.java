@@ -107,9 +107,8 @@ public final class PiperVoiceStore {
         /**
          * Space the voice needs on the phone: its folder (model, config,
          * optimized copy, companion files - most of them links into the shared
-         * store) and the files derived from its model there (Supertonic's
-         * compiled NPU graphs, ~180 MB each, linked from no voice folder and
-         * so never counted before). A file linked twice counts once. Voices
+         * store) and the files derived from its model there (linked from no
+         * voice folder). A file linked twice counts once. Voices
          * sharing a model each show the whole: see {@link #sharedWith}.
          */
         public long sizeBytes() {
@@ -156,7 +155,7 @@ public final class PiperVoiceStore {
     /**
      * Disk actually used by all installed voices, counting linked shared
      * files once (20 Rasa voices share one inode) and the shared store's
-     * derived files (Supertonic's NPU graphs). Falls back to plain lengths
+     * derived files. Falls back to plain lengths
      * where inode data is unavailable.
      */
     public static long diskBytes(Context storageContext) {
@@ -170,7 +169,7 @@ public final class PiperVoiceStore {
         return bytes;
     }
 
-    /** Other installed voices on the same model file (Rasa speakers, Supertonic styles). */
+    /** Other installed voices on the same model file (Rasa speakers, Pocket voices). */
     public static int sharedWith(Context storageContext, Installed voice) {
         final String md5 = ModelFiles.sourceMd5(voice.dir);
         if (md5 == null) {

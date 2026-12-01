@@ -294,8 +294,7 @@ public final class PiperSplit {
      * DequantizeLinear, both outside "/dec/"). The cut goes before that pair,
      * so the decoder runs it itself (a copy, when the encoder's flow reads
      * the quantized speaker vector too - two elementwise nodes over fixed
-     * scales): the boundary then has the Standard model's names, which the
-     * INT8 NPU decoders (npu_decoders.json) are built to read.
+     * scales): the boundary then has the Standard model's names.
      */
     private static String beforeQdq(String tensor, Map<String, Entry> producers, Set<String> weights) {
         final Entry dq = producers.get(tensor);

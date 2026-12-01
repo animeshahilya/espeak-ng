@@ -21,9 +21,6 @@
 # classes by name and creates some of them from native code.
 -keep class ai.onnxruntime.** { *; }
 
-# Snapdragon build (-Psnapdragon): Qualcomm's QNN provider, same reason.
--keep class com.qualcomm.qti.** { *; }
-
 # PiperModel.SessionGroup.mapped is never read in Java: it exists only to keep
 # the memory-mapped optimized model alive while ONNX Runtime reads the weights
 # straight out of it (session.use_ort_model_bytes_for_initializers). R8
@@ -36,22 +33,5 @@
 -keepclassmembers class com.animeshahilya.espeakng.piper.PiperModel$SessionGroup {
     java.nio.ByteBuffer mapped;
     java.nio.ByteBuffer mappedDecoder;
-    java.nio.ByteBuffer mappedMid;
 }
 
-# Phonon's native runner (jni/phonon/phonon_jni.cpp) calls its callbacks by
-# name - GetMethodID(..., "stopped", "()Z") and (..., "frame", "([F)Z") - with
-# no Java call site R8 can see. Both are lambdas (PiperModel.streamPhonon),
-# which R8 merged into one class and renamed: every Phonon request in the
-# release build aborted ("no non-static method Lnp;.stopped()Z", Galaxy S25,
-# 2026-10-24) and the crash guard suspended the voice. Keeping the interface
-# methods keeps the names on every implementation, merged or not. Phonon's
-# own native methods are kept by the default rules.
--keep interface com.animeshahilya.espeakng.piper.Phonon$Stop { boolean stopped(); }
--keep interface com.animeshahilya.espeakng.piper.Phonon$Frames { boolean frame(float[]); }
--keepclassmembers class * implements com.animeshahilya.espeakng.piper.Phonon$Stop {
-    boolean stopped();
-}
--keepclassmembers class * implements com.animeshahilya.espeakng.piper.Phonon$Frames {
-    boolean frame(float[]);
-}

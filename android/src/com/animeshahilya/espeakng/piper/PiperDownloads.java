@@ -91,22 +91,6 @@ public final class PiperDownloads {
      * always match; only this list may point somewhere other than REPO_BASE.
      */
     public static final String EXTRA_CATALOG_ASSET = "piper/extra_voices.json";
-    /**
-     * Supertonic 3 voices (build_supertonic_catalog.py): every style in every
-     * language, all on one shared model. A beta: listed once the user turns on
-     * {@link #PREF_SUPERTONIC_BETA}, on every phone; without the NPU
-     * ({@link #npuHere}) they are marked as possibly slow.
-     */
-    public static final String SUPERTONIC_CATALOG_ASSET = "piper/supertonic_voices.json";
-    /**
-     * Opt-in, off by default (user's call, 2026-10-13: it sometimes makes a
-     * jarring sound and misreads, fine as a beta, not for everyone). Off
-     * hides Supertonic from the download list; voices already downloaded
-     * keep working and can be deleted as usual.
-     */
-    public static final String PREF_SUPERTONIC_BETA = "piper_supertonic_beta";
-    /** Release folders a Supertonic voice's companion files may come from. */
-    static final String SUPERTONIC_RELEASE_PREFIX = "supertonic-v";
     /** Release folders a Kitten voice's style pack may come from. */
     static final String KITTEN_RELEASE_PREFIX = "kitten-v";
     /** Refetch the catalog after a week; a manual refresh is always possible. */
@@ -175,7 +159,7 @@ public final class PiperDownloads {
         public String source;
         public String license;
         /**
-         * Files fetched beside model and config (Supertonic's companions), name
+         * Files fetched beside model and config (Pocket's, Kitten's companions), name
          * -> {size, md5}: part of the download where the phone lacks them.
          */
         public final Map<String, String[]> extraFiles = new java.util.LinkedHashMap<>();
@@ -183,9 +167,8 @@ public final class PiperDownloads {
         /**
          * What downloading this voice adds to the phone: its config, plus the
          * model and companion files the shared store does not already hold.
-         * A second Rasa or Supertonic voice downloads almost nothing; its row
-         * used to say the whole model (and a first Supertonic voice only the
-         * model, 66 of its 110 MB).
+         * A second Rasa or Pocket voice downloads almost nothing; its row
+         * used to say the whole model.
          */
         public long downloadBytes(Map<String, Long> shared) {
             long bytes = configSize;
@@ -235,7 +218,7 @@ public final class PiperDownloads {
                 return EXTRA_SAMPLES + key + ".mp3";
             }
             final int slash = modelPath.lastIndexOf('/');
-            return slash < 0 ? null : SAMPLES_BASE + modelPath.substring(0, slash) + "/speaker_0.mp3";
+            return slash < 0 ? null : asciiUrl(SAMPLES_BASE + modelPath.substring(0, slash) + "/speaker_0.mp3");
         }
 
         public String languageKey() {
@@ -298,8 +281,7 @@ public final class PiperDownloads {
                 if (f == null) {
                     continue;
                 }
-                // A Phonon voice's own file is its voice data (.bin), not ONNX.
-                if (path.endsWith(".onnx") || path.endsWith(".bin")) {
+                if (path.endsWith(".onnx")) {
                     c.modelPath = path;
                     c.modelSize = f.optLong("size_bytes", 0);
                     c.modelMd5 = f.optString("md5_digest", null);
@@ -461,17 +443,12 @@ public final class PiperDownloads {
 
     /**
      * Whether a voice may fall behind speech on this phone, so the list says
-     * so instead of hiding it: Supertonic without the NPU (Pixel 8 CPU
-     * 1.0-1.5x real time), and SYSPIN/Rasa letter voices (decoders 7-15x
-     * heavier than Piper's) without the NPU on a phone below flagship speed.
-     * Heavy Enhanced voices have their own label (PiperDevice.enhancedFit).
-     * Pure for JVM tests.
+     * so instead of hiding it: SYSPIN/Rasa letter voices (decoders 7-15x
+     * heavier than Piper's) on a phone below flagship speed. Heavy Enhanced
+     * voices have their own label (PiperDevice.enhancedFit). Pure for JVM tests.
      */
-    public static boolean mayBeSlow(CatalogVoice v, boolean npu, boolean fastCpu) {
-        if (isSupertonic(v)) {
-            return !npu;
-        }
-        return isLetterVoice(v) && !npu && !fastCpu;
+    public static boolean mayBeSlow(CatalogVoice v, boolean fastCpu) {
+        return isLetterVoice(v) && !fastCpu;
     }
 
     /** A SYSPIN or Rasa voice (letters in, not eSpeak phonemes): hosted as vits-*. */
@@ -487,26 +464,10 @@ public final class PiperDownloads {
         } catch (IOException | JSONException e) {
             Log.w(TAG, "Extra voices unavailable", e);
         }
-        if (supertonicOffered(context)) {
-            try {
-                out.addAll(parseCatalog(readAsset(context, SUPERTONIC_CATALOG_ASSET), true));
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, "Supertonic voices unavailable", e);
-            }
-        }
-        if (phononOffered()) {
-            try {
-                out.addAll(parseCatalog(readAsset(context, PHONON_CATALOG_ASSET), true));
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, "Phonon voices unavailable", e);
-            }
-        }
-        if (POCKET_OFFERED) {
-            try {
-                out.addAll(parseCatalog(readAsset(context, POCKET_CATALOG_ASSET), true));
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, "Pocket voices unavailable", e);
-            }
+        try {
+            out.addAll(parseCatalog(readAsset(context, POCKET_CATALOG_ASSET), true));
+        } catch (IOException | JSONException e) {
+            Log.w(TAG, "Pocket voices unavailable", e);
         }
         return out;
     }
@@ -518,48 +479,6 @@ public final class PiperDownloads {
      */
     public static final String POCKET_CATALOG_ASSET = "piper/pocket_voices.json";
     static final String POCKET_RELEASE_PREFIX = "pocket-v";
-    static final boolean POCKET_OFFERED = true;
-
-    /** Gradium Phonon 31M English voices (phonon-v1, build_phonon_catalog.py): Snapdragon NPU only. */
-    public static final String PHONON_CATALOG_ASSET = "piper/phonon_voices.json";
-    static final String PHONON_RELEASE_PREFIX = "phonon-v";
-
-    /** A Phonon catalog entry (its key names it). */
-    static boolean isPhonon(CatalogVoice v) {
-        return v.key != null && v.key.contains("-phonon_");
-    }
-
-    /**
-     * Phonon voices run only on the NPU (~30x real time on an 8 Elite; ~3x
-     * on a Pixel 8's CPU, too slow for a screen reader): the Snapdragon build
-     * with its runtime, on a chip it is compiled for.
-     */
-    public static boolean phononOffered() {
-        return BuildConfig.SNAPDRAGON && NpuFiles.target() != null && Phonon.available();
-    }
-
-    /** A Supertonic catalog entry (its key names it). */
-    static boolean isSupertonic(CatalogVoice v) {
-        return v.key != null && v.key.contains("-supertonic_");
-    }
-
-    /**
-     * Supertonic voices are listed on every phone once the beta switch is on;
-     * without the NPU they are marked as possibly slow ({@link #mayBeSlow}).
-     */
-    public static boolean supertonicOffered(Context context) {
-        return com.animeshahilya.espeakng.EspeakApp.prefs(
-                com.animeshahilya.espeakng.EspeakApp.requireStorageContext(context))
-                .getBoolean(PREF_SUPERTONIC_BETA, false);
-    }
-
-    /**
-     * The hosted voices run on this phone's NPU: the Snapdragon build on a chip
-     * the graphs are compiled for (NpuFiles.TARGETS).
-     */
-    public static boolean npuHere() {
-        return com.animeshahilya.espeakng.BuildConfig.SNAPDRAGON && NpuFiles.target() != null;
-    }
 
     private static String readAsset(Context context, String name) throws IOException {
         try (InputStream in = context.getAssets().open(name)) {
@@ -678,8 +597,7 @@ public final class PiperDownloads {
 
     /**
      * Streams a download into {@code target} (through a .tmp file), keeping it
-     * only when its MD5 is {@code md5}: for files too big to hold in memory
-     * (a compiled NPU graph is up to 140 MB).
+     * only when its MD5 is {@code md5}: for files too big to hold in memory.
      */
     static void fetchFile(String urlString, long maxBytes, String md5, File target) throws IOException {
         final File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
@@ -704,8 +622,36 @@ public final class PiperDownloads {
         }
     }
 
+    /**
+     * A URL with every non-ASCII character percent-encoded as UTF-8. rhasspy has a voice
+     * with one in its path (pt_PT-tugão): sent raw, its sample was a 404 and its
+     * downloads depended on each client's own encoding.
+     */
+    static String asciiUrl(String url) {
+        StringBuilder b = null;
+        for (int i = 0; i < url.length(); ) {
+            final int c = url.codePointAt(i);
+            final int n = Character.charCount(c);
+            if (c < 0x80) {
+                if (b != null) {
+                    b.append((char) c);
+                }
+            } else {
+                if (b == null) {
+                    b = new StringBuilder(url.length() + 16).append(url, 0, i);
+                }
+                for (byte x : new String(Character.toChars(c)).getBytes(java.nio.charset.StandardCharsets.UTF_8)) {
+                    b.append('%').append(Character.toUpperCase(Character.forDigit((x >> 4) & 0xf, 16)))
+                            .append(Character.toUpperCase(Character.forDigit(x & 0xf, 16)));
+                }
+            }
+            i += n;
+        }
+        return b == null ? url : b.toString();
+    }
+
     private static void fetchTo(String urlString, long maxBytes, OutputStream out) throws IOException {
-        String currentUrl = urlString;
+        String currentUrl = asciiUrl(urlString);
         for (int redirects = 0; redirects < 5; redirects++) {
             final HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
             conn.setConnectTimeout(15000);
@@ -1022,7 +968,7 @@ public final class PiperDownloads {
                 }
             }
         }
-        // Supertonic voices' companion files (vocoder, text encoder...) live in the store too.
+        // Pocket's and Kitten's companion files (decoder, style pack...) live in the store too.
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             if (v.config != null && v.config.hasCompanions()) {
                 for (String[] f : v.config.companionFiles.values()) {
@@ -1034,16 +980,104 @@ public final class PiperDownloads {
         }
         final String runtime = PiperModel.loadedRuntimeVersion();
         collectSharedGarbage(PiperVoiceStore.sharedDir(storageContext), referenced, runtime);
-        boolean phonon = false;
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             collectVoiceGarbage(v.dir, runtime);
-            phonon |= v.config != null && v.config.isPhonon();
         }
-        // Phonon's compiled NPU model (83 MB on an 8 Elite) and its assembled
-        // bundle stayed after the last Phonon voice was deleted; the next
-        // Phonon install fetches the model again, as the first one did.
-        if (!phonon) {
-            FileUtils.deleteRecursively(PhononBundle.dir(PiperVoiceStore.voicesDir(storageContext)));
+    }
+
+    /**
+     * Voices of the engines removed with the Snapdragon build (2026-12-01):
+     * Gradium Phonon (NPU only) and Supertone Supertonic (a beta that needed the
+     * NPU to keep up). Their folders hold a config no runtime reads any more,
+     * which {@link PiperVoiceStore#list} already skips.
+     */
+    static boolean isRetiredKey(String key) {
+        return key.contains("-phonon_") || key.contains("-supertonic_");
+    }
+
+    /**
+     * What the Snapdragon build left in a voice folder: hosted NPU sources and
+     * their .md5/.size stamps ("npu*.onnx"), graphs compiled from them
+     * ("model.<runtime>.npuenc.<size>.ctx.onnx" and its "_qnn.bin", ".npuq.",
+     * ".npumid." copies), failure markers and the boundary record.
+     */
+    static boolean isNpuLeftover(String name) {
+        return name.startsWith("npu") || name.contains(".npu") || name.endsWith(".ctx.onnx")
+                || name.endsWith("_qnn.bin") || name.endsWith(".failed") || name.endsWith(".boundary");
+    }
+
+    /**
+     * Once after the update that removed QNN, then cheap: deletes Phonon and
+     * Supertonic voices (a language one of them spoke moves to the best other
+     * installed voice of that language - kept_voices order - or to eSpeak),
+     * Phonon's compiled model folder and every voice's NPU files. Shared
+     * files only they used go with {@link PiperVoiceStore#delete}'s
+     * collection. Off the main thread.
+     */
+    public static void removeRetiredVoices(Context appContext, Context storageContext) {
+        final File voicesDir = PiperVoiceStore.voicesDir(storageContext);
+        final SharedPreferences settings = settingsPrefs(storageContext);
+        final java.util.Set<String> orphaned = new java.util.HashSet<>();
+        for (Map.Entry<String, ?> e : settings.getAll().entrySet()) {
+            if (e.getKey().startsWith(PiperVoiceStore.PREF_VOICE_PREFIX) && e.getValue() instanceof String
+                    && isRetiredKey((String) e.getValue())) {
+                orphaned.add(e.getKey().substring(PiperVoiceStore.PREF_VOICE_PREFIX.length()));
+            }
+        }
+        boolean removed = false;
+        final File[] dirs = voicesDir.listFiles();
+        if (dirs != null) {
+            for (File dir : dirs) {
+                if (dir.isDirectory() && isRetiredKey(dir.getName())) {
+                    PiperVoiceStore.delete(storageContext, settings, dir.getName());
+                    removed = true;
+                }
+            }
+        }
+        FileUtils.deleteRecursively(new File(voicesDir.getParentFile(), "phonon"));
+        settings.edit().remove("piper_supertonic_beta").apply();
+        if (!orphaned.isEmpty()) {
+            final Map<String, java.util.Set<String>> kept = keptVoices(appContext);
+            for (String lang : orphaned) {
+                if (PiperVoiceStore.assignedKey(settings, lang) != null) {
+                    continue;
+                }
+                PiperVoiceStore.Installed best = null;
+                int bestRank = Integer.MAX_VALUE;
+                for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
+                    if (!lang.equals(v.languageKey())) {
+                        continue;
+                    }
+                    final int at = new ArrayList<>(kept.getOrDefault(v.config.languageFamily,
+                            Collections.emptySet())).indexOf(v.key);
+                    final int rank = at < 0 ? Integer.MAX_VALUE - 1 : at; // unranked: after every ranked one
+                    if (best == null || rank < bestRank) {
+                        best = v;
+                        bestRank = rank;
+                    }
+                }
+                if (best != null) {
+                    PiperVoiceStore.assign(settings, lang, best.key);
+                    Log.i(TAG, "Language " + lang + " moved from a retired voice to " + best.key);
+                }
+            }
+        }
+        for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
+            final File[] files = v.dir.listFiles();
+            if (files == null) {
+                continue;
+            }
+            for (File f : files) {
+                if (isNpuLeftover(f.getName())) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                    removed = true;
+                }
+            }
+        }
+        if (removed) {
+            PiperVoiceStore.invalidate();
+            broadcastChanged(appContext, null, null);
         }
     }
 
@@ -1062,7 +1096,7 @@ public final class PiperDownloads {
      * A voice folder's leftovers: links into the shared store whose target
      * went (a Galaxy S25 Ultra kept 1.29 links in every voice after the
      * store dropped those copies), and what another ONNX Runtime version made
-     * here (optimized copies, compiled NPU graphs - ~33 MB a voice) once this
+     * here (optimized copies) once this
      * runtime's own copy exists. Older copies alone stay: they are adopted
      * when the original model is gone.
      */
@@ -1096,11 +1130,9 @@ public final class PiperDownloads {
 
     /**
      * Also, with {@code runtime} known: a copy another ONNX Runtime version
-     * wrote ({@code <md5>.<version>.enc.ort}, {@code ...st-flow96.ctx.onnx})
-     * goes once this runtime's copy of it exists. The Snapdragon build keeps
-     * originals, so a runtime update re-optimizes instead of adopting the old
-     * copy, and the old one stayed (Galaxy S25 Ultra: 1.29 and 1.31 copies
-     * beside 1.30's).
+     * wrote ({@code <md5>.<version>.enc.ort}) goes once this runtime's copy
+     * of it exists (Galaxy S25 Ultra: 1.29 and 1.31 copies stayed beside
+     * 1.30's).
      */
     private static final java.util.regex.Pattern VERSIONED =
             java.util.regex.Pattern.compile("([0-9a-f]{32})\\.(\\d+\\.\\d+\\.\\d+)\\.(.+)");
@@ -1200,7 +1232,7 @@ public final class PiperDownloads {
         }
         final DownloadManager dm = appContext.getSystemService(DownloadManager.class);
         final DownloadManager.Request request = new DownloadManager.Request(
-                Uri.parse(voice.baseUrl + voice.modelPath))
+                Uri.parse(asciiUrl(voice.baseUrl + voice.modelPath)))
                 .setTitle(appContext.getString(R.string.piper_download_title, voice.displayName()))
                 .setDescription(appContext.getString(R.string.piper_download_description,
                         voice.nameNative, voice.country))
@@ -1334,7 +1366,7 @@ public final class PiperDownloads {
                 throw new IOException("Cannot move " + staging + " to " + dest);
             }
             announceInstalled(appContext, storageContext, key);
-            // Files that go with some voices: NPU decoders (Snapdragon build), Arabic vowel marks.
+            // Files that go with some voices: companions (Pocket, Kitten), Arabic vowel marks.
             EspeakApp.runAsync(() -> {
                 fetchVoiceExtras(appContext, storageContext);
                 prepare(storageContext, key);
@@ -1397,7 +1429,7 @@ public final class PiperDownloads {
 
     /**
      * Gives installed voices the extra files they use: the Arabic vowel-mark
-     * model ({@link Tashkeel}) and, on the Snapdragon build, NPU decoders.
+     * model ({@link Tashkeel}) and companion files (Pocket, Kitten).
      * Cheap when all are present. Blocking; off the main thread.
      */
     public static void fetchVoiceExtras(Context appContext, Context storageContext) {
@@ -1406,26 +1438,21 @@ public final class PiperDownloads {
         // ("Cannot write ...json.tmp"); the second now finds them stamped.
         synchronized (EXTRAS_LOCK) {
             fetchTashkeel(storageContext);
-            // Supertonic's companion files (a few MB) before the NPU files
-            // (~184 MB): without its style a new voice cannot load even on the
-            // CPU, and it waited out the whole NPU download (Galaxy S25, 36 s).
-            fetchSupertonicFiles(appContext, storageContext);
-            fetchNpuDecoders(appContext, storageContext);
+            fetchCompanionFiles(appContext, storageContext);
         }
     }
 
     private static final Object EXTRAS_LOCK = new Object();
 
     /**
-     * Each installed Supertonic voice's companion files (duration predictor,
-     * text encoder, vocoder, tokenizer table, tts.json, its style), listed
-     * with their MD5s in its catalog-pinned config: fetched once into the
-     * shared store (any network, MD5-checked) and linked into the voice
-     * folder, so the second and every later Supertonic voice downloads only
-     * its ~290 KB style. A voice with a file missing does not load (eSpeak
-     * speaks); the service start retries.
+     * Each installed voice's companion files (Pocket's decoder, tokenizer,
+     * metadata and voice state; Kitten's style pack), listed with their MD5s
+     * in its catalog-pinned config: fetched once into the shared store (any
+     * network, MD5-checked) and linked into the voice folder, so a second
+     * voice on the same model downloads only its own files. A voice with a
+     * file missing does not load (eSpeak speaks); the service start retries.
      */
-    public static void fetchSupertonicFiles(Context appContext, Context storageContext) {
+    public static void fetchCompanionFiles(Context appContext, Context storageContext) {
         final File sharedDir = PiperVoiceStore.sharedDir(storageContext);
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             if (v.config == null || !v.config.hasCompanions()) {
@@ -1441,17 +1468,17 @@ public final class PiperDownloads {
                     if (target.isFile() && target.length() == size) {
                         continue;
                     }
-                    if (!isMd5(md5) || !isSafePath(path) || !(path.startsWith(SUPERTONIC_RELEASE_PREFIX) || path.startsWith(PHONON_RELEASE_PREFIX)
-                            || path.startsWith(POCKET_RELEASE_PREFIX) || path.startsWith(KITTEN_RELEASE_PREFIX))
+                    if (!isMd5(md5) || !isSafePath(path)
+                            || !(path.startsWith(POCKET_RELEASE_PREFIX) || path.startsWith(KITTEN_RELEASE_PREFIX))
                             || !isSafeKey(e.getKey()) || e.getKey().indexOf('.') < 0) {
-                        throw new IOException("Bad Supertonic file entry " + e.getKey());
+                        throw new IOException("Bad companion file entry " + e.getKey());
                     }
                     final String ext = e.getKey().substring(e.getKey().lastIndexOf('.'));
                     final File shared = new File(sharedDir, md5 + ext);
                     if (!shared.isFile() || shared.length() != size) {
                         final byte[] data = fetch(RESPIN_SYSPIN_RELEASES + path, 64 * 1024 * 1024);
                         if (!md5.equalsIgnoreCase(md5(data))) {
-                            throw new IOException("Supertonic file checksum mismatch: " + path);
+                            throw new IOException("Companion file checksum mismatch: " + path);
                         }
                         //noinspection ResultOfMethodCallIgnored
                         sharedDir.mkdirs();
@@ -1471,7 +1498,7 @@ public final class PiperDownloads {
                     added = true;
                 }
             } catch (IOException | RuntimeException e) {
-                Log.w(TAG, "Supertonic files for " + v.key + " not fetched; tried again later", e);
+                Log.w(TAG, "Companion files for " + v.key + " not fetched; tried again later", e);
             }
             if (added) {
                 broadcastChanged(appContext, v.key, null);
@@ -1503,303 +1530,6 @@ public final class PiperDownloads {
                 Log.w(TAG, "Arabic vowel marks for " + v.key + " not fetched; tried again later", e);
             }
         }
-    }
-
-    /** voice key -> its INT8 NPU decoder (Snapdragon build), from sherpa-onnx-respin-syspin. */
-    public static final String NPU_DECODERS_ASSET = "piper/npu_decoders.json";
-
-    /**
-     * Snapdragon build: gives every installed voice that has one its INT8 NPU
-     * decoder (~15 MB, any network), checksum-verified, then reloads the voice
-     * so PiperModel picks it up. Cheap when all are present: run it at every
-     * service start and after an install. Blocking; off the main thread.
-     */
-    public static void fetchNpuDecoders(Context appContext, Context storageContext) {
-        final JSONObject compiled = NpuFiles.hasNpuRuntime() ? compiledForThisChip(appContext) : null;
-        if (compiled == null) {
-            return;
-        }
-        // One reload per voice that got files, after both lists: each list
-        // reloading on its own loaded a new SYSPIN/Rasa voice twice.
-        final java.util.Set<String> changed = new java.util.LinkedHashSet<>();
-        fetchNpuList(appContext, storageContext, NPU_DECODERS_ASSET, false, compiled, changed);
-        fetchNpuList(appContext, storageContext, NPU_FILES_ASSET, true, compiled, changed);
-        changed.addAll(fetchSupertonicNpu(storageContext, compiled));
-        changed.addAll(fetchPhononNpu(storageContext, compiled));
-        for (String key : changed) {
-            Log.i(TAG, "NPU files for " + key + " installed");
-            broadcastChanged(appContext, key, null);
-        }
-    }
-
-    /**
-     * Hosted NPU files for the rest of each voice (build_npu_enc.py, release
-     * npu-v2): the encoder's three parts and, for voices with no INT8 decoder,
-     * a fixed-window decoder. The phone only compiles them.
-     */
-    public static final String NPU_FILES_ASSET = "piper/npu_files.json";
-    /** npu_files.json entry -> the file it becomes in the voice folder. */
-    private static final String[][] NPU_FILE_NAMES = {
-            {"enc", PiperModel.NPU_ENC_FILE}, {"mid", PiperModel.NPU_MID_FILE},
-            {"flow", PiperModel.NPU_FLOW_FILE}, {"dec", PiperModel.NPU_DECODER16_FILE}};
-
-    /**
-     * Fetches the files a bundled list names for each installed voice: in
-     * npu_decoders.json one decoder per voice ({@code sets} false), in
-     * npu_files.json a set per voice. MD5-checked, stamped, skipped when the
-     * stamp already matches; a voice that got a file is reloaded.
-     */
-    private static void fetchNpuList(Context appContext, Context storageContext, String asset, boolean sets,
-                                     JSONObject compiled, java.util.Set<String> changedKeys) {
-        final JSONObject list;
-        try (InputStream in = appContext.getAssets().open(asset)) {
-            list = new JSONObject(FileUtils.read(in));
-        } catch (IOException | JSONException e) {
-            Log.w(TAG, "NPU list " + asset + " unavailable", e);
-            return;
-        }
-        final String base = list.optString("base_url", "");
-        final JSONObject voices = list.optJSONObject("voices");
-        if (voices == null || !RESPIN_SYSPIN_RELEASES.equals(base)) {
-            return;
-        }
-        for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            final JSONObject entry = voices.optJSONObject(v.key);
-            if (entry == null) {
-                continue;
-            }
-            boolean changed = false;
-            try {
-                if (!sets) {
-                    changed = fetchCompiled(compiled, entry, new File(v.dir, PiperModel.NPU_DECODER_FILE));
-                } else {
-                    for (String[] f : NPU_FILE_NAMES) {
-                        final JSONObject file = entry.optJSONObject(f[0]);
-                        if (file == null) {
-                            continue;
-                        }
-                        // The middle part runs on the CPU: the phone makes its own copy.
-                        final File target = new File(v.dir, f[1]);
-                        changed |= "mid".equals(f[0]) ? fetchNpuFile(base, file, target)
-                                : fetchCompiled(compiled, file, target);
-                    }
-                }
-            } catch (IOException | JSONException | RuntimeException e) {
-                Log.w(TAG, "NPU files for " + v.key + " not fetched; tried again later", e);
-            }
-            if (changed) {
-                changedKeys.add(v.key);
-            }
-        }
-    }
-
-    /**
-     * NPU graphs compiled on the PC per Snapdragon (sherpa-onnx-respin-syspin
-     * build_npu_ctx.py / build_supertonic_ctx.py), one release per chip:
-     * {"targets": {"SM8750": {"release", "graphs": {source md5: [files]},
-     * "supertonic": {"source_md5", "files"}}}}. A graph's files are named as
-     * the phone used to name what it compiled itself, so NpuFiles finds them.
-     */
-    public static final String NPU_CTX_ASSET = "piper/npu_ctx.json";
-
-    /** This chip's entry in {@link #NPU_CTX_ASSET}, or null (no compiled graphs: the CPU speaks). */
-    private static JSONObject compiledForThisChip(Context appContext) {
-        try (InputStream in = appContext.getAssets().open(NPU_CTX_ASSET)) {
-            final JSONObject list = new JSONObject(FileUtils.read(in));
-            final JSONObject targets = list.optJSONObject("targets");
-            return targets == null || NpuFiles.target() == null ? null : targets.optJSONObject(NpuFiles.target());
-        } catch (IOException | JSONException e) {
-            Log.w(TAG, "Compiled NPU list unavailable", e);
-            return null;
-        }
-    }
-
-    /**
-     * A hosted NPU part ({@code src}: the source graph's md5 and size) as
-     * graphs compiled for this chip, into the voice folder under the names
-     * NpuFiles looks for; the source itself is not downloaded. Skipped when
-     * its stamp matches and the compiled graph is here. False when nothing
-     * is compiled for it (that part stays on the CPU).
-     */
-    private static boolean fetchCompiled(JSONObject compiled, JSONObject src, File hosted)
-            throws IOException, JSONException {
-        final String md5 = src.optString("md5_digest", "").toLowerCase(Locale.ROOT);
-        final JSONObject graphs = compiled.optJSONObject("graphs");
-        final org.json.JSONArray files = graphs == null ? null : graphs.optJSONArray(md5);
-        if (files == null || !isMd5(md5)) {
-            return false;
-        }
-        final File stamp = new File(hosted.getParentFile(), hosted.getName() + ".md5");
-        if (stamp.isFile() && md5.equals(FileUtils.readText(stamp).trim().toLowerCase(Locale.ROOT))
-                && NpuFiles.compiledAvailable(hosted)) {
-            return false;
-        }
-        NpuFiles.forgetCompiled(hosted);
-        //noinspection ResultOfMethodCallIgnored
-        hosted.delete(); // a source from before: the compiled graph takes its place
-        NpuFiles.recordHostedSize(hosted, src.getLong("size_bytes"));
-        // Named for this app's runtime version: another version's names would never be found.
-        final String expected = NpuFiles.compiledOf(hosted).getName();
-        final String stem = expected.substring(0, expected.length() - ".onnx".length());
-        boolean found = false;
-        for (int i = 0; i < files.length(); i++) {
-            final String name = files.getJSONObject(i).getString("name");
-            if (!isSafeKey(name) || !name.startsWith(stem)) {
-                NpuFiles.forgetCompiled(hosted);
-                throw new IOException("compiled " + name + " is not " + expected);
-            }
-            found |= name.equals(expected);
-        }
-        if (!found) {
-            NpuFiles.forgetCompiled(hosted);
-            throw new IOException("no " + expected + " in the compiled list");
-        }
-        final String release = compiled.getString("release");
-        for (JSONObject f : wrappersLast(files)) {
-            fetchFile(RESPIN_SYSPIN_RELEASES + release + "/" + md5 + "-" + f.getString("name"),
-                    f.getLong("size_bytes"), f.getString("md5_digest"),
-                    new File(hosted.getParentFile(), f.getString("name")));
-        }
-        FileUtils.write(stamp, md5.getBytes(StandardCharsets.UTF_8));
-        return true;
-    }
-
-    /**
-     * Compiled files with each graph's weights (_qnn.bin) before the wrapper
-     * (.onnx) naming them: a voice loading meanwhile finds a wrapper only with
-     * its weights. The list order put the wrapper first, and a load in that
-     * gap failed and kept the voice off the NPU (Galaxy S25, Kannada Chetan).
-     */
-    static List<JSONObject> wrappersLast(org.json.JSONArray files) throws JSONException {
-        final List<JSONObject> out = new ArrayList<>();
-        for (int i = 0; i < files.length(); i++) {
-            out.add(files.getJSONObject(i));
-        }
-        out.sort(java.util.Comparator.comparing(f -> f.optString("name").endsWith(".onnx")));
-        return out;
-    }
-
-    /**
-     * Supertonic's compiled buckets (flow and vocoder, each sharing one weights
-     * file) into the shared store, when a Supertonic voice is installed;
-     * returns the voices to reload.
-     */
-    private static List<String> fetchSupertonicNpu(Context storageContext, JSONObject compiled) {
-        final List<String> reload = new ArrayList<>();
-        final JSONObject st = compiled.optJSONObject("supertonic");
-        if (st == null) {
-            return reload;
-        }
-        final String md5 = st.optString("source_md5", "").toLowerCase(Locale.ROOT);
-        for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            if (v.config != null && v.config.isSupertonic() && md5.equals(ModelFiles.sourceMd5(v.dir))) {
-                reload.add(v.key);
-            }
-        }
-        if (reload.isEmpty()) {
-            return reload;
-        }
-        final File shared = PiperVoiceStore.sharedDir(storageContext);
-        final String prefix = md5 + "." + PiperModel.env().getVersion() + ".st-";
-        boolean fetched = false;
-        try {
-            for (JSONObject f : wrappersLast(st.getJSONArray("files"))) {
-                final String name = f.getString("name");
-                if (!isSafeKey(name) || !name.startsWith(prefix)) {
-                    throw new IOException("compiled " + name + " is not for " + prefix);
-                }
-                // Stamped, not sized: a wrapper and the weights file it names
-                // must come from one build (two builds' files can match in size
-                // and still name different graphs).
-                final File target = new File(shared, name);
-                final File stamp = new File(shared, name + ".md5");
-                final String fileMd5 = f.getString("md5_digest");
-                if (target.isFile() && stamp.isFile() && fileMd5.equalsIgnoreCase(FileUtils.readText(stamp).trim())) {
-                    continue;
-                }
-                //noinspection ResultOfMethodCallIgnored
-                shared.mkdirs();
-                fetchFile(RESPIN_SYSPIN_RELEASES + compiled.getString("release") + "/" + name,
-                        f.getLong("size_bytes"), fileMd5, target);
-                FileUtils.write(stamp, fileMd5.getBytes(StandardCharsets.UTF_8));
-                fetched = true;
-            }
-        } catch (IOException | JSONException | RuntimeException e) {
-            Log.w(TAG, "Supertonic NPU files not fetched; tried again later", e);
-            return new ArrayList<>();
-        }
-        return fetched ? reload : new ArrayList<>();
-    }
-
-    /**
-     * Phonon's model compiled for this chip (one ~84 MB file, from Gradium's
-     * bundle) into {@code piper/phonon/} when a Phonon voice is installed;
-     * the folder goes when none is. Returns the voices to reload.
-     */
-    private static List<String> fetchPhononNpu(Context storageContext, JSONObject compiled) {
-        final List<String> reload = new ArrayList<>();
-        for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            if (v.config != null && v.config.isPhonon()) {
-                reload.add(v.key);
-            }
-        }
-        final File dir = PhononBundle.dir(PiperVoiceStore.voicesDir(storageContext));
-        if (reload.isEmpty()) {
-            FileUtils.deleteRecursively(dir);
-            return reload;
-        }
-        final JSONObject phonon = compiled.optJSONObject("phonon");
-        boolean fetched = false;
-        try {
-            final org.json.JSONArray files = phonon == null ? new org.json.JSONArray() : phonon.getJSONArray("files");
-            for (int i = 0; i < files.length(); i++) {
-                final JSONObject f = files.getJSONObject(i);
-                final String name = f.getString("name");
-                final String fileMd5 = f.getString("md5_digest");
-                if (!isSafeKey(name) || !name.startsWith("phonon-")) {
-                    throw new IOException("bad Phonon file " + name);
-                }
-                final File target = new File(dir, name);
-                final File stamp = new File(dir, name + ".md5");
-                if (target.isFile() && stamp.isFile() && fileMd5.equalsIgnoreCase(FileUtils.readText(stamp).trim())) {
-                    continue;
-                }
-                //noinspection ResultOfMethodCallIgnored
-                dir.mkdirs();
-                fetchFile(RESPIN_SYSPIN_RELEASES + compiled.getString("release") + "/" + name,
-                        f.getLong("size_bytes"), fileMd5, target);
-                FileUtils.write(stamp, fileMd5.getBytes(StandardCharsets.UTF_8));
-                fetched = true;
-            }
-        } catch (IOException | JSONException | RuntimeException e) {
-            Log.w(TAG, "Phonon NPU model not fetched; tried again later", e);
-            return new ArrayList<>();
-        }
-        return fetched ? reload : new ArrayList<>();
-    }
-
-    /** One hosted file into {@code target} unless its MD5 stamp already matches; true when written. */
-    private static boolean fetchNpuFile(String base, JSONObject f, File target) throws IOException, JSONException {
-        final String path = f.optString("path", "");
-        if (!isSafePath(path)) {
-            return false;
-        }
-        final String md5 = f.optString("md5_digest", "");
-        final File stamp = new File(target.getParentFile(), target.getName() + ".md5");
-        // Once compiled the file itself is deleted (NpuFiles.hostedSize); it
-        // is fetched again only when this runtime has nothing compiled from it.
-        if (stamp.isFile() && md5.equalsIgnoreCase(FileUtils.readText(stamp).trim())
-                && (target.isFile() || NpuFiles.compiledAvailable(target))) {
-            return false;
-        }
-        final byte[] data = fetch(base + path, 64 * 1024 * 1024);
-        if (!md5.equalsIgnoreCase(md5(data))) {
-            throw new IOException("NPU file checksum mismatch: " + path);
-        }
-        FileUtils.write(target, data);
-        FileUtils.write(stamp, md5.getBytes(StandardCharsets.UTF_8));
-        NpuFiles.forgetCompiled(target);
-        return true;
     }
 
     /**
@@ -1889,7 +1619,6 @@ public final class PiperDownloads {
         // checkForUpdates does not download the same voice again.
         final String configMd5 = standard.configMd5 != null ? standard.configMd5 : md5(bytes);
         FileUtils.write(new File(target, SOURCE_FILE), (modelMd5 + "\n" + configMd5).getBytes(StandardCharsets.UTF_8));
-        ModelFiles.forgetOptimized(target);
 
         final SharedPreferences prefs = settingsPrefs(storageContext);
         final Map<String, ?> all = prefs.getAll();
@@ -2012,8 +1741,8 @@ public final class PiperDownloads {
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             // A voice installed from the shared store's optimized copy (a second
             // Rasa voice) has nothing of its own until it loads; reinstalling it
-            // wiped its folder at every start, NPU files too, under a load
-            // (Galaxy S25: Kannada Chetan read by eSpeak, then kept on the CPU).
+            // wiped its folder at every start, under a load (Galaxy S25: Kannada
+            // Chetan read by eSpeak).
             final String md5 = ModelFiles.sourceMd5(v.dir);
             if (!ModelFiles.hasModel(v.dir) && !pending.contains(v.key)
                     && (md5 == null || !ModelFiles.hasSharedOptimized(shared, md5))) {
@@ -2083,9 +1812,8 @@ public final class PiperDownloads {
     }
 
     /**
-     * Part of the download: the new voice's optimized copy and NPU graph are
-     * built now (after its extras, which include the INT8 NPU decoder), not
-     * at its first use.
+     * Part of the download: the new voice's optimized copy is built now
+     * (after its extras), not at its first use.
      */
     private static void prepare(Context storageContext, String key) {
         final PiperVoiceStore.Installed v = PiperVoiceStore.find(storageContext, key);

@@ -205,10 +205,9 @@ public class PiperCatalogTest {
         for (PiperDownloads.CatalogVoice v : PiperDownloads.parseCatalog(json, true)) {
             final boolean letter = v.modelPath.contains("/vits-");
             letters += letter ? 1 : 0;
-            // SYSPIN/Rasa: slow only without the NPU on a phone below flagship speed.
-            assertEquals(v.key, letter, PiperDownloads.mayBeSlow(v, false, false));
-            assertFalse(v.key, PiperDownloads.mayBeSlow(v, false, true));
-            assertFalse(v.key, PiperDownloads.mayBeSlow(v, true, false));
+            // SYSPIN/Rasa: slow only on a phone below flagship speed.
+            assertEquals(v.key, letter, PiperDownloads.mayBeSlow(v, false));
+            assertFalse(v.key, PiperDownloads.mayBeSlow(v, true));
         }
         assertTrue(letters > 10);
         assertTrue(PiperDownloads.isOffered("low"));
@@ -275,18 +274,24 @@ public class PiperCatalogTest {
         assertTrue(keptAsset().get("kn").contains("kn_IN-vikram-medium"));
     }
 
-    /** Weights before the wrapper naming them, list order kept otherwise. */
+    /** The update that removed QNN: which voice folders and NPU files go. */
     @Test
-    public void compiledWrappersComeLast() throws Exception {
-        final List<org.json.JSONObject> out = PiperDownloads.wrappersLast(new org.json.JSONArray(
-                "[{\"name\":\"a.ctx.onnx\"},{\"name\":\"a.ctx_qnn.bin\"},{\"name\":\"b.ctx.onnx\"},"
-                        + "{\"name\":\"b.ctx_qnn.bin\"}]"));
-        final List<String> names = new java.util.ArrayList<>();
-        for (org.json.JSONObject f : out) {
-            names.add(f.getString("name"));
+    public void retiredVoicesAndNpuLeftoversAreRecognised() {
+        assertTrue(PiperDownloads.isRetiredKey("en_US-phonon_easton-medium"));
+        assertTrue(PiperDownloads.isRetiredKey("hi_IN-supertonic_female_1-medium"));
+        assertFalse(PiperDownloads.isRetiredKey("en_US-pocket_alba-medium"));
+        assertFalse(PiperDownloads.isRetiredKey("en_US-amy-medium"));
+        for (String npu : new String[] {"npu.onnx", "npu.onnx.md5", "npudec.onnx.size", "npuenc.onnx",
+                "model.1.30.0.npuenc.4521.ctx.onnx", "model.1.30.0.npuenc.4521.ctx_qnn.bin",
+                "model.1.30.0.npuq.1500000.onnx", "model.1.30.0.npumid.88.ort", "model.1.30.0.npuq-r4.15.failed",
+                "model.1.30.0.boundary"}) {
+            assertTrue(npu, PiperDownloads.isNpuLeftover(npu));
         }
-        assertEquals(java.util.Arrays.asList("a.ctx_qnn.bin", "b.ctx_qnn.bin", "a.ctx.onnx", "b.ctx.onnx"),
-                names);
+        for (String kept : new String[] {"model.onnx", "model.onnx.json", "source", "model.1.30.0.enc.ort",
+                "model.1.30.0.dec.ort", "model.1.30.0.whole.ort", "decoder.onnx", "voice.bin", "style.bin",
+                "tokenizer.json", "pocket.json"}) {
+            assertFalse(kept, PiperDownloads.isNpuLeftover(kept));
+        }
     }
 
     @Test
@@ -310,23 +315,13 @@ public class PiperCatalogTest {
         assertEquals(PiperVoiceStore.languageKey("en"), PiperVoiceStore.languageKey(Locale.US));
     }
 
-    /** The Snapdragon build's NPU decoders: our release only, pinned, Standard keys of the catalog. */
+    /** rhasspy's pt_PT-tugão: its sample and files are only found percent-encoded. */
     @Test
-    public void bundledNpuDecodersArePinnedToOurRelease() throws Exception {
-        final org.json.JSONObject list = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperDownloads.NPU_DECODERS_ASSET)), "UTF-8"));
-        assertEquals(PiperDownloads.RESPIN_SYSPIN_RELEASES, list.getString("base_url"));
-        final org.json.JSONObject voices = list.getJSONObject("voices");
-        assertTrue(voices.length() >= 30);
-        final java.util.Iterator<String> keys = voices.keys();
-        while (keys.hasNext()) {
-            final String key = keys.next();
-            final org.json.JSONObject f = voices.getJSONObject(key);
-            assertFalse(key, key.endsWith("-compact"));
-            assertTrue(key, f.getString("path").matches("npu-v1/[^/]+-npu\\.onnx"));
-            assertTrue(key, PiperDownloads.isSafePath(f.getString("path")));
-            assertEquals(key, 32, f.getString("md5_digest").length());
-            assertTrue(key, f.getLong("size_bytes") > 1_000_000L);
-        }
+    public void nonAsciiUrlsArePercentEncoded() {
+        assertEquals("https://rhasspy.github.io/piper-samples/samples/pt/pt_PT/tug%C3%A3o/medium/speaker_0.mp3",
+                PiperDownloads.asciiUrl("https://rhasspy.github.io/piper-samples/samples/pt/pt_PT/tugão/medium/speaker_0.mp3"));
+        final String plain = "https://huggingface.co/rhasspy/piper-voices/resolve/main/voices.json";
+        assertSame(plain, PiperDownloads.asciiUrl(plain));
+        assertEquals("a%F0%9F%98%80b", PiperDownloads.asciiUrl("a😀b"));
     }
 }

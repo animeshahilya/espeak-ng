@@ -54,7 +54,7 @@ import java.util.zip.ZipInputStream;
  * "&lt;language&gt;-&lt;name&gt;-imported", which no catalog lists: update
  * checks and restores pass it by, and it keeps its original model
  * ({@link PiperVoiceStore#IMPORTED_FILE}), since it could never be
- * downloaded again. No NPU files exist for it; it runs on the CPU.
+ * downloaded again.
  */
 public final class VoiceImport {
     private static final String TAG = "VoiceImport";

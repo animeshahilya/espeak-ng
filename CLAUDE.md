@@ -55,7 +55,7 @@ Output APKs land in `build/outputs/apk/debug/` and `build/outputs/apk/release/`.
 ## Build Configuration
 
 - Package/namespace `com.animeshahilya.espeakng`; app label "eSpeak NG Advanced" (`R.string.app_name`, translatable="false" - single source, no per-locale override)
-- compileSdk 36, minSdk 26 (Android 8.0+; the Snapdragon APK 27, for Qualcomm's QNN plugin), targetSdk 36
+- compileSdk 36, minSdk 26 (Android 8.0+), targetSdk 36
 - NDK 30.0.16248370 (r30), CMake 3.22.1
 - JDK 17 (Temurin) toolchain across dev and CI
 - Native binaries built with 16 KB ELF page alignment for Android 15+ compatibility
@@ -383,7 +383,7 @@ voices" does not, so voices can still be deleted to free space.
 - **Engine speed check** (2026-11-30, `scratch/voice-eval engine_bench.py`):
   one voice per engine through the TTS framework (`EnglishVoicesDeviceTest`
   records request -> first audio -> done per item; the setup test now waits
-  for companion/NPU files, or Phonon and Supertonic silently ran as eSpeak).
+  for companion files, or a voice that needs them silently ran as eSpeak).
   S25 Ultra, its saved 450 wpm, lone word / sentence first audio, paragraph
   done: Phonon 18/18 ms, 0.6 s; tiny-voca 37/79 ms, 0.25 s; Amy 39/42 ms,
   0.65 s; Thorsten high 56/47 ms, 0.8 s; Chetan 56/74 ms, 0.75 s; Kitten
@@ -407,14 +407,13 @@ voices" does not, so voices can still be deleted to free space.
   as Enhanced and "low"/"x_low" as Light. **No voice is hidden** (user,
   2026-11-16: "no voice should be hidden, just add a warning on the phones
   where it may be slow"): Enhanced says "may pause" on LOW tier (and
-  heavy ones without a fast CPU); Supertonic without the NPU, and SYSPIN/Rasa letter
-  voices without the NPU on a phone below performance class 33, say "may
-  pause on this phone" (`PiperDownloads.mayBeSlow`, `npuHere`). Phonon is
-  the one exception: it runs only on the NPU of `NpuFiles.TARGETS`.
-  Samsung declares no media performance class, even on the Galaxy S25 Ultra
-  (8 Elite, 12 GB), so every heavy Enhanced voice there said "may pause"
-  (screen check, 2026-11-19); `PiperDevice.effectiveClass` counts an
-  undeclared `NpuFiles.TARGETS` chip as class 33, so they no longer do.
+  heavy ones without a fast CPU); SYSPIN/Rasa letter voices on a phone
+  below performance class 33 say "may pause on this phone"
+  (`PiperDownloads.mayBeSlow`). Samsung declares no media performance class,
+  even on the Galaxy S25 Ultra (8 Elite, 12 GB), so every heavy Enhanced
+  voice there said "may pause" (screen check, 2026-11-19);
+  `PiperDevice.effectiveClass` counts an undeclared
+  `PiperDevice.FLAGSHIP_CHIPS` chip as class 33, so they no longer do.
   **One "recommended" per language** (2026-11-29, user's plan): the best
   graded voice (first in `kept_voices.json`, whose order is the ranking -
   `parseKept` keeps it) that is not slow on this phone says "<quality>,
@@ -427,9 +426,7 @@ voices" does not, so voices can still be deleted to free space.
 - **No NNAPI** (removed 2026-10-08 with its opt-in switch, user's call):
   on a Pixel 8 it took ~10 of ~2700 VITS nodes, ran them on Android's
   reference CPU driver (15% slower) and failed the run for the unoptimized
-  graph. Snapdragon phones get the NPU directly from the Snapdragon build
-  (QNN) instead. Not yet measured: NNAPI on a Snapdragon too old to be
-  offered NPU voices (outside NpuFiles.TARGETS).
+  graph. The QNN route that replaced it went too (see "No NPU").
 - **Stop.** `onStop()` -> `PiperEngine.stop()` -> ORT `RunOptions.setTerminate`,
   plus the chunk loop checks between chunks.
 - **Customization.** `piper_style` (Steady/Natural/Lively) multiplies the
@@ -626,7 +623,7 @@ voices" does not, so voices can still be deleted to free space.
   left alone; clause spans are mapped back (`PiperPhonemes.remap`) so word
   ranges stay on the caller's text. Its 10 MB model (MIT, rhasspy/piper-
   phonemize pinned commit, MD5-checked) is fetched beside the voice by
-  `PiperDownloads.fetchVoiceExtras` (with the NPU decoders), so the APK does not
+  `PiperDownloads.fetchVoiceExtras`, so the APK does not
   grow; without it Kareem reads unvowelled as before. Emirati was trained
   without vowel marks and gets worse with them (15 -> 19%).
   `PiperVoiceConfig.SHORT_CHUNKS` (2026-10-07): Indian English Rahul collapses
@@ -703,231 +700,42 @@ voices" does not, so voices can still be deleted to free space.
   weakness: whole-model ORT on a Pixel 8 CPU, Priyamvada 12x real time vs
   SYSPIN/Rasa 0.8-1.7x (their HiFi-GAN decoders are 7-15x heavier), so
   long text stalls on CPU-only phones.
-- **Snapdragon build** (`./gradlew assembleRelease -Psnapdragon` ->
-  `espeak-snapdragon-release.apk`, ~90 MB vs 33): the same slim ONNX Runtime
-  as the standard APK plus Qualcomm's QNN plugin
-  (`com.qualcomm.qti:onnxruntime-android-qnn` 2.6.0, QAIRT 2.50, with
-  `qnn-runtime` 2.50.0; since 2026-10-12 - Microsoft's built-in QNN package
-  stopped at 1.29 / QNN 2.42). `NpuFiles.npuDevices` registers the plugin
-  (`libonnxruntime_providers_qnn.so` from the native lib dir) and
-  `addNpu` puts a session on its device; `backend_path` must be the full
-  path of `libQnnHtp.so` (by `backend_type` alone the DSP could not open
-  `libQnnHtpV79Skel.so`: QNN_DEVICE_ERROR_INVALID_CONFIG on a Galaxy S25
-  Ultra). The plugin needs minSdk 27, so the Snapdragon APK has 27. NPU only
-  on the chips we compile for (`NpuFiles.TARGETS`: SM8650 8 Gen 3, SM8750
-  8 Elite, SM8850 8 Elite Gen 5; Android 12+); other chips get CPU voices.
-  GPU, DSP, HTP v68/v69/v73 libraries and QNN's compiler are left out
-  (`packaging.jniLibs.excludes`). Same speed as before on
-  the S25 Ultra (Hindi first audio 123-132 ms). **Hosted NPU files, no
-  graph cutting on the phone (2026-10-15):** every voice we host has its NPU
-  graphs built on the PC (sherpa-onnx-respin-syspin `build_npu_enc.py` /
-  `build_npu_set.py`, release `npu-v2`, list `assets/piper/npu_files.json`,
-  fetched with the INT8 decoders by `PiperDownloads.fetchNpuDecoders`):
-  the text encoder fixed to 256 ids (`npuenc.onnx`), the duration
-  predictor + length regulator + noise as a CPU graph (`npumid.onnx`; the
-  NPU cannot run its data-dependent NonZero), the flow fixed to 512 frames
-  (SYSPIN 2048, ~6.8 frames per id; `npuflow.onnx`) and, for voices with no
-  INT8 decoder (`npu.onnx`, npu_decoders.json), the decoder with its latent
-  fixed to 80 frames (`npudec.onnx`). **Compiled on the PC, never on the
-  phone (2026-10-22):** sherpa-onnx-respin-syspin `build_npu_ctx.py` compiles
-  every such graph and the INT8 decoders for each target (fp16 HTP,
-  `session.disable_quant_qdq`; INT8 with `offload_graph_io_quantization`;
-  the wrapper's compatibility tag gets the target's HTP arch - the PC writes
-  0, which the phone rejects), `build_supertonic_ctx.py` Supertonic's
-  shared-weight buckets, `build_npu_ctx_catalog.py` the app's
-  `assets/piper/npu_ctx.json`; releases `npu-ctx-v1-<sm8650|sm8750|sm8850>`
-  (assets `<source md5>-<name>`). `PiperDownloads.fetchCompiled` downloads the
-  phone's chip's pair under the names the phone used to give its own compiles
-  (`model.<ort>.<file>.<size>.ctx.onnx` + `_qnn.bin`; INT8 `npuq.<size>`),
-  writing the source's size (`<name>.size`) instead of the source, so the
-  cache logic is unchanged; only `npumid.onnx` (a CPU graph) still downloads
-  as a source. `PiperModel.attachNpu` loads them (failures as `-r1` markers)
-  and checks they hand the decoder exactly this voice's boundary tensors;
-  `encode()` runs text encoder (NPU) -> middle (CPU) -> flow (NPU) for a
-  chunk within the buckets, else the CPU encoder. Older exports that name
-  only their weights (Rohan, Arjun/Meera, Chitwan...) get the decoder file
-  only. Galaxy S25 Ultra, Priyamvada fresh text: first audio phrases 54 ->
-  39-44 ms, sentences 80 -> 54-58 ms (bench: text encoder 24 -> 2.8 ms, flow
-  36 -> 1.8 ms; SNR 65-71 / 45-65 dB vs the CPU); loads 0.5 -> 0.8-1.2 s
-  (three compiled graphs), compiled graphs ~33 MB per voice. Voices from
-  rhasspy we cannot re-host (lessac, ryan) run on the CPU on Snapdragon.
-  **NPU-first loads** (2026-10-19): once a voice's NPU parts are compiled
-  (`npuReady`) and its boundary shapes are known (`model.<ort>.boundary`,
-  written at the first load, tied to the encoder file's size and time), it
-  loads without its CPU encoder: that session was 0.4-0.6 s of every load
-  (a graph of thousands of nodes; prepacking off changed nothing). It opens
-  on first need (`SessionGroup.cpuSession`: a chunk over the 256-id bucket or
-  the flow's frames, or an NPU failure). The middle part keeps an ORT-format
-  copy (`.npumid.<size>.ort`, its mapping held in `mappedMid`, see Release
-  signing). S25 Ultra loads: Priyamvada 975 -> ~505 ms, Amy 620 -> ~235 ms.
-  **Run-time NPU failure** (a DSP restart...): `retireNpu` takes that part
-  out of use and the call is redone on the CPU; before, every request of the
-  voice failed until the process restarted. Checked by injecting a fault
-  into every NPU run: full E2E suite passed on the CPU.
-  **A new voice's first load keeps its NPU files** (2026-11-16): building the
-  optimized CPU copy deleted every `model.*` file containing `.npu`, a rule
-  from when the phone compiled its own graphs. The compiled graphs now
-  download right after install, before that first load, so every new voice
-  on a Snapdragon ran on the CPU until a later start downloaded them again
-  (~30 MB). `ModelFiles.staleBeforeOptimizing` leaves `.npu` files alone;
-  S25: freshly installed Anna, Cadu and HFC Female came up on the NPU.
-  **Hosted sources go once compiled** (`dropHostedSources`, ~16 MB a voice):
-  their size, which names the compiled files, stays in `<name>.size`
-  (`hostedSize`); `fetchNpuFile` fetches a file again only when this runtime
-  has nothing compiled from it (`compiledAvailable`, e.g. after an ORT
-  update), and a voice waits on the CPU meanwhile (no failure marker). A
-  replaced hosted file deletes what was compiled from it (`forgetCompiled`:
-  compiled names are size-keyed, so a same-size rebuild kept the old graph).
-  Voice folders also lose dangling links and copies another runtime made
-  once this runtime's exist (`PiperDownloads.collectVoiceGarbage`, service
-  start).
-  **APK size:** without QNN's compiler (`libQnnHtpPrepare.so`, 81 MB
-  unpacked) and the v69/v73 libraries the Snapdragon APK went 88 -> ~52 MB
-  (2026-10-22); a voice's first use no longer waits for a 13-17 s compile.
-  Supertonic's wrappers and the weights file they share must come from one
-  build: its files are MD5-stamped (`<name>.md5`), never trusted by size
-  (two builds' files matched in size and named different graphs: "context
-  node name not exists in table qnn_models"). Rapunzelina's hosted npu-v2
-  files are invalid ("scales" undefined), so it stays on the CPU.
-  `decodeOnNpu` runs fixed windows with `DECODE_OVERLAP` context. All of the graph on the NPU or none
-  (`disable_cpu_ep_fallback`); a failure keeps the CPU part and writes a
-  `.failed` marker with the reason (bump the revision after NPU code changes
-  so phones retry). The load log says where the decoder and encoder run.
-  A missing weights file is never marked (`NpuFiles.remember`: a download
-  replacing the compiled files under a load), a compiled graph counts only
-  with its `_qnn.bin` (`compiledAvailable`), and downloads write weights
-  before wrappers (`PiperDownloads.wrappersLast`). 2026-10-24, Galaxy S25:
-  `restoreMissing` took a voice installed from the shared optimized copy
-  (second Rasa voice) for missing and reinstalled it at every start, wiping
-  its NPU files under a load; the marker then kept Chetan and Spoorthi (one
-  session) on the CPU for good. It now counts the shared copy.
-  Measured on the S25 Ultra, no gain, not used: `rpc_control_latency` 100,
-  `htp_share_resource_optimization` (two voices loaded), ONNX Runtime 1.31
-  (renders the same, loads voices 40-100% slower). Needs `<uses-native-library libcdsprpc.so>` in the
-  manifest (Android 12+ hides it otherwise, and QNN silently falls back to
-  the CPU); do not set ADSP_LIBRARY_PATH yourself (it made QNN reject 37
-  convolutions). Galaxy S25 Ultra (8 Elite, HTP v79): decoders ~22x real
-  time on the NPU vs ~4x on 6 CPU threads; Piper voices use it too. HTP
-  fp16 is not bit-exact (11.9 dB SNR vs CPU for SYSPIN, 22.7 for Rasa;
-  PC fp16 is 84 dB, so it is HTP arithmetic) - the user listened: "mostly
-  same". QNN's GPU backend failed (ORT NHWC ConvTranspose bug). Threads: up to 6 on chips
-  with no little cores (8 Elite: 6 threads 4.0x vs 4 threads 2.6x, 8
-  threads 1.8x); others keep 4. CI builds only the standard APK.
-  Two APKs on purpose: Qualcomm's QNN licence allows distributing its
-  runtime only "as incorporated in Your software application", never "on a
-  standalone basis", so a downloadable NPU pack for one app is not allowed
-  (user chose two APKs over one 85 MB APK). Releases are signed locally: attach
-  both `espeak-release.apk` and `espeak-snapdragon-release.apk` (named
-  `espeak-ng-<version>.apk` / `espeak-ng-<version>-snapdragon.apk` on the
-  release), then update the repo-root `latest.json` (versionCode, versionName,
-  both URLs, both SHA-256s, one plain-text `notes` line) and push it: that file
-  is what the in-app updater reads (`util/AppUpdater`, below), so a release
-  without it is invisible to installed apps. The standard
-  app on a chip in `NpuFiles.TARGETS` shows "Faster on this
-  phone: Snapdragon version" (`PiperSettings.offersSnapdragonBuild`), opening
-  the latest release; same package and key, so it installs over and keeps
-  voices.
-- **Supertonic 3** (2026-10-13), a BETA: listed with the opt-in switch
-  `piper_supertonic_beta` on (off by default; user, after testing the release
-  build on the S25: "sometimes a jarring sound, does not read well - fine as a
-  beta, not for stable users"), on every phone since 2026-11-16; without the
-  NPU (`PiperDownloads.npuHere`) marked "may pause". Off hides it from the download list;
-  downloaded voices keep working. Supertone's flow-matching TTS
-  (OpenRAIL-M), 31 languages x 10 styles (F1-F5, M1-M5) = 310 voices, all
-  listed (user's call; exempt from `kept_voices`). Like the Rasa speakers each
-  is its own catalog entry (`assets/piper/supertonic_voices.json`, keys
-  `<code>-supertonic_<female|male>_<n>-medium`) over ONE shared model.onnx
-  (the vector estimator); its per-voice `.onnx.json` (`phoneme_type`
-  "supertonic") names language, style, 8 steps and the companion files
-  (duration predictor, text encoder, vocoder, `unicode_indexer.json`,
-  `tts.json`, `style.json`) that `PiperDownloads.fetchSupertonicFiles` puts in
-  the shared store (MD5-named, kept by `collectSharedGarbage`) and links into
-  the voice folder. All from release `supertonic-v1` on
-  sherpa-onnx-respin-syspin (its `build_supertonic.py` / `_catalog.py`;
-  samples in samples-v1). Files are INT8-weight (381 -> 110 MB; log-mel
-  2.3-2.8 dB vs 10 dB between two random draws of the original). Runtime
-  `Supertonic` (shared by `PiperModel.SessionGroup`, style per voice):
-  duration predictor + text encoder on the CPU, unpadded; flow (8 steps) and
-  vocoder on the NPU in size buckets (`Supertonic.BUCKETS`, 32/96/192 latent
-  frames, 3072 samples each at 44.1 kHz; 32 since 2026-10-15 for screen-reader
-  phrases, which are 20-35 frames with the model's silence and filled a
-  quarter of the 96 bucket: S25 phrase first audio 517 -> 316-344 ms,
-  sentences unchanged; the 192 bucket loads at first use
-  (`Supertonic.LAZY_BUCKET`), so screen-reader use stays at two buckets'
-  memory - PSS 564 MB before, 545-553 with three buckets lazily, 742 with
-  all three loaded; long text loads it while its first chunk plays, 30 s
-  of audio in 4.5 s), padded with masks, compiled on the PC per target
-  (`build_supertonic_ctx.py`: lengths pinned, each stage's buckets sharing one
-  weights file, 184 MB instead of 561) and downloaded into the shared store
-  (`<md5>.<ort>.st-flow96.ctx.onnx` ... + `st-<flow|voc>-shared_qnn.bin`,
-  `PiperDownloads.fetchSupertonicNpu`); `session.disable_quant_qdq` widens the
-  INT8 weights for the fp16 graph. NPU-readiness rewrites done on the PC
-  (both CPU-exact): Softplus -> log(1+exp) (QNN has none) and the 4-D
-  attention MatMuls -> 3-D (the 4-D form crashed the HTP: DSP restart,
-  error 1003). Text: `Supertonic.preprocess` ports Supertone's py/helper.py
-  exactly (`SupertonicTest` checks it against cases their code wrote);
-  numbers stay digits (Supertonic reads them, currency and units itself);
-  characters its table lacks are repaired or dropped (`Supertonic.known`:
-  their table gives -1, which Gather reads as its last row - an unrelated
-  sound; Hindi ऋ -> रि, ॐ, ॥, Devanagari digits, arrows, stars).
-  Runs (`Supertonic.chunks`, 2026-10-14): whole sentences, several to a run
-  up to the budget, as Supertone's helper; a '.' ends a sentence only before
-  a space and not after an abbreviation or initial (before, "3.5", "Dr.",
-  "1.9.7", "U.S." were each cut into separately read runs - Parakeet 19.8%
-  vs 10.3% on such sentences); a long sentence is cut at , ; : first, at
-  a word only inside a too-long clause (evenly, ending in ',' so the voice
-  keeps a continuing tone instead of the '.' preprocess adds). Budgets
-  (first 60, later 160 letters; 30/80 Korean/Japanese) scale with the model
-  speed. Speed: Supertonic's own pace is 154 wpm (x `RATE_FACTOR` to reach
-  the set rate) and it garbles squeezed (Parakeet, long sentences: x1.0
-  0.9%, x1.25 2.2%, x1.5 11%, x1.8 32%), so the model stops at
-  `Supertonic.MAX_SPEED` 1.25 and libsonic does the rest (VITS keeps 1.8).
-  Harness: scratch/supertonic3-eval/harness (PC CPU, INT8 files, the app's
-  libsonic built for Windows). Word timing is
-  estimated (no per-id durations); noise is seeded per chunk. Galaxy S25
-  Ultra (bench): 13x real time at 8 steps (CPU alone 4.3x; Pixel 8 CPU
-  1.0-1.5x, hence Snapdragon only), short TalkBack phrase ~0.4 s, ~460 MB
-  RSS; flow per step 54 ms (96) / 111 ms (192). The user listened: NPU and
-  CPU sound the same; fewer steps (4, 2) sound worse - keep 8. The slim ORT
-  needed opset-19 kernels and Sin/Cos/Log/PRelu/Tile/BatchNormalization/
-  LayerNormalization/MatMulNBits (`tools/ort-voices/voices_ops.config`).
-  Kokoro (Apache-2.0) is next but only ~2.3x on the S25 NPU after six QNN
-  fixes (see the user's memory notes); not added.
-- **Phonon 31M** (2026-10-22, Snapdragon build on `NpuFiles.TARGETS` only,
-  `PiperDownloads.phononOffered`): Gradium's English TTS (Apache-2.0 weights and
-  37 voices, all offered; xn-ptts v0.4.0) on the NPU through its own QNN runner,
-  vendored in `jni/phonon/` (`libphonon_jni.so`, built only with
-  `-Pqairt=<QAIRT 2.50 root>`: QNN's headers are Qualcomm-confidential and stay
-  out of the repo) plus its Rust text front end `libs/phonon-jni/.../libptts_text.so`
-  (`tools/phonon/build_text.sh`). `piper/Phonon` (JNI) and `PhononBundle`: each
-  voice installs its own ~1.5 MB file (model.onnx) plus shared metadata, tokenizer
-  and BOS data (companion files, like Supertonic's); the chip's compiled model
-  (~84 MB, from Gradium's bundle) comes through `npu_ctx.json` into `piper/phonon/`;
-  every load assembles `piper/phonon/bundle/` from the installed voices (the runtime
-  reads every voice its metadata lists) and one runtime serves them all. Text in
-  (code points through the id pipeline), numbers read by Phonon itself, model speed
-  fixed at 1 (libsonic does rate and pitch), 24 kHz resampled. `Phonon.load` sets
-  `ADSP_LIBRARY_PATH` to the app's library folder only if unset - exactly what ONNX
-  Runtime's QNN plugin sets; any other value broke ONNX Runtime's NPU graphs.
-  The US/UK Piper English voices stay listed beside it (they were hidden
-  where Phonon was offered until 2026-11-16). S25 Ultra: "Button" 56 ms
-  end to end, ~30x real time, PiperE2E 10/10 with Easton as English; release
-  `phonon-v1` + per-chip models in `npu-ctx-v1-*` (`build_phonon_catalog.py`).
-  The user listened: "sounds nice including other voices".
-  **Streamed** (2026-10-23, user: "a little slow compared to Piper"): the
-  runner hands each 80 ms frame to Java (`Phonon.Frames`), and a first chunk
-  plays while it is made (`PiperEngine.Pass.renderStream`, on its own
-  `phonon-stream` thread): growing pieces from 0.15 s of speech, each ending
-  where the speech so far ends (`PiperAudio.speechSpan`), so silence is
-  never played ahead of the speech after it and only the last piece trims
-  the chunk's tail. It needs the voice's level, so each Phonon voice says a
-  sentence at load (`learnStreamLevel`, +~90 ms to the load). Words are
-  placed by the voice's measured pace (`mSamplesPerChar`). The runner also
-  clears only the KV-cache slots the last chunk wrote (it zeroed all 6 MB:
-  9-18 ms before every chunk). S25 Ultra, fresh text, first audio: phrases
-  110-120 -> 24-25 ms, sentences 174-186 -> 24-25, long text 185-199 -> 44-49
-  (Rahul, Piper on the NPU: 54-57 / 154-199 / 62-66), 30 stops mid-stream
-  clean, PiperE2E 10/10 with Everly as English.
+- **No NPU (2026-12-01, user's call).** The Snapdragon APK (Qualcomm's QNN
+  plugin for ONNX Runtime, NPU graphs compiled on the PC per chip, releases
+  `npu-v*` and `npu-ctx-v1-*`), Gradium Phonon (English, NPU only) and
+  Supertone Supertonic 3 (a beta that needed the NPU to keep up) were removed:
+  there is one APK, every voice runs on the CPU. Why: once the voices became
+  INT8 and small, the CPU engines started speaking within 30-80 ms on the
+  Galaxy S25 Ultra and the Pixel 11 Pro alike (Phonon's NPU 18 ms; nobody
+  hears the gap), while QNN cost a second 88 MB APK, per-chip compiled files
+  for every voice change, 13-17 s first-use compiles (later hosted), ~250 ms
+  of QNN start-up per process, Qualcomm-confidential headers in the build and
+  a class of NPU-only bugs (silent wrong ops, DSP restarts, R8 renames in the
+  runner). The CPU path loses most on the heavy Rasa/SYSPIN voices (Chetan's
+  paragraph 0.75 s on the S25 NPU, 2.05 s on the Pixel 11 Pro CPU - still well
+  ahead of speech). Pocket (below) replaces Phonon for English.
+  **The update** (`PiperDownloads.removeRetiredVoices`, service start, cheap
+  when there is nothing left): installed Phonon and Supertonic voices
+  (`isRetiredKey`; `PiperVoiceStore.list` already skips them, their phoneme
+  types being unknown) are deleted; a language one of them spoke moves to its
+  best other installed voice by kept_voices order, else to eSpeak; Phonon's
+  model folder (`piper/phonon/`), the `piper_supertonic_beta` pref and every
+  voice's NPU files (`isNpuLeftover`: hosted sources, compiled graphs, markers)
+  go; shared files only they used go with the delete's shared-store collection.
+  `PiperDevice.FLAGSHIP_CHIPS` (8 Gen 3, 8 Elite, 8 Elite Gen 5) still count as
+  performance class 33 when undeclared (Samsung declares none), so heavy voices
+  do not say "may pause" on a Galaxy S25. Pocket's sentence chunking moved from
+  Supertonic into `SentenceChunks`. The hosted NPU releases stay: 2.13 and
+  older still download them.
+  **Releases:** signed locally; attach `espeak-release.apk` as
+  `espeak-ng-<version>.apk`, then update the repo-root `latest.json`
+  (versionCode, versionName, URL, SHA-256, one plain-text `notes` line) and
+  push it: that file is what the in-app updater reads (`util/AppUpdater`,
+  below), so a release without it is invisible to installed apps. Until every
+  Snapdragon install has moved over, also set `snapdragonApkUrl` /
+  `snapdragonSha256` to that same standard APK: 2.13 and older Snapdragon
+  builds read those keys, and the standard APK installs over them (same
+  package and key, voices kept).
 - **tiny-voca** (2026-11-19, `"phoneme_type": "tiny_voca"`, keys
   `en_US-tiny_voca_<f2|m2>-medium`, release `tinyvoca-v1`, samples in
   samples-v1): n4ze3m/tiny-voca (Apache-2.0, 4.5M parameters, 24 kHz, two
@@ -1082,7 +890,7 @@ voices" does not, so voices can still be deleted to free space.
   ports pocket-tts 4.0.1's text preparation and SentencePiece tokenizer (`PocketTest`
   pins them to its output) and its generation loop. Text in, model speed 1 (libsonic
   does rate and pitch), noise seeded per chunk (the phrase cache relies on it).
-  **Streamed** like Phonon (`PiperModel.streamsFrames`, `Pass.renderStream`): Mimi is
+  **Streamed** (`PiperModel.streamFrames`, `Pass.renderStream`): Mimi is
   causal, so decoding a chunk's first n latents from a fresh state gives exactly its
   first n frames of audio (2+ frames, within 1e-6 on the PC; one alone differs), and
   `Pocket.synthesize` hands out audio after prefix decodes at 2, 4, 8... frames
@@ -1098,38 +906,6 @@ voices" does not, so voices can still be deleted to free space.
   kept list by score - alba 3.1 (second, after Kitten Vincent 2.5), stuart_bell 4.5,
   eponine 5.3, jane 5.5, caro_davy 5.7, javert 5.8, azelma 5.9; the rest (6.7-16.7%,
   cosette worst) stay listed after the kept voices.
-- **NPU decoders** (Snapdragon build): `assets/piper/npu_decoders.json`
-  (voice key -> `npu-v1/<model>-npu.onnx` on sherpa-onnx-respin-syspin, made
-  by its `build_npu.py`): each voice's decoder fully INT8 (Conv, ConvTranspose,
-  LeakyRelu, Add, Div, Tanh, Mul), fixed 80-frame window, the Standard
-  decoder's input names. `PiperDownloads.fetchNpuDecoders` (service start and
-  after each install; any network, mobile data too; MD5-checked, `npu.onnx`
-  + `.md5` stamp in the voice folder) then reloads the voice;
-  `PiperModel.attachInt8Npu` compiles it once (`model.<ort>.npuq.<size>.onnx`)
-  and uses it if its inputs match the split, else the FP16 graph. S25 Ultra,
-  Kavya: INT8 24.5x vs FP16 12.4x real time, same accuracy (speech SNR 12.4
-  vs 11.9 dB, pause noise -48.2 vs -48.9 dBFS); Compact on the NPU gains
-  nothing (its float islands - LeakyRelu, last stage - fall back to the CPU),
-  and full INT8 is bad on a CPU (pause noise -38 dBFS), so the three stay
-  separate files. Covered: the kept SYSPIN/Rasa keys (now the Compact model,
-  whose split reads the same names) and Piper high (32).
-  Speed is measured, not assumed: an NPU graph is kept only if a timed window
-  runs at `MIN_NPU_SPEED` (4x) or more - only the 8 Elite was ever measured.
-  NPU tuning, Galaxy S25 Ultra, 2026-10-08 (native bench, QNN 2.42 / ORT
-  1.29 QNN): Piper decoder fp16 on the NPU 7 ms per 80-frame window (137x
-  raw, ~99x after the 12+12 overlap); 160 frames ~106x, 240 ~77x, so 80
-  stays. SYSPIN INT8 NPU decoder 21 ms per window (44x raw). QNN
-  `htp_graph_finalization_optimization_mode=3`: INT8 unchanged, fp16 slower
-  (137 -> 114x), compile 2.6x longer - not used. With the decoder at ~100x
-  the CPU encoder is about half the time (Priyamvada ~70 ms a sentence, 6
-  threads; 2 threads 10-25% slower, so threads unchanged). INT8-weight
-  voices reach the fp16 NPU graph only with `session.disable_quant_qdq`
-  (folds their DequantizeLinear weights); the fp16-decoder Standards
-  (SYSPIN/Rasa/Piper high) are not accepted by it at all and rely on their
-  INT8 NPU decoder file (all kept ones have one). NNAPI on the S25 is no
-  better: whole Piper models fail in the driver (OP_FAILED), decoders run
-  at CPU speed. The FastRPC "dspqueue"/"open_shell" errors QNN logs are
-  harmless (7 ms per window includes the call).
 - **Compact tier** (quality "compact", keys `<lang>-<name>-compact`, release
   `compact-v1` on sherpa-onnx-respin-syspin, made by its `build_compact.py`):
   the same voice with only its HiFi-GAN decoder in INT8 (static QDQ,
@@ -1173,14 +949,11 @@ voices" does not, so voices can still be deleted to free space.
   released configs then match the catalog's byte for byte, checked for all
   28), assignments/speed/speaker/recent prefs moved, a Standard copy beside
   it deleted. Its rule: the Compact key is no longer listed and its Standard
-  twin is (`mergedTwin`). For the NPU, `PiperSplit` puts a Compact latent's
+  twin is (`mergedTwin`). `PiperSplit` puts a Compact latent's
   QuantizeLinear/DequantizeLinear pair (and Rasa's speaker vector's, copied
   since the flow reads it too) in the decoder, so the boundary keeps the
-  Standard names (`/Mul_7_output_0`, `/Add_output_0`) the INT8 NPU decoders
-  read; checked on PC: enc+dec equals the whole model exactly, and the NPU
-  file fed the Compact latent is as close as with the Standard one.
-  `ModelFiles.forgetOptimized` re-splits a migrated voice where the original
-  is still kept (Snapdragon build).
+  Standard names (`/Mul_7_output_0`, `/Add_output_0`); checked on PC: enc+dec
+  equals the whole model exactly.
 - **INT8 weights** (2026-10-08, release `int8-v1` on sherpa-onnx-respin-syspin,
   its `build_small.py`): every model the app lists is stored with INT8
   weights - per output channel, the clip with the least squared error,
@@ -1487,7 +1260,7 @@ voices" does not, so voices can still be deleted to free space.
   (`SettingsBuilder`), `VoiceImport.install` refuses (`piper_import_lite`),
   `ImportVoiceActivity` is disabled (`${naturalVoices}` manifest
   placeholder), and `AppUpdater` reads `liteApkUrl`/`liteSha256` from
-  latest.json (none listed means no update offered). Not with `-Psnapdragon`.
+  latest.json (none listed means no update offered).
   Never run on a 32-bit device yet (the Pixel 8 and S25 are 64-bit only).
 
 ### Mixed languages (per-script languages)
@@ -1665,7 +1438,7 @@ words would replace running text). The native engine is forced to `PUNCT_NONE` o
 - **DownloadVoiceData** — Extracts `espeakdata.zip` (every bundled language) to device-protected storage on a single-thread executor (~1 s on a Pixel 8 for the ~14 MB archive; runs on the caller's behalf via `CheckVoiceData.ensureVoiceData()`, which also re-verifies the tree before reporting success)
 - **TtsSettingsActivity** — the settings host: edge-to-edge window insets, predictive back, the menu's SearchView, file-picker results, and the `CONFIGURE_ENGINE` target (on Wear, the launcher entry point). The screen itself is `ui/SettingsFragment` (screen stack, sub-screen focus, the whole-tree settings search with scroll+focus to a result, the status-bar backing). `ui/SettingsBuilder` gathers engine data off the main thread, inflates `res/xml/preferences.xml` (list choices in `res/values/arrays.xml`) and wires every row (`buildPreferences()`: engine-dependent rows, Wear-hidden rows dropped, summaries, `showWhile`, sleep-timer arming). `ui/SpeechPreview` plays samples through the preview engine (per-language touch-and-hold samples retarget it per locale and restore the voice after; the routing preview). `ui/SettingsDialogs`: About, what's new, and `markAlertTitleHeading()` (dialog titles are TalkBack headings; also `ButtonDialogFragment.onStart()`). `ui/PickedFiles`: dictionary/backup/profile/voice-data import and export off the main thread. `ui/LanguageLabels`: voice-picker labels - the system-language name first (`Locale.getDisplayName()`), the voice data's English name in parentheses. `UserDictionaryScreen` holds the user dictionary editor. Sub-screen navigation moves TalkBack focus to the first row (announcement alone leaves focus behind); conditionally revealed rows announce on reveal
 - **Voice / VoiceVariant** — Data models for voice metadata and variant parsing, with robust locale resolution
-- **Piper\*** — natural voices (see "Natural voices (Piper)" above): `PiperEngine` (model cache + text->audio), `PiperModel` (ORT sessions and inference), `NpuFiles` (QNN plugin, NPU sessions, hosted NPU files and what they compile into), `ModelFiles` (optimized and shared model copies on disk), `PiperPhonemes` (records -> chunks -> ids), `PiperAudio` (PCM post-processing, word timing), `PiperVoiceConfig` (`.onnx.json`), `PiperVoiceStore` (installed voices + per-language prefs), `PiperDownloads`/`PiperDownloadReceiver` (catalog, DownloadManager, verify/install), `PiperSettings` (the settings page). Everything except the store/downloads/settings is Android-free and unit-tested on the JVM.
+- **Piper\*** — natural voices (see "Natural voices (Piper)" above): `PiperEngine` (model cache + text->audio), `PiperModel` (ORT sessions and inference), `ModelFiles` (optimized and shared model copies on disk), `PiperPhonemes` (records -> chunks -> ids), `PiperAudio` (PCM post-processing, word timing), `PiperVoiceConfig` (`.onnx.json`), `PiperVoiceStore` (installed voices + per-language prefs), `PiperDownloads`/`PiperDownloadReceiver` (catalog, DownloadManager, verify/install), `PiperSettings` (the settings page). Everything except the store/downloads/settings is Android-free and unit-tested on the JVM.
 - **NumberReading (everyday + STEM)** — besides money/digit grouping/codes, opt-in rows for phone numbers, dates, maths, fractions, sub/superscripts, dimensions and Roman numerals (`espeak_read_*`, all default false, on the Numbers page with a live preview)
 - **TechWordsNormalizer** — spells tech acronyms and brand names (OTP -> "O T P", ATMs -> "A-T M's", PhonePe -> "Phone Pay"); always on for natural voices, opt-in for eSpeak (see "Acronyms, app names, phone numbers")
 - **HinglishReader** — Latin-script Hindi read as Hindi on English voices (Dakshina lexicon, `data/hinglish/`), decided per sentence; never a lone word
@@ -1936,9 +1709,7 @@ Indian features, natural voices (`PiperE2EDeviceTest` - keep `j_*` passing,
 `PiperLatencyDeviceTest`, `PiperBenchDeviceTest`), latency
 (`EspeakLatencyDeviceTest`), word ranges (`RangeFramesDeviceTest`) and A/B
 harnesses (`EnUsProbeDeviceTest`,
-`PhraseCacheReplayDeviceTest`). `NpuAuditDeviceTest` (run alone on a Snapdragon
-phone, `-e fetch true` to fetch missing NPU files first) loads every
-installed voice and logs where each runs.
+`PhraseCacheReplayDeviceTest`).
 
 Lint (`./gradlew lintDebug`) reports 0 errors (2026-10-12); deliberate
 findings (androidx.preference internals, TalkBack focus on sub-screens, the

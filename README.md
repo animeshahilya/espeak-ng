@@ -129,7 +129,7 @@ eSpeak is built for speed: it starts talking instantly and stays clear at very h
 - **Community voices**: besides the Piper catalog, vetted community voices for the languages it lacks — Indian languages (SYSPIN and Rasa), Tamil, Sinhala, Emirati Arabic, Kurdish Kurmanji and Latvian. Each is pinned to an exact file and checked before use.
 - **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made), or Lively (more varied tone and rhythm).
 - **Downloaded voices**: test or delete a voice, give it its own speed, and pick the speaker of voices that hold several (some English voices hold dozens or hundreds). Every change plays a sample.
-- **Hardware acceleration**: a separate Snapdragon build lets the phone's NPU run the natural voices. The standard app runs them on the processor; on the phones tested, the old NNAPI path was slower and has been removed.
+- **One app for every phone**: natural voices run on the phone's processor, tuned to start speaking within a fraction of a second. The separate Snapdragon (NPU) build was retired: the voices are now small and fast enough that it no longer made a difference you could hear.
 
 How it fits with the rest of the app:
 

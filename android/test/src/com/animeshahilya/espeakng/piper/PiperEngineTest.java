@@ -63,15 +63,15 @@ public class PiperEngineTest {
     }
 
     @Test
-    public void npuOnlyOnChipsWithCompiledGraphs() {
-        assertEquals("SM8750", NpuFiles.targetFor("QTI", "SM8750"));  // 8 Elite
-        assertEquals("SM8650", NpuFiles.targetFor("QTI", "SM8650"));  // 8 Gen 3
-        assertEquals("SM8850", NpuFiles.targetFor("qti", "sm8850"));  // 8 Elite Gen 5
-        assertEquals(null, NpuFiles.targetFor("QTI", "SM8550"));      // 8 Gen 2: nothing compiled
-        assertEquals(null, NpuFiles.targetFor("QTI", "SM8450"));      // 8 Gen 1
-        assertEquals(null, NpuFiles.targetFor("QTI", "SM7450"));      // mid-range
-        assertEquals(null, NpuFiles.targetFor("Google", "Tensor G3"));
-        assertEquals(null, NpuFiles.targetFor("QTI", null));
+    public void flagshipChipsAreRecognised() {
+        assertEquals("SM8750", PiperDevice.flagshipChip("QTI", "SM8750"));  // 8 Elite
+        assertEquals("SM8650", PiperDevice.flagshipChip("QTI", "SM8650"));  // 8 Gen 3
+        assertEquals("SM8850", PiperDevice.flagshipChip("qti", "sm8850"));  // 8 Elite Gen 5
+        assertEquals(null, PiperDevice.flagshipChip("QTI", "SM8550"));      // 8 Gen 2: as declared
+        assertEquals(null, PiperDevice.flagshipChip("QTI", "SM8450"));      // 8 Gen 1
+        assertEquals(null, PiperDevice.flagshipChip("QTI", "SM7450"));      // mid-range
+        assertEquals(null, PiperDevice.flagshipChip("Google", "Tensor G3"));
+        assertEquals(null, PiperDevice.flagshipChip("QTI", null));
     }
 
     @Test

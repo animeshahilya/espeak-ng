@@ -74,19 +74,6 @@ public final class PiperSettings {
     private static final String KEY_DOWNLOAD = "action_piper_download";
     private static final String KEY_MANAGE = "action_piper_manage";
     private static final String KEY_IMPORT = "action_piper_import";
-    private static final String KEY_SNAPDRAGON = "action_piper_snapdragon";
-    /** Where both builds are published; the Snapdragon one is espeak-snapdragon-*.apk. */
-    static final String SNAPDRAGON_RELEASES = "https://github.com/animeshahilya/espeak-ng/releases/latest";
-
-    /**
-     * A Snapdragon whose NPU graphs are compiled for the app
-     * ({@link NpuFiles#TARGETS}), running the standard build. The Snapdragon
-     * build itself still checks the speed (PiperModel.MIN_NPU_SPEED) and keeps
-     * the CPU where the NPU isn't clearly faster.
-     */
-    static boolean offersSnapdragonBuild() {
-        return NpuFiles.target() != null && !NpuFiles.hasNpuRuntime();
-    }
     private static final long PROGRESS_POLL_MS = 1500;
     private static final Handler POLL_HANDLER = new Handler(Looper.getMainLooper());
     /** The visible screen's progress poll; null while the screen is paused. */
@@ -166,21 +153,6 @@ public final class PiperSettings {
             showEnabled(context, row, PiperVoiceStore.isEnabled(prefs));
             enabled.setOnPreferenceChangeListener((p, value) -> {
                 showEnabled(context, row, Boolean.TRUE.equals(value));
-                return true;
-            });
-        }
-        final Preference snapdragon = screen.findPreference(KEY_SNAPDRAGON);
-        if (snapdragon != null) {
-            // The standard app on a Snapdragon phone: point to the faster build
-            // (same package and key, so it installs over this one, voices kept).
-            snapdragon.setVisible(offersSnapdragonBuild());
-            snapdragon.setOnPreferenceClickListener(p -> {
-                try {
-                    context.startActivity(new Intent(Intent.ACTION_VIEW,
-                            android.net.Uri.parse(SNAPDRAGON_RELEASES)));
-                } catch (android.content.ActivityNotFoundException e) {
-                    Toast.makeText(context, SNAPDRAGON_RELEASES, Toast.LENGTH_LONG).show();
-                }
                 return true;
             });
         }
@@ -459,8 +431,7 @@ public final class PiperSettings {
 
     /**
      * In the catalog the label also says whether this phone suits the voice:
-     * Enhanced by PiperDevice, Supertonic and SYSPIN/Rasa by whether the NPU
-     * runs them here. Every voice is listed; a slow one is only marked. One
+     * Enhanced by PiperDevice, SYSPIN/Rasa by whether the CPU is a flagship's. Every voice is listed; a slow one is only marked. One
      * voice per language says "recommended" ({@link #recommendedKey}).
      */
     private static String catalogQualityLabel(Context context, PiperDownloads.CatalogVoice v) {
@@ -481,7 +452,7 @@ public final class PiperSettings {
 
     private static boolean mayBeSlow(PiperDownloads.CatalogVoice v) {
         final boolean fastCpu = PiperDevice.performanceClass() >= android.os.Build.VERSION_CODES.TIRAMISU;
-        return PiperDownloads.mayBeSlow(v, PiperDownloads.npuHere(), fastCpu);
+        return PiperDownloads.mayBeSlow(v, fastCpu);
     }
 
     /** The kept list, read once: the recommendation is asked for every row. */

@@ -36,10 +36,6 @@ public final class PiperVoiceConfig {
      * moved to the dictionary's syllable and pitch accent ({@link LithuanianPhonemes}).
      */
     static final String PHONEME_TYPE_LITHUANIAN = "lithuanian";
-    /** Supertone Supertonic 3: plain text through its own tokenizer ({@link Supertonic}). */
-    static final String PHONEME_TYPE_SUPERTONIC = "supertonic";
-    /** Gradium Phonon 31m: plain English text, normalized and tokenized by its runtime ({@link Phonon}). */
-    static final String PHONEME_TYPE_PHONON = "phonon";
     /** Kyutai Pocket TTS: text in, its own runtime on the CPU ({@link Pocket}). */
     static final String PHONEME_TYPE_POCKET = "pocket";
     /**
@@ -52,8 +48,6 @@ public final class PiperVoiceConfig {
      * per character, and a style row from its companion style.bin ({@link Kitten}).
      */
     static final String PHONEME_TYPE_KITTEN = "kitten";
-    /** A Phonon voice's shared files beside its own (model.onnx): the bundle's metadata, tokenizer, BOS data. */
-    static final List<String> PHONON_FILES = Arrays.asList("metadata.json", "tokenizer.json", "bos.bin");
 
     /**
      * English language names from catalogs and configs, for languages the
@@ -173,12 +167,6 @@ public final class PiperVoiceConfig {
     public final boolean tashkeel;
     /** Today's IPA -> the spelling the voice was trained on (PiperPhonemes.trainedSpellings). */
     public final PiperPhonemes.Spelling[] trainedSpellings;
-    /** Supertonic: its language tag ("hi"), style ("F1") and flow steps; null/0 for other voices. */
-    public final String supertonicLang;
-    public final String supertonicStyle;
-    public final int supertonicSteps;
-    /** Phonon: the bundle's name for this voice ("Easton"); null for other voices. */
-    public final String phononVoice;
     /** Pocket TTS: Kyutai's name for this voice ("alba"); null for other voices. */
     public final String pocketVoice;
     /**
@@ -197,8 +185,8 @@ public final class PiperVoiceConfig {
     public final Map<Character, String> tinyVocaFallback;
     public final boolean tinyVocaStress;
     /**
-     * Supertonic and Phonon: the files that go beside model.onnx, by name in
-     * the voice folder ("vocoder.onnx", "tokenizer.json"...), each {path,
+     * Pocket and Kitten: the files that go beside model.onnx, by name in
+     * the voice folder ("decoder.onnx", "tokenizer.json"...), each {path,
      * size, md5} on the release the catalog points at. Fetched into the
      * shared store by PiperDownloads.fetchVoiceExtras.
      */
@@ -237,23 +225,11 @@ public final class PiperVoiceConfig {
         tashkeel = TASHKEEL.contains(key);
         trainedSpellings = PiperPhonemes.trainedSpellings(usesEspeak() ? espeakVoice : null,
                 oldEspeak);
-        supertonicLang = b.supertonicLang;
-        supertonicStyle = b.supertonicStyle;
-        supertonicSteps = b.supertonicSteps;
         companionFiles = Collections.unmodifiableMap(b.companionFiles);
-        phononVoice = b.phononVoice;
         pocketVoice = b.pocketVoice;
         ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
-    }
-
-    public boolean isSupertonic() {
-        return PHONEME_TYPE_SUPERTONIC.equals(phonemeType);
-    }
-
-    public boolean isPhonon() {
-        return PHONEME_TYPE_PHONON.equals(phonemeType);
     }
 
     public boolean isPocket() {
@@ -262,7 +238,7 @@ public final class PiperVoiceConfig {
 
     /** Text in, read by the voice's own runtime with files beside its model (companionFiles). */
     public boolean readsText() {
-        return isSupertonic() || isPhonon() || isPocket();
+        return isPocket();
     }
 
     /**
@@ -276,20 +252,9 @@ public final class PiperVoiceConfig {
         if (isPocket()) {
             return sampleRate > 0 && pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
         }
-        if (isPhonon()) {
-            return sampleRate > 0 && phononVoice != null && Phonon.available()
-                    && companionFiles.keySet().containsAll(PHONON_FILES);
-        }
         if (isKitten()) {
             return sampleRate > 0 && espeakVoice != null && phonemeIdMap.containsKey(PAD)
                     && companionFiles.containsKey(Kitten.STYLE);
-        }
-        if (isSupertonic()) {
-            return sampleRate > 0 && supertonicSteps > 0 && supertonicLang != null
-                    && Supertonic.LANGUAGES.contains(supertonicLang)
-                    && companionFiles.keySet().containsAll(Arrays.asList(Supertonic.DURATION_PREDICTOR,
-                            Supertonic.TEXT_ENCODER, Supertonic.VOCODER, Supertonic.INDEXER,
-                            Supertonic.TTS_JSON, Supertonic.STYLE));
         }
         return (usesEspeak() || PHONEME_TYPE_TEXT.equals(phonemeType))
                 && sampleRate > 0
@@ -488,18 +453,6 @@ public final class PiperVoiceConfig {
             // Longest first, so a greedy scan prefers the longest match.
             Collections.sort(b.vowelClusters, (x, y) -> y.length - x.length);
         }
-        final JSONObject st = root.optJSONObject("supertonic");
-        if (st != null) {
-            b.supertonicLang = st.optString("lang", null);
-            b.supertonicStyle = st.optString("style", null);
-            b.supertonicSteps = st.optInt("steps", 8);
-            putFiles(b, st.optJSONObject("files"));
-        }
-        final JSONObject phonon = root.optJSONObject("phonon");
-        if (phonon != null) {
-            b.phononVoice = phonon.optString("voice", null);
-            putFiles(b, phonon.optJSONObject("files"));
-        }
         final JSONObject pocket = root.optJSONObject("pocket");
         if (pocket != null) {
             b.pocketVoice = pocket.optString("voice", null);
@@ -580,11 +533,7 @@ public final class PiperVoiceConfig {
         int hopLength;
         final Map<String, int[]> phonemeIdMap = new HashMap<>();
         final List<String[]> vowelClusters = new ArrayList<>();
-        String supertonicLang;
-        String supertonicStyle;
-        int supertonicSteps;
         final Map<String, String[]> companionFiles = new HashMap<>();
-        String phononVoice;
         String pocketVoice;
         final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;

@@ -46,8 +46,8 @@ import java.util.Set;
  * manifest ({@link #MANIFEST_URL}, latest.json in this public repo) names the
  * newest release; the settings screen checks it at most daily and from
  * About -> Check for updates, shows the release notes,
- * and Update opens the APK the running build is (standard or Snapdragon,
- * {@link BuildConfig#SNAPDRAGON}) in the browser; Android's installer takes
+ * and Update opens the APK the running build is (standard or lite) in the
+ * browser; Android's installer takes
  * it from there. Never from the speech service: checks only happen while the
  * settings screen is open.
  */
@@ -142,7 +142,7 @@ public final class AppUpdater {
         final byte[] body = PiperDownloads.fetch(MANIFEST_URL + "?t=" + System.currentTimeMillis() / 60000,
                 64 * 1024);
         final Release r = parse(new String(body, StandardCharsets.UTF_8),
-                BuildConfig.SNAPDRAGON ? "snapdragon" : BuildConfig.NATURAL_VOICES ? "" : "lite");
+                BuildConfig.NATURAL_VOICES ? "" : "lite");
         return isNewer(r, currentVersionCode(context)) ? r : null;
     }
 

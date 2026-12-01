@@ -43,17 +43,37 @@ public final class PiperDevice {
     static int performanceClass() {
         final int declared = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ? Build.VERSION.MEDIA_PERFORMANCE_CLASS : 0;
-        return effectiveClass(declared, NpuFiles.target());
+        return effectiveClass(declared, flagshipChip());
+    }
+
+    /** Snapdragon 8 Gen 3, 8 Elite and 8 Elite Gen 5: flagship CPUs whatever the phone declares. */
+    static final String[] FLAGSHIP_CHIPS = {"SM8650", "SM8750", "SM8850"};
+
+    /** This phone's chip when it is one of {@link #FLAGSHIP_CHIPS}, else null. */
+    static String flagshipChip() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                ? flagshipChip(Build.SOC_MANUFACTURER, Build.SOC_MODEL) : null;
+    }
+
+    static String flagshipChip(String manufacturer, String socModel) {
+        if (!"QTI".equalsIgnoreCase(manufacturer) || socModel == null) {
+            return null;
+        }
+        for (String t : FLAGSHIP_CHIPS) {
+            if (socModel.toUpperCase(java.util.Locale.ROOT).startsWith(t)) {
+                return t;
+            }
+        }
+        return null;
     }
 
     /**
      * Samsung declares no performance class, even on a Galaxy S25 Ultra
      * (Snapdragon 8 Elite, 12 GB): every heavy Enhanced voice there said
-     * "may pause". The flagship chips the NPU graphs are built for (8 Gen 3
-     * and later, {@link NpuFiles#TARGETS}) count as class 33 when undeclared.
+     * "may pause". {@link #FLAGSHIP_CHIPS} count as class 33 when undeclared.
      */
-    static int effectiveClass(int declared, String npuTarget) {
-        return declared == 0 && npuTarget != null ? Build.VERSION_CODES.TIRAMISU : declared;
+    static int effectiveClass(int declared, String flagshipChip) {
+        return declared == 0 && flagshipChip != null ? Build.VERSION_CODES.TIRAMISU : declared;
     }
 
     enum Fit { RECOMMENDED, NEUTRAL, SLOW }

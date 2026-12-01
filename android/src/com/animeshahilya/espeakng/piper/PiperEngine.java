@@ -72,10 +72,9 @@ public final class PiperEngine {
     public static final float MAX_MODEL_SPEED = 1.8f;
     public static final float MIN_MODEL_SPEED = 0.5f;
 
-    /** {@link #MAX_MODEL_SPEED}, or Supertonic's own limit ({@link Supertonic#MAX_SPEED}). */
+    /** {@link #MAX_MODEL_SPEED}, or the voice kind's own limit. */
     static float maxModelSpeed(PiperVoiceConfig config) {
-        return config.isSupertonic() ? Supertonic.MAX_SPEED
-                : config.isPocket() ? Pocket.MAX_SPEED
+        return config.isPocket() ? Pocket.MAX_SPEED
                 : config.isTinyVoca() ? TinyVoca.MAX_SPEED
                 : config.isKitten() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
     }
@@ -188,7 +187,7 @@ public final class PiperEngine {
     /** Renders the chunk after the one being delivered (see class comment). */
     /**
      * Repeated chunks (screen-reader UI words): 8 MB of 16-bit audio, chunks
-     * up to 3 s (at Supertonic's 44.1 kHz; longer at the others' 22-24 kHz),
+     * up to 3 s (at 44.1 kHz; longer at the voices' 22-24 kHz),
      * kept from their first sighting (PiperPhraseCache).
      */
     private final PiperPhraseCache mCache = new PiperPhraseCache(8L * 1024 * 1024, 3 * 44100, 1, 1024);
@@ -250,7 +249,7 @@ public final class PiperEngine {
         t.setPriority(Thread.NORM_PRIORITY + 2);
         return t;
     });
-    /** Makes Phonon chunks played while they are made ({@code Pass.renderStream}). */
+    /** Makes Pocket chunks played while they are made ({@code Pass.renderStream}). */
     private final ExecutorService mStreamer = Executors.newSingleThreadExecutor(r -> {
         final Thread t = new Thread(() -> {
             try {
@@ -258,7 +257,7 @@ public final class PiperEngine {
             } catch (Throwable ignored) {
             }
             r.run();
-        }, "phonon-stream");
+        }, "piper-stream");
         t.setPriority(Thread.NORM_PRIORITY + 2);
         return t;
     });
@@ -299,11 +298,7 @@ public final class PiperEngine {
 
     /** Load/failure notifications, for logging and the settings screen. */
     public interface Listener {
-        /**
-         * @param npu the decoder's place on a build with Qualcomm's NPU
-         *            ("on the NPU", or why not), null on other builds
-         */
-        void onLoaded(String key, long millis, String npu);
+        void onLoaded(String key, long millis);
 
         void onLoadFailed(String key, Throwable error);
 
@@ -378,8 +373,7 @@ public final class PiperEngine {
                 mFailed.remove(key);
                 final Listener l = mListener;
                 if (l != null) {
-                    final PiperModel loaded = getLoaded(key);
-                    l.onLoaded(key, System.currentTimeMillis() - t0, loaded == null ? null : loaded.npuState());
+                    l.onLoaded(key, System.currentTimeMillis() - t0);
                 }
             } catch (Throwable t) {
                 mFailed.put(key, System.currentTimeMillis());
@@ -425,7 +419,7 @@ public final class PiperEngine {
                 install(key, model);
                 final Listener l = mListener;
                 if (l != null) { // the settings screen's Test voice is logged too
-                    l.onLoaded(key, System.currentTimeMillis() - t0, model.npuState());
+                    l.onLoaded(key, System.currentTimeMillis() - t0);
                 }
             }
             return model;
@@ -445,11 +439,9 @@ public final class PiperEngine {
         try {
             synchronized (mLoaded) {
                 for (PiperModel existing : mLoaded.values()) {
-                    // One session per model file; one Phonon runtime for every Phonon
-                    // voice it was loaded with (PhononBundle).
+                    // One session per model file.
                     if (existing != null && !existing.isClosed()
-                            && (existing.stamp.equals(ModelFiles.stamp(onnx))
-                            || config.isPhonon() && existing.phononHas(config.phononVoice))) {
+                            && existing.stamp.equals(ModelFiles.stamp(onnx))) {
                         final PiperModel cloned = existing.withConfig(config, onnx);
                         if (cloned != null) {
                             return learnStreamLevel(cloned);
@@ -464,17 +456,16 @@ public final class PiperEngine {
     }
 
     /**
-     * A streaming voice (Phonon, Pocket) says a sentence while it loads, so its first chunk can
+     * A streaming voice (Pocket) says a sentence while it loads, so its first chunk can
      * already stream ({@code Pass.renderStream} needs the voice's level);
      * without it every service start's first utterance waited for its whole
-     * chunk (~110 ms for a phrase instead of ~30, Galaxy S25 Ultra).
+     * chunk.
      */
     private PiperModel learnStreamLevel(PiperModel model) {
         if (model.streamsFrames() && !mVoiceLevel.containsKey(model.config.key)) {
             try {
                 final String probe = "Hello, this is a test.";
-                final PiperModel.Output o = model.infer(model.isPocket() ? model.pocketIds(probe)
-                                : PiperModel.phononIds(probe),
+                final PiperModel.Output o = model.infer(model.pocketIds(probe),
                         model.config.lengthScale, 0, 1f, 1f, null);
                 if (o != null) {
                     noteLevel(model.config.key, o.audio, model.config.sampleRate);
@@ -956,19 +947,18 @@ public final class PiperEngine {
             }
             clauses = vowelled != null ? PiperPhonemes.remap(aligned, vowelled.toOriginal) : aligned;
         } else if (config.readsText()) {
-            clauses = null; // Supertonic.chunks below
+            clauses = null; // SentenceChunks below
         } else {
             clauses = PiperPhonemes.textClauses(text, numberWords(config.languageFamily), config.shortChunks);
         }
         final float asked = shortInputSpeed(text, config, Math.max(0.1f, params.speed));
-        final float speed = config.isTinyVoca() ? TinyVoca.pace(asked)
-                : asked * (config.isSupertonic() ? Supertonic.RATE_FACTOR : 1f);
-        // Phonon and Pocket have no rate input: libsonic does all of it.
-        final float modelSpeed = config.isPhonon() || config.isPocket() ? 1f
+        final float speed = config.isTinyVoca() ? TinyVoca.pace(asked) : asked;
+        // Pocket has no rate input: libsonic does all of it.
+        final float modelSpeed = config.isPocket() ? 1f
                 : Math.max(MIN_MODEL_SPEED, Math.min(maxModelSpeed(config), speed));
-        // Supertonic, Phonon and Pocket read numbers, currency and units themselves, from whole sentences.
+        // Pocket reads numbers, currency and units itself, from whole sentences.
         final List<PiperPhonemes.Chunk> chunks = config.readsText()
-                ? Supertonic.chunks(text, config.isSupertonic() ? config.supertonicLang : "en", modelSpeed)
+                ? SentenceChunks.chunks(text, modelSpeed)
                 : PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
                 config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop,
                 config.maxChunkPhonemes());
@@ -993,18 +983,15 @@ public final class PiperEngine {
         final List<Job> jobs = new ArrayList<>(chunks.size());
         for (PiperPhonemes.Chunk chunk : chunks) {
             final List<Integer> wordStarts = new ArrayList<>();
-            // Supertonic: its own text ids; no per-id durations, so word
+            // Pocket: its own text ids; no per-id durations, so word
             // timing is estimated over the chunk (PiperAudio.estimateWordFrames).
-            final long[] ids = model.isPhonon() ? PiperModel.phononIds(chunk.ipa)
-                    : model.isSupertonic() ? model.supertonicIds(chunk.ipa)
-                    : model.isPocket() ? model.pocketIds(chunk.ipa)
+            final long[] ids = model.isPocket() ? model.pocketIds(chunk.ipa)
                     : config.isTinyVoca() ? TinyVoca.ids(chunk.ipa, config, wordStarts)
                     : config.isKitten() ? Kitten.ids(chunk.ipa, config, wordStarts)
                     : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),
                     config, missing, wordStarts);
-            // More than BOS PAD EOS (a Phonon chunk is its text: any character).
-            // A Pocket chunk is {frames after its end, tokens...}: one token is enough.
-            if (model.isPhonon() ? ids.length > 0 : model.isPocket() ? ids.length > 1 : ids.length > 3) {
+            // More than BOS PAD EOS. A Pocket chunk is {frames after its end, tokens...}: one token is enough.
+            if (model.isPocket() ? ids.length > 1 : ids.length > 3) {
                 final int lead = needsLeadIn(model) ? LEAD_IN : 0;
                 jobs.add(new Job(chunk, withLeadIn(ids, config, lead, wordStarts), wordStarts, lead,
                         text, cpToIndex));
@@ -1216,7 +1203,7 @@ public final class PiperEngine {
     /**
      * A streamed chunk's first piece ({@code Pass.renderStream}): this much
      * speech, then each piece twice the one before, up to the last value.
-     * Phonon makes ~30x real time, so the next piece is always ready first.
+     * Pocket's prefix decodes double too (Pocket.FIRST_STREAM_FRAMES).
      */
     static final float STREAM_FIRST_PIECE_S = 0.15f;
     static final float STREAM_MAX_PIECE_S = 2.4f;
@@ -1584,11 +1571,11 @@ public final class PiperEngine {
         }
 
         /**
-         * A Phonon chunk played while it is made: its 80 ms frames arrive on
+         * A Pocket chunk played while it is made: its audio arrives on
          * {@link #mStreamer} and go out in growing pieces at the voice's usual
          * level, each ending where the speech so far ends, so a pause waits
          * for the speech after it and only the last piece is trimmed of the
-         * chunk's trailing silence. Phonon gives no durations: a piece's
+         * chunk's trailing silence. Pocket gives no durations: a piece's
          * words are the ones its audio reaches at the voice's pace so far.
          */
         private Rendered renderStream(Job job, double level, double passage,
@@ -1600,7 +1587,7 @@ public final class PiperEngine {
                     mSamplesPerChar.getOrDefault(key, rate * STREAM_S_PER_CHAR));
             final Future<?> task = mStreamer.submit(() -> {
                 try {
-                    if (!model.streamPhonon(job.ids, handle, stream::frame)) {
+                    if (!model.streamFrames(job.ids, handle, stream::frame)) {
                         stream.slot.complete(null); // stopped: nothing more to play
                         return null;
                     }
@@ -1611,7 +1598,7 @@ public final class PiperEngine {
                 } finally {
                     stream.fx.close(); // stopped before the last piece
                 }
-                final float[] whole = Phonon.concat(stream.raws);
+                final float[] whole = PiperAudio.concat(stream.raws);
                 mCache.offer(cacheKey, whole, null);
                 noteLevel(key, whole, rate);
                 final int[] span = PiperAudio.speechSpan(whole, whole.length, rate, level);

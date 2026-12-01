@@ -329,9 +329,6 @@
   <string name="setting_read_money">Read money amounts</string>
   <string name="setting_read_money_summary">$5.50 as 5 dollars 50 cents</string>
   <string name="setting_hinglish">Read Hinglish (beta)</string>
-  <string name="setting_piper_supertonic_beta">Supertonic voices (beta)</string>
-  <string name="setting_piper_supertonic_beta_summary_on">Listed under Download. May sound rough or misread words.</string>
-  <string name="setting_piper_supertonic_beta_summary_off">310 voices in 31 languages, still in testing</string>
   <string name="setting_hinglish_summary">Hindi typed in English letters, like \"aap kaise ho\"</string>
   <string name="setting_read_codes">Read codes digit by digit</string>
   <string name="setting_read_codes_summary">OTPs and PINs as 4 8 2 9</string>
@@ -638,8 +635,6 @@
   <string name="piper_quality_light">Light</string>
   <string name="piper_quality_may_pause">%1$s, may pause on this phone</string>
   <string name="piper_quality_recommended">%1$s, recommended</string>
-  <string name="setting_piper_snapdragon">Faster on this phone: Snapdragon version</string>
-  <string name="setting_piper_snapdragon_summary">This phone\'s NPU can run natural voices much faster. Installs over this app and keeps your voices.</string>
   <string name="piper_catalog_voice_row">%1$s, %2$s</string>
   <string name="piper_catalog_voice_installed">%1$s, downloaded</string>
   <plurals name="piper_speakers_sentence">
