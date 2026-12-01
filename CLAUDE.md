@@ -901,6 +901,25 @@ voices" does not, so voices can still be deleted to free space.
   0.54 s). Through the framework at ~175 wpm (`device_kitten.py 100`, Parakeet): Alba
   3.4% (PC 3.1), lone words 2.8%. 30 stops mid-stream clean
   (`PiperLatencyDeviceTest#stopDuringFirstChunkPieces -e stoplang en`), PiperE2E 10/10.
+  **Loads (2026-12-01):** both graphs keep an optimized ORT-format copy beside the
+  shared file (`Pocket.optimizedCopy`: `shared/<md5>.<runtime>.ort`, 18.4 + 4.2 MB, one
+  for every Pocket voice), written at the first load and memory-mapped after (mappings
+  kept in `Pocket.mapped`, proguard-rules.pro); before, both graphs were optimized at
+  every load (767 ms). The level probe's result is kept in the voice's own folder
+  (`PiperEngine.STREAM_LEVEL_FILE`; not the shared model object's folder, which is the
+  first voice's), saving its 293 ms sentence. Pixel 11 Pro: load 1257 -> 629-693 ms
+  (first ever 1.78 s); phone grading identical (3.4%, every level). Stuart Bell's
+  level is ~50x below Alba's: his recording is that quiet (PC peak 0.14 vs 0.89).
+  **Where the rest goes** (Pixel 11 Pro, per chunk): flow ~8 ms a frame; Mimi decoding
+  as much again or more (76 frames 518 ms, growing faster than linear), and streaming
+  decodes each growing prefix from a fresh state (a 12-frame phrase decodes ~25
+  frames). A decoder exported with its streaming state (pocket-tts carries one) would
+  decode each frame once - not done.
+  **Load breakdown, other voices** (same phone): Piper medium/high encoder session
+  ~450 ms of a ~550-610 ms load (decoder 2-37 ms, warm-up ~55 ms); not its INT8
+  weights - folded to float (57 MB encoder) it still took 437 ms - and Microsoft's
+  1.30 is as slow, ORT 1.32 ~3x faster (see "APK size"). Rasa encoder 136 ms; Kitten
+  ~620 ms to open its one graph; tiny-voca ~260 ms.
   All 21 graded on the PC (voice-eval `grade_pocket_onnx.py`, INT8, 0.3 s tail,
   refresh/pocket_onnx.json): the seven that beat HFC (6.2%) are merged into English's
   kept list by score - alba 3.1 (second, after Kitten Vincent 2.5), stuart_bell 4.5,

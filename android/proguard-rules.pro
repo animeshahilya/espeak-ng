@@ -34,4 +34,8 @@
     java.nio.ByteBuffer mapped;
     java.nio.ByteBuffer mappedDecoder;
 }
+# Pocket's optimized-copy mappings, for the same reason.
+-keepclassmembers class com.animeshahilya.espeakng.piper.Pocket {
+    java.nio.ByteBuffer[] mapped;
+}
 

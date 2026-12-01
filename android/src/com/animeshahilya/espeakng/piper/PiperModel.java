@@ -408,7 +408,7 @@ public final class PiperModel implements Closeable {
     }
 
     /** A session over the original .onnx ({@code model}) or the mapped optimized copy. */
-    private static OrtSession open(File model, ByteBuffer mapped, int threads)
+    static OrtSession open(File model, ByteBuffer mapped, int threads)
             throws OrtException {
         return open(model, mapped, threads, false);
     }

@@ -444,12 +444,12 @@ public final class PiperEngine {
                             && existing.stamp.equals(ModelFiles.stamp(onnx))) {
                         final PiperModel cloned = existing.withConfig(config, onnx);
                         if (cloned != null) {
-                            return learnStreamLevel(cloned);
+                            return learnStreamLevel(cloned, onnx);
                         }
                     }
                 }
             }
-            return learnStreamLevel(PiperModel.load(onnx, config, inferenceThreads()));
+            return learnStreamLevel(PiperModel.load(onnx, config, inferenceThreads()), onnx);
         } finally {
             exitNative(key);
         }
@@ -461,16 +461,35 @@ public final class PiperEngine {
      * without it every service start's first utterance waited for its whole
      * chunk.
      */
-    private PiperModel learnStreamLevel(PiperModel model) {
-        if (model.streamsFrames() && !mVoiceLevel.containsKey(model.config.key)) {
+    /** A streaming voice's level as {@link #learnStreamLevel} measured it, in its folder. */
+    static final String STREAM_LEVEL_FILE = "stream.level";
+
+    private PiperModel learnStreamLevel(PiperModel model, File onnx) {
+        final String key = model.config.key;
+        if (model.streamsFrames() && !mVoiceLevel.containsKey(key)) {
+            // Remembered in the voice's folder: the probe is the same text, seed and
+            // model every time (Pixel 11 Pro, 293 ms of a Pocket load). A voice update
+            // replaces the folder, and with it this file.
+            final File saved = new File(onnx.getParentFile(), STREAM_LEVEL_FILE); // this voice's own folder: a second voice shares the first's model object
+            try {
+                mVoiceLevel.put(key, Double.parseDouble(com.animeshahilya.espeakng.util.FileUtils.readText(saved).trim()));
+                return model;
+            } catch (IOException | RuntimeException ignored) {
+                // Not measured yet: measured below.
+            }
             try {
                 final String probe = "Hello, this is a test.";
                 final PiperModel.Output o = model.infer(model.pocketIds(probe),
                         model.config.lengthScale, 0, 1f, 1f, null);
                 if (o != null) {
-                    noteLevel(model.config.key, o.audio, model.config.sampleRate);
+                    noteLevel(key, o.audio, model.config.sampleRate);
+                    final Double level = mVoiceLevel.get(key);
+                    if (level != null) {
+                        com.animeshahilya.espeakng.util.FileUtils.write(saved,
+                                String.valueOf(level).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
                 }
-            } catch (OrtException e) {
+            } catch (OrtException | IOException e) {
                 // Its first chunk then renders whole, which also learns the level.
             }
         }

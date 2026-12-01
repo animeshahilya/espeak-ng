@@ -82,8 +82,11 @@ final class Pocket implements Closeable {
     private final Tokenizer tokenizer;
     private final OrtSession flow;
     private final OrtSession decoder;
+    /** The optimized copies' mappings: ONNX Runtime reads the weights from them (see proguard-rules.pro). */
+    private final ByteBuffer[] mapped;
 
-    private Pocket(JSONObject meta, Tokenizer tokenizer, OrtSession flow, OrtSession decoder) throws JSONException {
+    private Pocket(JSONObject meta, Tokenizer tokenizer, OrtSession flow, OrtSession decoder, ByteBuffer[] mapped)
+            throws JSONException {
         sampleRate = meta.getInt("sample_rate");
         frameSamples = meta.getInt("frame_samples");
         layers = meta.getInt("layers");
@@ -113,11 +116,12 @@ final class Pocket implements Closeable {
         this.tokenizer = tokenizer;
         this.flow = flow;
         this.decoder = decoder;
+        this.mapped = mapped;
     }
 
     /** Text preparation and tokens only (JVM tests): no sessions. */
     static Pocket forText(String metaJson, String tokenizerJson) throws JSONException {
-        return new Pocket(new JSONObject(metaJson), Tokenizer.parse(tokenizerJson), null, null);
+        return new Pocket(new JSONObject(metaJson), Tokenizer.parse(tokenizerJson), null, null, null);
     }
 
     static Pocket load(File modelFile, int threads) throws OrtException {
@@ -131,20 +135,63 @@ final class Pocket implements Closeable {
             throw new OrtException("Pocket files missing in " + dir + ": " + e);
         }
         OrtSession flow = null;
+        final ByteBuffer[] mapped = new ByteBuffer[2];
         try {
-            flow = session(modelFile, threads);
-            final OrtSession dec = session(new File(dir, DECODER), threads);
-            return new Pocket(meta, tokenizer, flow, dec);
+            flow = session(modelFile, threads, mapped, 0);
+            final OrtSession dec = session(new File(dir, DECODER), threads, mapped, 1);
+            return new Pocket(meta, tokenizer, flow, dec, mapped);
         } catch (OrtException | JSONException e) {
             PiperModel.closeQuietly(flow);
             throw e instanceof OrtException ? (OrtException) e : new OrtException(String.valueOf(e));
         }
     }
 
-    private static OrtSession session(File model, int threads) throws OrtException {
+    /**
+     * A session over the model's optimized copy in ONNX Runtime's format, written at the first
+     * load and memory-mapped after, as every other voice kind does ({@link #optimizedCopy}).
+     * Before, both graphs were optimized again at every load: Pixel 11 Pro, 767 ms of a 1.26 s
+     * load. Without a copy it optimizes in memory, as before.
+     */
+    private static OrtSession session(File model, int threads, ByteBuffer[] keep, int slot) throws OrtException {
+        final File ort = optimizedCopy(model);
+        if (ort != null && !ort.isFile()) {
+            ModelFiles.saveOptimized(model, ort, threads, false);
+        }
+        if (ort != null && ort.isFile()) {
+            try {
+                final ByteBuffer bytes = ModelFiles.map(ort);
+                final OrtSession s = PiperModel.open(null, bytes, threads);
+                keep[slot] = bytes;
+                return s;
+            } catch (IOException | OrtException e) {
+                //noinspection ResultOfMethodCallIgnored
+                ort.delete(); // stale or damaged: written again at the next load
+            }
+        }
         try (OrtSession.SessionOptions o = PiperModel.options(threads)) {
             o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             return env().createSession(model.getAbsolutePath(), o);
+        }
+    }
+
+    /**
+     * Where a graph's optimized copy goes: beside the real file, which for an installed voice is
+     * the shared store's {@code <md5>.onnx}, so {@code <md5>.<runtime version>.ort} - one copy
+     * for every Pocket voice, kept by the store's collection while the model is, and dropped for
+     * the next runtime version's copy (PiperDownloads.collectSharedGarbage). Null when the name
+     * is not an .onnx one.
+     */
+    static File optimizedCopy(File model) {
+        try {
+            final File real = model.getCanonicalFile();
+            final String name = real.getName();
+            if (!name.endsWith(".onnx")) {
+                return null;
+            }
+            return new File(real.getParentFile(),
+                    name.substring(0, name.length() - ".onnx".length()) + "." + PiperModel.env().getVersion() + ".ort");
+        } catch (IOException e) {
+            return null;
         }
     }
 

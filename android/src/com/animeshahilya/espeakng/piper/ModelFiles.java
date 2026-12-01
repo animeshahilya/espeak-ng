@@ -238,7 +238,7 @@ public final class ModelFiles {
         }
     }
 
-    private static boolean saveOptimized(File source, File out, int threads, boolean foldWeights) {
+    static boolean saveOptimized(File source, File out, int threads, boolean foldWeights) {
         final File partial = new File(out.getParentFile(), out.getName() + ".tmp");
         try (OrtSession.SessionOptions options = PiperModel.options(threads)) {
             PiperModel.foldWeights(options, foldWeights);
