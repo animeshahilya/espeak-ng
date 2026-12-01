@@ -473,7 +473,7 @@ public final class PiperDownloads {
     }
 
     /**
-     * Kyutai Pocket TTS English 18M voices (pocket-v1, sherpa-onnx-respin-syspin
+     * Kyutai Pocket TTS English 18M voices (pocket-v2, sherpa-onnx-respin-syspin
      * build_pocket.py): every phone, on the CPU. One shared model and decoder, a
      * ~2 MB voice state each.
      */

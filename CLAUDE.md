@@ -878,7 +878,7 @@ voices" does not, so voices can still be deleted to free space.
   close a chunk before a clause would pass it. S25: a 200-word run-on
   sentence, 33 s of audio, Parakeet 198/200 words (1.2%).
 - **Pocket TTS 18M** (2026-12-01, `"phoneme_type": "pocket"`, keys
-  `en_US-pocket_<voice>-medium`, release `pocket-v1`, `PiperDownloads.POCKET_OFFERED`):
+  `en_US-pocket_<voice>-medium`, release `pocket-v2`):
   Kyutai's English 18M (english_18m_refl_2026-10, CC BY 4.0; 21 voices, 13 CC BY, 6
   CC0, cosette and jean CC BY-NC - NOTICE.txt in the release), every phone, CPU only.
   sherpa-onnx-respin-syspin `build_pocket.py` exports the flow LM as one step graph
@@ -925,9 +925,10 @@ voices" does not, so voices can still be deleted to free space.
   200 Hz transformer). PC: pieces of 2, 2, 4, 8... frames equal a fresh decode of the
   whole chunk within 6e-6 (float); INT8 is as close to float as the old INT8 decoder
   (log-mel 0.9-1.0 dB both). It replaces the old decoder outright (one call from zeros =
-  the old fresh decode); pocket.json's `stream_decoder` gives the state size. pocket-v2
-  holds only what changed (that decoder, pocket.json, the configs); flow, tokenizer and
-  voice states stay on pocket-v1. Pixel 11 Pro: paragraph 2.0-2.2 -> 1.89-1.96 s (Alba),
+  the old fresh decode); pocket.json's `stream_decoder` gives the state size. pocket-v2 is
+  the whole set (flow, that decoder, tokenizer, pocket.json, voice states, configs);
+  pocket-v1 was deleted the same day (user's call) - no released app had used it, Pocket
+  postdates 2.13. Pixel 11 Pro: paragraph 2.0-2.2 -> 1.89-1.96 s (Alba),
   3.3-3.5 -> 3.12-3.15 s (Stuart Bell), Stuart's phrases 182-190 -> 155-159 ms done; only
   the first, streamed chunk gains (later chunks decode once either way). Phone grading
   unchanged (3.4%, every level), PiperE2E 10/10, 30 stops clean.

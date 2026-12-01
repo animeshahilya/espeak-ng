@@ -40,7 +40,7 @@ import org.json.JSONObject;
 /**
  * Kyutai Pocket TTS English 18M (english_18m_refl_2026-10, CC BY 4.0) on the CPU: a
  * flow language model over Mimi codec latents, 12.5 frames a second of 24 kHz audio
- * (sherpa-onnx-respin-syspin build_pocket.py, release pocket-v1). Text goes in, read by
+ * (sherpa-onnx-respin-syspin build_pocket.py and build_pocket_stream.py, release pocket-v2). Text goes in, read by
  * its own tokenizer. Per chunk: the voice's KV cache (Kyutai's precomputed
  * state after its audio prompt, {@link Voice}) reads the text's tokens, then each step
  * makes one latent from noise (the "drifting" one-step sampler, inside the flow graph)

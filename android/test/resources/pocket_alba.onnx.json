@@ -25,22 +25,22 @@
   "model": "english_18m_refl_2026-10",
   "files": {
    "decoder.onnx": {
-    "path": "pocket-v1/pocket-decoder.int8.onnx",
-    "size_bytes": 3614781,
-    "md5_digest": "a82980ba66249e6920163cd0d65aad12"
+    "path": "pocket-v2/pocket-decoder-stream.int8.onnx",
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
    },
    "tokenizer.json": {
-    "path": "pocket-v1/pocket-tokenizer.json",
+    "path": "pocket-v2/pocket-tokenizer.json",
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "path": "pocket-v1/pocket.json",
-    "size_bytes": 1002,
-    "md5_digest": "0282976080e16a7b95b6e401db901f52"
+    "path": "pocket-v2/pocket.json",
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
    },
    "voice.bin": {
-    "path": "pocket-v1/pocket-voice-alba.bin",
+    "path": "pocket-v2/pocket-voice-alba.bin",
     "size_bytes": 2080768,
     "md5_digest": "8097fdec9d7deef8970bc28d5efda907"
    }

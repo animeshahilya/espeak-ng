@@ -16,7 +16,7 @@ import org.junit.Test;
  * Pocket TTS text preparation and SentencePiece tokens. Expected values come from
  * pocket-tts 4.0.1 itself (prepare_text_prompt and its tokenizer), written by
  * sherpa-onnx-respin-syspin build_pocket.py --cases; the tokenizer and settings are
- * the hosted pocket-v1 files.
+ * the hosted pocket-v2 files.
  */
 public class PocketTest {
     private static String resource(String name) throws Exception {
