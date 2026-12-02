@@ -128,8 +128,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 37
-        versionCode = 38
-        versionName = "2.13"
+        versionCode = 39
+        versionName = "2.14"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "boolean", "NATURAL_VOICES", lite ? "false" : "true"
         // ImportVoiceActivity: the lite APK offers no "open with" for voice archives.

@@ -7,6 +7,22 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### 2.14 (Android)
+
+*  **Natural voices**:
+   *  New English voices: Pocket, 21 voices that start speaking almost at once on every phone.
+   *  New Kitten voices for English, German, Portuguese, Italian and Hindi. Ananya is now the recommended Hindi voice.
+   *  Urdu now offers tiny-urdu-tts, much clearer than the earlier voice.
+   *  Clearer new versions of the Czech, French, Korean, Polish and Vietnamese voices.
+   *  The download list marks one recommended voice per language, picked for your phone.
+   *  Kitten voices answer single words almost three times faster and no longer fail on very long sentences.
+   *  One app for every phone: the Snapdragon edition, Phonon and the Supertonic beta are gone, and every voice runs on the phone's processor. On update, their voices are removed and their languages move to another installed voice.
+   *  The Portuguese voice Tugão's sample plays and downloads again.
+*  **Reading**:
+   *  Arabic and Urdu: a vowel mark before shadda no longer swallows or stretches the wrong sound.
+*  **Fixes**:
+   *  Updated for the latest Android version.
+
 ### 2.13 (Android)
 
 *  **New languages**:
