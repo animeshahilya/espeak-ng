@@ -1,9 +1,9 @@
 {
-  "versionCode": 38,
-  "versionName": "2.13",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.13/espeak-ng-2.13.apk",
-  "sha256": "06dab3b3eb774ee35ad87ae85834ea2d51c6c3add2c58dbfe6b5be88332b5c77",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.13/espeak-ng-2.13-snapdragon.apk",
-  "snapdragonSha256": "927a900ca54e19eceee7d1a2cefe700a4b60a748d259c06aa1335ff9b103016b",
-  "notes": "Swiss German and Sardinian, new natural voices (tiny-voca English, Lithuanian, Swiss German dialects, Odia and more), an optional smoother eSpeak sound, fancy Unicode text read as words, and many engine fixes."
+  "versionCode": 39,
+  "versionName": "2.14",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.14/espeak-ng-2.14.apk",
+  "sha256": "e6737e4a3a5cc071542fa44c0bf2c268273aa872c15caf770f3cf2a0c801e511",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.14/espeak-ng-2.14.apk",
+  "snapdragonSha256": "e6737e4a3a5cc071542fa44c0bf2c268273aa872c15caf770f3cf2a0c801e511",
+  "notes": "Pocket and Kitten natural voices, a clearer Urdu voice and five clearer retrained voices, one recommended voice per language, and one app for every phone (the Snapdragon edition, Phonon and Supertonic are gone)."
 }
