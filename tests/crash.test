@@ -61,6 +61,10 @@ test_crash_vector suffix-chain-end-phonemes-oob -v en
 test_crash_vector embedded-punctlist-oob -v en
 test_crash_vector ssml-break-time-wrap -m -v en
 test_crash_vector hangul-letter-pre-context-oob -m -v en
+test_crash_vector phoneme-tie-switch-overflow -v en-us-nyc -x --tie=z
+test_crash_vector ssml-prosody-clause-overflow -v en -m
+test_crash_vector ssml-phoneme-clause-overrun -m -v en
+test_crash_vector ssml-prosody-clause-overrun -m -v en
 test_crash_vector punctuation-name-overflow -v te --punct
 test_crash_vector punctuation-name-overflow -v mr --punct
 test_crash_vector punctuation-name-overflow -v ml --punct

@@ -496,6 +496,9 @@ voice_t *LoadVoice(const char *vname, int control)
 
 	snprintf(translator_name, sizeof(translator_name), "%s", language_type ? language_type : ESPEAKNG_DEFAULT_VOICE);
 	snprintf(new_dictionary, sizeof(new_dictionary), "%s", language_type ? language_type : ESPEAKNG_DEFAULT_VOICE);
+	// a voice file with no language line (e.g. a variant file) gets the
+	// default language, so it needs the matching default phoneme table too
+	snprintf(phonemes_name, sizeof(phonemes_name), "%s", language_type ? language_type : ESPEAKNG_DEFAULT_VOICE);
 
 	if (!tone_only) {
 		voice = &voicedata;
