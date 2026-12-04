@@ -865,3 +865,15 @@ $phonememode
 // individually pre- and post-validated against the ground-truth corpus
 // (see the 2026-09-18 methodology note - do not trust chunked verification alone).
 ਪੌਹਬੱਨ੍ਹਣਾ	p,OHb'VnnHn.,a
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+×	ਗੁਣਾ
+÷	ਭਾਗ
+°	ਡਿਗਰੀ
+/	ਸਲੈਸ਼
+&	ਅਤੇ
+@	ਐਟ
+#	ਹੈਸ਼
+$phonememode

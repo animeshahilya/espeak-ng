@@ -229,3 +229,18 @@ _,	koma
 ୮ସ	ostOm
 ୯ସ	nObOm
 ୧୦ସ	dOsOm
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
++	ଯୋଗ
+=	ସମାନ
+×	ଗୁଣନ
+÷	ଭାଗ
+%	ପ୍ରତିଶତ
+°	ଡିଗ୍ରୀ
+/	ସ୍ଲାସ
+&	ଏବଂ
+@	ଆଟ
+#	ହାଶ
+$phonememode

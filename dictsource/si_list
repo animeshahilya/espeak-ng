@@ -183,3 +183,17 @@ _;	d'etit@
 $	do:l.ar		$max3
 %	sij@j@t.@	$max3
 *	&st.@risk@j@    $max3
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
++	එකතු
+=	සමාන
+×	ගුණ
+÷	බෙදීම
+°	අංශක
+/	ස්ලෑෂ්
+&	සහ
+@	ඇට්
+#	හෑෂ්
+$phonememode

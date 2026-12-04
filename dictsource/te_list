@@ -183,3 +183,15 @@ U+c4d	v#ottu
 ౌ	#X2aU
 
 
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+=	సమానం
+×	గుణకారం
+÷	భాగహారం
+°	డిగ్రీ
+&	మరియు
+@	ఎట్
+#	హ్యాష్
+$phonememode

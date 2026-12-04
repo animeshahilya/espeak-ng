@@ -296,3 +296,14 @@ _"	'Udd#VrVn.
 ो	ओ ची मात्रा	$text
 ौ	औ ची मात्रा	$text
 ॉ	ऑ ची मात्रा	$text
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+×	गुणिले
+÷	भागिले
+°	डिग्री
+&	आणि
+@	ॲट
+#	हॅश
+$phonememode

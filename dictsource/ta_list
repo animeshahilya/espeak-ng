@@ -623,3 +623,10 @@ andagakavi	அந்தகக்கவி	$text
 ஜென்	zen
 சோப்ரா	tSo:pra:
 
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+°	டிகிரி
+@	அட்
+$phonememode

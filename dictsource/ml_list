@@ -194,3 +194,14 @@ _0M3	k'o:t.i
 _dpt	_d'aS;a:mS;@m_
 
 
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+×	ഗുണം
+÷	ഹരണം
+°	ഡിഗ്രി
+/	സ്ലാഷ്
+@	അറ്റ്
+#	ഹാഷ്
+$phonememode

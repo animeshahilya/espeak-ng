@@ -277,3 +277,17 @@ _dpt	_d.aha:i:_
 ڏنل	d.Inal
 ڏٺل	d.It.#al
 ٿيڻ	t#Ian.
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
++	جمع
+=	برابر
+×	ضرب
+÷	تقسيم
+°	ڊگري
+/	سليش
+&	۽
+@	ايٽ
+#	هيش
+$phonememode

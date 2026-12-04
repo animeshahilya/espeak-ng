@@ -7,6 +7,27 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased (Android)
+
+*  **Urdu**:
+   *  Numbers written in Urdu digits (۰ to ۹) are read aloud; before, they were skipped. The same fix applies to Sindhi and Pashto.
+   *  ۲٫۵ is read as a decimal number, and years such as ۲۰۲۶ء and ۱۴۴۷ھ end with "isvi" and "hijri" instead of a letter name.
+   *  +, =, ×, ÷, /, &, @, # and ° have Urdu names instead of switching to English.
+*  **Kannada**:
+   *  ರ sounds like a Kannada r, not an English one.
+   *  Doubled consonants such as in ಅಕ್ಕ and ಹತ್ತು are said as one long sound.
+   *  Number words are corrected, for example ಮೂವತ್ತು and ನಾನೂರು.
+   *  Old letters such as ೞ and ೠ, and vowel signs typed in two parts, read correctly.
+*  **Indian languages**:
+   *  ×, ÷ and ° are read in Hindi, for example 2×3 as "do guna teen".
+   *  Bengali, Assamese, Gujarati, Marathi, Konkani, Nepali, Odia, Punjabi, Kannada, Malayalam, Tamil, Telugu, Sinhala and Sindhi name symbols such as +, =, ×, ÷, °, /, &, @ and # in their own language instead of switching to English or skipping them.
+*  **Shan**:
+   *  Numbers written in Myanmar digits are read aloud.
+*  **Symbols**:
+   *  Music notes have names, and Polish, Croatian, Belarusian and Luxembourgish symbol names follow NVDA's latest.
+*  **Reliability**:
+   *  Some very long SSML text no longer crashes the engine.
+
 ### 2.14 (Android)
 
 *  **Natural voices**:

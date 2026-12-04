@@ -243,3 +243,15 @@ _dpt	_t#'o:plo_
 
 
 // 
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+×	गुणा
+÷	भाग
+°	डिग्री
+/	स्ल्यास
+&	र
+@	एट
+#	ह्यास
+$phonememode

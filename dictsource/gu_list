@@ -201,3 +201,15 @@ $	dOl@r
 
 
 
+
+// symbol names in the language, where eSpeak used to switch to English or say nothing
+// (2×3, 50°, a@b); text mode, so the language's own rules say the words
+$textmode
+×	ગુણ્યા
+÷	ભાગ્યા
+°	ડિગ્રી
+/	સ્લેશ
+&	અને
+@	ઍટ
+#	હૅશ
+$phonememode

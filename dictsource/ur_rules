@@ -15,6 +15,19 @@
 ٧	7
 ٨	8
 ٩	9
+// the digits Urdu, Sindhi and Pashto are written with (extended Arabic-Indic)
+۰	0
+۱	1
+۲	2
+۳	3
+۴	4
+۵	5
+۶	6
+۷	7
+۸	8
+۹	9
+٫	.	// Arabic decimal separator: ۲٫۵ is 2.5
+٬	,	// Arabic thousands separator
 ي	ی
 َّ	َّ	// zabar + shadda > shadda + zabar: the consonant doubles, not the vowel
 ِّ	ِّ	// zer + shadda > shadda + zer: the consonant doubles, not the vowel
@@ -41,6 +54,7 @@
 
 // Letter group L07
 .L07  ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ غ ف ق ک ل م ن ہ
+
 
 // VOWELS
 
@@ -71,6 +85,9 @@
 
 .group ھ
 	ھ	HV 
+	_) ھ (_	dO||caSmi:||He:	// the letter on its own
+	D_) ھ (_	H'IJR,i:	// ۱۴۴۷ھ: the Hijri year mark, ہجری
+	D__) ھ (_	H'IJR,i:	// after ۰-۹, which leave two separators
 	ھ (_	H:
 ھ (l01	H
 
@@ -1632,6 +1649,9 @@ _) ای	e:
 
 .group ء
 	ء	
+	_) ء (_	HamzaH	// the letter on its own
+	D_) ء (_	'i:sv,i:	// ۲۰۲۶ء: the year mark, عیسوی
+	D__) ء (_	'i:sv,i:	// after ۰-۹, which leave two separators
 
 .group ئ
 	ئ	

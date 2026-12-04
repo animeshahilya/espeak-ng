@@ -274,6 +274,7 @@ test_phon kl  "inu'itS; tam'armik in,uNN'orput nammin,E:rs,inn,a:ssusEq'arl#utsi
 silaq,assus'Ermik t,arn'il#u nal,uNN'issusianik pil'ErsuQ,a:p:ut
 ,imm,inn'ul#u ili,orfiQEqatsiQ,i:t:ariaqaralu'arput qat'aNNutsiQ,i:t:ut pEqatsiQ'i:nnErup an'Ers,a:vani" "Inuit tamarmik inunngorput nammineersinnaassuseqarlutik assigiimmillu ataqqinassuseqarlutillu pisinnaatitaaffeqarlutik. Silaqassusermik tarnillu nalunngissusianik pilersugaapput, imminnullu iliorfigeqatigiittariaqaraluarput qatanngutigiittut peqatigiinnerup anersaavani." "Latn"
 test_phon kn "'onde: b#'a:s.e s'a:lalla 'at#ava: s'a:lo:d,illa" "ಒಂದೇ ಭಾಷೆ ಸಾಲಲ್ಲ ಅಥವಾ ಸಾಲೋದಿಲ್ಲ" "Knda"
+test_phon kn "'ak:a h'at:u b'ud#:a m'uc:i p'at.:i s'aJ:e k'ab:u h'ag:a v'ic#:e:d,ana" "ಅಕ್ಕ ಹತ್ತು ಬುದ್ಧ ಮುಚ್ಚಿ ಪಟ್ಟಿ ಸಜ್ಜೆ ಕಬ್ಬು ಹಗ್ಗ ವಿಚ್ಛೇದನ" "Knda long stops"
 test_phon kok ",VnUcc#'e:d 'e:k:1
 s@:0b#'i::0 m@n'Us.jo~ k'o::0 g'O:r@2w,@ 'O:r ,Vd#Ik'a:*o~ k'e::0 m,a:ml'e::0 m'e~:1n J,@3nm@J'a:t sw:0@t'Vntr@2t,a: 'O:r s@:0m'a:nt,a: pr'a:pt H'E::0
 UnH'e~:1n b'Udd#I:0 'O:r ,Vnt@*'a:tma: k'i::0 d'e:n pr'a:pt H'E::0 'O:r p@r'Vsp@r UnH'e~:1n b#,a:ica:*'e::0 k'e::0 b#'a:w@- s'e::0 b@*t'a:w@- k'Vrn,a: c'a:HI;,e:" "अनुच्छेद १. सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है । उन्हें बुद्धि और अन्तरात्मा की देन प्राप्त है और परस्पर उन्हें भाईचारे के भाव से बर्ताव करना चाहिए ।" "Deva"
@@ -460,6 +461,31 @@ test_phon ur "b,@rs'a:t" "برسات"
 test_phon ur "q'Uvvat
 mUH'ammad
 s'ajjId OR 'avv@l" "قُوَّت، مُحَمَّد، سَیِّد اور اوّل" "vowel sign before shadda"
+test_phon ur "c'aUdaH 'Vg@st 'e:k Haz'a:R n'aUs'aU saINta:l'i:s 'i:sv,i:" "۱۴ اگست ۱۹۴۷ء" "Urdu digits, year mark"
+test_phon ur "'e:k Haz'a:R c'a:Rs'aU saINta:l'i:s H'IJR,i:" "۱۴۴۷ھ" "Hijri year mark"
+test_phon ur "d'o: _IS,aRI;'I;a_ p'a:Nc f'isad" "۲٫۵ فیصد" "Arabic decimal separator"
+test_phon ur "d'o: J'Vma: d'o: baR'a:baR c'a:R" "۲+۲=۴" "symbols in Urdu"
+test_phon ur "H'amzaH" "ء" "hamza on its own"
+test_phon sd "b,a _d.ah,a:i_ p'anJa" "۲٫۵" "Sindhi digits"
+test_phon ps "dr'e: wiSt" "۲۳" "Pashto digits"
+test_phon shn "nE3N s'a:4w sa:1m" "၁၂၃" "Shan text in Myanmar digits"
+test_phon hi "d'o: g'Un.a: t'i:n" "2×3" "hi times"
+test_phon hi "c#'VH b#'a:g d'o:" "6÷2" "hi divided by"
+test_phon hi "p@c'a:s d.'Igr,i:" "50°" "hi degrees"
+test_phon as "d'uj p'urOn t'ini" "2×3" "as symbol names"
+test_phon bn "d'uj g'un t'in" "2×3" "bn symbol names"
+test_phon gu "b'e: g'un.ja: tr'@2n." "2×3" "gu symbol names"
+test_phon mr "d'o:n g'Un.Il,e: t'i:n" "2×3" "mr symbol names"
+test_phon kok "p@nn'a: d.Igr'i::0" "50°" "kok symbol names"
+test_phon ne "d'u:,i: g'un.a: t'i:n" "2×3" "ne symbol names"
+test_phon or "d'uj dZ'ogO d'uj s'Oman,O c'a*i" "2+2=4" "or symbol names"
+test_phon pa "d'o g'Un.a t'I~n" "2×3" "pa symbol names"
+test_phon kn "'e*ad.u k'u:d.isu 'e*ad.u s'ama n'a:lku" "2+2=4" "kn symbol names"
+test_phon ml "'a:R2y h'ar@n.@m r'@n.dy" "6÷2" "ml symbol names"
+test_phon ta "'aImbVdU d.'igiri" "50°" "ta symbol names"
+test_phon te "r'end.u g'un.ak,a:ram m'u:d.u" "2×3" "te symbol names"
+test_phon si "d'ek@ g'un.@ t'un@" "2×3" "si symbol names"
+test_phon sd "b'a z@R'Vb t.'e" "2×3" "sd symbol names"
 test_phon uz "ozb'ektS&
 'ozbek t'yLy" "O‘zbekcha, o‘zbek tili" "Latn"
 test_phon uz "o:zb'ektS&

@@ -40,8 +40,7 @@ _و	va:O
 ہ	He:
 ں	nu:n||QUn:a
 ﮨ	c#o:ti:||He:
-ھ	dO||caSmi:||He:
-ء	HamzaH
+_ء	HamzaH
 ی	c#o:t.i:||je:
 ے	bar.i:||je:
 ئ	Hamzaje:
@@ -84,6 +83,26 @@ _:	Ra:bta
 _،	sakta
 _۔	xatma
 _؟	sava:li:;a:
+// symbol names (1/2, 2+2=4, 2×3): Urdu, where eSpeak used to switch to English
+_/	sl'E:S
+_+	J'Vma:
+_=	baR'a:baR
+_×	z'@rb
+_÷	t,@qs'i:m
+_&	'OR
+_@	'e:t.
+_#	H'E:S
+_°	d.'Igr,i:
+// and the same said inside text, as hi_list does
+/	sl'E:S	$max3
++	J'Vma:
+=	baR'a:baR
+×	z'@rb
+÷	t,@qs'i:m
+&	'OR
+@	'e:t.
+#	H'E:S	$max3
+°	d.'Igr,i:
 
 
 // The numbers
