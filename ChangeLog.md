@@ -7,7 +7,7 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android)
+### 2.15 (Android)
 
 *  **Natural voices**:
    *  Added Afrikaans and Kurmanji Kurdish, and updated Arabic, Sinhala, Tamil and Gujarati with clearer new voices.
