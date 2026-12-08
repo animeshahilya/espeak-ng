@@ -32,10 +32,13 @@ Instead, report them privately via:
 ## Security Considerations
 
 This app:
-- Has **no `INTERNET` permission** - no network access
-- Uses **device-protected storage** for voice data and settings (Direct Boot compatible)
-- Runs native code via JNI - only exports `Java_*` functions via `ttsespeak.map`
-- Bundles all 153 languages offline - no dynamic downloads
+- Never uses the network to speak. The `INTERNET` permission is used only to download natural voices you choose (from `huggingface.co`, `github.com` and `rhasspy.github.io`) and to check for app updates (`raw.githubusercontent.com`)
+- Checks every downloaded voice file against its catalog checksum before use; voices come only from hosts named in the voice list built into the app
+- Has no permission to install apps: updates are downloaded in the browser, from GitHub only, and installed by Android
+- Bundles every eSpeak NG language in the APK; language data is never downloaded
+- Keeps voice data and settings in device-protected storage (Direct Boot compatible)
+- Keeps what it reads only for Recent speech: in memory, for 5 minutes, and only while its Quick Settings tile is added
+- Runs native code via JNI and exports only its JNI entry points (`ttsespeak.map`)
 - Uses `minifyEnabled true` with explicit `-keep` rules for JNI entry points
 
 ## Disclosure Policy
@@ -51,6 +54,7 @@ We follow [Coordinated Vulnerability Disclosure](https://en.wikipedia.org/wiki/C
 
 This policy covers:
 - The Android app (`android/` directory)
+- The NVDA add-on (`nvda-addon/` directory)
 - The bundled `libespeak-ng` native library
 - Build infrastructure (Gradle, GitHub Actions)
 

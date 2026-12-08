@@ -7,6 +7,11 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased
+
+*  **Fixes**:
+   *  The Better pronunciation setting lists the languages it really covers.
+
 ### 2.15 (Android)
 
 *  **Natural voices**:
