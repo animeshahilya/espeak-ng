@@ -408,3 +408,17 @@ test_phon ar "r,ija:l s'a:u:d,i:" "ر.س" "Arabic abbreviation ر.س at the end 
 test_phon kn "p'e:l.du b'a:l. r'u: kr'u:" "ಪೇೞ್ದು ಬಾೞ್ ೠ ಕೄ"
 # note: the vowel signs below are decomposed: U+0CC6 U+0CD6, U+0CC6 U+0CC2, U+0CC6 U+0CC2 U+0CD5
 test_phon kn "k'aI k'od.u h'o:gu" "ಕೈ ಕೊಡು ಹೋಗು" "kn decomposed vowel signs"
+
+# Better pronunciation (fork, --better-pronunciation / espeakOPTIONS bit 1): one case from each
+# upstream pull request in dictsource/better/patches; without the option these read as before
+test_phon it "@-*im'et:e@-*sI" "rimettersi" "it better pronunciation (#2419)" "--better-pronunciation"
+test_phon lt "dab'ar" "dabar" "lt better pronunciation (#2629)" "--better-pronunciation"
+test_phon pl "p,OlEts'ats;E#" "polecacie" "pl better pronunciation (#2631)" "--better-pronunciation"
+test_phon nl "sn'Elt,uts" "sneltoets" "nl better pronunciation (#2648)" "--better-pronunciation"
+test_phon nl "_!'8pde:t" "update" "nl better pronunciation (#2652)" "--better-pronunciation"
+test_phon nl "_|,Irit'Ant" "irritant" "nl better pronunciation (#2658)" "--better-pronunciation"
+test_phon nl "z'Es@nt,Axt@x" "86" "nl better pronunciation (#2661)" "--better-pronunciation"
+test_phon pl "d'OSEdw j'adw" "doszedł jadł" "pl better pronunciation (#2695)" "--better-pronunciation"
+test_phon pl "mx'u mx'Em_" "mchu mchem" "pl better pronunciation (#2696)" "--better-pronunciation"
+test_phon sv "vi: s'e:s kl'Okan" "Vi ses kl." "sv better pronunciation (#2729)" "--better-pronunciation"
+test_phon sv "tR'e: k'Oma f'Em mIlj'u:nER" "3,5 miljoner" "sv better pronunciation (#2730)" "--better-pronunciation"

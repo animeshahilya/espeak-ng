@@ -169,6 +169,7 @@ public class PreferenceStorageTest
                 ScriptLanguages.PREF_PREFIX + "latin", ScriptLanguages.PREF_PREFIX + "hi",
                 ScriptLanguages.PREF_PREFIX + "cyr", ScriptLanguages.PREF_NATURAL_SWITCHING,
                 VoiceSettings.PREF_SWITCHING_SENSITIVITY,
+                VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_SMOOTH_HARMONICS,
         };
         try (ActivityScenario<TtsSettingsActivity> scenario =
                 ActivityScenario.launch(TtsSettingsActivity.class)) {

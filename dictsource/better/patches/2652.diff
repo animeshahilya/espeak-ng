@@ -1,0 +1,187 @@
+diff --git a/dictsource/nl_list b/dictsource/nl_list
+index fe848cc8ae..5c963ec986 100644
+--- a/dictsource/nl_list
++++ b/dictsource/nl_list
+@@ -363,6 +363,103 @@ werd	$u
+ // some common adjectives and adverbs
+ 
+ 
++// English loanwords, pronounced the way Dutch speakers say them
++account	@k'VUnt
++accounts	@k'VUnts
++app	Ep
++apps	Eps
++backspace	b'Ekspe:s
++backup	b'Ek8p
++backups	b'Ek8ps
++browser	br'VUz@r
++browsers	br'VUz@rs
++caps	kEps
++capslock	k'EpslOk
++cookie	k'uki
++cookies	k'ukis
++deadline	d'Etl,Ajn
++deadlines	d'Etl,Ajns
++design	d@z'Ajn
++designer	d@z'Ajn@r
++display	dIspl'e:
++displays	dIspl'e:s
++download	d'VUnlo:t
++downloads	d'VUnlo:ts
++downloaden	d'VUnlo:d@n
++gedownload	Q@d'VUnlo:t
++geüpdatet	Q@'8pde:t@t
++geupdatet	Q@'8pde:t@t
++geüpload	Q@'8plo:t
++geupload	Q@'8plo:t
++driver	dr'Ajv@r
++drivers	dr'Ajv@rs
++edge	EtS
++feedback	f'idbEk
++headset	h'Ets,Et
++highlight	h'Ajl,Ajt
++highlights	h'Ajl,Ajts
++insert	'Ins8rt
++iphone	'Ajfo:n
++(i phone)	'Ajfo:n
++keyboard	k'ibO:rt
++layout	le:j'VUt
++login	l'OQIn
++mail	me:l
++mails	me:ls
++mailen	m'e:l@n
++gemaild	Q@m'e:lt
++meeting	m'itIN
++meetings	m'itINs
++microsoft	m'Ajkro:sOft
++outlook	'VUtluk
++playlist	pl'e:lIst
++playlists	pl'e:lIsts
++privacy	pr'Ajv@si
++reset	r'isEt
++resetten	r'isEt@n
++scannen	sk'En@n
++scanner	sk'En@r
++screen	skrin
++screenreader	skr'inrid@r
++screenreaders	skr'inrid@rs
++scroll	skro:l
++scrollen	skr'o:l@n
++scrollbalk	skr'o:lbAlk
++server	s'8rv@r
++servers	s'8rv@rs
++smartphone	sm'A:rtfo:n
++smartphones	sm'A:rtfo:ns
++source	sO:rs
++spam	spEm
++speaker	sp'ik@r
++speakers	sp'ik@rs
++speech	spitS
++spotify	sp'Otif,Aj
++store	stO:r
++streamen	str'im@n
++streaming	str'imIN
++thread	trEt
++threads	trEts
++tool	tul
++tools	tuls
++toolbar	t'ulbA:r
++touch	t8tS
++touche	tuS@
++touches	tuS@s
++touchscreen	t'8tSskrin
++update	'8pde:t
++updates	'8pde:ts
++updaten	'8pde:t@n
++upgrade	'8pQre:t
++upload	'8plo:t
++uploaden	'8plo:d@n
++whatsapp	v#'Ets,Ep
++(whats app)	v#'Ets,Ep
++windows	v#'Indo:s
++youtube	j'utjub
++(you tube)	j'utjub
++bluetooth	_^_EN
++
+ // Pronounce as English
+ 
+ android  _^_EN
+@@ -1894,7 +1991,7 @@ Nys		nEIsd'WyzEnt
+ 
+ //Trademarks
+ Belga		bElQa:
+-Facebook        fEisbuk
++Facebook	f'e:sbuk
+ Ubuntu		u:'bu:ntu:
+ Wikipedia	$3
+ google          gu:g@l
+diff --git a/dictsource/nl_rules b/dictsource/nl_rules
+index e0e099b2e1..417e09d1c6 100644
+--- a/dictsource/nl_rules
++++ b/dictsource/nl_rules
+@@ -41,6 +41,9 @@
+           _) adres (@P5   a:dr'Es
+           _) af (C@P2     'Af
+           _) affich       %AfiS
++          _) account (C@P7 @k'VUnt   // English first part: accountnaam (nl-loanwords)
++          @) account (_    @k,VUnt   // English last part: gebruikersaccount
++          @) account (s_   @k,VUnt
+           _) af (rika     a:f
+              age (_       'a:Z@
+              ages (_S1    s
+@@ -88,6 +91,8 @@
+           _) boek (je     b'uk
+           _) boven (P5    b'o:v@n
+           _) braille (@P7 br'Aj@
++          _) browser (C@P7 br'VUz@r  // English first part: browservenster (nl-loanwords)
++          @) browser       br,VUz@r  // English last part: webbrowser
+           _) brand        br'And
+           _) buiten (P6   b'Wyt@n
+           _) buurt (@@P5  b'yrt   // buurtbewoner
+@@ -189,6 +194,10 @@
+           _) de (geen     d@    // degene, degenen
+           _) de (zelf     d@
+           _) dj           dZ
++          _) download (C@P8 d'VUnlo:t // English first part: downloadlink (nl-loanwords)
++          @) download      d,VUnlo:d // English last part: softwaredownload
++          @) download (_S8 d,VUnlo:d // ... at the end as a suffix, so the first part keeps its own stress
++          @) downloads (_S9 d,VUnlo:ts
+              dj           tj
+ 
+          _) doel (@P4     d'ul
+@@ -208,6 +217,10 @@
+              ee           e:
+              eeuw         eU
+              eu           Y:
++       @war) e (upd                // software update: the e of -ware is silent (nl-loanwords)
++       @war) e (upl
++      ftwar) e (_                  // software, hardware: also when -update is split off as a suffix
++      rdwar) e (_
+ 
+          &C) e (_S1qd     @
+         KAC) e (_S1e      @   // remove 'e' and double the vowel
+@@ -812,6 +825,9 @@
+ 
+           _) samen(@P5    s'a:m@n
+           _) scan (L02    skEn
++          _) server (C@P6 s'8rv@r    // English first part: serverfout (nl-loanwords)
++          @) server (_    s,8rv@r    // English last part: mailserver (not reserveren)
++          @) server (s_   s,8rv@r
+              science      saI@ns
+              sc (oop      sk
+              sc (opi      sk
+@@ -904,6 +920,14 @@
+           _) uit (@P3      'Wyt
+              uul (_       'yl  // from -ule
+              us (_        8s
++          _) update (C@P6 '8pde:t    // English first part: updatemelding (nl-loanwords)
++          @) update       ,8pde:t    // English last part: systeemupdate
++          @) update (_S6  _|,8pde:t  // ... at the end as a suffix, so the first part keeps its own stress
++          @) updates (_S7 _|,8pde:ts
++          _) upload (C@P6 '8plo:t
++          @) upload       ,8plo:d
++          @) upload (_S6  _|,8plo:d
++          @) uploads (_S7 _|,8plo:ts
+              u (sie_      'y
+           @) ute (_       'yt
+              uu (r_       'y

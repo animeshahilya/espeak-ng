@@ -1,0 +1,1447 @@
+diff --git a/dictsource/hu_list b/dictsource/hu_list
+index f40c71f49a..15840e1549 100644
+--- a/dictsource/hu_list
++++ b/dictsource/hu_list
+@@ -372,12 +372,12 @@ szombat	$alt
+ vasárnap	$alt
+ 
+ //Following four seasons and suffixes not need spokening ordinal number
+-tavasz	$alt
+-nyár	$alt
+-ősz	$alt
+-tél	$alt
++tavasz	$alt $unstressend
++nyár	$alt $unstressend
++ősz	$alt $unstressend
++tél	$alt $unstressend
+ tavaszán	$alt
+-nyarán	$alt
++nyarán	$alt $unstressend
+ őszén	$alt
+ telén	$alt
+ tavaszi	$alt
+@@ -429,6 +429,1004 @@ délutánját $alt3
+ üzenete	$alt3
+ történelmi	$alt3
+ fekete	$alt3
++hányt   $unstressend
++hányták $unstressend
++pap $unstressend
++(kard élre hányt)   $unstressend
++(kard élre hányták) $unstressend
++(nem talált)    $unstressend
++halakét	$unstressend
++állítani	$unstressend
++panelárak	$unstressend
++díjak	$unstressend
++(maradnak le)	$unstressend
++(maradnak el)	$unstressend
++(zsebbe nyúlni)	$unstressend
++ingatlan	$unstressend
++átmeneti	$unstressend
++zártkertek	$unstressend
++házak	$unstressend
++otthonok	$unstressend
++otthonokból	$unstressend
++ingatlanok	$unstressend
++ingatlanokból	$unstressend
++ingatlanokhoz	$unstressend
++ingatlanokba	$unstressend
++ingatlanokban	$unstressend
++ingatlanokra	$unstressend
++ingatlanokról	$unstressend
++ingatlanoktól	$unstressend
++felvásárolt	$unstressend
++egyenlőtlenségeket	$unstressend
++egyenlőtlenség	$unstressend
++egyenlőtlenségek	$unstressend
++épül	$unstressend
++épült	$unstressend
++épülhet	$unstressend
++programja	$unstressend
++örömben	$unstressend
++szeretne	$unstressend
++százalék	$unstressend
++lakása	$unstressend
++lakásuk	$unstressend
++szoktak	$unstressend
++összehasonlítani	$unstressend
++felállás	$unstressend
++fizetsz	$unstressend
++maga	$unstressend
++magad	$unstressend
++garantált	$unstressend
++megfizetsz	$unstressend
++maradhat	$unstressend
++maradhatsz	$unstressend
++vágyik	$unstressend
++trónt	$unstressend
++trón	$unstressend
++eladósítani	$unstressend
++elhelyezkedni	$unstressend
++juttatásokat	$unstressend
++ellátás	$unstressend
++ütközhet	$unstressend
++ütközik	$unstressend
++(Jó hír)	$unstressend
++hír	$unstressend
++(jó hír)	$unstressend
++segítőkészek	$unstressend
++(zónába kényszerít)	$unstressend
++kényszerít	$unstressend
++utat	$unstressend
++érintett	$unstressend
++ismerősünk	$unstressend
++boldog	$unstressend
++lehetőségével	$unstressend
++valahol	$unstressend
++küldik	$unstressend
++hajót	$unstressend
++fűtés	$unstressend
++lakhatásra	$unstressend
++sorakoznak	$unstressend
++bírnak	$unstressend
++tennivaló	$unstressend
++mobilház	$unstressend
++élni	$unstressend
++csomót	$unstressend
++zug	$unstressend
++mentene	$unstressend
++felhozni	$unstressend
++remélhetne	$unstressend
++párkapcsolatból	$unstressend
++birtokán	$unstressend
++körében	$unstressend
++kardjára	$unstressend
++egészségű	$unstressend
++terveiket	$unstressend
++jobbágyok	$unstressend
++jobbágy	$unstressend
++paraszt	$unstressend
++parasztok	$unstressend
++kíméli	$unstressend
++nyilvánvaló	$unstressend
++nyilvánvalóan	$unstressend
++nyilvánvalóbb	$unstressend
++ébredezik	$unstressend
++egységét	$unstressend
++jánosba	$unstressend
++Jánosban	$unstressend
++jánosnak	$unstressend
++jánossal	$unstressend
++jánostól	$unstressend
++jánosról	$unstressend
++jános	$unstressend
++műve	$unstressend
++élő	$unstressend
++holt	$unstressend
++ellenségtől	$unstressend
++ellenségről	$unstressend
++ellenség	$unstressend
++hallottuk	$unstressend
++hallotta	$unstressend
++hallották	$unstressend
++hallott	$unstressend
++fajta	$unstressend
++nézi	$unstressend
++hízik	$unstressend
++volnának	$unstressend
++volna	$unstressend
++teheti	$unstressend
++tehetik	$unstressend
++acsarkodnak	$unstressend
++ügy	$unstressend
++megvesztegetésével	$unstressend
++parancsoltál	$unstressend
++parancsoltam	$unstressend
++parancsolta	$unstressend
++parancsolni	$unstressend
++parancsolsz	$unstressend
++parancsoltak	$unstressend
++parancsolták	$unstressend
++parancsol	$unstressend
++dolgoznak	$unstressend
++dolgoztak	$unstressend
++dolgozik	$unstressend
++töltik	$unstressend
++tölti	$unstressend
++elfutnak	$unstressend
++elfutott	$unstressend
++elfutottak	$unstressend
++elfut	$unstressend
++hagynak	$unstressend
++félj	$unstressend
++rettegj	$unstressend
++éj	$unstressend
++csörtettek	$unstressend
++közül	$unstressend
++ideje	$unstressend
++idejük	$unstressend
++huszitákat	$unstressend
++huszita	$unstressend
++ingatta	$unstressend
++ingatták	$unstressend
++meghallotta	$unstressend
++meghallották	$unstressend
++elárulták	$unstressend
++elárulta	$unstressend
++falait	$unstressend
++falát	$unstressend
++fala	$unstressend
++nyögtek	$unstressend
++nyögte	$unstressend
++nyögött	$unstressend
++lehelete	$unstressend
++színét	$unstressend
++sűrűből	$unstressend
++sűrűben	$unstressend
++sűrűjébe	$unstressend
++sűrűjében	$unstressend
++partjára	$unstressend
++szemében	$unstressend
++szemébe	$unstressend
++mezőin	$unstressend
++mezői	$unstressend
++mezején	$unstressend
++mező	$unstressend
++öltözött	$unstressend
++öltözve	$unstressend
++köpennyel	$unstressend
++(volna elő)	$unstressend
++páncélján	$unstressend
++páncélban	$unstressend
++páncélzatán	$unstressend
++kaszált	$unstressend
++lova	$unstressend
++lovát	$unstressend
++lovasait	$unstressend
++érezte	$unstressend
++érezték	$unstressend
++bűz	$unstressend
++bűzt	$unstressend
++múlott	$unstressend
++üldözés	$unstressend
++üldözni	$unstressend
++üldözték	$unstressend
++lesett	$unstressend
++lestek	$unstressend
++mutatkozott	$unstressend
++(no lám csak)	$unstressend
++bátyám	$unstressend
++igazam	$unstressend
++megmaradt	$unstressend
++nyomát	$unstressend
++szekérnyomát	$unstressend
++szekérnyomok	$unstressend
++szekérnyom	$unstressend
++erdőből	$unstressend
++úrral	$unstressend
++úrnak	$unstressend
++úrtól	$unstressend
++uram	$unstressend
++ura	$unstressend
++úr	$unstressend
++úrnővel	$unstressend
++úrnőnek	$unstressend
++úrnőtől	$unstressend
++úrnőm	$unstressend
++úrnője	$unstressend
++úrnő	$unstressend
++úr	$unstressend
++messze	$unstressend
++csehek	$unstressend
++bizonnyal	$unstressend
++bármit	$unstressend
++bugyraiból	$unstressend
++parton	$unstressend
++jelzőkarói	$unstressend
++pontokat	$unstressend
++sor	$unstressend
++karók	$unstressend
++karó	$unstressend
++szekérsorok	$unstressend
++összeszedésével$unstressend
++(voltak vele)	$unstressend
++dandárja	$unstressend
++serege	$unstressend
++lovasok	$unstressend
++lovas	$unstressend
++bandériuma	$unstressend
++bandériumot	$unstressend
++bandérium	$unstressend
++nyomukban	$unstressend
++serényen	$unstressend
++fejükben	$unstressend
++kitartóan	$unstressend
++kitartó	$unstressend
++hozzájuk	$unstressend
++aludtak	$unstressend
++közeledve	$unstressend
++közeledik	$unstressend
++közeledett	$unstressend
++közeledtek	$unstressend
++parancsnoka	$unstressend
++parancsnokát	$unstressend
++parancsnoknak	$unstressend
++parancsnokának	$unstressend
++parancsnokától	$unstressend
++parancsnokával	$unstressend
++parancsnok	$unstressend
++kifosztják	$unstressend
++kifosztja	$unstressend
++testvéreket	$unstressend
++testvéreim	$unstressend
++testvérek	$unstressend
++testvérei	$unstressend
++testvéred	$unstressend
++testvére	$unstressend
++testvér	$unstressend
++veszve	$unstressend
++igát	$unstressend
++szerteszét	$unstressend
++tehették	$unstressend
++tehetik	$unstressend
++teheti	$unstressend
++tehetne	$unstressend
++teheti	$unstressend
++késlekedéssel	$unstressend
++késlekedés	$unstressend
++bandériumaikat	$unstressend
++dúlásnak	$unstressend
++királlyal	$unstressend
++királynak	$unstressend
++királyra	$unstressend
++királytól	$unstressend
++király	$unstressend
++királynőnek	$unstressend
++királynővel	$unstressend
++királynőtől	$unstressend
++királynőre	$unstressend
++királynő	$unstressend
++közülük	$unstressend
++közületek	$unstressend
++ígérgetett	$unstressend
++csapatával	$unstressend
++csapatának	$unstressend
++csapatát	$unstressend
++csapatára	$unstressend
++csapat	$unstressend
++birtokairól	$unstressend
++birtokáról	$unstressend
++kapitányának	$unstressend
++jobbkeze	$unstressend
++balkeze	$unstressend
++szörnyeteg	$unstressend
++nevét	$unstressend
++neve	$unstressend
++(dél felől)	$unstressend
++(észak felől)	$unstressend
++(kelet felől)	$unstressend
++(nyugat felől)	$unstressend
++(dél felé)	$unstressend
++(észak felé)	$unstressend
++(kelet felé)	$unstressend
++(nyugat felé)	$unstressend
++porfelleget	$unstressend
++meglepetésükből	$unstressend
++székelyek	$unstressend
++kunok	$unstressend
++vitézeknek	$unstressend
++vitéz	$unstressend
++koncot	$unstressend
++bizonyult	$unstressend
++(tegyen szert)	$unstressend
++szert	$unstressend
++(kardélre hányjuk)	$unstressend
++hányjuk	$unstressend
++alját	$unstressend
++kutyák	$unstressend
++fosztogassanak	$unstressend
++utóvédjét	$unstressend
++utóvéddel	$unstressend
++utóvédtől	$unstressend
++utóvéd	$unstressend
++valamennyit	$unstressend
++kardjukat	$unstressend
++ágyúikat	$unstressend
++ágyúk	$unstressend
++ágyú	$unstressend
++kardját	$unstressend
++kard	$unstressend
++karddal	$unstressend
++lovasaik	$unstressend
++lovasai	$unstressend
++nyomában	$unstressend
++nyomomban	$unstressend
++nyomodban	$unstressend
++menekültek	$unstressend
++fiai	$unstressend
++fiam	$unstressend
++fiad	$unstressend
++kevesebb	$unstressend
++hajtottak	$unstressend
++húzta	$unstressend
++repítette	$unstressend
++pihegtek	$unstressend
++végét	$unstressend
++vágtatott	$unstressend
++(úgy hiszik)	$unstressend
++hiszik	$unstressend
++aranyat	$unstressend
++lélek	$unstressend
++magában	$unstressend
++(kardélre hányt)	$unstressend
++falun	$unstressend
++jobbágykunyhókat	$unstressend
++kunyhókat	$unstressend
++parasztokat	$unstressend
++csecsemőket	$unstressend
++viskói	$unstressend
++szekereket	$unstressend
++parancsra	$unstressend
++(akasztotta meg őket)	$unstressend
++végének	$unstressend
++vérteseit	$unstressend
++befutottak	$unstressend
++(lángokban állt)	$unstressend
++állott	$unstressend
++jövünk	$unstressend
++jöttök	$unstressend
++rontunk	$unstressend
++kifosztását	$unstressend
++buzogányok	$unstressend
++zsinórzásán	$unstressend
++nyelén	$unstressend
++cseheknek	$unstressend
++várakozásba	$unstressend
++szabják	$unstressend
++bodorodó	$unstressend
++mellettem	$unstressend
++mellette	$unstressend
++melletted	$unstressend
++sorában	$unstressend
++(itt maradsz)	$unstressend
++maradsz	$unstressend
++villant	$unstressend
++húgának	$unstressend
++zászlaját	$unstressend
++anyánk	$unstressend
++lovast	$unstressend
++lovas	$unstressend
++hordozták	$unstressend
++ügyességén	$unstressend
++forgolódott	$unstressend
++tekintették	$unstressend
++melegedett	$unstressend
++ette	$unstressend
++hallgatta	$unstressend
++atyjuk	$unstressend
++viselte	$unstressend
++kanyarodni	$unstressend
++mindenkibe	$unstressend
++gyűltek	$unstressend
++megint	$unstressend
++elejéig	$unstressend
++végéig	$unstressend
++(nekieredni)	$unstressend
++bólogattak	$unstressend
++szomjaztak	$unstressend
++istene	$unstressend
++zsiványoknak	$unstressend
++zsivány	$unstressend
++zászlót	$unstressend
++selyembe	$unstressend
++holló	$unstressend
++sisakok	$unstressend
++sisakot	$unstressend
++figyelte	$unstressend
++időben	$unstressend
++oldalán	$unstressend
++fejében	$unstressend
++fejébe	$unstressend
++fejére	$unstressend
++tombolását	$unstressend
++támadt	$unstressend
++sikolya	$unstressend
++sírása	$unstressend
++üvöltése	$unstressend
++üvöltés	$unstressend
++kanyarodásra	$unstressend
++(az kell csak)	$unstressend
++nyerítése	$unstressend
++vágta	$unstressend
++székely	$unstressend
++látott	$unstressend
++lovasainak	$unstressend
++kényelmesen	$unstressend
++köré	$unstressend
++komám	$unstressend
++vennünk	$unstressend
++venni	$unstressend
++venned	$unstressend
++elindulhat	$unstressend
++elindul	$unstressend
++ügyek	$unstressend
++eltűrni	$unstressend
++hívogassa	$unstressend
++betölteni	$unstressend
++illetékesekkel	$unstressend
++üzente	$unstressend
++kelős	$unstressend
++összekapcsolódó	$unstressend
++szakterület	$unstressend
++jelentkezéseket	$unstressend
++anyagokat	$unstressend
++jelölteket	$unstressend
++parlamentnek	$unstressend
++megválasztották	$unstressend
++(a bizottság)	$unstressend
++folyamatba	$unstressend
++esküt	$unstressend
++felépítését	$unstressend
++megteremteni	$unstressend
++felépíteni	$unstressend
++okiratra	$unstressend
++célom	$unstressend
++hivatalhoz	$unstressend
++gondolkodom	$unstressend
++szakemberek	$unstressend
++könyvvizsgálók	$unstressend
++(fogjuk szerezni)	$unstressend
++szerezni	$unstressend
++reméli	$unstressend
++indítani	$unstressend
++körvonalazódott	$unstressend
++nyúlnának	$unstressend
++nyúlna	$unstressend
++nyúlni	$unstressend
++elárulni	$unstressend
++bejelentem	$unstressend
++kockáztatni	$unstressend
++átvehetnek	$unstressend
++rátért	$unstressend
++előírás	$unstressend
++módszertant	$unstressend
++módszerek	$unstressend
++sztenderdek	$unstressend
++megyünk	$unstressend
++szerződések	$unstressend
++szerződéseknél	$unstressend
++szerződést	$unstressend
++túlárazás	$unstressend
++szereplőket	$unstressend
++szerződésekkel	$unstressend
++mondhassa	$unstressend
++leszögezte	$unstressend
++pályázott	$unstressend
++(attól sem fél)	$unstressend
++üzent	$unstressend
++vonal	$unstressend
++nyomasztani	$unstressend
++hívogatni	$unstressend
++vonni	$unstressend
++szuperképessége	$unstressend
++vagyon	$unstressend
++évforduló	$alt3 $unstressend
++évfordulóján	$alt3 $unstressend
++évfordulóját	$alt3 $unstressend
++évfordulójára	$alt3 $unstressend
++évfordulójáról	$alt3 $unstressend
++évfordulójától	$alt3 $unstressend
++évfordulója	$alt3 $unstressend
++tőlem	$unstressend
++tőled	$unstressend
++tőletek	$unstressend
++tőle	$unstressend
++dolgozóknál	$unstressend
++dolgozóknak	$unstressend
++dolgozóktól	$unstressend
++dolgozókra	$unstressend
++dolgozókról	$unstressend
++dolgozó	$unstressend
++súlyos	$alt3 $unstressend
++súlyosan	$alt3 $unstressend
++súlyosat	$alt3 $unstressend
++műveletekre	$unstressend
++ellenőrzés	$unstressend
++ellenőrzést	$unstressend
++radikalizáció	$unstressend
++radikális	$unstressend
++emlékezik	$unstressend
++támadás	$unstressend
++nyilvánította	$unstressend
++nyilvánították	$unstressend
++támadást	$unstressend
++összehangolt	$unstressend
++összehangolta	$unstressend
++összehangolták	$unstressend
++együttműködés	$unstressend
++előkészítését	$unstressend
++műveletek	$unstressend
++művelet	$unstressend
++hadművelet	$unstressend
++pusztulása	$unstressend
++összeomlása	$unstressend
++visszaélések	$unstressend
++visszaélés	$unstressend
++visszaéltek	$unstressend
++válása	$unstressend
++táplált	$unstressend
++táplálta	$unstressend
++tápélálták	$unstressend
++megmutatta	$unstressend
++megmutatták	$unstressend
++öröksége	$unstressend
++örökségét	$unstressend
++foglalt	$unstressend
++épített	$unstressend
++támaszkodik	$unstressend
++támadásokat	$unstressend
++erősödött	$unstressend
++erősödik	$unstressend
++születik	$unstressend
++egyetlen	$unstressend
++jelentenek	$unstressend
++radikalizálhatják	$unstressend
++radikalizálódott	$unstressend
++üzenetküldők	$unstressend
++platformok	$unstressend
++felderítést	$unstressend
++látókörbe	$unstressend
++cselekményig	$unstressend
++hagy	$unstressend
++hagyd	$unstressend
++kés	$unstressend
++kard	$unstressend
++megszervezése	$unstressend
++kriptovaluták	$unstressend
++rendszerek	$unstressend
++módszerekkel	$unstressend
++pénzekből	$unstressend
++tolódik	$unstressend
++újabb	$unstressend
++esélyét	$unstressend
++tartanak	$unstressend
++háborúk	$unstressend
++látványos	$unstressend
++kardod	$unstressend
++kardodat	$unstressend
++kardjukkal	$unstressend
++had	$unstressend
++halottak	$unstressend
++sebesültek	$unstressend
++sebesültünk	$unstressend
++nagyon	$unstressend
++dolog	$unstressend
++sportgép	$unstressend
++bekopogott	$unstressend
++csapódott	$unstressend
++teremthet	$unstressend
++felugrottunk	$unstressend
++(világossá vált)	$unstressend
++(dolog történik)	$unstressend
++(dolog történt)	$unstressend
++helyiségbe	$unstressend
++képeket	$unstressend
++képek	$unstressend
++(még állt)	$unstressend
++(gondolta senki)	$unstressend
++senki	$unstressend
++semmi	$unstressend
++felfelé	$unstressend
++lefelé	$unstressend
++jobbra	$unstressend
++balra	$unstressend
++töltötték	$unstressend
++igényelt	$unstressend
++igényeltek	$unstressend
++bajuk	$unstressend
++bajunk	$unstressend
++baja	$unstressend
++bajod	$unstressend
++földbe	$unstressend
++fölháborít	$unstressend
++felháborít	$unstressend
++kiállnak	$unstressend
++indokom	$unstressend
++indokod	$unstressend
++tettem	$unstressend
++vártak	$unstressend
++közelébe	$unstressend
++beszámolt	$unstressend
++rettegett	$unstressend
++területeken	$unstressend
++minősül	$unstressend
++(jött az)	$unstressend
++államokat	$unstressend
++reagált	$unstressend
++nyilatkozatot	$unstressend
++szerzett	$unstressend
++társadalom	$unstressend
++hangtól	$unstressend
++ennek	$unstressend
++annak	$unstressend
++világot	$unstressend
++problémának	$unstressend
++határozottsággal	$unstressend
++államokba	$unstressend
++államok	$unstressend
++alapvetően	$alt3 $unstressend
++neveit	$unstressend
++időpontjait	$unstressend
++betegségekben	$unstressend
++története	$alt3 $unstressend
++emlékezete	$alt3 $unstressend
++elkövetők	$unstressend
++csatornák	$unstressend
++repülünk	$unstressend
++találkozunk	$unstressend
++protokollok	$unstressend
++ellenőrzés	$unstressend
++emlék	$unstressend
++tornyokat	$unstressend
++tornyok	$unstressend
++torony	$unstressend
++tartózkodott	$unstressend
++tornya	$unstressend
++szex	$unstressend
++szexet	$unstressend
++eséstől	$unstressend
++vírust	$unstressend
++vírus	$unstressend
++esni	$unstressend
++sújtja	$unstressend
++eldöntik	$unstressend
++csinálnak	$unstressend
++életet	$unstressend
++élete	$unstressend
++együttléten	$unstressend
++főorvosa	$unstressend
++kezdik	$unstressend
++óvszert	$unstressend
++kezdi	$unstressend
++meggyógyítani	$unstressend
++szokások	$unstressend
++számával	$unstressend
++fertőzés	$unstressend
++fertőzést	$unstressend
++hordoznak	$unstressend
++hordozó	$unstressend
++hordozzák	$unstressend
++hordozza	$unstressend
++rák	$unstressend
++írták	$unstressend
++távolítani	$unstressend
++(tűzte ki)	$unstressend
++ki	$unstressend
++be	$unstressend
++koráig	$unstressend
++gyermekorvost	$unstressend
++fertőzések	$unstressend
++veszély	$unstressend
++gondolniuk	$unstressend
++gondolnunk	$unstressend
++gondolnod	$unstressend
++életüket	$unstressend
++témákat	$unstressend
++témát	$unstressend
++képezni	$unstressend
++hallgatnak	$unstressend
++megelőzésről	$unstressend
++megelőzéséről	$unstressend
++(hozta el)	$alt3 $unstressend
++öröksége	$alt3 $unstressend
++vak	$unstressend
++íjakat	$unstressend
++lándzsákat	$unstressend
++szablyákat	$unstressend
++pajzsokat	$unstressend
++vasán	$unstressend
++íjak	$unstressend
++lándzsák	$unstressend
++kardok	$unstressend
++szablyák	$unstressend
++régi	$unstressend
++éli	$unstressend
++készülékeiket	$unstressend
++ugrás	$unstressend
++találni	$unstressend
++váltást	$unstressend
++kínálnak	$unstressend
++elhasználódik	$unstressend
++gazdaságos	$unstressend
++emelkedne	$unstressend
++válhatna	$unstressend
++emelkedik	$unstressend
++telefonjukkal	$unstressend
++korábbi	$unstressend
++későbbi	$unstressend
++korán	$unstressend
++későn	$unstressend
++később	$unstressend
++csúcsmodellért	$unstressend
++készülékek	$unstressend
++telefonoknál	$unstressend
++vásárlók	$unstressend
++garanciát	$unstressend
++modelleket	$unstressend
++elsődlegesen	$unstressend
++másodlagosan	$unstressend
++várakozások	$unstressend
++árai	$unstressend
++árait	$unstressend
++kaphat	$unstressend
++kaphatok	$unstressend
++kapható	$unstressend
++képviseltek	$unstressend
++ügyfeleket	$unstressend
++rendelkeznek	$unstressend
++telefonjukat	$unstressend
++telefonjuk	$unstressend
++telefonokét	$unstressend
++értékvesztésében	$unstressend
++keresendő	$unstressend
++hónapban	$unstressend
++árat	$unstressend
++kínálatában	$unstressend
++igény	$unstressend
++kapjanak	$unstressend
++fejlődés	$unstressend
++kínálatát	$unstressend
++piacának	$unstressend
++lehetőségeiből	$unstressend
++számítunk	$unstressend
++nyelvű	$unstressend
++funkció	$unstressend
++telefoncserét	$unstressend
++szólnak	$unstressend
++tévhit	$unstressend
++képvisel	$unstressend
++kínálni	$unstressend
++mentőautót	$unstressend
++tettek	$unstressend
++tettünk	$unstressend
++tettük	$unstressend
++mentősök	$unstressend
++ellopott	$unstressend
++parkoló	$unstressend
++mentőautóba	$unstressend
++táskáját	$unstressend
++észre	$unstressend
++krémje	$unstressend
++törölni	$unstressend
++végeztek	$unstressend
++szeletére	$unstressend
++bevetésre	$unstressend
++bevetésről	$unstressend
++pilótáknak	$unstressend
++pilóták	$unstressend
++vadászpilóták	$unstressend
++vadászpilótáknak	$unstressend
++nyara	$unstressend
++lépése	$unstressend
++mindennapjaikat	$unstressend
++szankcionálták	$unstressend
++kötelékekkel	$unstressend
++sztárzenekar	$unstressend
++színészei	$unstressend
++almádiba	$unstressend
++rengető	$unstressend
++bízom	$unstressend
++régész	$unstressend
++szervezője	$unstressend
++hely	$unstressend
++csöppenünk	$unstressend
++nyarat	$unstressend
++tudhatták	$unstressend
++menyasszonyaikhoz	$unstressend
++feleségeikhez	$unstressend
++riasztás	$unstressend
++történelmére	$unstressend
++történelméről	$unstressend
++történelmétől	$unstressend
++világáról	$unstressend
++világa	$unstressend
++sétáltak	$unstressend
++szálláshely	$unstressend
++lakniuk	$unstressend
++pótolni	$unstressend
++kávézóiban$unstressend
++emelkedni	$unstressend
++süllyedni	$unstressend
++céloz	$unstressend
++régészetre	$unstressend
++kattanás	$unstressend
++részeként	$unstressend
++pillanatra	$unstressend
++védettek	$unstressend
++nyarát	$unstressend
++maradtak	$unstressend
++pilótákat	$unstressend
++sorából	$unstressend
++visszatekintés	$unstressend
++eltüntetni	$unstressend
++civil	$unstressend
++civilek	$unstressend
++fiatalság	$unstressend
++hagytak	$unstressend
++hagyták	$unstressend
++narratíva	$unstressend
++narratívába	$unstressend
++ismerőse	$unstressend
++ismerősöm	$unstressend
++ismerősöd	$unstressend
++köze	$unstressend
++közöd	$unstressend
++közöm	$unstressend
++közünk	$unstressend
++elem	$unstressend
++felismerik	$unstressend
++élet	$unstressend
++formálta	$unstressend
++eltűnt	$unstressend
++eltűntek	$unstressend
++hatásról	$unstressend
++életéről	$unstressend
++életén	$unstressend
++sztorikat	$unstressend
++bajtársakról	$unstressend
++helyzetekről	$unstressend
++adrenalinlöketről	$unstressend
++éreznek	$unstressend
++érezni	$unstressend
++rendfokozatok	$unstressend
++illetik	$unstressend
++vezetésével	$unstressend
++bombatámadások	$unstressend
++harcoltak	$unstressend
++ismertté	$unstressend
++számított	$unstressend
++százada	$unstressend
++helyzetekben	$unstressend
++listája	$unstressend
++üdülőjében	$unstressend
++kerültek	$unstressend
++képzett	$unstressend
++képzettek	$unstressend
++képességű	$unstressend
++bíró	$unstressend
++fizettek	$unstressend
++döntések	$unstressend
++rebellis	$unstressend
++katona	$unstressend
++legyőzött	$unstressend
++pontjáról	$unstressend
++eseményeket	$unstressend
++harcot	$unstressend
++zűrzavarát	$unstressend
++kiadta	$unstressend
++felépítésében	$unstressend
++eszméjét	$unstressend
++hatalom	$unstressend
++embereiket	$unstressend
++embereik	$unstressend
++embereid	$unstressend
++embereim	$unstressend
++kínzásokkal	$unstressend
++megaláztatás	$unstressend
++statuálva	$unstressend
++kiállítótérben	$unstressend
++mesélnek	$unstressend
++fogalmáról	$unstressend
++filmhez	$unstressend
++célpontokat	$unstressend
++pilótákról	$unstressend
++illusztrálva	$unstressend
++légtérbe	$unstressend
++égből	$unstressend
++széthordta	$unstressend
++magyar	$unstressend
++példány	$unstressend
++példányt	$unstressend
++zajlottak	$unstressend
++folyókba	$unstressend
++folyókban	$unstressend
++tavakban	$unstressend
++tavakba	$unstressend
++folyóba	$unstressend
++folyóban	$unstressend
++tóba	$unstressend
++tóban	$unstressend
++tóból	$unstressend
++folyóból	$unstressend
++patakba	$unstressend
++patakban	$unstressend
++ppatakból	$unstressend
++patakokban	$unstressend
++patakokba	$unstressend
++folytatjuk	$unstressend
++lépünk	$unstressend
++járókelőt	$unstressend
++pumákról	$unstressend
++vasútállomáson	$unstressend
++strandon	$unstressend
++mesél	$unstressend
++kávézóban	$unstressend
++nyíló	$unstressend
++emlékét	$unstressend
++megtekinteni	$unstressend
++kiállítás	$unstressend
++egyébként	$unstressend
++ismerték	$unstressend
++vadászpilótája	$unstressend
++gépeit	$unstressend
++vasútállomáshoz	$unstressend
++fokos	$unstressend
++idegeiket	$unstressend
++idegeit	$unstressend
++(várakozási időt)	$unstressend
++hágott	$unstressend
++szeretteik	$unstressend
++teli	$unstressend
++fogadta	$unstressend
++feltűntek	$unstressend
++százados	$unstressend
++századparancsnoka	$unstressend
++századparancsnok	$unstressend
++csináltatok	$unstressend
++csatlakozást	$unstressend
++állomáson	$unstressend
++itala	$unstressend
++csatlakozás	$unstressend
++tervezte	$unstressend
++parancsnokhelyettese	$unstressend
++grafikát	$unstressend
++bátorság	$unstressend
++munkaszüneti	$alt3
++munkaszünet	$unstressend
++pihenőnap	$alt3
++amely	$alt3 $unstressend
++ugyanolyan	$alt3 $unstressend
++csakhogy	$alt3 $unstressend
++már	$alt3 $unstressend
++amikor	$alt3 $unstressend
++mikor	$alt3 $unstressend
+ // accent names
+ _lig	ligAtu:R2A
+ _acu	e:lES
+@@ -718,8 +1716,8 @@ sok	$unstressend	// many
+ kevés	$unstressend	// few
+ se	$unstressend       // neither
+ sem	$unstressend $alt3      // nor
+-emléke	$alt3
+-
++emléke	$alt3 $unstressend
++emléket	$unstressend
+ be	$unstressend	//into
+ ki	$unstressend	// out of
+ le	$unstressend	// down
+@@ -1603,7 +2601,9 @@ tudatta	$unstressend
+ vezetőknek	$unstressend
+ helyzetben	$unstressend
+ vége	$unstressend
+-végén	$unstressend
++végén	$alt $unstressend
++vége	$alt $unstressend
++eleje	$alt $unstressend
+ írják	$unstressend
+ utal	$unstressend
+ készül	$unstressend
+@@ -1674,7 +2674,7 @@ gyorsítást	$unstressend
+ felületről	$unstressend
+ hónap	$unstressend
+ található	$unstressend
+-kapcsán	$unstressend
++kapcsán	$alt3 $unstressend
+ rendszerbe	$unstressend
+ járadékot	$unstressend
+ ezren	$unstressend
+@@ -4142,6 +5142,7 @@ megszületését	$unstressend
+ (a közönség soraiban) A'||kYzYnSe:g_||SoR2AibAn	$unstressend
+ örömére	$unstressend
+ (sikeres volt) SikER2ES_||volt $unstressend
++sikeres	$unstressend
+ ülésén	$unstressend
+ termében	$unstressend
+ hangoztatom	$unstressend
+@@ -5043,7 +6044,7 @@ csinálsz	$unstressend
+ választásokat	$unstressend
+ (tulajdont védő törvények) tulAjdont_||ve:dY:_||tYR2ve:n^Ek	$unstressend
+ ország	$unstressend
+-együtt
++együtt	$unstressend
+ (több ország) tYb:_||oR2sa:g	$unstressend
+ (is aláírta) iS_||Ala:i:R2tA	$unstressend
+ (lehet akadályozni) lEhEt_||AkAda:jozni	$unstressend
+@@ -5316,7 +6317,7 @@ fog       $unstressend  // going to
+ fogok     $u+
+ fogsz     $u+
+ fogunk    $u+
+-fogtok    $u+
++fogtok    $u+ $unstressend
+ fognak    $u+
+ 
+ tud       $unstressend  // can
+diff --git a/dictsource/hu_rules b/dictsource/hu_rules
+index 96cffa9e01..136c3c4121 100644
+--- a/dictsource/hu_rules
++++ b/dictsource/hu_rules
+@@ -388,6 +388,15 @@ ar) c (csop ts
+ ar) c (seb ts
+ pia) c (sta ts
+ extrémala) cs (on tS
++ba) cch (á hh
++falé) c (so ts
++aká) c (csop ts
++lő) cs (zör tS
++rá) cs (zör tS
++habar) cs (zá tS
++bohó) cs (k tS
++lé) c (csí ts
++áká) cs (oron ts|S
+ 
+ .group C
+ C ts
+@@ -1307,6 +1316,33 @@ bár) ds (or d|S
+ bőrön) d (s d
+ apró) d (jel d
+ dtj (á c:
++tren) d (szí d
++bolon) d (járt d
++harma) d (sa d
++harma) d (sá d
++harma) d (st d
++harma) d (szé d
++harma) d (szö d
++negye) d (st d
++negye) d (sa d
++negye) d (sá d
++negye) d (se d
++negye) d (sé d
++negye) d (szek d
++negye) d (szí d
++hibri) d (já d
++ebé) d (so d
++csön) d (sz d
++negye) d (skál d
++hí) dz (ár d|z
++hí) dz (en d|z
++hí) dz (ö d|z
++hí) dz (ászl d|z
++hí) dzs d|Z
++elő) d (szo d
++szomszé) d (sz d
++munkaren) d (jav d
++föl) d (szim d
+ 
+ .group dz
+   fogó) dz (kod    ts
+@@ -1784,6 +1820,11 @@ meetin) g (gy g
+ méltósá) g (gy g
+ tanulsá) g (gy g
+ na) gy (sűr J
++höl) gy (spor J
++sávszélessé) g (gy g
++he) gy (eztet J
++he) gy (embe J
++na) gys (ajó J|S
+ 
+ .group gy
+         gy         J
+@@ -1794,6 +1835,7 @@ e) gys (ú J|S
+         gysz       Js
+      A) gysz (A    Js
+      C) gyj        J
++á) gyj (árg J|j
+ a) gyj (e J|j	For example agyjelek word
+ e) gyj (e J|j	For example egyjegynyi word
+ höl) gyj (e J|j	For example hölgyjelölt word
+@@ -2504,6 +2546,13 @@ intézmé) ny (jár n^
+ külö) n (jel n
+ lexiko) n (jel n
+ wester) n (jel n
++takarmá) ny (jav n^
++takarmá) ny (jel n^
++takarmá) ny (jo n^
++vőlegé) ny (jel n^
++szerpenti) n (já n
++mikrofo) n (jel n
++
+ .group o
+         o          o
+ 
+@@ -3974,6 +4023,80 @@ ha) s (szakér S
+ pajtá) s (sz S
+ adjuván) s (sz S
+ makogá) s (sz S
++csipá) s (sz S
++hú) s (szörnnye S
++ki) s (-szamo S
++szalmá) s (sz S
++hú) s (szalon S
++üzemelteté) s (sz S
++csapá) s (sz S
++kritiku) s (zab S
++iskolá) s (sz S
++sa) s (szaké S
++teme) s (-szige S
++sara) s (-sz S
++marhahú) s (sz S
++porlasztá) s (sz S
++fo) s (szuka S
++motoro) s (ze S
++motoro) s (zú S
++bú) s (-sz S
++ha) s (szaba S
++hú) s (-szőny S
++rostélyo) s (sz S
++fájdalma) s (-szép S
++koppintá) s (sz S
++fröccsené) s (sz S
++takarítá) s (sz S
++villamo) s (z S
++dohányzá) s (sz S
++buzerán) s (z S
++címeré) s (zász S
++önkénte) s (z S
++őr) s (zászl S
++va) s (zász S
++utódlá) s (sz S
++őr) s (sz S
++fénye) s (sző S
++selyme) s (sz S
++gyapja) s (sz S
++dú) s (sző S
++csomó) s (sz S
++vere) s (sz S
++fehére) s (sz S
++ulánu) s (z S
++autó) s (zász S
++híradó) s (zász S
++jelző) s (zász S
++pontono) s (z S
++uta) s (zász S
++ökrö) s (szeker S
++motoro) s (zub S
++meló) s (zub S
++postá) s (zub S
++repülő) s (zub S
++uniformi) s (zub S
++vasuta) s (z S
++horkolá) s (zaj S
++farka) s (zs S
++antikvitá) s (sz S
++bűnözé) s (sz S
++ekhó) s (sz S
++információ) s (sz S
++kereszte) s (sz S
++lépcső) s (sz S
++mocsko) s (sz S
++nyála) s (sz S
++utazá) s (sz S
++piro) sz (ul s
++piro) sz (ől s
++puffaná) s (sz S
++szentsége) s (szűz S
++kiárusítá) s (sz S
++vergődé) s (sz S
++húzódá) s (sz S
++lopakodá) s (sz S
++politológu) s (sz S
+ 
+ .group ss
+         ssz        ss2
+@@ -4850,6 +4973,9 @@ degre) ssz s:
+ 
+ .group sz
+         sz         s
++ti) szts (o s|t|S
++ti) szts (éf s|t|S
++ti) szts (egg s|t|S
+ kere) szts (í s|t|S
+ kere) szts (od s|t|S
+ kere) szts (tr s|t|S
+@@ -4960,6 +5086,8 @@ kere) szts (raf s|t|S
+ kontra) sztsz s|t|s
+ azbe) szts s|t|S
+ para) szts (pec s|t|S
++kere) szts (t s|t|S
++kontra) szts (ú st|S
+ 
+ .group t
+         t          t
+@@ -5167,7 +5295,7 @@ robo) t (ci t
+ beté) t (s t
+ integrál) t (játsz t
+ robo) t (s t
+-sej) t (sü t
++sej) t (sülly t
+ érle) t (s t
+ éle) t (ci t
+ éle) t (cé t
+@@ -5650,7 +5778,15 @@ antan) t (se t
+ jelene) t (s t
+ nyilatkoza) t (jav t
+ robo) t (játé t
+-sej) t (s t
++sej) ts tS
++sej) tsora t|SoR2A
++sej) ts (or t|S
++sej) t (stá t
++sej) t (stim t
++sej) t (seb t
++sej) t (só t
++sej) t (str t
++sej) t (su t
+ képle) t (sáv t
+ kür) t (játé t
+ pilo) t (jel t
+@@ -5717,6 +5853,136 @@ tes) t (jeg t
+ látsza) t (jázmi t
+ tuca) t (sor t
+ defek) t (ja t
++kimene) t (jut t
++folyama) t (jut t
++laka) t (jel t
++nagyköve) t (seg t
++tesz) t (jó t
++vállala) t (s t
++falaza) t (sü t
++nemze) t (sa t
++ajánla) t (sor t
++ak) t (sor t
++álla) t (so t
++balese) t (so t
++báj) t (so t
++bírála) t (so t
++bohóza) t (so t
++bol) t (so t
++bo) t (so t
++csa) t (so t
++cselekede) t (so t
++dolgoza) t (so t
++effek) t (so t
++ellenté) t (so t
++előté) t (so t
++emlékeze) t (so t
++erede) t (so t
++értekezle) t (so t
++ese) t (so t
++es) t (so t
++fol) t (so t
++fura) t (so t
++gokar) t (so t
++gömbüs) t (so t
++gráni) t (so t
++gyaláza) t (so t
++gyémán) t (so t
++használa) t (so t
++határoza) t (so t
++ha) t (so t
++hé) t (so t
++horizon) t (so t
++idéze) t (so t
++ígére) t (so t
++inpu) t (so t
++ismere) t (so t
++boltoza) t (so t
++kabine) t (s t
++kápráza) t (so t
++kárpi) t (so t
++képle) t (so t
++kerüle) t (so t
++komfor) t (so t
++szerze) t (so t
++kőze) t (s t
++kür) t (s t
++kvin) t (s t
++lici) t (so t
++lif) t (s t
++masza) t (s t
++menekül) t (so t
++menekül) t (sá t
++mintáza) t (s t
++monda) t (sé t
++monda) t (so t
++monda) t (szó t
++mozzana) t (s t
++műté) t (s t
++négyze) t (s t
++ne) t (so t
++ofsze) t (so t
++olda) t (s t
++pamfle) t (s t
++parasz) t (so t
++pecsé) t (s t
++példáza) t (s t
++pillana) t (s t
++profi) t (s t
++pul) t (so t
++rendele) t (s t
++részvé) t (s t
++segédle) t (s t
++spenó) t (s t
++star) t (s t
++szemé) t (so t
++szemé) t (sa t
++szemé) t (sá t
++szemé) t (se t
++szemé) t (sö t
++szemé) t (su t
++szemé) t (szo t
++szemé) t (sző t
++szorza) t (s t
++szvi) t (s t
++tagoza) t (s t
++talála) t (s t
++tapasztala) t (s t
++ú) t (sor t
++ú) tsz (ő t|s
++ú) ts (é t|S
++ú) tsz (o t|s
++üzle) t (s t
++vázla) t (s t
++vere) t (so t
++vér) t (so t
++vizsgála) t (sz t
++vol) t (se t
++vol) t (so t
++vol) t (sz t
++vol) t (szó t
++csillagásza) t (s t
++fedeze) t (ja t
++csapa) t (járm t
++csapa) t (járg t
++csapa) t (járő t
++csapa) t (játszm t
++üzene) t (jeg t
++sebésze) t (sz t
++mére) t (sab t
++mére) t (seg t
++mére) t (sk t
++testalka) t (sz t
++tuca) t (játé t
++kabine) t (jeg t
++kür) t (szo t
++olajá) t (szá t
++olajá) t (sziv t
++huru) t (járv t
++recep) t (jeg t
++oxalá) tsz t|s
++tárla) t (járá t
++tárla) t (járóv t
+ 
+ .group tj
+ ú) tj (árá t|j	For example keresztútjárásnál word
+@@ -6465,6 +6731,11 @@ vá) z (sor z
+ í) z (sorn z
+ í) z (sorre z
+ matró) z (s z
++kené) z (sé z
++gá) z (sta z
++szabotá) zs (z Z
++há) zs (ár Z
++_í) z (sú z
+ 
+ .group
+         $          dolla:R2

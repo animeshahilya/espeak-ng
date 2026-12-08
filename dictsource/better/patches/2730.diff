@@ -1,0 +1,13 @@
+diff --git a/dictsource/sv_list b/dictsource/sv_list
+index caa9d747e6..2b44f15276 100644
+--- a/dictsource/sv_list
++++ b/dictsource/sv_list
+@@ -102,7 +102,7 @@ _0M2	mIlj'u:nER
+ _1M2	mIlj'u:n
+ _0M3	bIlj'u:nER
+ _1M3	bIlj'u:n
+-_dpt    p'8Nkt
++_dpt    k'Oma
+ (1 : a)  f'Ws.ta
+ (1 : e)  f'Ws.tE-
+ (2 : a)  andRa

@@ -37,6 +37,7 @@
 #include "voice.h"
 #include "synthesize.h"
 #include "translate.h"
+#include "dictionary.h"
 
 static void SetSpeedFactors(voice_t *voice, int x, int speeds[3]);
 static void SetSpeedMods(SPEED_FACTORS *speed, int voiceSpeedF1, int wpm, int x);
@@ -346,9 +347,13 @@ espeak_ng_STATUS SetParameter(int parameter, int value, int relative)
 		break;
   case espeakSSML_BREAK_MUL:
     break;
-	case espeakOPTIONS:
+	case espeakOPTIONS: {
+		int better_changed = (option_wavegen_flags ^ new_value) & OPTION_BETTER_PRONUNCIATION;
 		option_wavegen_flags = new_value;
+		if (better_changed)
+			ReloadDictionariesForOptions();
 		break;
+	}
 	case espeakPUNCTUATION:
 	case espeakCAPITALS:
 		// No immediate side effect needed here: the value is already stored

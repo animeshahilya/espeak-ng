@@ -1156,12 +1156,15 @@ public final class PiperSettings {
             try {
                 final PiperModel model = PiperEngine.get().loadNow(voice.key, voice.model(), voice.config);
                 final SpeechSynthesis espeak = new SpeechSynthesis(storage(context), null);
+                final SharedPreferences prefs = TolerantPreferences.of(
+                        EspeakApp.prefs(storage(context)));
+                espeak.Options.setValue(
+                        (prefs.getBoolean(com.animeshahilya.espeakng.ui.VoiceSettings.PREF_SMOOTH_HARMONICS, false) ? 1 : 0)
+                        | (prefs.getBoolean(com.animeshahilya.espeakng.ui.VoiceSettings.PREF_BETTER_PRONUNCIATION, false) ? 2 : 0));
                 final String text = SpeechSynthesis.getSampleText(app,
                         new Locale.Builder().setLanguage(voice.config.languageFamily).build());
                 final ByteArrayOutputStream pcm = new ByteArrayOutputStream();
                 // As it will speak: this voice's speaker and speed, the style.
-                final SharedPreferences prefs = TolerantPreferences.of(
-                        EspeakApp.prefs(storage(context)));
                 final PiperEngine.Params params = new PiperEngine.Params();
                 params.speakerId = PiperVoiceStore.speakerId(prefs, voice.key);
                 params.speed = PiperVoiceStore.speedFactor(prefs, voice.key);

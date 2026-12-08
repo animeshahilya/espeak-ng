@@ -42,6 +42,7 @@ endmacro(shell_test)
 
 compiled_test(api)
 compiled_test(belarusian_vowels)
+compiled_test(better_pronunciation)
 compiled_test(common_bounds)
 compiled_test(core_bounds)
 compiled_test(decode_phonemes_bounds)

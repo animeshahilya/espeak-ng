@@ -1,0 +1,2074 @@
+// translation rules for Dutch
+// This file is UTF-8 encoded
+
+.L20  b d f g h j k l m n p r s v w z bl br dr fl fr gl gr kl kn kr pl pr sl sm sn sp st sw zw sch schr spr str  // onset of a second part after a linking -en- (not t: fundamenteel, departementaal)
+
+// Suffix rule: SUFX_E  eg. S2e  means double the vowel before the final consonant
+
+.L01  g k
+.L02  _ t_ d_ de_ den_  nen_ // verb endings ('nen' for 'scannen')
+.L03  b h j l m p r v w
+.L04  dag daags daal dam dienst dijk doos dorp draai duel tafel tas tehuis terrein thee tijd toren trein trip tuig tuin tumor twintig dertig zestig zeventig tachtig negentig zaak zak zang zee zijde zone zorg gebied geld gif goed gracht graat groep naam nest net_ // second parts after linking -en-
+
+
+.group a
+          _) achter (volgP6       ,Axt@r   // inseparable, stress after achter (nl-prefix-verbs)
+          _) achter (haalP6       ,Axt@r   // inseparable, stress after achter (nl-prefix-verbs)
+          _) achter (halP6        ,Axt@r   // inseparable, stress after achter (nl-prefix-verbs)
+          _) achter (C@P6 'Axt@r   // separable verb or noun, stress on achter (nl-prefix-verbs)
+          _) achter (lijk   'Axt@r    // achterlijk: not a prefix split (nl-prefix-verbs)
+             a            a:
+             a (CK        A
+             a (x         A
+             aa           a:
+             aai          a:j
+             ae           a:
+             ai           Aj
+             au           VU
+             auw          VU
+             aauw         VU
+             ay           a:j
+               _) a (rre        %A         // arrest, arresteren (nl-rr)
+
+        @@C) a (_         =a:
+          _) aan (@P3     'a:n
+          &) aar (_S3     a:r
+          &) aard (_S4    a:rt
+             aa (rd_      'a:
+             aa (C_       'a:
+      @CenL20) aa (C_     a:   // second part after a linking -en- (korenmaat): no final stress, the first part keeps it (nl-compound-stress)
+          z) aa (m_       a:
+          t) a (bleau     a:
+          @) abel (_      'a:b@l
+          @) abele (_     'a:b@l@
+          @) ace (_       e:s       // ?? interface
+          m) ach (in      %a:S
+          _) actie (@P5   'Aksi
+          @) achtig (_S6   Axt@Q   // not -ig sufix
+         Km) acht (ig+     Axt  // not -achtig
+         kr) acht (ig+     Axt
+        ent) acht (ig+     Axt  // eenentachtig: the number, not -achtig (nl-linking-en)
+          
+          _) a (dress+++    a:
+          _) adress (en      a:dr'Es    // linking -en-: adressenlijst
+          _) adres (@P5   a:dr'Es
+          _) af (C@P2     'Af
+          _) affich       %AfiS
+          _) account (C@P7 @k'VUnt   // English first part: accountnaam (nl-loanwords)
+          @) account (_    @k,VUnt   // English last part: gebruikersaccount
+          @) account (s_   @k,VUnt
+          _) af (rika     a:f
+             age (_       'a:Z@
+             ages (_S1    s
+             age (_$w_alt a:Q@
+             aille (_     'Aj@
+             ailles (_    'Aj@s
+           m) ail         e:Il
+          _) ai (mabel    E
+             aire (_      'E:r@
+             air (_       'Er
+          d) ai (sy       e:
+          @) agne (_      'An^@
+          _) alles (@P5   Al@z
+          @) ant (_       'Ant
+          @) ant (e_      'Ant
+          @) ant (en_     'Ant
+          @) ant (er_     'Ant
+             ao (_        'VU   // cacao
+          @) ares (_      a:r'Es
+             aris (_      'a:rIs
+             arissen (_   'a:rIs@n
+             a (tor_      'a:
+
+          @) a (de_       'a:
+          @) a (ta_       'a:
+           b)a (by          e:
+          _) avond (C@P5  'a:vOnt        // compound first element, stressed (nl-compound-stress)
+          _) avond (d@P5    'a:vOn         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) avond (t@P5    'a:vOn         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) avond (je_     'a:vOnt        // diminutive, not a compound (nl-compound-stress exc)
+          _) avond (jes_    'a:vOnt        // diminutive, not a compound (nl-compound-stress exc)
+          _) advies (C@P6  Adv'is       // compound first element, stressed (nl-compound-stress)
+          _) advies (s@P6    Adv'i          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) advies (ce@P6   Adv'i          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) advies (ci@P6   Adv'i          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) amateur (C@P7  ,a:ma:t'Y:r  // compound first element, stressed (nl-compound-stress)
+          _) amateur (r@P7    ,a:ma:t'Y:     // compound, final consonant not doubled (nl-compound-stress exc)
+          _) asiel (C@P5  a:z'il         // compound first element, stressed (nl-compound-stress manual)
+          _) asiel (aanP5   a:z'il         // asielaanvraag (nl-compound-stress manual)
+
+
+// second parts of a compound that start with be-, ge-, ver- (nl-begever)
+.L05  drijf drijv stand strijd richt scherm weging lasting heer stendig schrijving woner vel perking zit leid drag drog drieg steding grip stuur sparing roep schikking zorg lang wust
+.L06  middel dreig wolking legg rekening dien volking raad reik sluit trokken taling veiliging handel geleid oordel stelling stemming vestiging zoek wijs waking
+.L07  bruik drag richt bonden vecht bouw maakt schiedenis zind bracht steente steld stelde vaar meenschap stuurd nomen schenk bergte noot noten schut roepen vonden vangen wicht plaatst
+.L08  stoord brek weld kleed lijkheid schreven meente komen vraagd draaid slacht kleurd dreven klikt keken stoken boren dwongen zondheid voel luid sprek heugen volg loof tuige beurtenis
+.L09  eniging klaring gadering zekering vanger schil andering band bod lies kiezing mogen slaafd hoging lof branding duistering bruik slag want zuim werking keer dieping dediging
+.L10  plaatsing deling goeding koper giftiging drag binding trouwen taling dachte houding valsing gelijking huizing blijf schuiving volging traging melding zorg gunning ordening zameling
+.L11  spilling bond wijzing lenging antwoordelijk slaving lichting groting krachting laging haal voer koop bijstering huur betering wachting nieuwing zending sterking plichting warming
+.L12  ontreiniging tegenwoordiging
+
+.group b
+             b            b     // auto-devoice at end-of-word
+          b) b
+             bs (_N       ps
+
+             baan         ba:n
+          &) baar (_S4    =ba:r
+          &) bare (_S4    =ba:r@
+          @) be (L05      b@    // be- inside a compound: autobedrijf, natuurbescherming (nl-begever)
+          @) be (L06      b@
+          _) bedrijfs (@P8 b@dr'EIfs
+          _) belasting (@P9 b@l'AstIN
+          _) beleids (@P7 b@l'EIts
+          _) bij (C@P3    b'EI
+             bij (zond    b%i
+          _) bijeen       bEI'e:n
+          _) binnen (P6   b'In@n
+          _) banan (en    ba:n'a:n   // linking -en-: bananenschil keeps the stress of banaan
+          _) boek (en     b'uk       // linking -en-: not split before it
+          _) boek (@P4    b'uk
+          _) boek (je     b'uk
+          _) boven (P5    b'o:v@n
+          _) braille (@P7 br'Aj@
+          _) browser (C@P7 br'VUz@r  // English first part: browservenster (nl-loanwords)
+          @) browser       br,VUz@r  // English last part: webbrowser
+          _) brand        br'And
+          _) buiten (P6   b'Wyt@n
+          _) buurt (@@P5  b'yrt   // buurtbewoner
+
+         _o) b (stak      p
+          _) basis (C@P5  b'a:zIs        // compound first element, stressed (nl-compound-stress)
+          _) basis (s@P5    b'a:zI         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) basis (ce@P5   b'a:zI         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) basis (ci@P5   b'a:zI         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bouw (C@P4  b'VU           // compound first element, stressed (nl-compound-stress)
+          _) bloed (C@P5  bl'ut          // compound first element, stressed (nl-compound-stress)
+          _) bloed (do      bl'ut          // not a compound (nl-compound-stress exc)
+          _) bloed (d@P5    bl'u           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bloed (t@P5    bl'u           // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group be
+          _) be (@P2      b@
+          _) bee (+       be:
+          _) be (CjeK     bE
+          _) be (C%       bE
+          _) be (CCe_     bE
+          _) be (CCen_    bE
+          _) be (Cer_     be:
+          _) be (cC       bE
+          _) be (del      be:
+          _) bei (de      bEI
+          _) beie (r      bEi@
+          _) bei (tel     bEI
+             be (lg       bE
+          _) be (ngel     bE
+          _) be (ren      bI:
+          _) be (rm       bE
+          _) be (stia     bE
+          _) be (ter      be:
+          _) be (ven_     be:
+          _) bever        be:v@r
+          _) be (zem      be:
+          _) be (zig      be:
+          _) beu          bY:
+          _) bezoekers (@P9 b@z'uk@rs
+          _) bestands (C@P8  b@st'Ants      // compound first element, stressed (nl-compound-stress)
+          _) bestands (s@P8    b@st'Ant       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestands (ce@P8   b@st'Ant       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestands (ci@P8   b@st'Ant       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestand (C@P7  b@st'Ant       // compound first element, stressed (nl-compound-stress)
+          _) bestand (d@P7    b@st'An        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestand (t@P7    b@st'An        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestanden (C@P9  b@st'And@n     // compound first element, stressed (nl-compound-stress)
+          _) bestanden (n@P9    b@st'And@      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) berg (C@P4  b'Erx          // compound first element, stressed (nl-compound-stress)
+          _) berg (g@P4    b'Er           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestuurs (C@P8  b@st'yrs       // compound first element, stressed (nl-compound-stress)
+          _) bestuurs (s@P8    b@st'yr        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestuurs (ce@P8   b@st'yr        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestuurs (ci@P8   b@st'yr        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) bestuurs (ter     b@st'yrs       // bestuurster: suffix -ster, not a compound (nl-compound-stress manual)
+          _) beroeps (C@P7  b@r'ups        // compound first element, stressed (nl-compound-stress)
+          _) beroeps (s@P7    b@r'up         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) beroeps (ce@P7   b@r'up         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) beroeps (ci@P7   b@r'up         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) belangen (C@P8  b@l'AN@n       // compound first element, stressed (nl-compound-stress)
+          _) belangen (n@P8    b@l'AN@        // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group c
+             c (e         s
+             c (i         s
+             c (y         s
+             c            k
+             ci (a        S
+          @) ci (eel      S
+          @) ci (eus      S
+          @) ci (euz      S
+          @) ci (ë        S
+             ci (o        S
+             ck           k
+             
+             ces (_       s'Es
+             ce (s_$p_alt1 s@
+             coach        ko:tS
+          _) computer (@P8 kOmpj'ut@r 
+          _) congres      kOnQr'Es
+          _) concentratie (@P12 kOnsEntr'a:tsi
+             co (ncert    k%O
+          _) context (C@P7  k'OntEkst      // compound first element, stressed (nl-compound-stress)
+          _) context (t@P7    k'OntEks       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) cultuur (C@P7  k8lt'yr        // compound first element, stressed (nl-compound-stress)
+          _) cultuur (r@P7    k8lt'y         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) cultuur (hist    k8ltyr         // cultuurhistorisch: adjective stressed on the second part (nl-compound-stress manual)
+
+
+.group ch
+             ch           x
+          _) ch           S
+          _) ch (ador     tS
+          _) ch (ao       x
+          _) chang (e     SA~Z
+          _) chaperon     S,Ap@rO~n
+          _) charg (@     SArZ
+          _) ch (ari      x
+          _) ch (arter    tS
+          _) chau (ffe    S%o:
+          _) chau (vin    S,o:
+             ch (é        S
+          &) che (_       =S
+          _) ch (emi      x
+          _) cheque       SEk
+          _) cherry       tSEri
+          _) chi (cane    S%i
+          _) ch (ip       tS
+          _) ch (lo       x
+          _) ch (ole      x
+          _) cho (que     SO
+          _) ch (or       x
+          _) ch (r        x
+          _) ch (rist     k
+       blan) ch           S
+        bro) ch (e        S
+        bro) ch (u        S
+       brun) ch           S
+       deta) ch           S
+        mar) ch           S
+        _po) ch (e        S
+      revan) ch (e        S
+          _) chocolade (C@P9  S,o:ko:l'a:d@  // compound first element, stressed (nl-compound-stress)
+
+
+.group d
+          _) door (zoekP4       ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (zochtP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (grondP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (kruisP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (staanP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (staatP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (stondP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (breekP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (brekP4       ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (brokP4       ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (drenkP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (drongP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (dringP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (C@P4   d'O:r    // separable verb or noun, stress on door (nl-prefix-verbs)
+          _) door (n       d'O:r    // doorn, doornen: not a prefix (nl-prefix-verbs)
+          _) door (dachtP4      ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (tastP4       ,dO:r    // inseparable, stress after door (nl-prefix-verbs)
+          _) door (brookP4      ,dO:r    // inseparable, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) door (luchtP4   ,dO:r  // doorluchtig: suffix -ig is removed before this match (nl-prefix-verbs)
+          _) door (r@P4    d'O:     // door-rijden: r not doubled (nl-prefix-verbs)
+          _) door (zienP4 ,dO:r   // doorzien: inseparable (nl-prefix-verbs)
+          _) door (zietP4 ,dO:r   // doorzien: inseparable (nl-prefix-verbs)
+          _) door (zie_P4 ,dO:r   // doorzien: inseparable (nl-prefix-verbs)
+          _) door (zagP4 ,dO:r   // doorzien: inseparable (nl-prefix-verbs)
+             d            d     // auto-devoice at end-of-word
+          d) d
+             dt           t
+             ds (_N       ts
+             d (st        t
+        @en) dertig (_S6  d,Ert@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) dertigste (_S9 d,Ert@xst@
+//          _) de (CC@P2      d@  // Used a lot in family names
+          _) de (geen     d@    // degene, degenen
+          _) de (zelf     d@
+          _) dj           dZ
+          _) download (C@P8 d'VUnlo:t // English first part: downloadlink (nl-loanwords)
+          @) download      d,VUnlo:d // English last part: softwaredownload
+          @) download (_S8 d,VUnlo:d // ... at the end as a suffix, so the first part keeps its own stress
+          @) downloads (_S9 d,VUnlo:ts
+             dj           tj
+
+          _) doel (en     d'ul       // linking -en-: not split before it
+         _) doel (@P4     d'ul
+          _) deel (C@P4  d'e:l          // compound first element, stressed (nl-compound-stress)
+          _) deel (l@P4    d'e:           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) deel (tje_    d'e:l          // diminutive, not a compound (nl-compound-stress exc)
+          _) deel (tjes_   d'e:l          // diminutive, not a compound (nl-compound-stress exc)
+          _) duim (C@P4  d'Wym          // compound first element, stressed (nl-compound-stress)
+          _) duim (m@P4    d'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) duim (pje_    d'Wym          // diminutive, not a compound (nl-compound-stress exc)
+          _) drie (C@P4  dr'i           // compound first element, stressed (nl-compound-stress)
+          _) drie (tjes_   dr'i           // diminutive, not a compound (nl-compound-stress exc)
+          _) drie (jarig   dri            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) drie (talig   dri            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) drie (delig   dri            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) drie (hoofdig dri            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) drie (voudig  dri            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) dans (C@P4  d'Ans          // compound first element, stressed (nl-compound-stress)
+          _) dans (s@P4    d'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) dans (ce@P4   d'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) dans (ci@P4   d'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) dans (je_     d'Ans          // diminutive, not a compound (nl-compound-stress exc)
+          _) dans (jes_    d'Ans          // diminutive, not a compound (nl-compound-stress exc)
+
+
+.group e
+              _t) e (rra        %E         // terras: unstressed first syllable (nl-rr)
+             _t) e (rrei        %E         // terrein (nl-rr)
+             e            e#  // [e:] but change to [@] in unstressed syllables
+          X) e            e:  // first syllable in a word
+
+          &) e (_         @
+             e (CK        E
+             e (x         E
+             e (r         I:
+             eï (+        @_I
+             ei (+        EI
+             ee (r        I:
+             ee           e:
+             eeuw         eU
+             eu           Y:
+       @war) e (upd                // software update: the e of -ware is silent (nl-loanwords)
+       @war) e (upl
+      ftwar) e (_                  // software, hardware: also when -update is split off as a suffix
+      rdwar) e (_
+
+         &C) e (_S1qd     @
+        KAC) e (_S1e      @   // remove 'e' and double the vowel
+          c) e (_++       @
+        KAj) e (_S1       @
+         el) e (_+S1qd    @
+         er) e (_+S1qd    @
+         ig) e (_+S1qdm   @
+       lijk) e (_S1m      @
+
+             ea (_        'e:a:
+        lin) ea (_        =ija:
+             eau          'o: //words with French origin
+//             eau (_       'o:
+          @) ee (_        'e:
+          @) ee (X_       'e:
+      @CenL20) ee (X_     e:   // second part after a linking -en- (hagenpreek): no final stress (nl-compound-stress)
+      @CenL20) ee (r_     I    // notenleer
+      @CenL20) ee (rt_    I
+      @CenL20) ee (rd_    I
+      derdenL20) ee (X_  'e:   // honderdennegen, honderdenzeven: the number keeps its stress
+          @) ee (r_       'I
+          h) ee (r_       I:
+          @) ee (rt_      'I
+          @) ee (rd_      'I
+          @) ee (rde_     'I
+          @) ee (rden_    'I
+          @) e (rende_    'I
+          @) e (renden_   'I
+         it) eit (_       'EIt
+                @) el (_        @l         // final -el is unstressed: tafel, wastafel, autospiegel (nl-schwa-el)
+               @) el (s_        @ls        // plural -els: tafels, wastafels (nl-schwa-el)
+              @) el (tje        @l         // diminutive: tafeltje (nl-schwa-el)
+                @) el (b        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (c        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (g        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (h        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (j        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (k        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (m        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (n        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (p        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (r        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (s        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (v        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (w        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+                @) el (z        @l         // -el before the second part of a compound: aardappelpuree, hemelbed (nl-schwa-el)
+              @m) el (k_        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+               @w) el (k        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+               mh) el (z        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+               mh) el (s        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+              tsh) el (m        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+              ilh) el (m        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+             nsh) el (ft        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+              rh) el (ft        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+              @d) el (ft        El         // one-syllable word inside a compound: chocolademelk, dewelke, omhelzen, fietshelm, wederhelft (nl-schwa-el)
+                z) el (v        El         // vereenzelvigen: zelf (nl-schwa-el)
+            worst) el (C        @l         // not a compound: geworsteld, geborsteld, genesteld, voorgeschoteld, gekartelde (nl-schwa-el)
+            borst) el (C        @l         // not a compound: geworsteld, geborsteld, genesteld, voorgeschoteld, gekartelde (nl-schwa-el)
+             nest) el (C        @l         // not a compound: geworsteld, geborsteld, genesteld, voorgeschoteld, gekartelde (nl-schwa-el)
+             chot) el (C        @l         // not a compound: geworsteld, geborsteld, genesteld, voorgeschoteld, gekartelde (nl-schwa-el)
+             kart) el (d        @l         // not a compound: geworsteld, geborsteld, genesteld, voorgeschoteld, gekartelde (nl-schwa-el)
+            mod) el (ler        El         // modelleren, rebellie: stress after the -el (nl-schwa-el)
+             reb) el (li        El         // modelleren, rebellie: stress after the -el (nl-schwa-el)
+            reb) el (ler        El         // modelleren, rebellie: stress after the -el (nl-schwa-el)
+              hot) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              mot) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              bot) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              mod) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              kap) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             _tab) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             kart) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             past) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             aram) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              reb) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             _lib) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+            arall) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              juw) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              for) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              lam) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             kand) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             olon) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             chip) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              tur) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              nov) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+             ikad) el (C        'El        // hotelkamer, modelbouw: stressed -el as first part (nl-schwa-el)
+              @sp) el (C        El         // voorstelling? no: spelregel, stelsel inside a compound (nl-schwa-el)
+              @st) el (C        El         // voorstelling? no: spelregel, stelsel inside a compound (nl-schwa-el)
+              @sn) el (C        El         // voorstelling? no: spelregel, stelsel inside a compound (nl-schwa-el)
+              @kw) el (C        El         // voorstelling? no: spelregel, stelsel inside a compound (nl-schwa-el)
+              @zw) el (C        El         // voorstelling? no: spelregel, stelsel inside a compound (nl-schwa-el)
+              @sp) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @st) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @sn) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @kw) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @zw) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+               @c) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+             @env) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @Cb) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @pt) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+              @ft) el (_        El         // compound ending in a one-syllable word: spel, stel, snel, kwel, zwel, cel, vel, bel, tel (nl-schwa-el)
+             @st) el (s_        Els        // toestels (nl-schwa-el)
+             @Cb) el (s_        Els        // deurbels (nl-schwa-el)
+              @bb) el (_        @l         // not a compound: dubbel, cimbel, bijbel, distel, gospel (nl-schwa-el)
+             cimb) el (_        @l         // klavecimbel (nl-schwa-el)
+              ist) el (_        @l         // not a compound: dubbel, cimbel, bijbel, distel, gospel (nl-schwa-el)
+            apost) el (_        @l         // apostel (nl-schwa-el)
+             chot) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+            borst) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+            worst) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+             amst) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+             host) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+              asp) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+            karsp) el (_        @l         // not a compound: schotel, borstel, worstel, Amstel, hostel, haspel (nl-schwa-el)
+            chot) el (s_        @ls        // schotels (nl-schwa-el)
+           borst) el (s_        @ls        // borstels (nl-schwa-el)
+                a) el (_        ,El        // e after a vowel starts a syllable: Israel, Daniel, Michael (nl-schwa-el)
+                i) el (_        ,El        // e after a vowel starts a syllable: Israel, Daniel, Michael (nl-schwa-el)
+                o) el (_        ,El        // e after a vowel starts a syllable: Israel, Daniel, Michael (nl-schwa-el)
+             @bev) el (_        El         // compound ending in bevel: opperbevel (nl-schwa-el)
+             olon) el (_        'El        // stressed final -el: kolonel, Marcel, archipel, naturel (nl-schwa-el)
+              arc) el (_        'El        // stressed final -el: kolonel, Marcel, archipel, naturel (nl-schwa-el)
+             chip) el (_        'El        // stressed final -el: kolonel, Marcel, archipel, naturel (nl-schwa-el)
+              tur) el (_        'El        // stressed final -el: kolonel, Marcel, archipel, naturel (nl-schwa-el)
+               mh) el (_        'El        // omhel(s) (nl-schwa-el)
+              mh) el (s_        'Els       // omhels (nl-schwa-el)
+             ikad) el (_        'El        // frikadel (nl-schwa-el)
+              @sv) el (_        El         // compound ending in vel: aalsvel (nl-schwa-el)
+              orl) el (_        El         // oorlel (nl-schwa-el)
+             gosp) el (_        @l         // not a compound: dubbel, cimbel, bijbel, distel, gospel (nl-schwa-el)
+             ist) el (s_        @ls        // distels (nl-schwa-el)
+              nov) el (_        'El        // novel, novelle(n) (nl-schwa-el)
+              hot) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              mot) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              bot) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              mod) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              kap) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             _tab) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             kart) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             past) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             aram) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              reb) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             _lib) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+            arall) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             rous) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             agat) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             itad) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             flan) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             quar) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             calp) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             thar) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+            order) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              juw) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              for) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              lam) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+              gez) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             kand) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+                u) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+                w) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             vert) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             _bev) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+            _best) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+            _gest) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+           _herst) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+            _besp) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+           _versp) el (_        'El        // stressed final -el: hotel, model, kapel, forel, duel, ofwel, vertel, bestel (nl-schwa-el)
+             hot) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+             mot) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+             bot) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+             kap) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            _tab) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            kart) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            past) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            aram) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            _lib) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            rous) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            agat) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            itad) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            quar) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            calp) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+            thar) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+           order) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+               u) el (s_        'Els       // hotels, kapels, duels (nl-schwa-el)
+        app) el (_         @l
+          &) eld (_       @ld
+          // veld, geld and held as the last part of a compound keep [E]: invoerveld, zakgeld (nl-eld)
+          v) eld (_       Eld
+        hev) eld (_       @ld   // overgeheveld: participle of hevelen
+         uv) eld (_       @ld   // gesneuveld
+         Cg) eld (_       Eld
+         ng) eld (_       @ld   // omsingeld, verstrengeld
+       eing) eld (_       Eld   // kleingeld
+       zeng) eld (_       Eld   // prijzengeld
+       teng) eld (_       Eld   // smartengeld
+       merg) eld (_       @ld   // uitgemergeld
+        geg) eld (_       Eld   // collegegeld
+       tieg) eld (_       Eld   // statiegeld
+       dieg) eld (_       Eld   // subsidiegeld
+          h) eld (_       Eld   // volksheld
+         ch) eld (_       @ld   // gebocheld, ontgoocheld
+          &) ele (_       'e:l@
+
+          &) el (_$p_alt   =@l
+          &) el (e_$p_alt  =@l
+          &) el (en_$p_alt =@l
+          &) el (t_$p_alt  =@l
+          &) el (de_$p_alt =@l
+          &) el (den_$p_alt =@l
+          &) el (end_$p_alt =@l
+          &) el (ing_$p_alt =@l
+          &) el (ingen_$p_alt =@l
+          &) el (ig_$p_alt  =@l
+          &) el (ige_$p_alt =@l
+
+          @) elen (_      'e:l@n
+          @) el (en_$p_alt2 @L
+          @) elds (_      @lts
+          &) elijks       @l@ks
+          
+          &) em (_        @m
+          &) emen (_$w_alt @m@n
+      waarn) em           e:m
+          &) e (ment      @
+             eden (_        e:d@n  // ?? 
+             
+	  @) e (s_$p_alt2+S1 s
+
+          @) etten (_S3   @n 
+             
+             euille       @'y
+             eum (_$w_alt 'e:8m
+       @mus) eum (_       ,e:8m  // compounds
+          @) eur (_       'Y:r
+
+          &) e (nB@       E2
+          &) e (nbeL05++  @     // linking -en- before be- of the second part: personenbelasting (nl-begever)
+          &) e (nbeL06++  @
+          &) e (ntig      @
+         _p) e (nibel     e:
+         id) e (nt        E
+       pres) e (nt        E
+          // unstressed linking -en- between the parts of a compound: [@n], not [En] (nl-linking-en)
+          &) e (nL03@+    @    // linking -en- in compounds: dierenwinkel, apenrots, alpenhoorn
+          &) e (nbe+      E2   // not before be- (vrouwenbeweging): that needs mid-word be- first
+          &) e (nk@       @    // boekenkast, but not denken, schenken
+         md) e (nk        E
+         jd) e (nk        E
+         kd) e (nk        E
+         td) e (nk        E
+         sd) e (nk        E
+         gd) e (nk        E
+         ld) e (nk        E
+        nad) e (nk        E
+     _doord) e (nk        E
+       terd) e (nk        E
+          &) e (nko_      E    // -enko names
+        sch) e (nk        E
+          &) e (ns@       @    // bananenschil, but not -ensie, mens, wens, grens, renster
+          &) e (nsi       E
+         Cm) e (ns        E
+         mm) e (ns        @
+        dem) e (ns        E
+         Cw) e (ns@       E
+        iem) e (ns        E
+       tend) e (ns        E
+          v) e (nster     E
+         gr) e (ns        E
+         lr) e (nst       E
+          &) e (ndom      @    // vorstendom, eigendom
+         @C) e (nL04      @    // dierentuin, ouderenzorg, prijzengeld, zesentachtig
+        ing) e (nC@       @    // inlichtingendienst, leerlingenraad
+        ing) e (nbe+      E2
+         @k) e (ntje      @    // diminutive of -en nouns: dekentje, torentje, haventje
+         @r) e (ntje      @
+         @v) e (ntje      @
+         @z) e (ntje      @
+        @ug) e (ntje      @
+        @ng) e (ntje      @
+        @ol) e (ntje      @
+        @et) e (ntje      @
+
+          i) eus (_       'Y:s
+          i) euze (_      'Y:z@
+          i) euzer (_     'Y:z@r
+          i) euzere (_    'Y:z@r@
+          i) eust (_      'Y:st
+          i) euste (_     'Y:st@
+             exe (_       'Eks@
+
+       proc) e (du        e:
+          s) e (cuur      @   // secure
+          s) e (cond      @
+          c) e (ntrum     E   // not @
+          _) expositie    Ekspo:z'itsi
+             e (rtsD      E
+          _) eind (C@P4  'EInt          // compound first element, stressed (nl-compound-stress)
+          _) eind (d@P4    'EIn           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) eind (t@P4    'EIn           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) eind (je_     'EInt          // diminutive, not a compound (nl-compound-stress exc)
+          _) eind (jes_    'EInt          // diminutive, not a compound (nl-compound-stress exc)
+          _) elektriciteits (C@P14  ,e:lEktr,isit'EIts // compound first element, stressed (nl-compound-stress)
+          _) elektriciteits (s@P14   ,e:lEktr,isit'EIt // compound, final consonant not doubled (nl-compound-stress exc)
+          _) elektriciteits (ce@P14  ,e:lEktr,isit'EIt // compound, final consonant not doubled (nl-compound-stress exc)
+          _) elektriciteits (ci@P14  ,e:lEktr,isit'EIt // compound, final consonant not doubled (nl-compound-stress exc)
+
+.group en
+          &) en (issen_   @n
+
+          &) en (_S2qd    @n
+        KAC) en (_S2e     @n   // flag 'e' means double the previous vowel
+        KAj) en (_S2      @n
+        KAx) en (_S2      @n
+        and) en (_S2      @n
+         ie) en (_S2      @n
+        &ik) en (_S2      @n
+         el) en (_+S2qd   @n
+         er) en (_+S2qd   @n
+
+          &) en (e_$p_altS3e  =@n@   // flag 'e' means double the previous vowel
+          &) en (en_$p_altS4e =@n@n
+          &) en (t_$p_altS3e  =@nt
+
+          &) ens (_S3q    @ns
+         ll) en (_S3      @n
+          &) end (_       @nd
+          &) ende (_S1    @
+          &) enden (_S2   @n
+          @) ent (_       'Ent
+          @) ent (e_      'Ent
+          @) ent (en_     'Ent
+          @) ent (er_     'Ent
+          @) ent (ere_    'Ent
+          @) ent (st_     'Ent
+          @) ent (ste_    'Ent
+         ag) ent          'Ent
+          _) energie (C@P7  ,e:n@rZ'i        // compound first element, stressed (nl-compound-stress)
+
+         
+.group er
+          @) er (ing_     'I:r
+          @) er (ingen_   'I:r
+          &) er (_$p_alt   =@r
+          &) er (e_$p_alt  =@r
+          &) er (en_$p_alt =@r     // where 'eren' is not a verb ending
+          &) er (t_$p_alt  =@r
+          &) er (d_$p_alt  =@r
+          &) er (de_$p_alt =@r
+          &) er (den_$p_alt =@r
+          &) er (der_$p_alt =@r
+          &) er (end_$p_alt =@r
+          &) er (ende_$p_alt =@r
+          &) er (ing_$p_alt =@r
+          &) er (ingen_$p_alt =@r
+          &) er (ig_$p_alt =@r
+          &) er (ige_$p_alt =@r
+          &) er (st_$p_alt  =@r
+          &) er (ste_$p_alt  =@r
+          _) er (@P2      Er
+          &) er (_        @r
+          &) ere (_       @r@
+             eren (_      'I:r@n
+             erend (_     'I:r@nd
+          @) eres (_S4qd  @r'Es
+          @) eressen (_S7sq @r'Es@n
+
+//          @) erder (_     @rd@r
+          
+             erie (_      @r'i
+             er (ij_      @r
+        tol) er (abel     @r
+        mis) er (abel     @r
+       hond) er (d_       @r
+          _) erger        ErQ@r  // ergeren
+          &) era (_       @ra:
+          @) er (aar_     @r
+          &) er (C@       E2r
+          
+          &) erwijs (_S6m    @rv#EIs
+          
+.group es
+             es (_$w_alt4+ 'Es
+          X) es (_        Es
+         @j) es (_S1       s
+         @z) es (_S1      s  
+          @) es (_S2qd    'Es   // double the previous vowel
+          @) es (_$w_alt2S1 s   // just remove 's'
+        KAC) es (_S2e     @s
+         mb) es (_S1      s
+         fd) es (_S1      s
+         nd) es (_S1      s
+         rd) es (_S1      s
+         gt) es (_S1      s
+         lt) es (_S1      s
+         mt) es (_S1      s
+         nt) es (_S1      s
+         wt) es (_S1      s
+             es (ie_      e:z
+          @) essen (_S5qd 'Es@n
+          @) es    (_$p_alt @s  // for wors which end on [@] with multiple on 's'.
+          @) esisch      'e:zis
+
+          
+.group ê
+             ê            E
+
+.group f
+             f            f
+          f) f
+             f (b         v
+             f (d         v
+             
+          _) familie (@P7 fa:m'ili
+          _) focus (C@P5  f'o:k8s        // compound first element, stressed (nl-compound-stress)
+          _) focus (se      f'o:k8         // not a compound (nl-compound-stress exc)
+          _) focus (s@P5    f'o:k8         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) focus (ce@P5   f'o:k8         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) focus (ci@P5   f'o:k8         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) feest (C@P5  f'e:st         // compound first element, stressed (nl-compound-stress)
+          _) feest (t@P5    f'e:s          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) feest (je_     f'e:st         // diminutive, not a compound (nl-compound-stress exc)
+          _) feest (jes_    f'e:st         // diminutive, not a compound (nl-compound-stress exc)
+          _) fiets (C@P5  f'its          // compound first element, stressed (nl-compound-stress)
+          _) fiets (s@P5    f'it           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) fiets (ce@P5   f'it           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) fiets (ci@P5   f'it           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) fiets (je_     f'its          // diminutive, not a compound (nl-compound-stress exc)
+
+
+.group g
+             arran) g (e        Z          // arrangement, arrangeren: French ange (nl-rr)
+             g            Q    // ph_dutch changes to [x] before unvoiced, NULL after [x]
+             gg           Q
+          s) g            x
+          
+          _) gast (@      Q'Ast
+          _) gasten (@P6  Q'Ast@n
+             g (é         Z
+             g (ee_       Z
+        _lo) g (eer       Z
+        _lo) g (eren      Z
+     collee) g            Z  // college
+          @) gi (eus      Z
+          @) gi (euz      Z
+       reli) gi (eu       Qij
+          _) goog (el     gu:g
+       ener) g (ie        Z
+       
+         si) gn (a       n^
+          _) grafiek (C@P7  Qra:f'ik       // compound first element, stressed (nl-compound-stress)
+          _) grafiek (k@P7    Qra:f'i        // compound, final consonant not doubled (nl-compound-stress exc)
+
+       
+.group ge
+          _) ge (@P2      Q@
+             ge (bied     Q@
+          @) ge (L07      Q@    // ge- inside a compound: taalgebruik, klantgericht (nl-begever)
+         @s) ge (L07      x@
+          @) ge (L08      Q@
+         @s) ge (L08      x@
+          _) gebruikers (@P10 Q@br'Wyk@rs
+          _) gee          Qe:
+          _) gei          QEI
+          _) ge (kC       QE
+             gener (aal   Q,e:n@r
+          _) gelijk       Q@lEIk
+          _) gemeente (@P8 Q@m'e:nt@
+             genre        ZA~r@
+          _) ge (lC       QE
+          _) ge (rC       QE
+          _) ge (lenL02   Qe:
+          _) ge (tenL02   Qe:
+          _) geu          QY:
+          _) ge (ven      Qe:
+             ge (vend_    Qe:
+             ge (ver      Qe:
+             ge (val      Q@
+             ge (ving     Qe:
+
+             ge (sprek    Q@  // in compounds
+          _) gegevens (C@P8  Q@Q'e:v@ns     // compound first element, stressed (nl-compound-stress)
+          _) gegevens (s@P8    Q@Q'e:v@n      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gegevens (ce@P8   Q@Q'e:v@n      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gegevens (ci@P8   Q@Q'e:v@n      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gebruiks (C@P8  Q@br'Wyks      // compound first element, stressed (nl-compound-stress)
+          _) gebruiks (s@P8    Q@br'Wyk       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gebruiks (ce@P8   Q@br'Wyk       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gebruiks (ci@P8   Q@br'Wyk       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geld (C@P4  Q'Elt          // compound first element, stressed (nl-compound-stress)
+          _) geld (d@P4    Q'El           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geld (t@P4    Q'El           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geluids (C@P7  Q@l'Wyts       // compound first element, stressed (nl-compound-stress)
+          _) geluids (s@P7    Q@l'Wyt        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geluids (ce@P7   Q@l'Wyt        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geluids (ci@P7   Q@l'Wyt        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gezondheids (C@P11  Q@z'OndhEIts   // compound first element, stressed (nl-compound-stress)
+          _) gezondheids (s@P11   Q@z'OndhEIt    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gezondheids (ce@P11  Q@z'OndhEIt    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gezondheids (ci@P11  Q@z'OndhEIt    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geslachts (C@P9  Q@sl'Axts      // compound first element, stressed (nl-compound-stress)
+          _) geslachts (s@P9    Q@sl'Axt       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geslachts (ce@P9   Q@sl'Axt       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) geslachts (ci@P9   Q@sl'Axt       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gedrags (C@P7  Q@dr'Axs       // compound first element, stressed (nl-compound-stress)
+          _) gedrags (s@P7    Q@dr'Ax        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gedrags (ce@P7   Q@dr'Ax        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) gedrags (ci@P7   Q@dr'Ax        // compound, final consonant not doubled (nl-compound-stress exc)
+
+             
+
+.group h
+             h            h
+          C) h (K
+
+          C) hand (_S4    h'Ant
+          _) handicap     hEndikEp
+          _) her (@P3     hEr
+          _) her (r@P3    hE       // herrijzen, herroepen: r not doubled (nl-rr)
+          _) her (rie     hE       // herrie: not a prefix (nl-rr)
+          _) her (der     hEr
+          _) her (ds      hEr
+          _) her (en      hI:r
+          _) herfst (@P6  h'Erfst
+          _) herinn       h%ErIn   // herinneren
+          _) hersen       h'Ers@n
+          &) heid (_S4    hEIt
+          _) honden (@P6  h'Ond@n
+          _) hoogte (@P6  h'o:xt@
+          _) hulp (@@P4   h'8lp
+          _) hoofd (C@P5  h'o:ft         // compound first element, stressed (nl-compound-stress)
+          _) hoofd (d@P5    h'o:f          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) hoofd (t@P5    h'o:f          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) hoofd (je_     h'o:ft         // diminutive, not a compound (nl-compound-stress exc)
+          _) hoofd (jes_    h'o:ft         // diminutive, not a compound (nl-compound-stress exc)
+          _) huis (C@P4  h'Wys          // compound first element, stressed (nl-compound-stress)
+          _) huis (se      h'Wy           // not a compound (nl-compound-stress exc)
+          _) huis (s@P4    h'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) huis (ce@P4   h'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) huis (ci@P4   h'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) huis (je_     h'Wys          // diminutive, not a compound (nl-compound-stress exc)
+          _) huis (jes_    h'Wys          // diminutive, not a compound (nl-compound-stress exc)
+          _) hand (C@P4  h'Ant          // compound first element, stressed (nl-compound-stress)
+          _) hand (d@P4    h'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) hand (t@P4    h'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) hand (je_     h'Ant          // diminutive, not a compound (nl-compound-stress exc)
+          _) hand (jes_    h'Ant          // diminutive, not a compound (nl-compound-stress exc)
+          _) hand (matig   hAnt           // handmatig: adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) help (C@P4  h'Elp          // compound first element, stressed (nl-compound-stress)
+          _) help (p@P4    h'El           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) hotel (C@P5  ho:t'El        // compound first element, stressed (nl-compound-stress)
+          _) hotel (le      ho:t'El        // not a compound (nl-compound-stress exc)
+          _) hotel (l@P5    ho:t'E         // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group i
+         @C) i (ging      @    // unstressed -ig- of a verb before -ing: bevestiging, wijziging (nl-iging)
+         @C) i (gd        @    // ... and in the participle and past tense: bevestigd, bevestigde
+         @C) i (gt        @    // ... and in the present: wijzigt
+             i            i
+             ij (+        EI
+             i (CK        I
+             i (x         I
+             ie           i
+             ieuw         iw
+             iee          ie:
+          @) iee (r_          i'I   // kopieer, varieer: stress on -eer (nl-ieer)
+          @) iee (rt_         i'I   // kopieert (nl-ieer)
+          @) iee (rd_         i'I   // gekopieerd (nl-ieer)
+          @) iee (rde_        i'I   // kopieerde (nl-ieer)
+          @) iee (rden_       i'I   // kopieerden (nl-ieer)
+          @) iee (r           i'I:   // kopieerbaar, kopieerapparaat (nl-ieer)
+          @) iee (l_          i'e:   // industrieel, officieel: stress on -eel (nl-ieer)
+          @) iee (ls_         i'e:   // materieels (nl-ieer)
+             ii           i
+
+          d) ie (_        'i
+          g) ie (_        'i
+          m) ie (_        'i
+          p) ie (_        'i
+         ss) ie (_        =i
+          s) ië (_        =i@
+             ieus (_      ij'Y:s
+             ieuze (_     ij'Y:z@
+             ieuzer (_    ij'Y:z@r
+             ieuzere (_   ij'Y:z@r@
+             ieust (_     ij'Y:st
+             ieuste (_    ij'Y:st@
+          @) ibel (_      'ib@l
+          @) ibele (_     'ib@l@
+          &) ica (_       =ika:
+          &) ici (_       =isi
+          &) ico (_       =iko:
+          &) icus (_      =ik8s
+          r) ice (_       'is@
+          r) ices (_      'is@s
+             i (che_      i
+             ie (X        'i
+             ie (Ce_      'i
+             ie (Cen_     'i
+             ie (Cer_     'i
+             ie (Cere_    'i
+             ie (Cste_    'i
+             ie (CjeX_    'i
+             ie (CtjeX_   'i
+             ie (ren_     'i
+             ie (rd_      'i
+             iën (_       'i@n
+       CAns) ie (_        =i
+       CAss) ie (_        =i
+          @) ig (_S2dq    =@Q
+          @) ige (_S1m     @
+          _) ige (_       @Q@   // when a prefix is removed, eg "herfstige"
+          @) igen (_      =@Q@n
+          @) iger (_      =@Q@r
+          @) igere (_     =@Q@r@
+          @) igst (_      =@Qst
+          @) igste (_     =@Qst@
+             ij (_        'EI
+             ij (e_       'EI
+          @) ij (n_       'EI
+             ij (tjeX     'EI
+             ij (en       'EI
+          &) ika (_       =ika:
+          &) iko (_       =iko:
+        fam) i (lie       'i
+          _) in (C@P2     'In
+          _) in (tellect   %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (troduc    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (terieu    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (schrip    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (herent    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stinct    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (spirat    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (terval    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tervie    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (teress    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (ternat    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tolera    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tellig    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (frastr    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (teract    %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stitu     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (terpr     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (dustr     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (venta     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stant     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (gredi     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (spect     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (novat     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (itiat     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (trins     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (terfa     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (fecti     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (divid     %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tern      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (sect      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stru      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tegr      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (form      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tent      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (flue      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stig      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (vest      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (sinu      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stal      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tiem      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (kwis      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (dica      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (stab      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (cass      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (spir      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tens      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (flat      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (fant      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (ject      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (fect      %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (cid       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tuï       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (flu       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (jur       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (nov       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (tim       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (clu       %In      // Latinate in-, not the stressed particle (nl-in-latinate)
+          _) in (a@P2     'In
+          _) ing (eC_      IN   // bewerkingen
+          _) in (do        In
+          _) in (forma     In
+             ine (_       'in@
+             ines (_      'in@s
+          _) informatie (@P10 InfOrm'a:tsi
+          _) inn (er      'In    // ?? inneren
+          _) inn (ig       In
+          _) inter        Int@r
+             io (nage     iO
+             io (de_       i'o:
+             iodes (_      i'o:d@s
+          _) in (scrip     In
+             is (_        Is
+          @) isch (_      =is
+          @) ische (_     =is@
+          @) isme (_      'Ism@
+          @) ist (_       'Ist
+          @) isten (_     'Ist@n
+         Ar) ia (_        =ia:
+         Ar) ium (_       =i8m
+          _) ijs (C@P3  'EIs           // compound first element, stressed (nl-compound-stress)
+          _) ijs (se      'EI            // not a compound (nl-compound-stress exc)
+          _) ijs (s@P3    'EI            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) ijs (ce@P3   'EI            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) ijs (ci@P3   'EI            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) ijs (je_     'EIs           // diminutive, not a compound (nl-compound-stress exc)
+          _) ijs (jes_    'EIs           // diminutive, not a compound (nl-compound-stress exc)
+          _) identiteits (C@P11  ,idEntit'EIts // compound first element, stressed (nl-compound-stress)
+          _) identiteits (s@P11   ,idEntit'EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) identiteits (ce@P11  ,idEntit'EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) identiteits (ci@P11  ,idEntit'EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+
+.group j
+             j            j
+         
+          _) jaar (@P4    j'a:r
+             jaar (lijk   ja:r
+             jou (rna     Zu
+          _) jubileum (C@P8  j,ybil'e:8m    // compound first element, stressed (nl-compound-stress)
+          _) jubileum (m@P8    j,ybil'e:8     // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group k
+             k            k
+          k) k
+             k (d         g
+
+         _) kale (nde     ka:l'E
+         _) kantoor (@P7  kAnt'o:r
+         _) keuze (@P5    k'Y:z@
+          _) kinder (en   k'Ind@r    // linking -en-: not split before it
+         _) kinder (@P6   k'Ind@r
+            kokkerel      kOk@r'El 
+         _) koning        k'o:nIN  // in compounds
+         _) koningin      ko:nIQ'In
+         _) krediet (@P7  kr@d'it
+          _) kleuren (C@P7  kl'Y:r@n       // compound first element, stressed (nl-compound-stress)
+          _) kleuren (n@P7    kl'Y:r@        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kerst (C@P5  k'Erst         // compound first element, stressed (nl-compound-stress)
+          _) kerst (t@P5    k'Ers          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kamer (C@P5  k'a:m@r        // compound first element, stressed (nl-compound-stress)
+          _) kamer (r@P5    k'a:m@         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kamer (tje_    k'a:m@r        // diminutive, not a compound (nl-compound-stress exc)
+          _) kamer (tjes_   k'a:m@r        // diminutive, not a compound (nl-compound-stress exc)
+          _) kerk (C@P4  k'Erk          // compound first element, stressed (nl-compound-stress)
+          _) kerk (k@P4    k'Er           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kerk (je_     k'Erk          // diminutive, not a compound (nl-compound-stress exc)
+          _) kust (C@P4  k'8st          // compound first element, stressed (nl-compound-stress)
+          _) kust (t@P4    k'8s           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) klaar (C@P5  kl'a:r         // compound first element, stressed (nl-compound-stress)
+          _) klaar (r@P5    kl'a:          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) klaar (tje_    kl'a:r         // diminutive, not a compound (nl-compound-stress exc)
+          _) kunst (C@P5  k'8nst         // compound first element, stressed (nl-compound-stress)
+          _) kunst (t@P5    k'8ns          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kunst (je_     k'8nst         // diminutive, not a compound (nl-compound-stress exc)
+          _) kunst (jes_    k'8nst         // diminutive, not a compound (nl-compound-stress exc)
+          _) kop (C@P3  k'Op           // compound first element, stressed (nl-compound-stress)
+          _) kop (pe      k'Op           // not a compound (nl-compound-stress exc)
+          _) kop (p@P3    k'O            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kop (je_     k'Op           // diminutive, not a compound (nl-compound-stress exc)
+          _) kop (jes_    k'Op           // diminutive, not a compound (nl-compound-stress exc)
+          _) kop (pig     k'Op           // koppig: not a compound (nl-compound-stress manual)
+          _) kop (tisch   k'Op           // koptisch (Coptic): not a compound (nl-compound-stress manual)
+          _) klimaat (C@P7  klim'a:t       // compound first element, stressed (nl-compound-stress)
+          _) klimaat (to      klim'a:t       // not a compound (nl-compound-stress exc)
+          _) klimaat (t@P7    klim'a:        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) klimaat (neutr   klima:t        // klimaatneutraal: adjective stressed on the second part (nl-compound-stress manual)
+          _) kwaliteits (C@P10  kv#,a:lit'EIts // compound first element, stressed (nl-compound-stress)
+          _) kwaliteits (s@P10   kv#,a:lit'EIt  // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kwaliteits (ce@P10  kv#,a:lit'EIt  // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kwaliteits (ci@P10  kv#,a:lit'EIt  // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kabinets (C@P8  k,a:bin'Ets    // compound first element, stressed (nl-compound-stress)
+          _) kabinets (s@P8    k,a:bin'Et     // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kabinets (ce@P8   k,a:bin'Et     // compound, final consonant not doubled (nl-compound-stress exc)
+          _) kabinets (ci@P8   k,a:bin'Et     // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group l
+             l            l
+          l) l
+          &) lijk (_S4    l@k
+          &) lijken (_S6  l@k@n
+          &) lijker (_S6  l@k@r
+          &) lijkere (_S7  l@k@r@
+          &) lijkheid (_S8 l@khEIt
+          &) lijkheden (_S9 l@khe:d@n
+//          &) lijks@ (_    l@ks@
+          &) lijkst (_S6  l@kst
+          &) lijkste (_S7  l@kst@
+
+          &) laan (_S4    la:n
+          _) lange (@P5   laN@
+          _) land (@P4    l'And
+          _) land (e      l'And
+          _) lente (@P5   l'Ent@
+          _) liefdes (@P7 l'ifd@s
+      detai) ll
+          @) loog (_      lo:x
+          A) loog (_      l'o:x    // dialoog, psycholoog: stressed on -loog after a vowel (not oorlog)
+          A) loo (gC      l'o:     // dialoogvenster
+          A) logen (_     l'o:Q@n  // dialogen, psychologen (not oorlogen, gevlogen)
+          A) loge (_      l'o:Q@   // psychologe
+          @) loos (_S4    lo:s
+          @) loze (_S4    lo:z@
+          @) lozen (_S5   lo:z@n
+          _) lees (C@P4  l'e:s          // compound first element, stressed (nl-compound-stress)
+          _) lees (s@P4    l'e:           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lees (ce@P4   l'e:           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lees (ci@P4   l'e:           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lucht (C@P5  l'8xt          // compound first element, stressed (nl-compound-stress)
+          _) lucht (t@P5    l'8x           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lucht (je_     l'8xt          // diminutive, not a compound (nl-compound-stress exc)
+          _) leer (C@P4  l'I:r          // compound first element, stressed (nl-compound-stress)
+          _) leer (r@P4    l'I:           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) licht (C@P5  l'Ixt          // compound first element, stressed (nl-compound-stress)
+          _) licht (te      l'Ixt          // not a compound (nl-compound-stress exc)
+          _) licht (t@P5    l'Ix           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) licht (je_     l'Ixt          // diminutive, not a compound (nl-compound-stress exc)
+          _) licht (jes_    l'Ixt          // diminutive, not a compound (nl-compound-stress exc)
+          _) levens (C@P6  l'e:v@ns       // compound first element, stressed (nl-compound-stress)
+          _) levens (s@P6    l'e:v@n        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) levens (ce@P6   l'e:v@n        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) levens (ci@P6   l'e:v@n        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lichaams (C@P8  lIx'a:ms       // compound first element, stressed (nl-compound-stress)
+          _) lichaams (s@P8    lIx'a:m        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lichaams (ce@P8   lIx'a:m        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) lichaams (ci@P8   lIx'a:m        // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+
+.group m
+          _) mis (bruikeP3     ,mIs     // inseparable verb, stress after mis (nl-prefix-verbs)
+          _) mis (bruiktP3     ,mIs     // inseparable verb, stress after mis (nl-prefix-verbs)
+             m            m
+          m) m
+
+            management    ma:nIdZm@nt
+         _) mee (@P3      m'e:
+         _) mee (rC       mI:
+            menu (_       m@ny
+         _) mi (cro       mi
+         _) milieu        mIlj'Y:
+         _) mi (s@        m%I
+         _) mis (anC      miz
+         _) mis (commP3   m'Is
+         _) mis (daP3     m'Is
+         _) mis (è        miz
+         _) mis (g@P3     m'Is
+         _) mis (ge@P3    m'Is
+         _) mis (gun      m%Is
+         _) mis (in@P3    m'Is
+         _) mis (kleuP3   m'Is
+         _) mis (liepP3   m'Is
+         _) mis (loP3     m'Is
+         _) mis (tA       m'Is
+         _) misver (@     m'Isf@r
+         _) muziek (@P6   myz'ik
+          _) muis (C@P4  m'Wys          // compound first element, stressed (nl-compound-stress)
+          _) muis (s@P4    m'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) muis (ce@P4   m'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) muis (ci@P4   m'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) muis (je_     m'Wys          // diminutive, not a compound (nl-compound-stress exc)
+          _) muis (jes_    m'Wys          // diminutive, not a compound (nl-compound-stress exc)
+          _) model (C@P5  mo:d'El        // compound first element, stressed (nl-compound-stress)
+          _) model (l@P5    mo:d'E         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) motor (C@P5  m'o:tOr        // compound first element, stressed (nl-compound-stress)
+          _) motor (r@P5    m'o:tO         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) motor (tje_    m'o:tOr        // diminutive, not a compound (nl-compound-stress exc)
+          _) monumenten (C@P10  m,o:nym'Ent@n  // compound first element, stressed (nl-compound-stress)
+          _) monumenten (n@P10   m,o:nym'Ent@   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) marine (C@P6  ma:r'in@       // compound first element, stressed (nl-compound-stress)
+          _) menu (C@P4  m@n'y          // compound first element, stressed (nl-compound-stress)
+          _) machine (C@P7  ma:S'in@       // compound first element, stressed (nl-compound-stress)
+          _) machine (rie     ma:S'in@       // machinerie: not a compound (nl-compound-stress manual)
+
+.group n
+             n            n
+          n) n
+               aa) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               ee) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               oe) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               oo) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               ij) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               ij) n (g_        n          // wijngaard: -aard is removed before this match (nl-ng)
+                stre) ng        N          // strengel: real ng (nl-ng)
+           stre) ng (eld        N          // verstrengeld: real ng (nl-ng)
+               ei) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               ui) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               uu) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+               ie) n (g@        n          // ng after a long vowel is n + g: steengoed, kleingeld, wijngaard (nl-ng)
+           @Ce) n (groep        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (gebied        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (goed        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (geld        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (gracht        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (gordel        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (gemeen        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (geur        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (gebouw        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+             @Ce) n (gif        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+           @Ce) n (groei        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+        @Ce) n (gebergte        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+          @Ce) n (genees        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (gaan        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+         @Ce) n (genomen        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+           @Ce) n (gezet        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (gids        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+           @Ce) n (grens        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+            @Ce) n (gras        n          // linking -en- before a second part with g: studentengroep (nl-ng)
+             ng           N
+             nj           n^
+             n (k         N
+             n (g$w_alt3  n
+             n (k$w_alt3  n
+             arra) n (ge        n          // arrangement, arrangeren: French ange (nl-rr)
+
+          _) na (C@@P2    n'a:
+          _) na (C@N      n'a:
+          _) na (C%       nA
+          _) na (cht      nA
+          _) najaars (@P7 n'a:ja:rs
+          _) narci (s     n%ArsI
+          _) na (rc       n%A
+          _) na (der      na:
+          _) na (tion     na:
+          _) nano (@P4    n'a:no:
+          _) na (polA     n%a:
+        @en) negentig (_S8  n,e:Q@nt@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) negentigste (_S11 n,e:Q@nt@xst@
+             napoleon     n%a:po:l@jOn
+          _) natuur       na:t'yr
+             na (tur      n%a:
+             na (vig      n%a:
+             na (burig    n%a:    // naburig(e)
+             na (delig    n%a:    // nadelig(e)
+             na (latig    n%a:    // nalatig(e)
+             na (malig    n%a:    // namalig(e)
+          _) navigatie (@P9 na:viQ'a:tsi
+          _) na (vr       na:
+          _) na (volg@    n%a:
+          _) nieuws (@P6  n'iws
+         @@) nis (_S3    nIs
+         @@) nisen (_S5  nIs@n
+          _) noord (en    no:rd      // linking -en-: not split before it
+          _) noord (@P5   no:rd
+          _) notitie (@P7 no:t'itsi
+          _) neer (C@P4  n'I:r          // compound first element, stressed (nl-compound-stress)
+          _) neer (r@P4    n'I:           // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group o
+          _) over (ge@P4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (stapP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (neemP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (nemP4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (nam_P4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (nameP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (gaaP4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (gingP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (brengP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (brachtP4     'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (maakP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (makP4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (schakelP4    'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (slaa_P4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (slagP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (sloegP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (sla_P4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (naam_P4      'o:v@r   // separable, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) over (zetP4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (dragP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (draagP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (droegP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (drachtP4     'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (laatP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (latP4        'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (lietP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (houdP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (hieldP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (blijfP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (blijvP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (bleefP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (plaatsP4     'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (zichtP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (zichte_P4    ,o:v@r   // overzichtelijk: suffix -lijk is removed before this match (nl-prefix-verbs)
+          _) over (gevoelP4     ,o:v@r   // adjective in -ig: stress on the stem (nl-prefix-verbs)
+          _) over (kantP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (lastP4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (vloedP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (wichtP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (schotP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (tochtP4      'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) over (weg_P4       'o:v@r   // separable verb or noun, stress on over (nl-prefix-verbs)
+          _) om (vatP2        ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (schrijfP2    ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (schrijvP2    ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (schreefP2    ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (ringP2       ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (armP2        ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (singelP2     ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (helsP2       ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (helzP2       ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (zeilP2       ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (standigP2    ,Om      // inseparable, stress after om (nl-prefix-verbs)
+          _) om (gaaP2        'Om      // separable verb, stress on om (nl-prefix-verbs)
+          _) om (gingP2       'Om      // separable verb, stress on om (nl-prefix-verbs)
+          _) om (gegaaP2      'Om      // separable verb, stress on om (nl-prefix-verbs)
+             o            o:
+             o (CK        O
+             o (x         O
+             o (r         o:
+             oo (r        O:     // ?? or just for word-final "oor" ?
+             ooi          o:j
+             oo           o:
+             oe           u
+             oei          uj
+             ou           VU
+             ouw          VU
+              _c) o (rre        %O         // correct, correctie (nl-rr)
+              _c) o (rru        %O         // corrupt, corruptie (nl-rr)
+             ou (rage     u
+
+        @@C) o (_         =o:
+             obsc (u      opsk
+             oe (X_       'u
+      @CenL20) oe (X_     u    // second part after a linking -en- (pannenkoek, paddenstoel): no final stress (nl-compound-stress)
+      @CenL20) oo (C_     o:   // regenboog, boerenkool
+             office       Of@s
+             oir (_       'v#a:r
+         pl) oi (t        v#A
+          c) oi (ffu      v#A
+         pr) o (gram      o:
+             omgeving     OmQ'e:vIN
+             on (_        'On
+             onen (_      'On@n
+             oo (X        'o:
+             oon          'o:n  // in compounds, eg. telefoongesprek
+             oo (C_       'o:
+          _) oosten (d    o:st'En    // Oostende
+          _) oost (en     o:st       // linking -en-: not split before it
+          _) oost (@P4    o:st
+          _) op (@@P2     'Op
+          _) open (@P4    'o:p@n
+          _) op (enen+    'o:p
+          _) openings (P8 'o:p@nINs
+          _) op (era      'o:p
+          _) opper        Op@r
+          _) op (tion     Op
+             os (_        Os
+             ou (che_     u
+             ouch (en_    uS
+          d) ou (blu      u
+          c) ou (pu       u
+         tr) ou (vail     u
+             ouve (rtu    uvE
+          _) over (@P4    ,o:v@r
+          _) overigen     o:v@r@Q@n
+          _) overheid     'o:v@rhEIt
+        enth) ousia       uZ'A
+           t) ou  (r      u:
+          _) object (C@P6  Obj'Ekt        // compound first element, stressed (nl-compound-stress)
+          _) object (t@P6    Obj'Ek         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) oorlogs (C@P7  'O:rlOxs       // compound first element, stressed (nl-compound-stress)
+          _) oorlogs (s@P7    'O:rlOx        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) oorlogs (ce@P7   'O:rlOx        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) oorlogs (ci@P7   'O:rlOx        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) oor (C@P3  'O:r           // compound first element, stressed (nl-compound-stress)
+          _) oor (r@P3    'O:            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) oor (je_     'O:r           // diminutive, not a compound (nl-compound-stress exc)
+          _) oor (tje_    'O:r           // diminutive, not a compound (nl-compound-stress exc)
+          _) oor (tjes_   'O:r           // diminutive, not a compound (nl-compound-stress exc)
+
+
+.group on
+          _) onder (steunP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (neemP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (nemP5        ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (namP5        ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (tekenP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (breekP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (brakP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (brokP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (brekP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (drukkP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (druktP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (handelP5     ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (schatP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (vindP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (vondP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (wijzP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (wezP5        ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (streepP5     ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (strepP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (mijnP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (vraagP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (vragP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (schepP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (kennP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (kentP5       ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (bouwdP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (bouweP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (bouwiP5      ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (scheid_P5    ,Ond@r   // inseparable verb, stem left after removing a suffix (nl-prefix-verbs)
+          _) onder (naamP5       ,Ond@r   // inseparable verb, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) onder (braakP5      ,Ond@r   // inseparable verb, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) onder (brookP5      ,Ond@r   // inseparable verb, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) onder (weezP5       ,Ond@r   // inseparable verb, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) onder (scheideP5    ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (scheidiP5    ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (scheidtP5    ,Ond@r   // inseparable verb, stress on the stem (nl-prefix-verbs)
+          _) onder (nemer    'Ond@r    // noun, stressed on onder (nl-prefix-verbs)
+          _) on (@P2      %On
+          _) onaan (@P5   On'a:n
+          _) onder (@P5   'Ond@r
+          _) onge (@P4    ,OnQ@
+          _) ont (@P3     Ont
+          _) on (te@P2    On        // onterecht
+          _) onder        Ond@r
+
+          _) ong (aarn    ,OnQ'
+          _) ong (ans     ,OnQ'
+          _) ong (rijpbaar  ,OnQ'
+          _) ong (rond    ,OnQ'
+          _) ong (unstig  ,OnQ'
+          _) ong (uur     ,OnQ'
+
+          _) onge (diert  OnQ@   // stress on 'on', not after 'ge'
+          _) onge (loof   OnQ@
+          _) onge (luk    OnQ@
+          _) onge (mak    OnQ@
+          _) onge (nade   OnQ@
+          _) onge (rief   OnQ@
+          _) onge (val    OnQ@
+
+
+
+
+.group p
+             p            p
+          p) p
+          _) ph           f
+             ph (K        f
+
+             parach (ut   p,a:ra:S
+          _) politie (@   po:l'itsi
+          _) politiek     po:lit'ik
+          @)  programma (_S7    o:QrAmma
+          _) profiel (C@P7  pro:f'il       // compound first element, stressed (nl-compound-stress)
+          _) profiel (l@P7    pro:f'i        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) plus (C@P4  pl'8s          // compound first element, stressed (nl-compound-stress)
+          _) plus (se      pl'8           // not a compound (nl-compound-stress exc)
+          _) plus (s@P4    pl'8           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) plus (ce@P4   pl'8           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) plus (ci@P4   pl'8           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) punt (C@P4  p'8nt          // compound first element, stressed (nl-compound-stress)
+          _) punt (t@P4    p'8n           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) punt (je_     p'8nt          // diminutive, not a compound (nl-compound-stress exc)
+          _) punt (jes_    p'8nt          // diminutive, not a compound (nl-compound-stress exc)
+          _) post (C@P4  p'Ost          // compound first element, stressed (nl-compound-stress)
+          _) post (te      p'Ost          // not a compound (nl-compound-stress exc)
+          _) post (t@P4    p'Os           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) partij (C@P6  pArt'EI        // compound first element, stressed (nl-compound-stress)
+          _) partij (tje_    pArt'EI        // diminutive, not a compound (nl-compound-stress exc)
+          _) partij (tjes_   pArt'EI        // diminutive, not a compound (nl-compound-stress exc)
+          _) partij (dig     pArt'EI        // partijdig: not a compound (nl-compound-stress manual)
+          _) pensioen (C@P8  pEnS'un        // compound first element, stressed (nl-compound-stress)
+          _) pensioen (n@P8    pEnS'u         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) personeels (C@P10  p,Erso:n'e:ls  // compound first element, stressed (nl-compound-stress)
+          _) personeels (s@P10   p,Erso:n'e:l   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) personeels (ce@P10  p,Erso:n'e:l   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) personeels (ci@P10  p,Erso:n'e:l   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) parlements (C@P10  p,Arl@m'Ents   // compound first element, stressed (nl-compound-stress)
+          _) parlements (s@P10   p,Arl@m'Ent    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) parlements (ce@P10  p,Arl@m'Ent    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) parlements (ci@P10  p,Arl@m'Ent    // compound, final consonant not doubled (nl-compound-stress exc)
+          _) programma (C@P9  pro:Qr'Ama:    // compound first element, stressed (nl-compound-stress)
+          _) programma (tisch   pro:QrAma:     // programmatisch: not a compound (nl-compound-stress manual)
+          _) programma (tie     pro:QrAma:     // programmatie: not a compound (nl-compound-stress manual)
+          _) programma (tuur    pro:QrAma:     // programmatuur: not a compound (nl-compound-stress manual)
+          _) piano (C@P5  pi'a:no:       // compound first element, stressed (nl-compound-stress)
+          _) presidents (C@P10  pr,e:zid'Ents  // compound first element, stressed (nl-compound-stress)
+          _) presidents (s@P10   pr,e:zid'Ent   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) presidents (ce@P10  pr,e:zid'Ent   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) presidents (ci@P10  pr,e:zid'Ent   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) papier (C@P6  pa:p'ir        // compound first element, stressed (nl-compound-stress)
+          _) papier (r@P6    pa:p'i         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) papier (tje_    pa:p'ir        // diminutive, not a compound (nl-compound-stress exc)
+
+
+
+.group q
+             q            k
+             qu           kv
+          @) qu (eer      k
+          @) qu (eren_    k
+          @) que (_       k
+
+
+.group r
+             r            r
+          A) r (A         r
+          C) r (A         r
+             rr          r      // a doubled r is one r: terrein, carrière, sherry (nl-rr)
+
+             route        rut@  // route(s)
+          _) rond (C@P4  r'Ont          // compound first element, stressed (nl-compound-stress)
+          _) rond (de      r'Ont          // not a compound (nl-compound-stress exc)
+          _) rond (d@P4    r'On           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) rond (t@P4    r'On           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) rond (je_     r'Ont          // diminutive, not a compound (nl-compound-stress exc)
+          _) rond (jes_    r'Ont          // diminutive, not a compound (nl-compound-stress exc)
+
+.group re
+          _) re (geren    r@
+          _) re (geer     r@
+          _) regel        re:Q@l
+          _) re (cent     r@
+          _) re (cept     r@
+          _) re (ceptief  re:
+          _) re (ces      r@
+          _) re (clam     r@
+          _) redactie (P8   r@d'Aksi
+          _) register     r@Q'Ist@r
+             reme (die    r@m'e:
+          _) re (serve_   r@
+          _) re (cord     re'
+          _) regering     r@Q'I:rIN
+             repre (saill re:pre:
+             recherch     r@SErS
+             revanch      r@vA~nS
+          _) reis (C@P4  r'EIs          // compound first element, stressed (nl-compound-stress)
+          _) reis (s@P4    r'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) reis (ce@P4   r'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) reis (ci@P4   r'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) reis (je_     r'EIs          // diminutive, not a compound (nl-compound-stress exc)
+          _) reis (jes_    r'EIs          // diminutive, not a compound (nl-compound-stress exc)
+          _) rechts (C@P6  r'Exts         // compound first element, stressed (nl-compound-stress)
+          _) rechts (s@P6    r'Ext          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) rechts (ce@P6   r'Ext          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) rechts (ci@P6   r'Ext          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) rechter (C@P7  r'Ext@r        // compound first element, stressed (nl-compound-stress)
+          _) rechter (ri      r'Ext@         // not a compound (nl-compound-stress exc)
+          _) rechter (r@P7    r'Ext@         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) reclame (C@P7  rEkl'a:m@      // compound first element, stressed (nl-compound-stress)
+          _) reclame (r       rEkl'a:m@      // reclameren: not a compound (nl-compound-stress manual)
+
+
+.group s
+             s            s
+             s (s
+          A) s (A         z
+             s (b         z
+             s (d         z
+             sc (e        s
+             sc (i        s
+             sch          sx
+             sch (_       s
+             sch (e_      s
+             sch (er_     s
+          _) sch (n       S
+          _) sh           S
+             sh (K        S
+             sj           S
+          @) sje (_       sj@
+          @) s (_S1       s
+          a) s (_         s
+          @) s (_$w_alt   =s
+
+          _) samen(@P5    s'a:m@n
+          _) scan (L02    skEn
+          _) server (C@P6 s'8rv@r    // English first part: serverfout (nl-loanwords)
+          @) server (_    s,8rv@r    // English last part: mailserver (not reserveren)
+          @) server (s_   s,8rv@r
+             science      saI@ns
+             sc (oop      sk
+             sc (opi      sk
+          &) sel (_       =s@l
+          &) selen (_     =s@l@n
+             service      s8v@s
+             sh (op       S
+          @) si (o        S
+          A) si (o        Z
+          @) ssi (o       S
+        CAr) sie (_       =zi
+
+          _) sport (en    sp'Ort     // linking -en-: not split before it
+          _) sport (@P5   sp'Ort
+          _) stads (@P5   st'Ats
+          _) stage (@P5   st'a:Z@
+          _) standaard (@P9 st'Anda:rt
+          _) standaard (is  stAnda:rd   // standaardiseren, standaardisatie: not a compound (nl-ieer)
+          _) start (@P5   st'Art
+          _) start (en    st'Art     // linking -en-: not split before it
+          @) straat (_S6 stra:t
+       _vre) s (e         s
+          _) snel (C@P4  sn'El          // compound first element, stressed (nl-compound-stress)
+          _) snel (le      sn'El          // not a compound (nl-compound-stress exc)
+          _) snel (l@P4    sn'E           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) stijl (C@P5  st'EIl         // compound first element, stressed (nl-compound-stress)
+          _) stijl (l@P5    st'EI          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) symbool (C@P7  sImb'o:l       // compound first element, stressed (nl-compound-stress)
+          _) symbool (l@P7    sImb'o:        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) status (C@P6  st'a:t8s       // compound first element, stressed (nl-compound-stress)
+          _) status (se      st'a:t8        // not a compound (nl-compound-stress exc)
+          _) status (s@P6    st'a:t8        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) status (ce@P6   st'a:t8        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) status (ci@P6   st'a:t8        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) systeem (C@P7  sIst'e:m       // compound first element, stressed (nl-compound-stress)
+          _) systeem (m@P7    sIst'e:        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) spreek (C@P6  spr'e:k        // compound first element, stressed (nl-compound-stress)
+          _) spreek (k@P6    spr'e:         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) school (C@P6  sx'o:l         // compound first element, stressed (nl-compound-stress)
+          _) school (l@P6    sx'o:          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) school (tje_    sx'o:l         // diminutive, not a compound (nl-compound-stress exc)
+          _) speel (C@P5  sp'e:l         // compound first element, stressed (nl-compound-stress)
+          _) speel (l@P5    sp'e:          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) speel (tje_    sp'e:l         // diminutive, not a compound (nl-compound-stress exc)
+          _) speel (tjes_   sp'e:l         // diminutive, not a compound (nl-compound-stress exc)
+          _) storm (C@P5  st'Orm         // compound first element, stressed (nl-compound-stress)
+          _) storm (m@P5    st'Or          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) staats (C@P6  st'a:ts        // compound first element, stressed (nl-compound-stress)
+          _) staats (s@P6    st'a:t         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) staats (ce@P6   st'a:t         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) staats (ci@P6   st'a:t         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) slag (C@P4  sl'Ax          // compound first element, stressed (nl-compound-stress)
+          _) slag (g@P4    sl'A           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) slag (je_     sl'Ax          // diminutive, not a compound (nl-compound-stress exc)
+          _) slag (ter     sl'Ax          // slagter: not a compound (nl-compound-stress manual)
+          _) slaap (C@P5  sl'a:p         // compound first element, stressed (nl-compound-stress)
+          _) slaap (p@P5    sl'a:          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) straf (C@P5  str'Af         // compound first element, stressed (nl-compound-stress)
+          _) straf (fe      str'Af         // not a compound (nl-compound-stress exc)
+          _) straf (f@P5    str'A          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) sein (C@P4  s'EIn          // compound first element, stressed (nl-compound-stress)
+          _) sein (n@P4    s'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) sein (tje_    s'EIn          // diminutive, not a compound (nl-compound-stress exc)
+          _) studenten (C@P9  styd'Ent@n     // compound first element, stressed (nl-compound-stress)
+          _) studenten (n@P9    styd'Ent@      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) student (C@P7  styd'Ent       // compound first element, stressed (nl-compound-stress)
+          _) student (t@P7    styd'En        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) stations (C@P8  sta:S'Ons      // compound first element, stressed (nl-compound-stress)
+          _) stations (s@P8    sta:S'On       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) stations (ce@P8   sta:S'On       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) stations (ci@P8   sta:S'On       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) succes (C@P6  s8ks'Es        // compound first element, stressed (nl-compound-stress)
+          _) succes (se      s8ks'E         // not a compound (nl-compound-stress exc)
+          _) succes (si      s8ks'E         // not a compound (nl-compound-stress exc)
+          _) succes (s@P6    s8ks'E         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) succes (ce@P6   s8ks'E         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) succes (ci@P6   s8ks'E         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) succes (je_     s8ks'Es        // diminutive, not a compound (nl-compound-stress exc)
+
+
+.group t
+             t            t
+             td           t
+          t) t
+             tie (_       =tsi
+          c) tie (_       =si
+          k) tie (_       =si
+          p) tie (_       =si
+          s) tie (_       =ti
+        cra) tie (_       ts'i
+        @) tien (C      tin     // the number: achttiende, veertienjarige  (nl-tie-compound)
+       @t) tien (C      in      // acht-tien: the t is already spoken  (nl-tie-compound)
+        @) tie (C@      =tsi    // -tie before the second part of a compound: configuratiebestand  (nl-tie-compound)
+       @c) tie (C@      =si      // (nl-tie-compound)
+       @k) tie (C@      =si      // (nl-tie-compound)
+       @p) tie (C@      =si      // (nl-tie-compound)
+        @) tie (o@      =tsi    // licentieovereenkomst, applicatieondersteuning  (nl-tie-compound)
+        @) tie (a@      =tsi      // (nl-tie-compound)
+        @) tie (u@      =tsi      // (nl-tie-compound)
+        @) tie (ei      =tsi      // (nl-tie-compound)
+       @c) tie (o@      =si      // (nl-tie-compound)
+       @c) tie (a@      =si      // (nl-tie-compound)
+       @c) tie (u@      =si      // (nl-tie-compound)
+       @c) tie (ei      =si      // (nl-tie-compound)
+        @) tie (ve     t'i      // not -tie: actieve, respectievelijk, motieven  (nl-tie-compound)
+       @c) tie (ve     t'i      // (nl-tie-compound)
+       @c) tie (st     t'i      // (nl-tie-compound)
+       @c) tie (ke_    t'i      // (nl-tie-compound)
+       @c) tie (ken_   t'i      // (nl-tie-compound)
+       @c) tie (ker    t'i      // (nl-tie-compound)
+       @c) tie (me_    t'i      // (nl-tie-compound)
+       @c) tie (mer    t'i      // (nl-tie-compound)
+        @) tie (st     t'i      // artiest  (nl-tie-compound)
+        @) tie (ke_    t'i      // politieke, antieke  (nl-tie-compound)
+        @) tie (ken_   t'i      // (nl-tie-compound)
+        @) tie (ker    t'i      // (nl-tie-compound)
+        @) tie (me_    t'i      // intieme  (nl-tie-compound)
+        @) tie (mer    t'i      // (nl-tie-compound)
+             tiee (l_     S'e:
+             tië (le_     S'e:
+          @) ti (a        S
+          @) ti (eus      S
+          @) ti (euz      S
+          @) ti (ë        S
+          @) ti (on       S
+        @en) twintig (_S7  tv#,Int@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) twintigste (_S10 tv#,Int@xst@
+        @en) tachtig (_S7  t,Axt@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) tachtigste (_S10 t,Axt@xst@
+          s) t (i++       t
+             tj           t;
+             tsj          tS
+          _) th           t
+             th           t
+             t (haar      t        // th is not [t]
+             t (hav       t
+          _) toe (@P3     t'u
+
+          _) team         t'i:m
+             team (_      ti:m
+             touch (e     tuS
+          _) train        tre:n
+          _) trans (@P5   tr,Ans
+          _) tand (C@P4  t'Ant          // compound first element, stressed (nl-compound-stress)
+          _) tand (d@P4    t'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tand (t@P4    t'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tand (je_     t'Ant          // diminutive, not a compound (nl-compound-stress exc)
+          _) tand (jes_    t'Ant          // diminutive, not a compound (nl-compound-stress exc)
+          _) tien (C@P4  t'in           // compound first element, stressed (nl-compound-stress)
+          _) tien (n@P4    t'i            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tien (tje_    t'in           // diminutive, not a compound (nl-compound-stress exc)
+          _) tien (tjes_   t'in           // diminutive, not a compound (nl-compound-stress exc)
+          _) tien (talig   tin            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) tien (delig   tin            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) tien (hoofdig tin            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) tien (voudig  tin            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) twaalf (C@P6  tv#'a:lf       // compound first element, stressed (nl-compound-stress)
+          _) twaalf (f@P6    tv#'a:l        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) trein (C@P5  tr'EIn         // compound first element, stressed (nl-compound-stress)
+          _) trein (n@P5    tr'EI          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) trein (tje_    tr'EIn         // diminutive, not a compound (nl-compound-stress exc)
+          _) trein (tjes_   tr'EIn         // diminutive, not a compound (nl-compound-stress exc)
+          _) thuis (C@P5  t'Wys          // compound first element, stressed (nl-compound-stress)
+          _) thuis (s@P5    t'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) thuis (ce@P5   t'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) thuis (ci@P5   t'Wy           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tijd (C@P4  t'EIt          // compound first element, stressed (nl-compound-stress)
+          _) tijd (d@P4    t'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tijd (t@P4    t'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tijd (je_     t'EIt          // diminutive, not a compound (nl-compound-stress exc)
+          _) top (C@P3  t'Op           // compound first element, stressed (nl-compound-stress)
+          _) top (pi      t'Op           // not a compound (nl-compound-stress exc)
+          _) top (p@P3    t'O            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) top (je_     t'Op           // diminutive, not a compound (nl-compound-stress exc)
+          _) top (jes_    t'Op           // diminutive, not a compound (nl-compound-stress exc)
+          _) top (pe      t'Op           // toppen, topper: not a compound (nl-compound-stress manual)
+          _) toneel (C@P6  to:n'e:l       // compound first element, stressed (nl-compound-stress)
+          _) toneel (l@P6    to:n'e:        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) tabel (C@P5  ta:b'El        // compound first element, stressed (nl-compound-stress)
+          _) tabel (le      ta:b'El        // not a compound (nl-compound-stress exc)
+          _) tabel (l@P5    ta:b'E         // compound, final consonant not doubled (nl-compound-stress exc)
+
+.group te
+          _) tege (lijk   t@Q@
+          _) tegen (P5    t'e:Q@n
+          _) terug (P5    t@r'8x
+          _) te (gelijkP2   t@
+          _) te (gemoetP2 t@
+          _) te (goed     t@
+          _) te (hui      t@        // tehuis
+          _) te (keer     t@
+          _) te (kort     t@
+          _) te (leur     t@
+          _) te (loor     t@
+          _) te (meer     t@
+          _) te (midd     t@        // temidden
+          _) te (na       t@
+          _) te (neer     t@
+          _) te (recht    t@
+          _) te (sam      t@        // tesamen
+          _) te (veel     t@
+          _) te (vergeefP2  t@
+          _) te (werk     t@
+          _) te (voorschijn t@
+          _) te (vor      t@        // tevoren
+          _) te (vred     t@        // tevreden
+          _) teweeg (P6   t@v#'e:x
+          _) tekst (C@P5  t'Ekst         // compound first element, stressed (nl-compound-stress)
+          _) tekst (t@P5    t'Eks          // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group u
+             u            y
+             u (CK        8
+             u (x         8
+             uu           y
+             ui           Wy
+             uw (A        yw
+             uw (K        yU
+
+          _) uit (@P3      'Wyt
+             uul (_       'yl  // from -ule
+             us (_        8s
+          _) update (C@P6 '8pde:t    // English first part: updatemelding (nl-loanwords)
+          @) update       ,8pde:t    // English last part: systeemupdate
+          @) update (_S6  _|,8pde:t  // ... at the end as a suffix, so the first part keeps its own stress
+          @) updates (_S7 _|,8pde:ts
+          _) upload (C@P6 '8plo:t
+          @) upload       ,8plo:d
+          @) upload (_S6  _|,8plo:d
+          @) uploads (_S7 _|,8plo:ts
+             u (sie_      'y
+          @) ute (_       'yt
+             uu (r_       'y
+
+
+.group v
+          _) voor (spelP4       ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zienP4       ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zietP4       ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zagP4        ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zie_P4       ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zieninP4     ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zichtP4      ,vO:r    // inseparable, stress after voor (nl-prefix-verbs)
+          _) voor (zaagP4       ,vO:r    // inseparable, stem after -en removal doubles the vowel (nl-prefix-verbs)
+          _) vol (brengP3      ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (brachtP3     ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (tooiP3       ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (doeP3        ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (doenP3       ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (deedP3       ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+          _) vol (daanP3       ,vOl     // inseparable, stress after vol (nl-prefix-verbs)
+             v            v
+          s) v            f
+          @) ver (L09     v@r   // ver- inside a compound: autoverzekering, voetbalvereniging (nl-begever)
+         @s) ver (L09     f@r
+          @) ver (L10     v@r
+         @s) ver (L10     f@r
+          @) ver (L11     v@r
+         @s) ver (L11     f@r
+          @) ver (L12     v@r
+         @s) ver (L12     f@r
+
+          _) vakantie (@P8 va:k'Antsi
+          _) van (@P3     v%An
+          _) vanzelf (@P7 vAnz,Elf
+          _) vang         vAN
+          _) ver (@P3     v@r
+          _) ver (enK     vI:r  // veren(d)(de)
+        @en) veertig (_S7  f,e:rt@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) veertigste (_S10 f,e:rt@xst@
+        @en) vijftig (_S7  v,EIft@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) vijftigste (_S10 v,EIft@xst@
+          _) ver (sie_    vEr
+          _) verder       vErd@r
+          _) verkeers (@P8 v@rk'I:rs
+          _) voor         v'O:r
+          _) voorjaars (@P9 v'O:rja:rs
+          _) voort (@P5   v'O:rt
+          _) vrijwilligers (@P13 vrEIv#'Il@Q@rs
+          _) voet (C@P4  v'ut           // compound first element, stressed (nl-compound-stress)
+          _) voet (t@P4    v'u            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) voet (je_     v'ut           // diminutive, not a compound (nl-compound-stress exc)
+          _) voet (jes_    v'ut           // diminutive, not a compound (nl-compound-stress exc)
+          _) vier (C@P4  v'ir           // compound first element, stressed (nl-compound-stress)
+          _) vier (r@P4    v'i            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vier (jarig   vir            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vier (talig   vir            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vier (delig   vir            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vier (hoofdig vir            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vier (voudig  vir            // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vijf (C@P4  v'EIf          // compound first element, stressed (nl-compound-stress)
+          _) vijf (f@P4    v'EI           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vijf (jarig   vEIf           // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vijf (talig   vEIf           // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vijf (delig   vEIf           // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vijf (hoofdig vEIf           // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vijf (voudig  vEIf           // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) vuur (C@P4  v'yr           // compound first element, stressed (nl-compound-stress)
+          _) vuur (r@P4    v'y            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vuur (tje_    v'yr           // diminutive, not a compound (nl-compound-stress exc)
+          _) veiligheids (C@P11  v'EIlIxh,EIts  // compound first element, stressed (nl-compound-stress)
+          _) veiligheids (s@P11   v'EIlIxh,EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) veiligheids (ce@P11  v'EIlIxh,EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) veiligheids (ci@P11  v'EIlIxh,EIt   // compound, final consonant not doubled (nl-compound-stress exc)
+          _) volks (C@P5  v'Olks         // compound first element, stressed (nl-compound-stress)
+          _) volks (s@P5    v'Olk          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) volks (ce@P5   v'Olk          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) volks (ci@P5   v'Olk          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vast (C@P4  v'Ast          // compound first element, stressed (nl-compound-stress)
+          _) vast (t@P4    v'As           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vak (C@P3  v'Ak           // compound first element, stressed (nl-compound-stress)
+          _) vak (ku      v'Ak           // not a compound (nl-compound-stress exc)
+          _) vak (k@P3    v'A            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) vak (je_     v'Ak           // diminutive, not a compound (nl-compound-stress exc)
+          _) vak (jes_    v'Ak           // diminutive, not a compound (nl-compound-stress exc)
+          _) vak (ke      v'Ak           // vakken: plural, not a compound (nl-compound-stress manual)
+          _) verkiezings (C@P11  v@rk'izINs     // compound first element, stressed (nl-compound-stress)
+          _) verkiezings (s@P11   v@rk'izIN      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) verkiezings (ce@P11  v@rk'izIN      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) verkiezings (ci@P11  v@rk'izIN      // compound, final consonant not doubled (nl-compound-stress exc)
+          _) verzekerings (C@P12  v@rz'e:k@r,INs // compound first element, stressed (nl-compound-stress)
+          _) verzekerings (s@P12   v@rz'e:k@r,IN  // compound, final consonant not doubled (nl-compound-stress exc)
+          _) verzekerings (ce@P12  v@rz'e:k@r,IN  // compound, final consonant not doubled (nl-compound-stress exc)
+          _) verzekerings (ci@P12  v@rz'e:k@r,IN  // compound, final consonant not doubled (nl-compound-stress exc)
+
+
+.group w
+             w            v#
+             w (X         w
+             w (CK        w
+
+          _) wan (@P3     v#'An
+          _) wan (L01@P3  v#'AN
+          _) wan (del     v#An
+          _) wanhopig     v#Anh'o:p@Q
+          _) wan (kel     v#AN
+          _) wann (eer    v#An
+          _) wanordelijk  v#An_|'Ord@l@k
+          _) wansmakelijk v#Ansm'a:k@l@k
+          _) wanstaltig   v#Anst'Alt@Q
+          _) wantrouwig   v#Antr'VU@Q
+          _) wanvoeglijk  v#Anv'uxl@k
+          _) water (@P5   v#'a:t@r
+          _) weers (@P5   v#'I:rs
+          _) weg (@P3     v#'EQ
+          _) weg (en      v#e:Q
+          _) weg (e_      v#e:Q  // bewegelijk
+          _) weg (ing     v#e:Q  // bewegingen
+          _) wereld (@P6  v#'I:r@lt
+          _) werk (en     v#'Erk     // linking -en-: not split before it
+          _) werk (@P4    v#'Erk
+          _) werk (el     v#'Erk
+          _) werk (ing    v#'Erk
+          _) west (en     v#Est      // linking -en-: not split before it
+          _) west (@P4    v#Est
+          _) wets (@P4    v#'Ets
+          _) winter (@P6  v#'Int@r
+          _) woon (@P4    v#'o:n
+          _) wr (@        vr
+          _) woorden (C@P7  v#'O:rd@n      // compound first element, stressed (nl-compound-stress)
+          _) woorden (n@P7    v#'O:rd@       // compound, final consonant not doubled (nl-compound-stress exc)
+          _) wind (C@P4  v#'Int         // compound first element, stressed (nl-compound-stress)
+          _) wind (d@P4    v#'In          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) wind (t@P4    v#'In          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) wind (je_     v#'Int         // diminutive, not a compound (nl-compound-stress exc)
+          _) winkel (C@P6  v#'INk@l       // compound first element, stressed (nl-compound-stress)
+          _) winkel (l@P6    v#'INk@        // compound, final consonant not doubled (nl-compound-stress exc)
+          _) winkel (tje_    v#'INk@l       // diminutive, not a compound (nl-compound-stress exc)
+          _) winkel (tjes_   v#'INk@l       // diminutive, not a compound (nl-compound-stress exc)
+          _) was (C@P3  v#'As          // compound first element, stressed (nl-compound-stress)
+          _) was (se      v#'A           // not a compound (nl-compound-stress exc)
+          _) was (s@P3    v#'A           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) was (ce@P3   v#'A           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) was (ci@P3   v#'A           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) was (je_     v#'As          // diminutive, not a compound (nl-compound-stress exc)
+          _) was (hing   v#'As          // Washington: not a compound (nl-compound-stress manual)
+          _) was (serij  v#A            // wasserij: stressed on -rij, not a compound (nl-compound-stress manual)
+
+
+.group x
+             x            ks
+
+
+.group y
+             y            i
+             y (CK        I
+             y (x         I
+          _) y (A         j
+
+
+.group z
+             z            z
+             z (z
+          s) z
+
+          _) zee (@P3     z'e:
+          _) zeeuw        zeU
+          _) zes (en      z'Es       // zesentwintig, zesentachtig: zes keeps [Es] (nl-linking-en)
+             zele (_S4   ze:l@ // common suffix for cities.
+        @en) zestig (_S6  z,Est@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) zestigste (_S9 z,Est@xst@
+        @en) zeventig (_S8  z,e:v@nt@x   // tens after a linking -en-: the unit keeps the stress, as in zesentachtig (nl-linking-en)
+        @en) zeventigste (_S11 z,e:v@nt@xst@
+          @) zelf (_S4   s'Elf
+          _) zoge (@P4    z,o:Q@
+          _) zomer (@P5   z'o:m@r
+          _) zuid (en     zWyt       // linking -en-: not split before it
+          _) zuid (@P4    zWyt
+          _) zoek (C@P4  z'uk           // compound first element, stressed (nl-compound-stress)
+          _) zoek (k@P4    z'u            // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zoek (je_     z'uk           // diminutive, not a compound (nl-compound-stress exc)
+          _) zoek (jes_    z'uk           // diminutive, not a compound (nl-compound-stress exc)
+          _) zeven (C@P5  z'e:v@n        // compound first element, stressed (nl-compound-stress)
+          _) zeven (n@P5    z'e:v@         // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zeven (talig   ze:v@n         // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) zeven (delig   ze:v@n         // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) zeven (hoofdig ze:v@n         // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) zeven (voudig  ze:v@n         // adjective in -ig, stressed on the stem before -ig (nl-compound-stress manual)
+          _) zonne (C@P5  z'On@          // compound first element, stressed (nl-compound-stress)
+          _) zonne (tje_    z'On@          // diminutive, not a compound (nl-compound-stress exc)
+          _) zorg (C@P4  z'Orx          // compound first element, stressed (nl-compound-stress)
+          _) zorg (g@P4    z'Or           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zorg (ster    z'Orx          // verzorgster: suffix -ster, not a compound (nl-compound-stress manual)
+          _) zwem (C@P4  zv#'Em         // compound first element, stressed (nl-compound-stress)
+          _) zwem (me      zv#'Em         // not a compound (nl-compound-stress exc)
+          _) zwem (m@P4    zv#'E          // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zwem (ster    zv#'Em         // zwemster: suffix -ster, not a compound (nl-compound-stress manual)
+          _) zand (C@P4  z'Ant          // compound first element, stressed (nl-compound-stress)
+          _) zand (d@P4    z'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zand (t@P4    z'An           // compound, final consonant not doubled (nl-compound-stress exc)
+          _) zenuw (C@P5  z'e:nyU        // compound first element, stressed (nl-compound-stress)
+
+
+.group
+            é             e:
+            é (_         'e:
+           éé            e:
+            ère (_        'Er@
+            $             d'OlAr
+            , (D          k'Oma:
+        __) - (_D         m'In
+         @) 's (_S2       s
+
+      erie) ën (_S2       @n
+ 
+
+

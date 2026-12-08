@@ -129,6 +129,53 @@ foreach(_dict_name ${_dict_compile_list})
   )
 endforeach()
 
+# Better pronunciation (fork, espeakOPTIONS bit 1): "<name>-better_dict" for
+# each language in dictsource/better/ (written by
+# android/tools/update_better_dicts.py), compiled from its better sources,
+# with the usual file for any part it does not change.
+file(GLOB _better_srcs RELATIVE "${DICT_SRC_DIR}/better" "${DICT_SRC_DIR}/better/*_*")
+set(_better_names "")
+foreach(_src ${_better_srcs})
+  if(_src MATCHES "^([a-z_]+)_(rules|list|listx|emoji)$")
+    list(APPEND _better_names ${CMAKE_MATCH_1})
+  endif()
+endforeach()
+list(REMOVE_DUPLICATES _better_names)
+set(_better_tmp "${DICT_TMP_DIR}/better")
+file(MAKE_DIRECTORY "${_better_tmp}")
+foreach(_dict_name ${_better_names})
+  set(_dict_target "${DATA_DIST_DIR}/${_dict_name}-better_dict")
+  list(APPEND _dict_targets ${_dict_target})
+  set(_copy_cmds "")
+  set(_dict_deps "")
+  foreach(_kind rules list listx emoji)
+    set(_src "")
+    if(EXISTS "${DICT_SRC_DIR}/better/${_dict_name}_${_kind}")
+      set(_src "${DICT_SRC_DIR}/better/${_dict_name}_${_kind}")
+    elseif(EXISTS "${DICT_SRC_DIR}/extra/${_dict_name}_${_kind}" AND EXTRA_${_dict_name})
+      set(_src "${DICT_SRC_DIR}/extra/${_dict_name}_${_kind}")
+    elseif(EXISTS "${DICT_SRC_DIR}/${_dict_name}_${_kind}")
+      set(_src "${DICT_SRC_DIR}/${_dict_name}_${_kind}")
+    endif()
+    if(_src)
+      list(APPEND _dict_deps "${_src}")
+      list(APPEND _copy_cmds COMMAND ${CMAKE_COMMAND} -E copy "${_src}" "${_better_tmp}/${_dict_name}-better_${_kind}")
+    endif()
+  endforeach()
+  add_custom_command(
+    OUTPUT "${_dict_target}"
+    ${_copy_cmds}
+    COMMAND ${ESPEAK_RUN_CMD} --better-pronunciation --compile=${_dict_name}
+    WORKING_DIRECTORY "${_better_tmp}"
+    DEPENDS
+      ${ESPEAK_BIN_DEP}
+      "${DATA_DIST_DIR}/phondata"
+      "${DATA_DIST_DIR}/intonations"
+      "${DATA_DIST_DIR}/${_dict_name}_dict"
+      ${_dict_deps}
+  )
+endforeach()
+
 add_custom_target(
   data ALL
   DEPENDS

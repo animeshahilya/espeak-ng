@@ -40,6 +40,7 @@
 #include "readclause.h"                    // for WordToString2
 #include "speech.h"                        // for path_home
 #include "compiledict.h"                   // for DecodeRule
+#include "wavegen.h"                       // for option_wavegen_flags
 #include "synthdata.h"                     // for PhonemeCode, InterpretPhoneme
 #include "synthesize.h"                    // for STRESS_IS_PRIMARY, phoneme...
 #include "translate.h"                     // for Translator, utf8_in, LANGU...
@@ -234,7 +235,38 @@ ESPEAK_API void espeak_SetDictionaryReader(espeak_DICTIONARY_READER reader)
 	dictionary_reader = reader;
 }
 
+// Fork extension: with espeakOPTIONS bit 1 (better pronunciation) a
+// language's "<name>-better" dictionary is loaded when there is one: the same
+// dictionary with fixes from upstream eSpeak NG pull requests that are not
+// merged, so NVDA's eSpeak doesn't read that way yet. Off by default.
+static int LoadDictionaryFile(Translator *tr, const char *name, const char *file, int no_error);
+
 int LoadDictionary(Translator *tr, const char *name, int no_error)
+{
+	if (name == NULL || tr == NULL)
+		return 1;
+	if ((option_wavegen_flags & OPTION_BETTER_PRONUNCIATION) && (strlen(name) < sizeof(tr->dictionary_name))) {
+		char better[sizeof(tr->dictionary_name) + 8];
+		snprintf(better, sizeof(better), "%s-better", name);
+		if (LoadDictionaryFile(tr, name, better, 1) == 0)
+			return 0;
+	}
+	return LoadDictionaryFile(tr, name, name, no_error);
+}
+
+void ReloadDictionariesForOptions(void)
+{
+	Translator *trs[3] = { translator, translator2, translator3 };
+	for (int ix = 0; ix < 3; ix++) {
+		char name[sizeof(dictionary_name)];
+		if ((trs[ix] == NULL) || (trs[ix]->dictionary_name[0] == 0))
+			continue;
+		snprintf(name, sizeof(name), "%s", trs[ix]->dictionary_name);
+		LoadDictionary(trs[ix], name, 1);
+	}
+}
+
+static int LoadDictionaryFile(Translator *tr, const char *name, const char *file, int no_error)
 {
 	int hash;
 	char *p;
@@ -247,8 +279,6 @@ int LoadDictionary(Translator *tr, const char *name, int no_error)
 	char *new_dictlist = NULL;
 	char *old_dictlist = NULL;
 
-	if (name == NULL || tr == NULL)
-		return 1;
 	// The global name is the voice's dictionary even if it cannot be read
 	// yet: LoadVoice needs it set, and `espeak-ng --compile` compiles it
 	// (a clean build has no *_dict yet). tr->dictionary_name, set below
@@ -259,7 +289,7 @@ int LoadDictionary(Translator *tr, const char *name, int no_error)
 	// Load a pronunciation data file into memory
 	// bytes 0-3:  offset to rules data
 	// bytes 4-7:  number of hash table entries
-	snprintf(fname, sizeof(fname), "%s%c%s_dict", path_home, PATHSEP, name);
+	snprintf(fname, sizeof(fname), "%s%c%s_dict", path_home, PATHSEP, file);
 	size = GetFileLength(fname);
 
 	/* Keep the old dictionary until the replacement is known good:
@@ -275,7 +305,7 @@ int LoadDictionary(Translator *tr, const char *name, int no_error)
 			fclose(f);
 			f = NULL;
 		}
-		new_dictlist = dictionary_reader(name, &size);
+		new_dictlist = dictionary_reader(file, &size);
 	}
 	if (new_dictlist == NULL) {
 		if ((f == NULL) || (size <= 0)) {

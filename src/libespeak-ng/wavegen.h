@@ -45,6 +45,7 @@ typedef struct {
 
 
 extern int option_wavegen_flags; // espeakOPTIONS bit 0: smoother harmonics (off = upstream sound)
+#define OPTION_BETTER_PRONUNCIATION 2 // espeakOPTIONS bit 1: load "<name>-better" dictionaries (dictionary.c)
 int GetAmplitude(void);
 void InitBreath(void);
 int PeaksToHarmspect(wavegen_peaks_t *peaks,

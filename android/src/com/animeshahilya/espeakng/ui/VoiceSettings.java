@@ -85,6 +85,7 @@ public class VoiceSettings {
     public static final String PREF_PUNCTUATION_SOUNDS = "espeak_punctuation_sounds";
     public static final String PREF_PHRASE_PAUSES = "espeak_phrase_pauses";
     public static final String PREF_SMOOTH_HARMONICS = "espeak_smooth_harmonics";
+    public static final String PREF_BETTER_PRONUNCIATION = "espeak_better_pronunciation";
     /** A lone symbol in quotes is named ("press '_' to"), espeak-ng #150. */
     public static final String PREF_NAME_QUOTED_SYMBOLS = "espeak_name_quoted_symbols";
     /** Other apps (Tasker...) may change settings by broadcast: {@code tts.SettingsReceiver}. */
@@ -593,6 +594,15 @@ public class VoiceSettings {
     /** Smoother eSpeak sound (native espeakOPTIONS bit 0); off keeps NVDA's sound. */
     public boolean isSmoothHarmonicsEnabled() {
         return mPreferences.getBoolean(PREF_SMOOTH_HARMONICS, false);
+    }
+
+    /**
+     * Better pronunciation (native espeakOPTIONS bit 1): languages with
+     * upstream eSpeak NG fixes not yet in NVDA's eSpeak load their
+     * "-better" dictionary. Off keeps NVDA's reading.
+     */
+    public boolean isBetterPronunciationEnabled() {
+        return mPreferences.getBoolean(PREF_BETTER_PRONUNCIATION, false);
     }
 
     public boolean isExpandAbbreviationsEnabled() {

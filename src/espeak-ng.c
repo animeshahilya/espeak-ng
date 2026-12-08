@@ -94,6 +94,9 @@ static const char *help_text =
     "\t   Compile pronunciation rules and dictionary from the current\n"
     "\t   directory, including line numbers for use with -X.\n"
     "\t   <voice name> specifies the language\n"
+    "--better-pronunciation\n"
+    "\t   Use a language's improved dictionary where there is one (fixes\n"
+    "\t   from upstream pull requests); with --compile, compile that one\n"
     "--compile-intonations\n"
     "\t   Compile the intonation data\n"
     "--compile-phonemes=<phsource-dir>\n"
@@ -331,6 +334,7 @@ int main(int argc, char **argv)
 		{ "load",    no_argument,       0, 0x111 },
 		{ "ssml-break", required_argument, 0, 0x112 },
 		{ "script",  required_argument, 0, 0x113 },
+		{ "better-pronunciation", no_argument, 0, 0x114 },
 		{ 0, 0, 0, 0 }
 	};
 
@@ -346,6 +350,7 @@ int main(int argc, char **argv)
 	int value;
 	int flag_stdin = 0;
 	int flag_compile = 0;
+	int flag_better = 0;
 	int flag_load = 0;
 	int filesize = 0;
 	int synth_flags = espeakCHARS_AUTO | espeakPHONEMES | espeakENDPAUSE;
@@ -582,6 +587,9 @@ int main(int argc, char **argv)
 			if (n_scripts < 40)
 				scripts[n_scripts++] = optarg2;
 			break;
+		case 0x114: // --better-pronunciation
+			flag_better = 1;
+			break;
 		default:
 			exit(0);
 		}
@@ -626,6 +634,9 @@ int main(int argc, char **argv)
 		espeak_ng_PrintStatusCodeMessage(result, stderr, NULL);
 		exit(EXIT_FAILURE);
 	}
+
+	if (flag_better)
+		espeak_SetParameter(espeakOPTIONS, 2, 0); // before the voice, so its dictionary loads that way
 
 	if (voicename[0] == 0)
 		strcpy(voicename, ESPEAKNG_DEFAULT_VOICE);

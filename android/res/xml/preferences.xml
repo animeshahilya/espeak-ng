@@ -241,6 +241,12 @@
           android:title="@string/category_smart_text"
           app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
+            android:key="espeak_better_pronunciation"
+            android:title="@string/setting_better_pronunciation"
+            android:summary="@string/setting_better_pronunciation_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
             android:key="espeak_clean_markdown"
             android:title="@string/setting_clean_markdown"
             android:summary="@string/setting_clean_markdown_summary"

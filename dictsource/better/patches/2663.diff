@@ -1,0 +1,14 @@
+diff --git a/dictsource/nl_rules b/dictsource/nl_rules
+index e0e099b2e1..4135a76075 100644
+--- a/dictsource/nl_rules
++++ b/dictsource/nl_rules
+@@ -466,6 +466,9 @@
+ 
+ 
+ .group i
++         @C) i (ging      @    // unstressed -ig- of a verb before -ing: bevestiging, wijziging (nl-iging)
++         @C) i (gd        @    // ... and in the participle and past tense: bevestigd, bevestigde
++         @C) i (gt        @    // ... and in the present: wijzigt
+              i            i
+              ij (+        EI
+              i (CK        I

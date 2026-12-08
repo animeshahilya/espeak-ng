@@ -1225,6 +1225,8 @@ public class TtsService extends TextToSpeechService {
         if (requestParams != null && requestParams.getBoolean(PARAM_SHOW_PLAN)) {
             recordPlan(units);
         }
+        engine.Options.setValue((settings.isSmoothHarmonicsEnabled() ? 1 : 0)
+                | (settings.isBetterPronunciationEnabled() ? 2 : 0));
         if (natural != null && !espeakOnly) {
             final PiperModel model = mPiper.getLoaded(natural.key);
             // All of it natural: the request's own voice speaks, at its rate.
@@ -1322,7 +1324,6 @@ public class TtsService extends TextToSpeechService {
         engine.Capitals.setValue(applyCapitals ? settings.getCapitals() : 0);
         engine.WordGap.setValue(settings.getWordGap());
         engine.PauseScale.setValue(settings.getPauseScale());
-        engine.Options.setValue(settings.isSmoothHarmonicsEnabled() ? 1 : 0);
 
         // No setVoice() for the units: the call at the top of setup already
         // applied this exact voice+variant (SpeechSynthesis memoizes it),

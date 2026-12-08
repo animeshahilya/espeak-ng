@@ -36,6 +36,7 @@
 #include "common.h"               // for strncpy0
 #include "compiledict.h"
 #include "dictionary.h"           // for EncodePhonemes, HashDicti...
+#include "wavegen.h"              // for option_wavegen_flags
 #include "error.h"                // for create_file_error_context
 #include "mnemonics.h"               // for LookupMnemName, MNEM_TAB
 #include "phoneme.h"              // for PHONEME_TAB_LIST, phonSWITCH, phone...
@@ -1695,6 +1696,12 @@ static espeak_ng_STATUS compile_dictrules(CompileContext *ctx, FILE *f_in, FILE 
 ESPEAK_NG_API espeak_ng_STATUS espeak_ng_CompileDictionary(const char *dsource, const char *dict_name, FILE *log, int flags, espeak_ng_ERROR_CONTEXT *context)
 {
 	if (!log) log = stderr;
+	// fork: with better pronunciation on, the voice's "<name>-better" dictionary
+	char better_name[sizeof(dictionary_name) + 8];
+	if (!dict_name && (option_wavegen_flags & OPTION_BETTER_PRONUNCIATION)) {
+		snprintf(better_name, sizeof(better_name), "%s-better", dictionary_name);
+		dict_name = better_name;
+	}
 	if (!dict_name) dict_name = dictionary_name;
 
 	// fname:  space to write the filename in case of error
