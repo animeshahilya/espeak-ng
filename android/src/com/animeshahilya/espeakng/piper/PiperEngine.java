@@ -75,6 +75,7 @@ public final class PiperEngine {
     /** {@link #MAX_MODEL_SPEED}, or the voice kind's own limit. */
     static float maxModelSpeed(PiperVoiceConfig config) {
         return config.isPocket() ? Pocket.MAX_SPEED
+                : config.tinyIndic != null ? TinyIndic.MAX_SPEED
                 : config.isTinyVoca() ? TinyVoca.MAX_SPEED
                 : config.isKitten() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
     }
@@ -977,7 +978,9 @@ public final class PiperEngine {
             clauses = PiperPhonemes.textClauses(text, numberWords(config.languageFamily), config.shortChunks);
         }
         final float asked = shortInputSpeed(text, config, Math.max(0.1f, params.speed));
-        final float speed = config.isTinyVoca() ? TinyVoca.pace(asked) : asked;
+        // English tiny-voca's factors are Amy/HFC's; the Indic model and Kitten slow above normal
+        final float speed = config.tinyIndic != null || config.isKitten() ? TinyIndic.pace(asked)
+                : config.isTinyVoca() ? TinyVoca.pace(asked) : asked;
         // Pocket has no rate input: libsonic does all of it.
         final float modelSpeed = config.isPocket() ? 1f
                 : Math.max(MIN_MODEL_SPEED, Math.min(maxModelSpeed(config), speed));
@@ -1011,6 +1014,7 @@ public final class PiperEngine {
             // Pocket: its own text ids; no per-id durations, so word
             // timing is estimated over the chunk (PiperAudio.estimateWordFrames).
             final long[] ids = model.isPocket() ? model.pocketIds(chunk.ipa)
+                    : config.tinyIndic != null ? TinyIndic.ids(chunk.ipa, config, wordStarts)
                     : config.isTinyVoca() ? TinyVoca.ids(chunk.ipa, config, wordStarts)
                     : config.isKitten() ? Kitten.ids(chunk.ipa, config, wordStarts)
                     : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),

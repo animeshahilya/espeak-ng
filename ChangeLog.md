@@ -13,6 +13,11 @@ The espeak-ng project is a fork of the espeak project.
    *  Added Afrikaans and Kurmanji Kurdish, and updated Arabic, Sinhala, Tamil and Gujarati with clearer new voices.
    *  Norwegian and Mandarin now match their natural voices when selected directly.
    *  Natural voices load two to three times faster.
+   *  Two new light Russian natural voices, a woman and a man, clearer than the ones before.
+   *  New light natural voices for Spanish, French and Arabic, clearer than the ones before, and two more for English.
+   *  Clearer new versions of the Telugu Maya, Malayalam Meera, Polish MC Speech and Russian Irina voices.
+   *  A new, clearer natural voice for Hindi, Bengali, Gujarati, Marathi, Punjabi, Tamil, Telugu, Kannada and Malayalam: one 30 MB download covers all nine. It is the recommended voice in each except Hindi; the earlier voices stay.
+   *  The Hindi Kitten voices are much clearer at fast speech rates.
 *  **Better pronunciation**:
    *  New setting in Text and symbols, off by default: newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole. Off reads exactly like NVDA.
 *  **Other languages**:

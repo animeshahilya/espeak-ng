@@ -78,7 +78,7 @@ final class TinyVoca {
             return true; // syllabic n carries stress like a vowel
         }
         for (int i = 0; i < phoneme.length(); i++) {
-            if ("aeiouæɐɑɒɔəɚɛɜɪʊʌᵻ".indexOf(phoneme.charAt(i)) >= 0) {
+            if ("aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœy".indexOf(phoneme.charAt(i)) >= 0) {
                 return true;
             }
         }

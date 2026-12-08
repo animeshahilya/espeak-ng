@@ -199,6 +199,8 @@ public final class PiperVoiceConfig {
      */
     public final Map<Character, String> tinyVocaFallback;
     public final boolean tinyVocaStress;
+    /** The RL10x Indic model's front end ("indic" in the "tiny_voca" block), else null ({@link TinyIndic}). */
+    final TinyIndic.Frontend tinyIndic;
     /**
      * Pocket and Kitten: the files that go beside model.onnx, by name in
      * the voice folder ("decoder.onnx", "tokenizer.json"...), each {path,
@@ -245,6 +247,7 @@ public final class PiperVoiceConfig {
         ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
+        tinyIndic = b.tinyIndic;
     }
 
     public boolean isPocket() {
@@ -482,6 +485,7 @@ public final class PiperVoiceConfig {
         final JSONObject tv = root.optJSONObject("tiny_voca");
         if (tv != null) {
             b.tinyVocaStress = tv.optBoolean("stress", true);
+            b.tinyIndic = TinyIndic.parse(tv.optJSONObject("indic"));
             putReplace(b, tv.optJSONObject("replace"));
             final JSONObject fallback = tv.optJSONObject("fallback");
             if (fallback != null) {
@@ -554,6 +558,7 @@ public final class PiperVoiceConfig {
         final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;
+        TinyIndic.Frontend tinyIndic;
     }
 }
 

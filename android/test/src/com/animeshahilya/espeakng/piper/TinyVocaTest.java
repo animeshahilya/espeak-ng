@@ -93,6 +93,82 @@ public class TinyVocaTest {
         }
     }
 
+    /**
+     * tiny-voca-ru (egnch/tiny-voca-ru, its own rule-based Russian IPA): eSpeak's
+     * Russian respelled (ы y -> ɨ, ш ж -> ʂ ʐ, ʑ -> zʲ, dark ɭ -> l, reduced ʌ -> ə
+     * for the male voice), stress 1 on the vowel (ɨ too), secondary stress dropped.
+     * Expected ids from sherpa-onnx-respin-syspin build_tinyru.py tokenize, which
+     * the graded adapter uses (scratch/voice-eval grade_tinyru.py).
+     */
+    @Test
+    public void russianRespellsAndStressesYery() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("ru_RU-tiny_voca_m-medium", new String(Files.readAllBytes(
+                Paths.get("test", "resources", "tiny_voca_ru_m.onnx.json")), StandardCharsets.UTF_8));
+        assertTrue(c.isTinyVoca());
+        assertEquals("ru", c.espeakVoice);
+        assertEquals(1, c.defaultSpeakerId);
+        final Object[][] cases = {
+            {"tˈy prˈɑvda dˈumʌɭ, ʃto ˈja zabˈudu",
+                new long[] {1, 21, 58 | 1L << 16, 3, 17, 50, 53 | 1L << 16, 31, 23, 53, 3, 23, 57 | 1L << 16, 44, 60, 48, 5, 3, 37, 21, 54, 3, 52, 53 | 1L << 16, 3, 35, 53, 19, 57 | 1L << 16, 23, 57, 6, 2}},
+            {"ʒˈyʑnʲ ɕˈɑstʲjjɪ tʃʲɪtˈyrnʌttsʌtʲ",
+                new long[] {1, 38, 58 | 1L << 16, 36, 47, 3, 39, 53 | 1L << 16, 33, 22, 52, 52, 56, 3, 43, 56, 21, 58 | 1L << 16, 50, 46, 60, 21, 42, 60, 22, 6, 2}},
+            {"ˌavtʌmʌbˈilʲ",
+                new long[] {1, 53, 31, 21, 60, 44, 60, 19, 56 | 1L << 16, 49, 6, 2}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+    }
+
+    /**
+     * French (DanielSuncost/tiny-voca-fr): its rounded front vowels take the
+     * stress, and eSpeak's liaison hyphen is dropped. Ids from
+     * sherpa-onnx-respin-syspin build_tinyvc.tokenize, the graded adapter.
+     */
+    @Test
+    public void frenchStressesRoundedFrontVowels() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("fr_FR-tiny_voca_f-medium", new String(Files.readAllBytes(
+                Paths.get("test", "resources", "tiny_voca_fr_f.onnx.json")), StandardCharsets.UTF_8));
+        assertTrue(c.isTinyVoca());
+        assertEquals("fr", c.espeakVoice);
+        final Object[][] cases = {
+            {"lə- bˈœf ɛt øʁˈø.",
+                new long[] {1, 33, 47, 3, 18, 46 | 1L << 16, 23, 3, 39, 19, 3, 45, 34, 45 | 1L << 16, 6, 2}},
+            {"yn ʁˈy tʁɛ pø kɔnˈy, ",
+                new long[] {1, 44, 30, 3, 34, 44 | 1L << 16, 3, 19, 34, 39, 3, 17, 45, 3, 21, 41, 30, 44 | 1L << 16, 5, 2}},
+            {"a paʁˈi.",
+                new long[] {1, 40, 3, 17, 40, 34, 37 | 1L << 16, 6, 2}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+    }
+
+    /**
+     * Arabic (oddadmix/tiny-voca-arabic-v2.1): eSpeak's back a ("a.", whose dot
+     * was read as a full stop mid-word) becomes the model's ɑ, and a doubled
+     * consonant (dː, s̪ː) is written twice, as the model's front end writes shadda,
+     * and ص ط (eSpeak's s̪ t̪, marked only by the dental sign) are its emphatic sˤ tˤ.
+     * Ids from sherpa-onnx-respin-syspin build_tinyvc.tokenize.
+     */
+    @Test
+    public void arabicBackVowelAndDoubledConsonants() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("ar_JO-tiny_voca_assistant_f-medium", new String(Files.readAllBytes(
+                Paths.get("test", "resources", "tiny_voca_ar_f.onnx.json")), StandardCharsets.UTF_8));
+        assertTrue(c.isTinyVoca());
+        assertEquals("ar", c.espeakVoice);
+        final Object[][] cases = {
+            {"qˈa.ːf", new long[] {1, 24, 48 | 1L << 16, 16, 6, 2}},
+            {"sˈadː ʔˈiːd", new long[] {1, 26, 41 | 1L << 16, 13, 13, 3, 38, 45 | 1L << 16, 13, 6, 2}},
+            {"tˈatabːˌuʕ ʔalxˈa.ːs̪ː, ",
+                new long[] {1, 28, 41 | 1L << 16, 28, 41, 12, 12, 43 | 2L << 16, 39, 3, 38, 41, 20, 31, 48 | 1L << 16, 27, 27, 5, 2}},
+            {"nˈut̪quh", new long[] {1, 23, 43 | 1L << 16, 29, 24, 43, 17, 6, 2}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+    }
+
     @Test
     public void wordStartsAndUnpacking() throws Exception {
         final List<Integer> starts = new ArrayList<>();

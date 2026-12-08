@@ -792,10 +792,15 @@ public final class PiperModel implements Closeable {
                 "x", "x_length", "noise_scale", "length_scale", "noise_scale_w"));
     }
 
-    /** tiny-voca ({@link TinyVoca}): tokens and stress, its voice index, a speed instead of scales. */
+    /**
+     * tiny-voca ({@link TinyVoca}): tokens and stress, its voice index, a speed instead of scales;
+     * or the RL10x Indic model ({@link TinyIndic}): a nasal flag in stress's place, plus each
+     * token's language and a style.
+     */
     static boolean hasTinyVocaInputs(java.util.Set<String> names) {
-        return names.containsAll(java.util.Arrays.asList("tokens", "stress", "voice", "speed",
-                "pitch_shift", "pitch_range"));
+        return names.containsAll(java.util.Arrays.asList("tokens", "voice", "speed",
+                "pitch_shift", "pitch_range"))
+                && (names.contains("stress") || names.containsAll(java.util.Arrays.asList("nasal", "langs", "style")));
     }
 
     /** KittenTTS 2 ({@link Kitten}): ids, a style row, a speed instead of scales. */
@@ -834,13 +839,23 @@ public final class PiperModel implements Closeable {
         if (group.tinyVocaInputs) {
             final long[] shape = {1, ids.length};
             inputs.put("tokens", OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.tokens(ids)), shape));
-            inputs.put("stress", OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.stress(ids)), shape));
+            final boolean indic = config.tinyIndic != null;
+            inputs.put(indic ? "nasal" : "stress",
+                    OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.stress(ids)), shape));
             // One voice per config over the shared two-voice file, as the Rasa speakers
             inputs.put("voice", OnnxTensor.createTensor(env,
                     LongBuffer.wrap(new long[] {config.defaultSpeakerId}), new long[] {1}));
-            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
-            inputs.put("pitch_shift", scalar(env, 0f)); // pitch is libsonic's, as for every voice
-            inputs.put("pitch_range", scalar(env, 1f));
+            // The Indic export takes these three as true scalars (shape []), tiny-voca as [1]
+            final long[] one = indic ? new long[0] : new long[] {1};
+            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale), one));
+            inputs.put("pitch_shift", scalar(env, 0f, one)); // pitch is libsonic's, as for every voice
+            inputs.put("pitch_range", scalar(env, 1f, one));
+            if (indic) {
+                final long[] langs = new long[ids.length];
+                java.util.Arrays.fill(langs, config.tinyIndic.language);
+                inputs.put("langs", OnnxTensor.createTensor(env, LongBuffer.wrap(langs), shape));
+                inputs.put("style", OnnxTensor.createTensor(env, LongBuffer.wrap(new long[] {0}), new long[] {1}));
+            }
             return;
         }
         final boolean mms = group.mmsInputs;
@@ -868,7 +883,11 @@ public final class PiperModel implements Closeable {
     }
 
     private static OnnxTensor scalar(OrtEnvironment env, float value) throws OrtException {
-        return OnnxTensor.createTensor(env, FloatBuffer.wrap(new float[] {value}), new long[] {1});
+        return scalar(env, value, new long[] {1});
+    }
+
+    private static OnnxTensor scalar(OrtEnvironment env, float value, long[] shape) throws OrtException {
+        return OnnxTensor.createTensor(env, FloatBuffer.wrap(new float[] {value}), shape);
     }
 
     private static float[] floats(OnnxValue value) {

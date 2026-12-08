@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(152, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2)
+        assertEquals(172, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2), 2 tiny-voca-ru, 9 community tiny-voca (tinyvc-v1), 9 RL10x Indic (tinyindic-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -129,7 +129,7 @@ public class PiperCatalogTest {
                 // Every model is the INT8-weight build (int8-v1; int8-v2 for the
                 // voices rhasspy retrained in 2026-11, int8-v3 for the community voices
                 // added 2026-11-19, int8-v4 for the voices rhasspy retrained again
-                // that scored better, 2026-11-26).
+                // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains).
                 // One version of every voice: no Compact twins listed
                 assertFalse(v.key, PiperDownloads.isCompact(v.quality));
                 assertFalse(v.key, v.modelPath.startsWith("syspin-v2/"));
@@ -142,6 +142,18 @@ public class PiperCatalogTest {
                     // tiny-urdu-tts: a tiny-voca fine-tune with its own model and config
                     assertEquals(v.key, "tinyurdu-v1/tiny-urdu-tts.onnx", v.modelPath);
                     assertEquals(v.key, "tinyurdu-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("tinyru-v1/")) {
+                    // tiny-voca-ru: one shared two-voice Russian model, a config per voice
+                    assertEquals(v.key, "tinyru-v1/tiny-voca-ru.onnx", v.modelPath);
+                    assertEquals(v.key, "tinyru-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("tinyindic-v1/")) {
+                    // RL10x Indic: one shared model for every Indian language, a config per language
+                    assertEquals(v.key, "tinyindic-v1/tiny-voca-indic.onnx", v.modelPath);
+                    assertEquals(v.key, "tinyindic-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("tinyvc-v1/")) {
+                    // community tiny-voca models: one shared model per language, a config per voice
+                    assertEquals(v.key, "tinyvc-v1/tiny-voca-" + v.family + ".onnx", v.modelPath);
+                    assertEquals(v.key, "tinyvc-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("tinyvoca-v1/")) {
                     // tiny-voca: one shared two-voice model, a config per voice
                     assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);
@@ -159,14 +171,14 @@ public class PiperCatalogTest {
                 } else {
                     // A Piper or community voice under its own key, model and
                     // config from the same release
-                    assertTrue(v.key, v.modelPath.matches("int8-v[1234]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("int8-v[1-5]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
                     assertEquals(v.key, v.modelPath + ".json", v.configPath);
                 }
             } else {
                 assertTrue(v.key, v.baseUrl.matches("https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/"));
             }
             assertEquals(v.key, 32, v.modelMd5.length());
-            assertTrue(v.key, v.modelSize > 10_000_000L);
+            assertTrue(v.key, v.modelSize > 5_000_000L);
             assertTrue(v.key, v.license != null && v.source != null);
         }
     }
@@ -236,9 +248,14 @@ public class PiperCatalogTest {
         assertNull(PiperDownloads.recommended(tamil, kept.get("ta"), v -> v.key.contains("rasa")));
         // A language never graded recommends nothing.
         assertNull(PiperDownloads.recommended(tamil, kept.get("hi"), v -> false));
-        // The shipped list ranks by the 2026-11-29 IndicConformer grading.
-        assertEquals("ta_IN-rasa_male-medium", keptAsset().get("ta").iterator().next());
-        assertEquals("kn_IN-chetan-medium", keptAsset().get("kn").iterator().next());
+        // RL10x Indic (tinyindic-v1, 2026-12-08), IndicConformer in one run with each language's
+        // voices, two rounds: ta 1.1/1.4% vs Rasa female 2.3/3.7, kn 1.0 vs Chetan 1.7, bn 3.4/2.3
+        // vs Anirban 3.1/9.6; first in te ta kn ml gu mr pa bn, the Rasa voices after it.
+        for (String lang : new String[] {"te", "ta", "kn", "ml", "gu", "mr", "pa", "bn"}) {
+            assertTrue(lang, keptAsset().get(lang).iterator().next().endsWith("-tiny_voca_indic-medium"));
+        }
+        assertTrue(keptAsset().get("ta").contains("ta_IN-rasa_male-medium"));
+        assertTrue(keptAsset().get("kn").contains("kn_IN-chetan-medium"));
         // Hindi: Kitten Nano Ananya (S25 3.7% CER, PC 3.5%) over Rohan (8.6%).
         assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
         // Kitten Nano kitten-v2 graded first (PC, 2026-11-30): en Vincent 2.5% vs HFC 6.2%,
@@ -249,7 +266,12 @@ public class PiperCatalogTest {
         assertEquals("it_IT-kitten_davide-medium", keptAsset().get("it").iterator().next());
         assertEquals("af_ZA-google-medium", keptAsset().get("af").iterator().next());
         assertEquals("ku_TR-berfin_renas-medium", keptAsset().get("ku").iterator().next());
-        assertEquals("ar_JO-clartts-medium", keptAsset().get("ar").iterator().next());
+        // Community tiny-voca (tinyvc-v1, 2026-12-08), graded in one run with the voices before
+        // them: ar assistant female 7.8% vs ClArTTS 12.3% (with its vowel marks), es F2 4.0%
+        // vs Claude 6.2%, fr F1 8.3% vs Siwis 10.5%.
+        assertEquals("ar_JO-tiny_voca_assistant_f-medium", keptAsset().get("ar").iterator().next());
+        assertEquals("es_ES-tiny_voca_f-medium", keptAsset().get("es").iterator().next());
+        assertEquals("fr_FR-tiny_voca_f-medium", keptAsset().get("fr").iterator().next());
         assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
     }
 

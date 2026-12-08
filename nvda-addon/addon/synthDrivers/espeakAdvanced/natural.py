@@ -236,7 +236,9 @@ class Config:
 		self.replace = sorted((extra.get("replace") or {}).items(), key=lambda kv: -len(kv[0]))
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
-		self.fallback = tv.get("fallback") or _TINY_VOCA_FALLBACK
+		self.indic = tv.get("indic")  # RL10x Indic model's front end (TinyIndic.java)
+		# As TinyVoca.java: a config's own list, even empty, replaces English's
+		self.fallback = tv["fallback"] if isinstance(tv.get("fallback"), dict) else _TINY_VOCA_FALLBACK
 		self.hissy = key in _HISSY
 		self.final_stop = key in _FINAL_STOP
 		self.short_chunks = key in _SHORT_CHUNKS
@@ -557,12 +559,20 @@ class PiperVoice(Voice):
 		return audio
 
 
+def slow_above_normal(speed):
+	"""TinyIndic.pace: up to 11% slower from 2x up, for voices that keep the asked rate."""
+	return speed * (1 - 0.11 * max(0.0, min(1.0, speed - 1)))
+
+
 class KittenVoice(Voice):
 	max_model_speed = 1.25
 	DIM = 256
 
 	def open(self, path, threads, fold=False):
 		return Session(self.nv, path, threads, optimized_copy(path), True)
+
+	def model_speed(self, speed):
+		return super().model_speed(slow_above_normal(speed))
 
 	def chunks(self, text):
 		tie = ord("^") if self.config.replace else 0
@@ -607,6 +617,89 @@ class KittenVoice(Voice):
 		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
 
 
+_INDIC_MARKS = "ʰʱːˑʲʼ"
+_INDIC_VOWELS = "aeiouəɛɔɪʊæɐɨʉɯ"
+
+
+def _indic_canon(tokens, f, out):
+	"""TinyIndic.canonInto: eSpeak tokens of a word -> (phone, nasal), before the final map."""
+	for t in tokens:
+		t = unicodedata.normalize("NFC", t)
+		for mark in ("ˈ", "ˌ", "ʲ", "+", "ʼ"):
+			t = t.replace(mark, "")
+		if not t or any(ch.isdigit() for ch in t):
+			continue
+		half = len(t) // 2
+		if len(t) > 1 and len(t) % 2 == 0 and t[:half] == t[half:]:
+			_indic_canon([t[:half], t[:half]], f, out)
+			continue
+		nasal = 0
+		nfd = unicodedata.normalize("NFD", t)
+		if "\u0303" in nfd:
+			nasal = 1
+			t = unicodedata.normalize("NFC", nfd.replace("\u0303", ""))
+		visarga = t.endswith("ʰχ") and t not in f["split"]
+		if visarga:
+			t = t[:-2]
+		parts = f["split"].get(t)
+		if parts is not None:
+			out += [(f["map"].get(x, x), nasal if k == 0 else 0) for k, x in enumerate(parts)]
+		else:
+			t = f["canon"].get(t, t)
+			base = t[:-1] if len(t) > 1 and t.endswith("ː") else None
+			if base is not None and base.rstrip("ʰʱ") not in _INDIC_VOWELS:
+				c = f["canon"].get(base, base)
+				out += [(c, 0), (c, 0)]
+				continue
+			out.append((t, nasal))
+		if visarga:
+			out.append(("ɦ", 0))
+
+
+def tiny_indic_ids(ipa, f, ids):
+	"""TinyIndic.ids: (tokens, nasal) for a chunk's eSpeak IPA, tables from the config's "indic" block."""
+	tokens, nasal = [ids["^"][0]], [0]
+	join = sorted(f["join"], key=len, reverse=True)
+	after_phone, last_mark = False, None
+	for word in ipa.split():
+		core = word.strip(",.?!;:\"'()—…")
+		phones = []
+		if core:
+			split, i = [], 0
+			while i < len(core):
+				tok = next((k for k in join if core.startswith(k, i)), core[i])
+				i += len(tok)
+				while i < len(core) and (core[i] in _INDIC_MARKS or 0x300 <= ord(core[i]) < 0x370):
+					tok += core[i]
+					i += 1
+				split.append(tok)
+			raw = []
+			_indic_canon(split, f, raw)
+			for p, n in raw:
+				p = f["map"].get(p, p) if p in f["map"] else p
+				if p is not None:
+					phones.append((p, n))
+		if phones:
+			if after_phone:
+				tokens.append(ids["<sp>"][0])
+				nasal.append(0)
+			for p, n in phones:
+				p = f["fix"].get(p, p)
+				idv = ids.get(p)
+				tokens.append(idv[0] if idv and idv[0] >= f["first_phone"] else ids["<unk>"][0])
+				nasal.append(n)
+			after_phone, last_mark = True, None
+		tail = word[len(word.rstrip(",.?!;:")):]
+		if tail and len(tokens) > 1 and tail[0] != last_mark:
+			tokens.append(ids[tail[0]][0])
+			nasal.append(0)
+			last_mark, after_phone = tail[0], False
+	if last_mark is None or len(tokens) == 1:
+		tokens.append(ids["."][0])
+		nasal.append(0)
+	return tokens + [ids["$"][0]], nasal + [0]
+
+
 class TinyVocaVoice(Voice):
 	max_model_speed = 1.25
 	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
@@ -618,7 +711,9 @@ class TinyVocaVoice(Voice):
 			key=len, reverse=True)
 
 	def model_speed(self, speed):
-		"""Pace like the Piper voices at the same setting (TinyVoca.pace)."""
+		"""Pace like the Piper voices at the same setting (TinyVoca.pace, TinyIndic.pace)."""
+		if self.config.indic:
+			return super().model_speed(slow_above_normal(speed))
 		at, pace = self._PACE_AT, self._PACE
 		m = max(at[0], min(at[-1], speed))
 		i = 1
@@ -670,7 +765,7 @@ class TinyVocaVoice(Voice):
 					continue
 			mark = len(match) == 1 and match in ",.?!;:"
 			in_word = in_word or not mark
-			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɪʊʌᵻ" for x in match)
+			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœy" for x in match)
 			tokens.append(c.ids[match][0])
 			stress.append(pending if pending and vowel else 0)
 			if pending and vowel:
@@ -685,16 +780,21 @@ class TinyVocaVoice(Voice):
 		return tokens + [c.ids["$"][0]], stress + [0]
 
 	def render(self, chunk, model_speed):
-		tokens, stress = self.ids(chunk)
+		indic = self.config.indic
+		tokens, stress = tiny_indic_ids(chunk, indic, self.config.ids) if indic else self.ids(chunk)
 		n = len(tokens)
+		one = [] if indic else [1]  # the Indic export takes true scalars
 		feeds = {
 			"tokens": Tensor.make(self.nv, INT64, tokens, [1, n]),
-			"stress": Tensor.make(self.nv, INT64, stress, [1, n]),
+			"nasal" if indic else "stress": Tensor.make(self.nv, INT64, stress, [1, n]),
 			"voice": Tensor.make(self.nv, INT64, [self.config.speaker], [1]),
-			"speed": Tensor.make(self.nv, FLOAT, [self.config.length_scale * model_speed], [1]),
-			"pitch_shift": Tensor.make(self.nv, FLOAT, [0.0], [1]),
-			"pitch_range": Tensor.make(self.nv, FLOAT, [1.0], [1]),
+			"speed": Tensor.make(self.nv, FLOAT, [self.config.length_scale * model_speed], one),
+			"pitch_shift": Tensor.make(self.nv, FLOAT, [0.0], one),
+			"pitch_range": Tensor.make(self.nv, FLOAT, [1.0], one),
 		}
+		if indic:
+			feeds["langs"] = Tensor.make(self.nv, INT64, [indic["language"]] * n, [1, n])
+			feeds["style"] = Tensor.make(self.nv, INT64, [0], [1])
 		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
 
 

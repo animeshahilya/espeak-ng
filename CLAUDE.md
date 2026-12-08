@@ -596,6 +596,13 @@ voices" does not, so voices can still be deleted to free space.
   and faber, ro mihai, ur fasih v2; even: ca upc_ona, amy, eu maider, nl_BE
   nathalie. Pixel 8: Gosia downloads, loads (1.7 s) and reads Polish
   word for word. NPU contexts not yet run on a Snapdragon phone.
+  2026-12-08: rhasspy's 11-17..12-07 retrains, graded the same way
+  (refresh_fetch.py / refresh_eval.py, two rounds), better in both: te maya
+  4.9 -> 2.6 / 3.1 -> 2.7%, ml meera 4.7 -> 3.7 / 7.2 -> 5.5, pl mc_speech
+  10.2 -> 9.3 / 7.5 -> 5.9, ru irina 8.5 -> 7.3 / 6.8 -> 6.1; they ship from
+  `int8-v5` with rhasspy's new configs (their phoneme maps changed). Worse or
+  even, kept: eu x2, ca ona (13.2 -> 18.0), hi rohan, ml arjun, pl gosia, vi.
+  All four pass `build_tinyvoca.check_ops` (opset 15, ORT 1.32).
   2026-12-08: added 6 vetted commit-pinned rhasspy voices (`kept_voices.json`:
   58 languages, 128 voices; `extra_voices.json`: 152 entries): `af_ZA-google-medium`
   (default speaker 7), `ku_TR-berfin_renas-medium` (default speaker 1),
@@ -818,6 +825,74 @@ voices" does not, so voices can still be deleted to free space.
   (`PiperDownloads.ONLY_KEPT`, user: "for Urdu just keep the tiny voca");
   Fasih and Aegis stay bundled so installed copies stay pinned and working.
   Pixel 8 through the TTS framework: 4 Urdu sentences, IndicConformer 0%.
+  **tiny-voca-ru** (2026-12-08, keys `ru_RU-tiny_voca_<f|m>-medium`, release
+  `tinyru-v1`): egnch/tiny-voca-ru @40653881 (vlapky/tiny-voca-ru is a byte-identical copy; Apache-2.0, data CC BY 4.0,
+  Qwen3-TTS teacher), one shared model, made by sherpa-onnx-respin-syspin
+  `build_tinyru.py` (build_tinyvoca's rewrites, 48 runs bit-identical). Its own
+  rule-based Russian IPA, so the config's `tiny_voca` block respells eSpeak's
+  (y -> ɨ, ʃ ʒ ʑ -> ʂ ʐ zʲ, ɭ -> l, ɪ -> i, ʌ -> ɐ for F and ə for M, ˌ dropped);
+  stress 1 on the vowel (`TinyVoca.isVowel` gained ɨ for ы).
+  `TinyVocaTest.russianRespellsAndStressesYery` pins the ids to
+  `build_tinyru.tokenize`. Parakeet, same run (scratch/voice-eval
+  grade_tinyru.py), rounds 1/2: F 5.7/4.7%, M 5.7/7.2% vs Irina (int8-v5)
+  6.1/7.7%, Ruslan 15.7/18.1%; stress off 6.1/8.1%. Added after Irina and
+  Ruslan in kept_voices (nothing replaced). `build_tinyvoca.check_ops` now
+  keys ops by the model's opset, as the 2026-12-01 reduced-build list is
+  written (since-version keys flagged every tiny-voca model falsely).
+  **Community tiny-voca** (2026-12-08, release `tinyvc-v1`, one shared model per
+  language `tiny-voca-<family>.onnx`, a config per voice; sherpa-onnx-respin-syspin
+  `build_tinyvc.py`, build_tinyvoca's rewrites plus GreaterOrEqual -> Not(Less), 48 runs
+  bit-identical each): es marcosmaceo F2/M2 (Castilian, trained on eSpeak NG es IPA),
+  fr DanielSuncost F1/M1, ar oddadmix v2.1 assistant F / story M / story F (keys
+  `tiny_voca_assistant_f` etc., named by the card's styles), en oddadmix assistant M /
+  story F. All Apache-2.0, synthetic training speech. Graded through the app's path
+  (scratch/voice-eval grade_tvc.py, same run as the current voices): es F2 4.0/2.0%, M2
+  3.8/2.3 vs Claude 6.2/5.2; fr F1 8.3, M1 8.5 vs Siwis 10.5, Tom 13.0; ar 7.8 / 8.0 /
+  9.0 vs ClArTTS 12.3 and Kareem 15.8 *with* their vowel marks (ar_recheck.py; the
+  tiny-voca Arabic gets worse with tashkeel, 11.8, so it is not in `TASHKEEL`).
+  Arabic's replace map then got three fixes found in review, each A/B'd in one run
+  (ar_fix.py, ar_emph.py): eSpeak's back a is written "a." and its dot reached the
+  model as a full stop mid-word (44 in 1027 words) -> ɑ; geminates "dː" (no token
+  for ː, dropped) -> "dd" as the model's front end writes shadda (`build_tinyvc.
+  geminates`); and ص ط, which eSpeak marks only with the dental sign (s̪ t̪), were
+  plain s t once the sign was dropped -> sˤ tˤ. Assistant F / story M / story F
+  7.5 -> 5.9, 7.3 -> 6.3, 9.5 -> 8.1%. grade_tvc.py uses the shipped map. en am6
+  2.0/3.0, sf1 2.4/3.7 vs Amy 4.1/5.0, HFC 7.1/4.5. es/fr/ar list them first; English
+  puts them just before HFC (never graded against Kitten/Pocket in one run). Not added:
+  Turkish (worse), Danish (tie), pt-BR (Cadu better), Sinhala (GPL-3.0, everything
+  near 30%+). These five light models (es fr ar en, and Russian's) ship with INT8
+  weights (`build_small.quantize`, ~31 -> 7.8 MB each), graded fp32 vs INT8 in one run
+  (voice-eval int8_tvc.py, int8_ru.py): es/ar matched, fr 8.4 -> 8.1, en 2.2 -> 2.2,
+  ru 5.3 -> 5.7 (noise).
+  near 30%+). `TinyVoca.isVowel` gained ø œ y for French stress
+  (`TinyVocaTest.frenchStressesRoundedFrontVowels`).
+  **RL10x Indic** (2026-12-08, keys `<code>-tiny_voca_indic-medium`, release
+  `tinyindic-v1`): RL10x/tiny-voca-indic-30m (CC BY 4.0, trained on AI4Bharat Rasa,
+  one female voice for each of 14 languages), one shared model `tiny-voca-indic.onnx`
+  (115 -> 30 MB INT8 weights), made by sherpa-onnx-respin-syspin `build_tinyindic.py`:
+  build_tinyvoca's rewrites plus a Floor on doubles, TopK (a full ascending sort, values
+  only: rank by comparisons, then select) and AveragePool (three Slices), bit-identical
+  over 45 runs before INT8; erf-form Gelu biases as [1, 1, C] against BiasGelu. Its
+  inputs: `nasal` in stress's place, `langs` (the config's language id per token),
+  `style` 0, and speed/pitch as 0-d scalars. `TinyIndic` ports the model's own eSpeak
+  front end (text_m22.canon_espeak; its tables ride in the config's `tiny_voca.indic`
+  block), pinned to `build_tinyindic.tokenize` on 200 corpus chunks in 8 languages
+  (`TinyIndicTest`, resources `tiny_indic_cases.tsv` from voice-eval
+  tinyindic_cases.py); NVDA's natural.py has the same port (`tiny_indic_ids`, parity
+  test). IndicConformer, voice-eval grade_tinyindic.py, two rounds where a second corpus
+  exists: hi 4.3/2.0 vs Rohan 6.9/8.9, Priyamvada 10.5/3.8; te 1.4 vs Padmavathi 2.6; ta
+  1.1/1.4 vs Rasa F 2.3/3.7, M 3.2/4.1; kn 1.0 vs Chetan 1.7; ml 2.2/3.1 vs Arjun 4.9/5.3;
+  bn 3.4/2.3 vs Anirban 3.1/9.6; gu 2.4/5.3 vs Nita 9.7/20.1; mr 2.2 vs Mrunal 3.5; pa
+  2.2 vs Simran 5.9. First in kept_voices for te ta kn ml gu mr pa bn; Hindi second,
+  after Kitten Ananya (never graded in one run). Not added: sa (4.6 vs Vedant 4.2), or
+  (the judge fails on Odia: every voice ~45%), ur (not graded against tiny-urdu). The
+  Rasa voices stay: male voices, and as brx doi mai ne they are the only ones.
+  **Pace** (`TinyIndic.pace`, Pixel 11 Pro through the TTS framework, Tamil, voice-eval
+  device_kitten.py): at ~175 wpm 1.1% vs Rasa male 1.9%; at the phone's 450 wpm it kept
+  the asked rate (paragraph 8.6 s vs Rasa's 9.6 s) and lost, 30.8 vs 23.9%. A model
+  speed cap of 1.8 instead of 1.25 was worse (34.7%); slowing up to 11% above normal
+  speed (9.7 s) gave 16.8%. Speed (`engine_bench.py`, 450 wpm): phrase first audio
+  ~50 ms vs Rasa ~59, paragraph done 446 vs 527 ms; first load 1.3 s (optimizing).
   **Kitten Nano Hindi** (2026-11-30, `"phoneme_type": "kitten"`, keys
   `hi_IN-kitten_<ananya|priya|arjun|vikram>-medium`, release `kitten-v1`):
   KittenML/kitten-tts-2-nano (Apache-2.0, StyleTTS 2 student, 24 kHz), the
@@ -840,8 +915,10 @@ voices" does not, so voices can still be deleted to free space.
   app reproduces the graded model. At the user's 450 wpm (their saved rate:
   on that phone `-e rate 100` is 450 wpm and higher asks are capped): Priya
   25.4%, Ananya 31.3, Arjun 31.3, Vikram 41.5 vs Rohan 29.7; lone words
-  35-43% vs Rohan 50%; paragraph 5.6-6.4 s vs Rohan 6.6 s, so no pace fix
-  (unlike tiny-voca). S25 CPU benchmark: ~10x real time on phrases, ~18x on
+  35-43% vs Rohan 50%; paragraph 5.6-6.4 s vs Rohan 6.6 s. Paced since
+  2026-12-08 like the Indic model (`TinyIndic.pace`, NVDA `slow_above_normal`):
+  Pixel 11 Pro, Ananya at 450 wpm 19.5 -> 11.5% (paragraph 6.0 -> 6.8 s; Rohan
+  23.2%, 6.5 s). S25 CPU benchmark: ~10x real time on phrases, ~18x on
   sentences. KittenML publishes no NPU build; Kitten Mini (better by ear)
   runs only ~2.2x on the S25 CPU, too slow for screen-reader use.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
@@ -882,6 +959,11 @@ voices" does not, so voices can still be deleted to free space.
   only as much as the graph's own RandomNormalLike noise allows. Not for
   Piper/SYSPIN/Rasa: their INT8 decoders run integer kernels and folding
   made Enhanced/Compact 2x slower (Amy medium gained ~10%, not worth it).
+  Tried and rejected (2026-12-08): a lone word renders ~50% silence, and the
+  decoder is ~49% of a run, so capping the predicted silence durations
+  (after Round/Clip, scratch/voice-eval kitten_caps.py) was A/B'd: lone-word
+  errors 0 -> 7.4% (caps 6/5/2 frames) and 14.8% (4/4/1) for only 5-8% speed.
+  Streaming its decoder would need SineGen's phase carried across pieces.
   **Long clauses:** Kitten fails past 512 ids ("/bert/Expand: invalid
   expand shape"), tiny-voca takes 512 tokens, and one eSpeak clause can run
   to ~800 characters (an unpunctuated list, OCR text).
@@ -1781,7 +1863,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   `ALSO_WRITTEN_IN`, `SCRIPT_LANGUAGE`).
 - `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
   `android/assets/piper`: kept_voices order plus English tiny-voca,
-  preserving `extra_files` and generating `sample_url`; 130 voices in 58 languages;
+  preserving `extra_files` and generating `sample_url`; 150 voices in 58 languages;
   gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
   content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
   ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
@@ -1815,7 +1897,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - Not ported: word timing, phrase cache, number words for letter
   voices (digits go to eSpeak), Lithuanian, tashkeel.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
-  counts (`130` voices / `58` languages), `extra_files` byte sizes, download
+  counts (`150` voices / `58` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
   9 languages in `dictsource/better/` since 2026-12-08, when 9 of its PRs merged upstream and moved into the base, verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).

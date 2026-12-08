@@ -3,6 +3,9 @@
   "af_ZA-google-medium"
  ],
  "ar": [
+  "ar_JO-tiny_voca_assistant_f-medium",
+  "ar_JO-tiny_voca_story_m-medium",
+  "ar_JO-tiny_voca_story_f-medium",
   "ar_JO-clartts-medium",
   "ar_JO-kareem-medium",
   "ar_AE-emirati_female-medium"
@@ -15,6 +18,7 @@
   "bg_BG-dimitar-medium"
  ],
  "bn": [
+  "bn_IN-tiny_voca_indic-medium",
   "bn_IN-anirban-medium",
   "bn_IN-tithi-medium"
  ],
@@ -63,11 +67,15 @@
   "en_US-kitten_edith-medium",
   "en_US-kitten_iris-medium",
   "en_US-pocket_azelma-medium",
+  "en_US-tiny_voca_assistant_m-medium",
+  "en_US-tiny_voca_story_f-medium",
   "en_US-hfc_female-medium",
   "en_US-amy-medium",
   "en_IN-rahul-medium"
  ],
  "es": [
+  "es_ES-tiny_voca_f-medium",
+  "es_ES-tiny_voca_m-medium",
   "es_MX-claude-high",
   "es_ES-sharvard-medium"
  ],
@@ -86,16 +94,20 @@
   "fi_FI-harri-medium"
  ],
  "fr": [
+  "fr_FR-tiny_voca_f-medium",
+  "fr_FR-tiny_voca_m-medium",
   "fr_FR-tom-medium",
   "fr_FR-siwis-medium"
  ],
  "gu": [
+  "gu_IN-tiny_voca_indic-medium",
   "gu_IN-nita-medium",
   "gu_IN-google-medium",
   "gu_IN-jay-medium"
  ],
  "hi": [
   "hi_IN-kitten_ananya-medium",
+  "hi_IN-tiny_voca_indic-medium",
   "hi_IN-rohan-medium",
   "hi_IN-priyamvada-medium"
  ],
@@ -128,6 +140,7 @@
   "kk_KZ-issai-high"
  ],
  "kn": [
+  "kn_IN-tiny_voca_indic-medium",
   "kn_IN-chetan-medium",
   "kn_IN-spoorthi-medium",
   "kn_IN-ananya-medium",
@@ -147,10 +160,12 @@
   "lv_LV-rudolfs-medium"
  ],
  "ml": [
+  "ml_IN-tiny_voca_indic-medium",
   "ml_IN-arjun-medium",
   "ml_IN-meera-medium"
  ],
  "mr": [
+  "mr_IN-tiny_voca_indic-medium",
   "mr_IN-mrunal-medium",
   "mr_IN-tejas-medium"
  ],
@@ -169,6 +184,7 @@
   "or_IN-ananya-medium"
  ],
  "pa": [
+  "pa_IN-tiny_voca_indic-medium",
   "pa_IN-simran-medium",
   "pa_IN-harpreet-medium"
  ],
@@ -189,7 +205,9 @@
  ],
  "ru": [
   "ru_RU-irina-medium",
-  "ru_RU-ruslan-medium"
+  "ru_RU-ruslan-medium",
+  "ru_RU-tiny_voca_f-medium",
+  "ru_RU-tiny_voca_m-medium"
  ],
  "sa": [
   "sa_IN-vedant-medium"
@@ -219,11 +237,13 @@
   "sw_CD-lanfrica-medium"
  ],
  "ta": [
+  "ta_IN-tiny_voca_indic-medium",
   "ta_IN-rasa_male-medium",
   "ta_IN-rasa_female-medium",
   "ta_IN-google-medium"
  ],
  "te": [
+  "te_IN-tiny_voca_indic-medium",
   "te_IN-padmavathi-medium",
   "te_IN-maya-medium"
  ],

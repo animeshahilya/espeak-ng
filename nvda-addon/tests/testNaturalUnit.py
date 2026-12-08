@@ -80,15 +80,57 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertTrue(rahul.normal_speed_short_input)
 			self.assertEqual(7, af.speaker)
 
+	def test_tiny_voca_ids_match_android(self):
+		"""Same cases and ids as Android's TinyVocaTest (Russian M, French F, Arabic): own replace map,
+		an empty fallback list (not English's), stress on ɨ and on French ø œ y."""
+		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
+		cases = {
+			("ru_RU-tiny_voca_m-medium", "tiny_voca_ru_m.onnx.json"): [
+				("ʒˈyʑnʲ ɕˈɑstʲjjɪ tʃʲɪtˈyrnʌttsʌtʲ",
+					[1, 38, 58 | 1 << 16, 36, 47, 3, 39, 53 | 1 << 16, 33, 22, 52, 52, 56, 3, 43, 56, 21, 58 | 1 << 16, 50, 46, 60, 21, 42, 60, 22, 6, 2])],
+			("fr_FR-tiny_voca_f-medium", "tiny_voca_fr_f.onnx.json"): [
+				("lə- bˈœf ɛt øʁˈø.", [1, 33, 47, 3, 18, 46 | 1 << 16, 23, 3, 39, 19, 3, 45, 34, 45 | 1 << 16, 6, 2]),
+				("yn ʁˈy tʁɛ pø kɔnˈy, ", [1, 44, 30, 3, 34, 44 | 1 << 16, 3, 19, 34, 39, 3, 17, 45, 3, 21, 41, 30, 44 | 1 << 16, 5, 2])],
+			("ar_JO-tiny_voca_assistant_f-medium", "tiny_voca_ar_f.onnx.json"): [
+				("qˈa.ːf", [1, 24, 48 | 1 << 16, 16, 6, 2]),
+				("sˈadː ʔˈiːd", [1, 26, 41 | 1 << 16, 13, 13, 3, 38, 45 | 1 << 16, 13, 6, 2]),
+				("nˈut̪quh", [1, 23, 43 | 1 << 16, 29, 24, 43, 17, 6, 2])],
+		}
+		for (key, name), items in cases.items():
+			config = natural.Config(key, os.path.join(res, name))
+			self.assertEqual({}, config.fallback)
+			voice = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
+			voice.config = config
+			voice.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
+			for ipa, packed in items:
+				tokens, stress = voice.ids(ipa)
+				self.assertEqual(packed, [t | s << 16 for t, s in zip(tokens, stress)], ipa)
+
+	def test_tiny_indic_ids_match_android(self):
+		"""The RL10x Indic front end gives Android's TinyIndicTest ids for its 200 cases."""
+		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
+		config = natural.Config("hi_IN-tiny_voca_indic-medium", os.path.join(res, "tiny_voca_indic_hi.onnx.json"))
+		self.assertIsNotNone(config.indic)
+		n = 0
+		with open(os.path.join(res, "tiny_indic_cases.tsv"), encoding="utf-8") as f:
+			for line in f:
+				if line.startswith("#"):
+					continue
+				lang, ipa, packed = line.rstrip("\n").split("\t")
+				tokens, nasal = natural.tiny_indic_ids(ipa, config.indic, config.ids)
+				self.assertEqual([int(x) for x in packed.split()], [t | m << 16 for t, m in zip(tokens, nasal)], lang + " " + ipa)
+				n += 1
+		self.assertEqual(200, n)
+
 	def test_store_catalog_new_voices_and_extra_files(self):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(58, len(store.languages))
-			self.assertEqual(130, len(store.voices))
+			self.assertEqual(150, len(store.voices))
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
 			self.assertEqual(["ku_TR-berfin_renas-medium"], store.languages["ku"])
-			self.assertEqual("ar_JO-clartts-medium", store.languages["ar"][0])
+			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
 			self.assertIn("speaker_7.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
 			self.assertIn("speaker_1.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
