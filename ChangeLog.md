@@ -32,6 +32,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Music notes have names, and Polish, Croatian, Belarusian and Luxembourgish symbol names follow NVDA's latest.
 *  **Reliability**:
    *  Some very long SSML text no longer crashes the engine.
+   *  Badly encoded text can no longer slip in hidden speech commands.
 
 ### 2.14 (Android)
 
