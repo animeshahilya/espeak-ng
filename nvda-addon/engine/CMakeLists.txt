@@ -1,0 +1,34 @@
+cmake_minimum_required(VERSION 3.16...3.30)
+
+# Builds this fork's libespeak-ng as one self-contained Windows DLL for the
+# NVDA add-on: libsonic (rate boost) linked in, static C runtime, no
+# command-line tool and no data step (buildEngine.py compiles the data once).
+project(espeak-nvda C)
+
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
+set(BUILD_SHARED_LIBS ON)
+
+set(SONIC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/sonic")
+add_library(sonic OBJECT "${SONIC_DIR}/sonic.c")
+target_include_directories(sonic PUBLIC "${SONIC_DIR}")
+set(SONIC_LIB sonic)
+set(SONIC_INC "${SONIC_DIR}")
+
+set(BUILD_ESPEAK_NG_EXE OFF)
+set(COMPILE_INTONATIONS OFF)
+set(ENABLE_TESTS OFF)
+set(ESPEAK_COMPAT OFF)
+
+add_subdirectory(../.. espeakng)
+
+# Natural voices (natural.c): ONNX Runtime binding, the Piper phonemizer the
+# Android app uses, and libsonic, exported from the same DLL. ONNX Runtime is
+# loaded at run time; only its C API header is needed here (buildEngine.py
+# fetches it from the pinned NuGet package into ORT_INCLUDE).
+if (ORT_INCLUDE)
+  target_sources(espeak-ng PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/natural.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/piperPhonemizer.c")
+  target_include_directories(espeak-ng PRIVATE "${ORT_INCLUDE}" "${SONIC_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni")
+endif()

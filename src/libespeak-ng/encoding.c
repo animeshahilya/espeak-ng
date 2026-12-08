@@ -607,6 +607,19 @@ string_decoder_getc_wchar(espeak_ng_TEXT_DECODER *decoder)
 {
 	wchar_t c = *(const wchar_t *)decoder->current;
 	decoder->current += sizeof(wchar_t);
+#if WCHAR_MAX <= 0xFFFF
+	// Windows: wchar_t text is UTF-16, so join a surrogate pair into the
+	// character it stands for. Returned as two halves, every character above
+	// U+FFFF (emoji, mathematical letters such as U+1D407) was dropped. Where
+	// wchar_t is 32-bit (Linux, Android) this is compiled out.
+	if (c >= 0xD800 && c <= 0xDBFF && decoder->current + sizeof(wchar_t) <= decoder->end) {
+		wchar_t low = *(const wchar_t *)decoder->current;
+		if (low >= 0xDC00 && low <= 0xDFFF) {
+			decoder->current += sizeof(wchar_t);
+			return 0x10000 + (((uint32_t)c - 0xD800) << 10) + ((uint32_t)low - 0xDC00);
+		}
+	}
+#endif
 	return c;
 }
 

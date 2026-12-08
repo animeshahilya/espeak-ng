@@ -1,0 +1,405 @@
+# eSpeak NG Advanced for NVDA: the natural voices settings panel.
+# Copyright (C) 2026 animeshahilya
+# This file is covered by the GNU General Public License version 2 or later.
+# See the file COPYING.txt for more details.
+
+"""NVDA settings -> Natural voices (eSpeak NG Advanced): switch natural voices
+on, and per language download a voice, listen to it and choose it (or eSpeak NG).
+Listed while eSpeak NG Advanced is the synthesizer; NVDA's built-in eSpeak NG
+is not affected.
+
+Downloads run apart from the panel: closing NVDA's settings does not stop one,
+and NVDA says when it has finished.
+"""
+
+import ctypes
+import functools
+import threading
+
+import addonHandler
+import gui
+import languageHandler
+import ui
+import wx
+from gui import guiHelper
+from gui.settingsDialogs import NVDASettingsDialog, SettingsPanel
+from logHandler import log
+
+addonHandler.initTranslation()
+
+_PRODUCT = "eSpeak NG Advanced"
+_driver = None
+_panel = None  # the panel on screen, if any
+_download = None  # the download running, if any
+
+
+class _Download:
+	def __init__(self, key, code):
+		self.key, self.code = key, code
+		self.cancel = threading.Event()
+		self.percent = 0
+
+
+def register(driver):
+	global _driver
+	_driver = driver
+	if NaturalVoicesPanel not in NVDASettingsDialog.categoryClasses:
+		NVDASettingsDialog.categoryClasses.append(NaturalVoicesPanel)
+
+
+def unregister():
+	global _driver
+	_driver = None
+	_stopRecording()
+	if NaturalVoicesPanel in NVDASettingsDialog.categoryClasses:
+		NVDASettingsDialog.categoryClasses.remove(NaturalVoicesPanel)
+
+
+def _voiceName(key):
+	"""'Kitten Ananya' from 'hi_IN-kitten_ananya-medium'."""
+	parts = key.split("-")
+	return " ".join(w.capitalize() for w in (parts[1] if len(parts) > 2 else key).split("_"))
+
+
+def _languageName(code):
+	name = languageHandler.getLanguageDescription(code)
+	if not name and _driver is not None:
+		name = _driver._store.language_name(code)
+	return name or code
+
+
+def _livePanel():
+	"""The panel, unless NVDA's settings were closed (a destroyed wx window is false)."""
+	return _panel if _panel else None
+
+
+def _startDownload(key, code):
+	global _download
+	driver = _driver
+	download = _download = _Download(key, code)
+	store = driver._store
+	size = max(1, round(store.download_bytes(key) / 1e6))
+	# Translators: said when a natural voice download starts. {voice}: a voice name.
+	ui.message(_(
+		"Downloading {voice}, {size} MB. You can close NVDA's settings; NVDA says when it is ready.",
+	).format(voice=_voiceName(key), size=size))
+
+	def progress(name, done, total):
+		percent = int(100 * done / total) if total else 0
+		if percent // 10 != download.percent // 10:
+			download.percent = percent
+			wx.CallAfter(_showProgress)
+
+	def run():
+		try:
+			store.install(key, progress, download.cancel)
+			message = _finishInstall(driver, key, code)
+		except Exception as e:
+			if download.cancel.is_set():
+				# Translators: reported when a natural voice download was cancelled.
+				message = _("Download cancelled")
+			else:
+				log.error(f"Natural voice {key} download failed", exc_info=True)
+				# Translators: reported when a natural voice download failed.
+				message = _("{voice} did not download: {error}").format(voice=_voiceName(key), error=e)
+		wx.CallAfter(_finishDownload, message)
+
+	threading.Thread(target=run, name="espeakAdvanced.download", daemon=True).start()
+	_showProgress()
+
+
+def _finishInstall(driver, key, code):
+	"""After a download: a language without a voice gets this one, and natural voices go on."""
+	if _driver is not driver:  # another synthesizer meanwhile: the voice is just kept
+		# Translators: reported when a natural voice has downloaded.
+		return _("{voice} downloaded").format(voice=_voiceName(key))
+	if code not in driver.assigned():
+		driver.assign(code, key)
+	if driver.assigned().get(code) == key and not driver.naturalVoices:
+		driver.naturalVoices = True
+	if driver.assigned().get(code) == key:
+		# Translators: reported when a natural voice has downloaded and now reads its language.
+		return _("{voice} downloaded. It now reads {language}.").format(
+			voice=_voiceName(key), language=_languageName(code))
+	return _("{voice} downloaded").format(voice=_voiceName(key))
+
+
+def _showProgress():
+	panel = _livePanel()
+	if panel and _download:
+		# Translators: download progress in the natural voices panel.
+		panel.status.SetLabel(_("Downloading {voice}: {percent}%").format(
+			voice=_voiceName(_download.key), percent=_download.percent))
+
+
+def _finishDownload(message):
+	global _download
+	_download = None
+	panel = _livePanel()
+	if panel and _driver:
+		panel._refresh()
+		panel.status.SetLabel(message)
+	ui.message(message)
+
+
+def _needsDriver(handler):
+	"""Buttons do nothing once another synthesizer took over while the panel was open."""
+	@functools.wraps(handler)
+	def wrapper(self, *args):
+		if _driver is None:
+			# Translators: said when the natural voices panel is used after switching synthesizer.
+			ui.message(_("Choose {product} as the synthesizer to use its natural voices").format(product=_PRODUCT))
+			return
+		return handler(self, *args)
+	return wrapper
+
+
+class NaturalVoicesPanel(SettingsPanel):
+	# Translators: a category in NVDA's settings, shown while eSpeak NG Advanced speaks.
+	title = _("Natural voices ({product})").format(product=_PRODUCT)
+
+	def makeSettings(self, settingsSizer):
+		global _panel
+		_panel = self
+		helper = guiHelper.BoxSizerHelper(self, sizer=settingsSizer)
+		store = _driver._store
+		self.languages = sorted(store.languages, key=_languageName)
+		self.helpText = helper.addItem(wx.StaticText(self, label=_(
+			# Translators: help at the top of the natural voices panel. {product}: eSpeak NG Advanced.
+			"Natural voices are offline neural voices for {product}. They read the languages "
+			"you choose them for; {product} reads everything else. Each voice downloads once "
+			"(the first also downloads ONNX Runtime, about 21 MB) and then runs on this computer "
+			"without internet. The first voice listed for a language reads it best. "
+			"NVDA's built-in eSpeak NG is not changed.",
+		).format(product=_PRODUCT)))
+		self.helpText.Wrap(self.scaleSize(540))
+		self.enabled = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox in the natural voices panel.
+			"&Read chosen languages with natural voices",
+		)))
+		self.enabled.SetValue(_driver.naturalVoices)
+		self.enabled.Bind(wx.EVT_CHECKBOX, self._onEnabled)
+		self.language = helper.addLabeledControl(
+			# Translators: label of the language list in the natural voices panel.
+			_("&Language:"), wx.Choice, choices=[self._languageLabel(c) for c in self.languages],
+		)
+		default = languageHandler.getLanguage().split("_")[0]
+		self.language.SetSelection(self.languages.index(default) if default in self.languages else 0)
+		self.language.Bind(wx.EVT_CHOICE, lambda e: self._refresh())
+		# Translators: label of the voice list in the natural voices panel.
+		self.voices = helper.addLabeledControl(_("&Voices:"), wx.ListBox, choices=[])
+		self.voices.Bind(wx.EVT_LISTBOX, lambda e: self._update())
+		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
+		# Translators: a button in the natural voices panel.
+		self.download = buttons.addButton(self, label=_("&Download"))
+		# Translators: a button in the natural voices panel: hear the selected voice.
+		self.listen = buttons.addButton(self, label=_("Lis&ten"))
+		# Translators: a button in the natural voices panel: this voice reads the language.
+		self.use = buttons.addButton(self, label=_("&Use for this language"))
+		# Translators: a button in the natural voices panel: eSpeak NG Advanced reads the language.
+		self.espeak = buttons.addButton(self, label=_("Read with &eSpeak NG"))
+		helper.addItem(buttons)
+		more = guiHelper.ButtonHelper(wx.HORIZONTAL)
+		# Translators: a button in the natural voices panel.
+		self.delete = more.addButton(self, label=_("De&lete voice"))
+		# Translators: a button in the natural voices panel.
+		self.deleteAll = more.addButton(self, label=_("Delete &all voices..."))
+		helper.addItem(more)
+		self.download.Bind(wx.EVT_BUTTON, self._onDownload)
+		self.listen.Bind(wx.EVT_BUTTON, self._onListen)
+		self.use.Bind(wx.EVT_BUTTON, self._onUse)
+		self.espeak.Bind(wx.EVT_BUTTON, self._onEspeak)
+		self.delete.Bind(wx.EVT_BUTTON, self._onDelete)
+		self.deleteAll.Bind(wx.EVT_BUTTON, self._onDeleteAll)
+		self.status = helper.addItem(wx.StaticText(self, label=""))
+		self.keys = []
+		self._refresh()
+		_showProgress()
+
+	def _languageLabel(self, code):
+		key = _driver.assigned().get(code)
+		# Translators: a language in the natural voices panel and the natural voice that reads it.
+		return _("{language}: {voice}").format(language=_languageName(code), voice=_voiceName(key)) if key else _languageName(code)
+
+	def _code(self):
+		return self.languages[self.language.GetSelection()]
+
+	def _key(self):
+		i = self.voices.GetSelection()
+		return self.keys[i] if 0 <= i < len(self.keys) else None
+
+	def _refresh(self):
+		store = _driver._store
+		code = self._code()
+		chosen = _driver.assigned().get(code)
+		self.keys = list(store.languages[code])
+		labels = []
+		for i, key in enumerate(self.keys):
+			notes = []
+			if i == 0:
+				# Translators: the voice that reads a language best, in the natural voices panel.
+				notes.append(_("recommended"))
+			if key == chosen:
+				# Translators: the voice chosen for a language, in the natural voices panel.
+				notes.append(_("in use"))
+			if store.is_installed(key):
+				# Translators: a downloaded voice, in the natural voices panel.
+				notes.append(_("downloaded"))
+			elif _download and _download.key == key:
+				# Translators: a voice being downloaded, in the natural voices panel.
+				notes.append(_("downloading"))
+			else:
+				# Translators: how much a voice download is, in the natural voices panel.
+				notes.append(_("{size} MB").format(size=max(1, round(store.download_bytes(key) / 1e6))))
+			labels.append(f"{_voiceName(key)} ({', '.join(notes)})")
+		selected = self.voices.GetSelection()
+		self.voices.Set(labels)
+		if self.keys:
+			self.voices.SetSelection(selected if 0 <= selected < len(self.keys) else 0)
+		self.language.SetString(self.language.GetSelection(), self._languageLabel(code))
+		self.enabled.SetValue(_driver.naturalVoices)
+		self._update()
+
+	def _update(self):
+		key = self._key()
+		installed = bool(key) and _driver._store.is_installed(key)
+		ours = bool(_download) and _download.key == key
+		self.download.Enable(bool(key) and (ours or (not installed and not _download)))
+		# Translators: the Download button while that voice downloads.
+		self.download.SetLabel(_("Cancel &download") if ours else _("&Download"))
+		self.listen.Enable(bool(key))
+		self.use.Enable(installed and _driver.assigned().get(self._code()) != key)
+		# The store is busy while a download runs.
+		self.delete.Enable(installed and not _download)
+		self.espeak.Enable(self._code() in _driver.assigned())
+		self.deleteAll.Enable(bool(_driver._store.installed()) and not _download)
+
+	def _say(self, text):
+		self.status.SetLabel(text)
+		ui.message(text)
+
+	@_needsDriver
+	def _onEnabled(self, event):
+		_driver.naturalVoices = self.enabled.GetValue()
+
+	@_needsDriver
+	def _onDownload(self, event):
+		if _download is not None:
+			_download.cancel.set()
+			return
+		_startDownload(self._key(), self._code())
+		self._refresh()
+
+	@_needsDriver
+	def _onListen(self, event):
+		"""A downloaded voice reads a sample now; any other plays its recording, as on Android."""
+		key, code = self._key(), self._code()
+		store = _driver._store
+		_stopRecording()
+		if store.is_installed(key):
+			_driver.preview(key, code, store.samples.get(code) or _languageName(code))
+			return
+		import speech
+
+		speech.cancelSpeech()
+
+		def fetch():
+			try:
+				path = store.sample(key)
+				wx.CallAfter(_playRecording, path)
+			except Exception as e:
+				log.error(f"Sample of {key} failed", exc_info=True)
+				# Translators: reported when a natural voice's sample cannot be played.
+				wx.CallAfter(ui.message, _("Could not play the sample: {error}").format(error=e))
+
+		threading.Thread(target=fetch, name="espeakAdvanced.sample", daemon=True).start()
+
+	@_needsDriver
+	def _onUse(self, event):
+		self._assign(self._key())
+
+	@_needsDriver
+	def _onEspeak(self, event):
+		self._assign(None)
+
+	def _assign(self, key):
+		code = self._code()
+		_driver.assign(code, key)
+		if key and not _driver.naturalVoices:
+			_driver.naturalVoices = True
+		self._refresh()
+		self._say(_(
+			# Translators: reported when a natural voice will read a language.
+			"{voice} reads {language}",
+		).format(voice=_voiceName(key), language=_languageName(code)) if key else _(
+			# Translators: reported when eSpeak NG Advanced will read a language again.
+			"eSpeak NG reads {language}",
+		).format(language=_languageName(code)))
+
+	@_needsDriver
+	def _onDelete(self, event):
+		key = self._key()
+		for code, chosen in _driver.assigned().items():
+			if chosen == key:
+				_driver.assign(code, None)
+		_driver._natural.unload(key)
+		_driver._store.remove(key)
+		self._refresh()
+		# Translators: reported when a natural voice was deleted.
+		self._say(_("{voice} deleted").format(voice=_voiceName(key)))
+
+	@_needsDriver
+	def _onDeleteAll(self, event):
+		store = _driver._store
+		installed = store.installed()
+		mb = round(sum(_installedBytes(store, k) for k in installed) / 1e6)
+		if gui.messageBox(
+			# Translators: asked before deleting every natural voice.
+			_("Delete all {count} natural voices ({size} MB)? eSpeak NG Advanced reads every language again.").format(
+				count=len(installed), size=mb),
+			# Translators: title of the question before deleting every natural voice.
+			_("Delete all voices"),
+			wx.YES_NO | wx.NO_DEFAULT | wx.ICON_WARNING,
+			self,
+		) != wx.YES:
+			return
+		for code in list(_driver.assigned()):
+			_driver.assign(code, None)
+		_driver._natural.unload()
+		store.remove_all()
+		self._refresh()
+		# Translators: reported when every natural voice was deleted.
+		self._say(_("All natural voices deleted"))
+
+	def onSave(self):
+		pass
+
+
+# Recordings play through Windows (MCI), on NVDA's main thread, one at a time.
+_RECORDING = "espeakAdvancedSample"
+
+
+def _mci(command):
+	error = ctypes.windll.winmm.mciSendStringW(command, None, 0, None)
+	if error:
+		text = ctypes.create_unicode_buffer(256)
+		ctypes.windll.winmm.mciGetErrorStringW(error, text, 256)
+		raise OSError(text.value or f"MCI error {error}")
+
+
+def _playRecording(path):
+	_stopRecording()
+	try:
+		_mci(f'open "{path}" type mpegvideo alias {_RECORDING}')
+		_mci(f"play {_RECORDING}")
+	except OSError as e:
+		log.error(f"Sample {path} did not play: {e}")
+		ui.message(_("Could not play the sample: {error}").format(error=e))
+
+
+def _stopRecording():
+	ctypes.windll.winmm.mciSendStringW(f"close {_RECORDING}", None, 0, None)
+
+
+def _installedBytes(store, key):
+	return sum(size for _url, _md5, size, _name in store.files_of(key))

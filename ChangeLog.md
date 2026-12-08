@@ -9,6 +9,11 @@ The espeak-ng project is a fork of the espeak project.
 
 ### Unreleased (Android)
 
+*  **Natural voices**:
+   *  Added Afrikaans and Kurmanji Kurdish, and updated Arabic, Sinhala, Tamil and Gujarati with clearer new voices.
+   *  Norwegian and Mandarin now match their natural voices when selected directly.
+*  **Better pronunciation**:
+   *  New setting in Text and symbols, off by default: newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Russian, Lithuanian, Italian, Hungarian, Finnish, Slovenian, Afrikaans, Belarusian, Persian, Pashto and Haitian Creole. Off reads exactly like NVDA.
 *  **Urdu**:
    *  Numbers written in Urdu digits (۰ to ۹) are read aloud; before, they were skipped. The same fix applies to Sindhi and Pashto.
    *  ۲٫۵ is read as a decimal number, and years such as ۲۰۲۶ء and ۱۴۴۷ھ end with "isvi" and "hijri" instead of a letter name.

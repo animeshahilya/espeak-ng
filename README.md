@@ -37,6 +37,7 @@ It speaks the way eSpeak speaks in NVDA on Windows, so it sounds familiar if you
 - [Natural voices (Piper)](#natural-voices-piper)
 - [My Words (pronunciation dictionary)](#my-words-pronunciation-dictionary)
 - [Indian languages](#indian-languages)
+- [NVDA add-on](#nvda-add-on)
 - [Building](#building)
 - [Testing](#testing)
 - [Contributing](#contributing)
@@ -164,6 +165,24 @@ The only changes that go beyond NVDA are here, and they apply to Indian voices o
 - **Indian English (`en-in`)**: retroflex `t`/`d`, dental `th`, a merged `w`/`v`, the single vowels in "face" and "goat", a clear `l`, and a full `r`.
 - **Hindi and related languages**: pronunciation fixes, including word-final vowel length.
 - **Indian numbering**: see [Numbers](#numbers).
+
+---
+
+## NVDA add-on
+
+`nvda-addon/` makes this fork's eSpeak NG and its natural voices an NVDA synthesizer, **eSpeak NG Advanced**, so NVDA on Windows speaks with the same engine, pronunciation data and offline natural voices as the app. It runs NVDA's own eSpeak NG driver on this engine with opt-in **Better pronunciation** and per-language natural voices, so settings, rate boost and eSpeak language switching work as with NVDA's built-in eSpeak NG, which stays available beside it. NVDA 2024.1 or later, 32-bit or 64-bit (natural voices require 64-bit NVDA 2026.1 or later).
+
+To build it you need Visual Studio (or its Build Tools) with the C compiler, CMake, and `pip install scons markdown`. Run these from `nvda-addon/`:
+
+```bash
+python buildEngine.py
+```
+
+```bash
+scons
+```
+
+`buildEngine.py` compiles the voice data and the 64-bit and 32-bit engine DLLs into `addon/`. `scons` packages `espeakAdvanced-<version>.nvda-addon`. `python tests/checkEngine.py` checks the 64-bit DLL outside NVDA.
 
 ---
 

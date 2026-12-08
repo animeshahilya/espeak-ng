@@ -1,0 +1,1119 @@
+# eSpeak NG Advanced for NVDA: natural voices.
+# Copyright (C) 2026 animeshahilya
+# This file is covered by the GNU General Public License version 2 or later.
+# See the file COPYING.txt for more details.
+
+"""Natural voices: text -> model inputs -> audio, for every voice kind the
+Android app offers (Piper and SYSPIN/Rasa letter voices, Kitten, tiny-voca,
+Pocket). A port of the Android app's piper package, kept to what a screen
+reader needs.
+
+The heavy parts live in the engine DLL (natural.c): ONNX Runtime, eSpeak's
+phonemizer and libsonic. Here only ids are built and a few small tensors read;
+audio stays in native memory until it reaches the player as 16-bit PCM.
+No NVDA imports, so it runs from a plain 64-bit Python too (tests).
+"""
+
+import ctypes
+import json
+import os
+import random
+import re
+import struct
+import threading
+import unicodedata
+import zlib
+from collections import OrderedDict
+from ctypes import POINTER, byref, c_char_p, c_float, c_int, c_int64, c_longlong, c_short, c_void_p, c_wchar_p
+
+FLOAT, INT64 = 1, 7
+_ERR = 512
+RECORD_SEP, FIELD_SEP = "\x1e", "\x1f"
+
+
+class NaturalError(Exception):
+	pass
+
+
+class Stopped(Exception):
+	pass
+
+
+def _bind(dll):
+	sig = {
+		"nv_ort_load": (c_int, [c_wchar_p, c_char_p, c_int]),
+		"nv_open": (c_void_p, [c_wchar_p, c_int, c_wchar_p, c_int, c_char_p, c_int]),
+		"nv_close": (None, [c_void_p]),
+		"nv_io_name": (c_int, [c_void_p, c_int, c_int, c_char_p, c_int]),
+		"nv_tensor": (c_void_p, [c_int, POINTER(c_int64), c_int, c_void_p, c_char_p, c_int]),
+		"nv_tensor_data": (c_longlong, [c_void_p, POINTER(c_int64), POINTER(c_int), POINTER(c_int), POINTER(c_void_p)]),
+		"nv_release": (None, [c_void_p]),
+		"nv_run": (c_int, [c_void_p, c_int, POINTER(c_char_p), POINTER(c_void_p), c_int, POINTER(c_char_p),
+			POINTER(c_void_p), c_char_p, c_int]),
+		"nv_stop": (None, []),
+		"nv_phonemize": (c_void_p, [c_char_p, c_char_p, c_int]),
+		"nv_free": (None, [c_void_p]),
+		"nv_level": (None, [c_void_p, c_int, POINTER(c_float), POINTER(c_float)]),
+		"nv_trim": (None, [c_void_p, c_int, c_float, c_int, POINTER(c_int), POINTER(c_int)]),
+		"nv_sonic_open": (c_void_p, [c_int, c_float, c_float, c_float, c_float]),
+		"nv_sonic_process": (c_int, [c_void_p, c_void_p, c_int, c_int, c_void_p, c_int]),
+		"nv_sonic_close": (None, [c_void_p]),
+		"nv_sonic_volume": (None, [c_void_p, c_float]),
+		"nv_treble_cut": (None, [c_void_p, c_int, c_int]),
+	}
+	for name, (res, args) in sig.items():
+		f = getattr(dll, name)
+		f.restype, f.argtypes = res, args
+	return dll
+
+
+# Tensors and sessions
+
+
+class Tensor:
+	"""An ONNX Runtime value owned by Python (released with the object)."""
+
+	def __init__(self, nv, handle):
+		self.nv, self.handle = nv, handle
+
+	@classmethod
+	def make(cls, nv, type, values, shape):
+		count = 1
+		for d in shape:
+			count *= d
+		if isinstance(values, (bytes, bytearray)):
+			data = ctypes.create_string_buffer(bytes(values), len(values))
+		elif isinstance(values, ctypes.Array):
+			data = values
+		else:
+			data = ((c_float if type == FLOAT else c_int64) * count)(*values) if count else None
+		err = ctypes.create_string_buffer(_ERR)
+		handle = nv.nv_tensor(type, (c_int64 * len(shape))(*shape), len(shape),
+			ctypes.addressof(data) if data is not None else None, err, _ERR)
+		if not handle:
+			raise NaturalError(err.value.decode("utf-8", "replace"))
+		return cls(nv, handle)
+
+	def info(self):
+		shape, rank, type, data = (c_int64 * 8)(), c_int(), c_int(), c_void_p()
+		count = self.nv.nv_tensor_data(self.handle, shape, byref(rank), byref(type), byref(data))
+		return list(shape[: rank.value]), type.value, data.value or 0, count
+
+	def floats(self):
+		_shape, type, ptr, count = self.info()
+		if type == INT64:
+			return [float(x) for x in (c_int64 * count).from_address(ptr)]
+		return list((c_float * count).from_address(ptr)) if count else []
+
+	def __del__(self):
+		if self.handle:
+			self.nv.nv_release(self.handle)
+			self.handle = None
+
+
+class Session:
+	def __init__(self, nv, model, threads, optimized=None, fold=False):
+		self.nv = nv
+		err = ctypes.create_string_buffer(_ERR)
+		self.handle = nv.nv_open(model, threads, optimized, int(fold), err, _ERR)
+		if not self.handle:
+			raise NaturalError(err.value.decode("utf-8", "replace"))
+		self.inputs = self._names(0)
+		self.outputs = self._names(1)
+
+	def _names(self, output):
+		buf = ctypes.create_string_buffer(256)
+		n = self.nv.nv_io_name(self.handle, output, -1, None, 0)
+		names = []
+		for i in range(n):
+			self.nv.nv_io_name(self.handle, output, i, buf, 256)
+			names.append(buf.value.decode())
+		return names
+
+	def run(self, feeds, outputs=None):
+		"""feeds: name -> Tensor. Returns {name: Tensor}."""
+		outputs = outputs or self.outputs
+		names = list(feeds)
+		in_names = (c_char_p * len(names))(*[n.encode() for n in names])
+		in_values = (c_void_p * len(names))(*[feeds[n].handle for n in names])
+		out_names = (c_char_p * len(outputs))(*[n.encode() for n in outputs])
+		out_values = (c_void_p * len(outputs))()
+		err = ctypes.create_string_buffer(_ERR)
+		res = self.nv.nv_run(self.handle, len(names), in_names, in_values, len(outputs), out_names, out_values, err, _ERR)
+		got = {n: Tensor(self.nv, v) for n, v in zip(outputs, out_values) if v}
+		if res == 1:
+			raise Stopped()
+		if res != 0:
+			raise NaturalError(err.value.decode("utf-8", "replace"))
+		return got
+
+	def close(self):
+		if self.handle:
+			self.nv.nv_close(self.handle)
+			self.handle = None
+
+
+# Voice configs
+
+
+_MARK = "̀-ͯ᷀-᷿⃐-⃿"
+_END = rf"(?![^\W\d_]|[{_MARK}ː])"
+_FLAP = ["ɽʱ", "r.h", "ɽ", "r.", "ʱ", "ʰ"]
+_CA_OTHER = r"[^\s" + _MARK + "aeiouɛɔəɐ]"
+# Java's (?<!ˈ[...]{0,3}): Python needs one fixed-width look-behind per width.
+_CA_NOT_STRESSED = "".join("(?<!ˈ" + _CA_OTHER * n + ")" for n in range(4))
+# Fork-only spellings put back the way each voice was trained (PiperPhonemes.SPELLINGS).
+_SPELLINGS = {
+	"hi": _FLAP + ["æ", "ɛ"],
+	"ur": _FLAP + ["ɾ", "r", "ɑ", "a", "ɳ", "n", "ŋ", "n"],
+	"ml": ["ɻ", "r."] + _FLAP,
+	"ne": ["ɽʱ", "ɖʰ", "ɽ", "ɖ", "dzʱ", "ɟʰ", "dz", "ɟ", "tsʰ", "cʰ", "ts", "c", "ʱ", "ʰ"],
+	"te": ["ŋ", "n", "ɲ", "n"],
+	"sv:old": ["ɧ", "sx", "ɳ", "rn", "ɭ", "rl", "ɖ", "rd", "ʈ", "t"],
+	"uk:old": ["w(?=[ptkfsʃxʧ])", "f", "[ʋw]", "β", "ʲ", "j"],
+	"ca:old": ["ʃ", "ɕ", "ʒ", "ʑ", "ɱ", "n", "ə" + _END, "ɐ", _CA_NOT_STRESSED + "u", "ʊ",
+		"i(?=[ˈˌ]?[aeoɔɛɐə])", "j"],
+	"de:old": ["ʏ", "y", "ʊɐ", "??"],
+}
+for _lang in ("pa", "gu", "mr", "or", "as", "sd", "bn", "kn", "ta", "si", "kok", "bpy"):
+	_SPELLINGS[_lang] = _FLAP
+# Plain-text spellings are literal; the others are regular expressions.
+_REGEX = {"uk:old", "ca:old"}
+
+
+def _spellings(voice, old):
+	if not voice:
+		return []
+	voice = voice.lower()
+	pairs = (old and _SPELLINGS.get(voice + ":old")) or _SPELLINGS.get(voice) or _SPELLINGS.get(voice.split("-")[0]) or []
+	key = voice + ":old" if old and voice + ":old" in _SPELLINGS else voice
+	return [(re.compile(p if key in _REGEX else re.escape(p)), r) for p, r in zip(pairs[::2], pairs[1::2])]
+
+
+# Voices with their own reading fixes (PiperVoiceConfig on Android).
+_HISSY = {
+	"gu_IN-hetal-medium", "gu_IN-hetal-compact",
+	"en_IN-priya-medium", "en_IN-priya-compact",
+	"en_US-ljspeech-high", "en_US-ljspeech-compact",
+	"kn_IN-spoorthi-medium",
+}
+_FINAL_STOP = {"el_GR-rapunzelina-medium", "en_US-hfc_female-medium", "en_US-amy-medium", "en_IN-rahul-medium", "en_IN-rahul-compact"}
+_SHORT_CHUNKS = {"en_IN-rahul-medium", "en_IN-rahul-compact"}
+_NORMAL_SPEED_SHORT_INPUT = {"en_IN-rahul-medium", "en_IN-rahul-compact"}
+_DEFAULT_SPEAKER = {
+	"af_ZA-google-medium": 7,
+	"ku_TR-berfin_renas-medium": 1,
+	"si_LK-google-medium": 1,
+}
+_TINY_VOCA_FALLBACK = {"r": "ɹ", "x": "k", "ç": "k", "ɬ": "l", "ʲ": "j", "ɑ": "ɑː", "e": "eɪ", "u": "uː"}
+_LEAD_IN = 8
+
+
+class Config:
+	def __init__(self, key, path):
+		with open(path, encoding="utf-8") as f:
+			c = json.load(f)
+		self.key = key
+		self.kind = c.get("phoneme_type", "espeak")
+		audio = c.get("audio") or {}
+		self.sample_rate = audio.get("sample_rate", 22050)
+		self.hop_length = audio.get("hop_length", 256)
+		self.espeak_voice = (c.get("espeak") or {}).get("voice")
+		self.family = (c.get("language") or {}).get("family", "")
+		inf = c.get("inference") or {}
+		self.noise_scale = inf.get("noise_scale", 0.667)
+		self.length_scale = inf.get("length_scale", 1.0)
+		self.noise_w = inf.get("noise_w", 0.8)
+		self.num_speakers = c.get("num_speakers", 1)
+		raw_spk = c.get("default_speaker_id") or 0
+		self.speaker = raw_spk if raw_spk != 0 else _DEFAULT_SPEAKER.get(key, 0)
+		self.ids = {k: v for k, v in (c.get("phoneme_id_map") or {}).items()}
+		self.clusters = sorted((c.get("vowel_clusters") or []), key=len, reverse=True)
+		m = re.match(r"^(\d+)\.(\d+)", c.get("piper_version", ""))
+		old = not m or (int(m.group(1)), int(m.group(2))) < (1, 3)
+		self.spellings = _spellings(self.espeak_voice, old) if self.kind == "espeak" else []
+		extra = c.get("kitten") or c.get("tiny_voca") or {}
+		self.replace = sorted((extra.get("replace") or {}).items(), key=lambda kv: -len(kv[0]))
+		tv = c.get("tiny_voca") or {}
+		self.stress = tv.get("stress", True)
+		self.fallback = tv.get("fallback") or _TINY_VOCA_FALLBACK
+		self.hissy = key in _HISSY
+		self.final_stop = key in _FINAL_STOP
+		self.short_chunks = key in _SHORT_CHUNKS
+		self.normal_speed_short_input = key in _NORMAL_SPEED_SHORT_INPUT
+
+	@property
+	def reads_letters(self):
+		"""SYSPIN/Rasa/Rahul read script letters, not phonemes (and say no digits)."""
+		return self.kind == "text"
+
+
+# Chunks of text: (text or IPA, ends a sentence)
+
+_ABBREVIATIONS = frozenset({
+	"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs", "etc", "inc", "ltd", "co", "corp",
+	"ave", "blvd", "no", "rs", "fig", "vol", "approx", "dept", "govt", "mt",
+})
+_CLOSERS = "\"')]}»”’」』"
+_CLAUSE_MARKS = ",;:–—،、，"
+_HARD_SENTENCE_MARKS = "\n।॥。！？؟"
+_SOFT_SENTENCE_MARKS = ".!?…"
+
+
+def _is_abbrev_before(text, sent_start, dot):
+	w = dot
+	while w > sent_start and (text[w - 1].isalnum() or text[w - 1] == "."):
+		w -= 1
+	word = text[w:dot]
+	if not word:
+		return False
+	if word.lower() in _ABBREVIATIONS:
+		return True
+	return all(len(part) == 1 and part.isalpha() for part in word.split("."))
+
+
+def text_sentences(text):
+	out, start, i, n = [], 0, 0, len(text)
+	while i < n:
+		ch = text[i]
+		end = ch in _HARD_SENTENCE_MARKS
+		if not end and ch in _SOFT_SENTENCE_MARKS:
+			nxt = text[i + 1] if i + 1 < n else " "
+			end = (nxt.isspace() or nxt in _CLOSERS) and not (ch == "." and _is_abbrev_before(text, start, i))
+		if end:
+			j = i + 1
+			while j < n and text[j] in _CLOSERS:
+				j += 1
+			s = text[start:j].strip()
+			if s:
+				out.append(s)
+			start = j
+			while start < n and text[start].isspace():
+				start += 1
+			i = j
+			continue
+		i += 1
+	tail = text[start:].strip()
+	if tail:
+		out.append(tail)
+	return out
+
+
+def _word_cut(text, start, target, end):
+	for d in range(end - start):
+		for pos in (target - d, target + d):
+			if start < pos < end and text[pos].isspace():
+				return pos
+	return end
+
+
+def _clause_spans(text):
+	spans, start = [], 0
+	for i, ch in enumerate(text):
+		if ch in _CLAUSE_MARKS and i + 1 < len(text) and text[i + 1].isspace():
+			spans.append((start, i + 1))
+			start = i + 1
+			while start < len(text) and text[start].isspace():
+				start += 1
+	if start < len(text):
+		spans.append((start, len(text)))
+	return spans
+
+
+def _split_sentence_budget(text, budget):
+	if len(text) <= budget:
+		return [text]
+	pieces, cur_start, cur_end = [], -1, -1
+	for s, e in _clause_spans(text):
+		if e - s > budget:
+			if cur_start >= 0:
+				pieces.append(text[cur_start:cur_end].strip())
+				cur_start = -1
+			parts = (e - s + budget - 1) // budget
+			at = s
+			for p in range(1, parts):
+				cut = _word_cut(text, at, s + (e - s) * p // parts, e)
+				part = text[at:cut].strip()
+				if part:
+					pieces.append(part)
+				at = cut
+				while at < e and text[at].isspace():
+					at += 1
+			tail = text[at:e].strip()
+			if tail:
+				pieces.append(tail)
+		elif cur_start >= 0 and e - cur_start > budget:
+			pieces.append(text[cur_start:cur_end].strip())
+			cur_start, cur_end = s, e
+		else:
+			if cur_start < 0:
+				cur_start = s
+			cur_end = e
+	if cur_start >= 0:
+		pieces.append(text[cur_start:cur_end].strip())
+	return [p for p in pieces if p]
+
+
+def sentence_chunks(text, model_speed=1.0):
+	"""Whole sentences and clause-bounded pieces for text-in voices (Android SentenceChunks)."""
+	grow = max(0.5, model_speed)
+	first = min(130, round(60 * grow))
+	later = min(270, round(160 * grow))
+	out, cur = [], []
+	for s in text_sentences(text):
+		cur_len = sum(len(x) for x in cur) + max(0, len(cur) - 1)
+		budget = first if not out else later
+		if cur and cur_len + 1 + len(s) <= budget:
+			cur.append(s)
+			continue
+		if not out and not cur and len(s) > first:
+			end = 0
+			for _cs, ce in _clause_spans(s):
+				if ce > first:
+					break
+				end = ce
+			head_end = end if end > 0 else _word_cut(s, 0, first, len(s))
+			head = s[:head_end].strip()
+			if head:
+				comma = head[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
+				out.append((head if head_end == len(s) or comma else head + ",", head_end == len(s)))
+			rest = s[head_end:].strip()
+			if rest:
+				pieces = _split_sentence_budget(rest, later)
+				for p in pieces[:-1]:
+					comma = p[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
+					out.append((p if comma else p + ",", False))
+				cur = [pieces[-1]]
+			continue
+		if cur:
+			out.append((" ".join(cur), True))
+		pieces = _split_sentence_budget(s, later if out else first)
+		if len(pieces) == 1:
+			cur = [pieces[0]]
+		else:
+			for p in pieces[:-1]:
+				comma = p[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
+				out.append((p if comma else p + ",", False))
+			cur = [pieces[-1]]
+	if cur:
+		out.append((" ".join(cur), True))
+	return out
+
+
+def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
+	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
+	ptr = nv.nv_phonemize((voice or "en").encode(), text.encode("utf-8", "ignore"), tie)
+	if not ptr:
+		return []
+	try:
+		raw = ctypes.string_at(ptr).decode("utf-8", "replace")
+	finally:
+		nv.nv_free(ptr)
+	chunks, ipa = [], ""
+	for record in raw.split(RECORD_SEP):
+		fields = record.split(FIELD_SEP)
+		if len(fields) < 4:
+			continue
+		ends, clause = fields[0] == "S", fields[3]
+		if cap and ipa and len(ipa) + len(clause) > cap:
+			chunks.append((ipa, False))
+			ipa = ""
+		while cap and len(clause) > cap:
+			cut = clause.rfind(" ", 0, cap)
+			cut = cut if cut > 0 else cap
+			chunks.append((clause[:cut], False))
+			clause = clause[cut:].lstrip()
+		ipa += clause
+		if ends or len(ipa) >= (later if chunks else first):
+			chunks.append((ipa, ends))
+			ipa = ""
+	if ipa:
+		chunks.append((ipa, True))
+	return chunks
+
+
+# Voice kinds
+
+
+class Voice:
+	"""One installed voice; subclasses build model inputs."""
+
+	max_model_speed = 1.8
+	pocket = False
+
+	def __init__(self, nv, config, files, threads):
+		self.nv, self.config, self.files = nv, config, files
+		self.session = self.open(files("model.onnx"), threads)
+		self.level = None  # running RMS of this voice's speech
+
+	def open(self, path, threads, fold=False):
+		return Session(self.nv, path, threads, optimized_copy(path), fold)
+
+	def close(self):
+		self.session.close()
+
+	def model_speed(self, speed):
+		return max(0.5, min(self.max_model_speed, speed))
+
+	def chunks(self, text):
+		return phoneme_chunks(self.nv, self.config.espeak_voice, text)
+
+	def render(self, chunk, model_speed):
+		raise NotImplementedError
+
+	def audio_output(self, outs):
+		return outs[self.session.outputs[0]]
+
+
+class PiperVoice(Voice):
+	def chunks(self, text, model_speed=1.0):
+		c = self.config
+		if not c.reads_letters:
+			return phoneme_chunks(self.nv, c.espeak_voice, text)
+		out = []
+		for sentence in text_sentences(text):
+			if c.final_stop and sentence[-1] not in ".!?,;:।":
+				sentence += "."
+			pieces = _split_sentence_budget(sentence, 70) if c.short_chunks and len(sentence) > 70 else [sentence]
+			out += [(p, i == len(pieces) - 1) for i, p in enumerate(pieces)]
+		return out
+
+	def tokens(self, chunk):
+		c = self.config
+		if c.reads_letters:
+			if c.family == "en":
+				chunk = re.sub(r"\.+\s*$", ",", chunk)
+			out = []
+			for ch in unicodedata.normalize("NFC", chunk).lower():
+				out += [ch] if ch in c.ids else list(unicodedata.normalize("NFD", ch))
+			return out
+		ipa = chunk
+		if c.final_stop and ipa and ipa.rstrip()[-1:] not in ".!?,;:":
+			ipa = ipa.rstrip() + "."
+		if c.spellings:
+			ipa = unicodedata.normalize("NFC", ipa)
+			for pattern, repl in c.spellings:
+				ipa = pattern.sub(lambda _m, r=repl: r, ipa)
+		phones = list(unicodedata.normalize("NFD", ipa))
+		if not c.clusters:
+			return phones
+		merged, i = [], 0
+		while i < len(phones):
+			for cluster in c.clusters:
+				if phones[i: i + len(cluster)] == cluster:
+					merged.append("".join(cluster))
+					i += len(cluster)
+					break
+			else:
+				merged.append(phones[i])
+				i += 1
+		return merged
+
+	def ids(self, chunk):
+		c = self.config
+		pad = c.ids.get("_", [0])
+		ids = list(c.ids.get("^", [])) + list(pad)
+		for p in self.tokens(chunk):
+			mapped = c.ids.get(p) or c.ids.get(unicodedata.normalize("NFKC", p))
+			if mapped:
+				ids += list(mapped) + list(pad)
+		return ids + list(c.ids.get("$", []))
+
+	def render(self, chunk, model_speed):
+		c = self.config
+		ids = self.ids(chunk)
+		if len(ids) < 4:
+			return None
+		names = self.session.inputs
+		lead = 0
+		if c.reads_letters and c.sample_rate == 22050 and len(self.session.outputs) > 1:
+			pad = c.ids.get("_")
+			if pad and len(pad) == 1:
+				lead = _LEAD_IN
+				ids = ids[:1] + [pad[0]] * lead + ids[1:]
+		length = c.length_scale / model_speed
+		feeds = {}
+		if "x" in names:  # MMS export
+			feeds["x"] = Tensor.make(self.nv, INT64, ids, [1, len(ids)])
+			feeds["x_length"] = Tensor.make(self.nv, INT64, [len(ids)], [1])
+			feeds["noise_scale"] = Tensor.make(self.nv, FLOAT, [c.noise_scale], [1])
+			feeds["length_scale"] = Tensor.make(self.nv, FLOAT, [length], [1])
+			feeds["noise_scale_w"] = Tensor.make(self.nv, FLOAT, [c.noise_w], [1])
+		else:
+			feeds["input"] = Tensor.make(self.nv, INT64, ids, [1, len(ids)])
+			feeds["input_lengths"] = Tensor.make(self.nv, INT64, [len(ids)], [1])
+			feeds["scales"] = Tensor.make(self.nv, FLOAT, [c.noise_scale, length, c.noise_w], [3])
+		if "sid" in names:
+			feeds["sid"] = Tensor.make(self.nv, INT64, [c.speaker], [1])
+		want = self.session.outputs[:2] if lead else self.session.outputs[:1]
+		outs = self.session.run(feeds, want)
+		audio = self.audio_output(outs)
+		if lead and len(want) > 1:
+			d_shape, d_type, d_ptr, d_count = outs[want[1]].info()
+			if d_type == FLOAT and d_count > 0:
+				n_lead = min(d_count, lead + 1)
+				durs = (c_float * n_lead).from_address(d_ptr)
+				audio.lead_samples = sum(round(d) for d in durs) * c.hop_length
+		return audio
+
+
+class KittenVoice(Voice):
+	max_model_speed = 1.25
+	DIM = 256
+
+	def open(self, path, threads, fold=False):
+		return Session(self.nv, path, threads, optimized_copy(path), True)
+
+	def chunks(self, text):
+		tie = ord("^") if self.config.replace else 0
+		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400, tie=tie)
+
+	def ids(self, ipa):
+		c = self.config
+		space, comma = c.ids.get(" "), c.ids.get(",")
+		s = ipa.strip()
+		for a, b in c.replace:
+			s = s.replace(a, b)
+		out, in_word = [0], False
+		for ch in s:
+			if ch.isspace():
+				if in_word and space:
+					out.append(space[0])
+				in_word = False
+				continue
+			if ch in "_^$":
+				continue
+			idv = c.ids.get(ch) or (comma if ch in "()" else None)
+			parts = [idv] if idv else [c.ids[p] for p in unicodedata.normalize("NFD", ch) if p in c.ids]
+			if not parts:
+				continue
+			in_word = in_word or ch not in ",.?!;:—…\"“”"
+			out += [p[0] for p in parts]
+		if len(out) > 1 and space and out[-1] == space[0]:
+			out.pop()
+		return out + [10, 0]
+
+	def render(self, chunk, model_speed):
+		ids = self.ids(chunk)
+		with open(self.files("style.bin"), "rb") as f:
+			rows = os.fstat(f.fileno()).st_size // (self.DIM * 4)
+			f.seek(max(0, min(len(ids) - 1, rows - 1)) * self.DIM * 4)
+			style = f.read(self.DIM * 4)
+		feeds = {
+			"input_ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)]),
+			"style": Tensor.make(self.nv, FLOAT, (c_float * self.DIM).from_buffer_copy(style), [1, self.DIM]),
+			"speed": Tensor.make(self.nv, FLOAT, [model_speed], [1]),
+		}
+		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
+
+
+class TinyVocaVoice(Voice):
+	max_model_speed = 1.25
+	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
+	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
+
+	def __init__(self, *args):
+		super().__init__(*args)
+		self.keys = sorted((k for k in self.config.ids if not k.startswith("<") and k not in "_^$"),
+			key=len, reverse=True)
+
+	def model_speed(self, speed):
+		"""Pace like the Piper voices at the same setting (TinyVoca.pace)."""
+		at, pace = self._PACE_AT, self._PACE
+		m = max(at[0], min(at[-1], speed))
+		i = 1
+		while i < len(at) - 1 and m > at[i]:
+			i += 1
+		t = (m - at[i - 1]) / (at[i] - at[i - 1])
+		return super().model_speed(speed * (pace[i - 1] + t * (pace[i] - pace[i - 1])))
+
+	def chunks(self, text):
+		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
+
+	def ids(self, ipa):
+		c = self.config
+		s = ipa.strip()
+		if c.replace:
+			out, i = [], 0
+			while i < len(s):
+				for a, b in c.replace:
+					if s.startswith(a, i):
+						out.append(b)
+						i += len(a)
+						break
+				else:
+					out.append(s[i])
+					i += 1
+			s = "".join(out)
+		gap = c.ids["<sp>"][0]
+		tokens, stress = [c.ids["^"][0]], [0]
+		pending, in_word, i = 0, False, 0
+		while i < len(s):
+			ch = s[i]
+			if ch in "ˈˌ":
+				pending = 0 if not c.stress else 1 if ch == "ˈ" else 2
+				i += 1
+				continue
+			if ch.isspace():
+				if in_word:
+					tokens.append(gap)
+					stress.append(0)
+				in_word = False
+				i += 1
+				continue
+			match = next((k for k in self.keys if s.startswith(k, i)), None)
+			used = len(match) if match else 1
+			if match is None:
+				match = c.fallback.get(ch)
+				if match not in c.ids:
+					i += 1
+					continue
+			mark = len(match) == 1 and match in ",.?!;:"
+			in_word = in_word or not mark
+			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɪʊʌᵻ" for x in match)
+			tokens.append(c.ids[match][0])
+			stress.append(pending if pending and vowel else 0)
+			if pending and vowel:
+				pending = 0
+			i += used
+		if tokens[-1] == gap:
+			tokens.pop()
+			stress.pop()
+		if not any(c.ids.get(m, [None])[0] == tokens[-1] for m in ",.?!;:"):
+			tokens.append(c.ids["."][0])
+			stress.append(0)
+		return tokens + [c.ids["$"][0]], stress + [0]
+
+	def render(self, chunk, model_speed):
+		tokens, stress = self.ids(chunk)
+		n = len(tokens)
+		feeds = {
+			"tokens": Tensor.make(self.nv, INT64, tokens, [1, n]),
+			"stress": Tensor.make(self.nv, INT64, stress, [1, n]),
+			"voice": Tensor.make(self.nv, INT64, [self.config.speaker], [1]),
+			"speed": Tensor.make(self.nv, FLOAT, [self.config.length_scale * model_speed], [1]),
+			"pitch_shift": Tensor.make(self.nv, FLOAT, [0.0], [1]),
+			"pitch_range": Tensor.make(self.nv, FLOAT, [1.0], [1]),
+		}
+		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
+
+
+class _SentencePiece:
+	"""SentencePiece unigram encoding (Pocket.Tokenizer)."""
+
+	def __init__(self, path):
+		with open(path, encoding="utf-8") as f:
+			pieces = json.load(f)["pieces"]
+		self.ids, self.scores, self.bytes = {}, [], {}
+		self.unk, low, self.longest = 0, 0.0, 1
+		for i, (piece, score, kind) in enumerate(pieces):
+			self.scores.append(score)
+			if kind == 1:
+				self.ids[piece] = i
+				low = min(low, score)
+				self.longest = max(self.longest, len(piece))
+			elif kind == 2:
+				self.unk = i
+			elif kind == 6 and len(piece) == 6 and piece.startswith("<0x"):
+				self.bytes[int(piece[3:5], 16)] = i
+		self.unknown_score = low - 10.0
+
+	def encode(self, text):
+		s = "▁" + text.replace(" ", "▁")
+		n = len(s)
+		best = [float("-inf")] * (n + 1)
+		back = [(0, 0)] * (n + 1)
+		best[0] = 0.0
+		for i in range(n):
+			if best[i] == float("-inf"):
+				continue
+			single = False
+			for length in range(1, min(self.longest, n - i) + 1):
+				pid = self.ids.get(s[i: i + length])
+				if pid is None:
+					continue
+				single = single or length == 1
+				score = best[i] + self.scores[pid]
+				if score > best[i + length]:
+					best[i + length], back[i + length] = score, (i, pid)
+			if not single and best[i] + self.unknown_score > best[i + 1]:
+				best[i + 1], back[i + 1] = best[i] + self.unknown_score, (i, -1)
+		out, end = [], n
+		while end > 0:
+			start, pid = back[end]
+			if pid >= 0:
+				out.append(pid)
+			else:
+				out += [self.bytes.get(b, self.unk) for b in reversed(s[start:end].encode("utf-8"))]
+			end = start
+		return out[::-1]
+
+
+class PocketVoice(Voice):
+	"""Kyutai Pocket TTS 18M: a flow LM stepped frame by frame, Mimi decoding as it goes."""
+
+	max_model_speed = 1.0
+	pocket = True
+	FIRST_FRAMES = 2
+
+	def __init__(self, nv, config, files, threads):
+		self.nv, self.config, self.files = nv, config, files
+		with open(files("pocket.json"), encoding="utf-8") as f:
+			self.meta = m = json.load(f)
+		self.tokenizer = _SentencePiece(files("tokenizer.json"))
+		self.session = self.open(files("model.onnx"), threads)
+		self.decoder = self.open(files("decoder.onnx"), threads)
+		with open(files("voice.bin"), "rb") as f:
+			raw = f.read()
+		per_position = 2 * m["layers"] * m["kv_heads"] * m["head_dim"]
+		self.positions = len(raw) // 2 // per_position
+		cache = (c_float * (len(raw) // 2))(*struct.unpack(f"<{len(raw) // 2}e", raw))
+		self.past0 = Tensor.make(nv, FLOAT, cache,
+			[m["layers"], 2, 1, self.positions, m["kv_heads"], m["head_dim"]])
+		self.replace = {k: v for k, v in (m.get("replace_characters") or {}).items() if len(k) == 1}
+		self.level = None
+
+	def close(self):
+		self.session.close()
+		self.decoder.close()
+
+	def chunks(self, text, model_speed=1.0):
+		return sentence_chunks(text, model_speed)
+
+	def prepare(self, text):
+		m = self.meta
+		t = "".join(self.replace.get(ch, ch) for ch in text.strip())
+		t = re.sub(r"([.!?…])\s*[,;:]", r"\1", " ".join(t.split()))
+		if not t:
+			return None, 0
+		if m.get("remove_semicolons"):
+			t = t.replace(";", ",")
+		guess = 3 if len(t.split()) <= 4 else 1
+		if m.get("capitalize_first_letter", True) and not t[0].isupper():
+			t = t[0].upper() + t[1:]
+		if m.get("append_terminal_punctuation", True):
+			core = t.rstrip("\"'”’)]» ")
+			if core and core[-1] not in ".!?…":
+				if core[-1] in ",;:-–—":
+					t = core.rstrip(",;:-–— ") + "." + t[len(core):].strip()
+				else:
+					t += "."
+		if m.get("pad_with_spaces_for_short_inputs") and len(t.split()) < 5:
+			t = "        " + t
+		after = m.get("frames_after_eos")
+		return t, (after if after is not None else guess + 2)
+
+	def render_stream(self, chunk, emit, stopped):
+		"""Audio of one chunk in growing pieces: emit(tensor) for each, as soon as it decodes."""
+		m = self.meta
+		text, stop_after = self.prepare(chunk)
+		if not text:
+			return
+		tokens = self.tokenizer.encode(text)
+		dim = m["latent_dim"]
+		rng = random.Random(zlib.crc32(text.encode()))
+		std = m["temperature"] ** 0.5
+		max_len = int(-(-((len(tokens) / m["tokens_per_second"] + m["gen_seconds_padding"]) * 12.5) // 1))
+		nv = self.nv
+		zero_text = Tensor.make(nv, INT64, [], [1, 0])
+		step = lambda tok, latent, noise, past, pos: self.session.run({  # noqa: E731
+			"tokens": tok, "latent": latent, "noise": noise, "past": past,
+			"offset": Tensor.make(nv, INT64, [pos], [1])}, ["present", "eos", "next"])
+		outs = step(Tensor.make(nv, INT64, tokens, [1, len(tokens)]), Tensor.make(nv, FLOAT, [], [1, 0, dim]),
+			Tensor.make(nv, FLOAT, [0.0] * dim, [1, dim]), self.past0, self.positions)
+		latent = [float("nan")] * dim
+		latents, eos_step, decoded, next_decode = [], -1, 0, self.FIRST_FRAMES
+		state = Tensor.make(nv, FLOAT, bytes(4 * m["stream_decoder"]["state_size"]), [1, m["stream_decoder"]["state_size"]])
+		offset = 0
+		first = True
+
+		def decode():
+			nonlocal state, decoded, offset, first
+			new = latents[decoded:]
+			if not new:
+				return
+			flat = [x for frame in new for x in frame]
+			res = self.decoder.run({
+				"latents": Tensor.make(nv, FLOAT, flat, [1, len(new), dim]),
+				"state": state,
+				"offset": Tensor.make(nv, INT64, [offset], [1])}, ["audio", "state_out"])
+			state = res["state_out"]
+			decoded += len(new)
+			offset += len(new) * m["stream_decoder"]["steps_per_frame"]
+			emit(res["audio"], first)
+			first = False
+
+		for i in range(max_len):
+			if stopped():
+				raise Stopped()
+			past = outs["present"]
+			positions = past.info()[0][3]
+			noise = [rng.gauss(0.0, std) for _ in range(dim)]
+			outs = step(zero_text, Tensor.make(nv, FLOAT, latent, [1, 1, dim]), Tensor.make(nv, FLOAT, noise, [1, dim]),
+				past, positions)
+			if outs["eos"].floats()[0] > m["eos_threshold"] and eos_step < 0 and i >= m["min_frames_before_eos"]:
+				eos_step = i
+			if eos_step >= 0 and i >= eos_step + stop_after:
+				break
+			latent = outs["next"].floats()
+			latents.append(latent)
+			if len(latents) >= next_decode:
+				decode()
+				next_decode *= 2
+		decode()
+
+
+KINDS = {"espeak": PiperVoice, "text": PiperVoice, "kitten": KittenVoice, "tiny_voca": TinyVocaVoice,
+	"pocket": PocketVoice}
+
+
+def optimized_copy(model):
+	"""<model>.<runtime>.ort beside a model: its graph optimized for this machine."""
+	return f"{model}.{ORT_TAG}.ort"
+
+
+ORT_TAG = "1.32.0"
+
+
+class Engine:
+	"""Loaded voices (a few, least recently used out) and speech for one player."""
+
+	KEEP = 2
+	# eSpeak's own speech level at NVDA's default volume (tests/checkNatural.py measures both).
+	TARGET_RMS = 0.15
+
+	def __init__(self, dll, store):
+		self.nv = _bind(dll)
+		self.store = store
+		self.voices = OrderedDict()
+		self.lock = threading.RLock()
+		self.runtime_loaded = False
+		self.busy = None
+		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
+
+	def load_runtime(self):
+		if not self.runtime_loaded:
+			err = ctypes.create_string_buffer(_ERR)
+			if self.nv.nv_ort_load(self.store.runtime, err, _ERR) != 0:
+				raise NaturalError(err.value.decode("utf-8", "replace"))
+			self.runtime_loaded = True
+
+	def voice(self, key):
+		with self.lock:
+			if key in self.voices:
+				self.voices.move_to_end(key)
+				return self.voices[key]
+			self.load_runtime()
+			config = Config(key, self.store.config_path(key))
+			cls = KINDS.get(config.kind)
+			if cls is None:
+				raise NaturalError(f"{key}: voices of kind {config.kind} are not supported")
+			voice = cls(self.nv, config, lambda name: self.store.path(key, name), self.threads)
+			self.voices[key] = voice
+			# Least recently used out, never the one speaking.
+			for old in [k for k in self.voices if k not in (key, self.busy)][: max(0, len(self.voices) - self.KEEP)]:
+				self.voices.pop(old).close()
+			return voice
+
+	def unload(self, key=None):
+		with self.lock:
+			for k in [k for k in ([key] if key else list(self.voices)) if k != self.busy]:
+				v = self.voices.pop(k, None)
+				if v:
+					v.close()
+
+	def stop(self):
+		self.nv.nv_stop()
+
+	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped):
+		"""Render text with a voice, feeding 16-bit PCM at out_rate to feed(bytes).
+
+		speed: 1 = the voice's normal pace (eSpeak's 175 words a minute); the
+		model does what it can and libsonic the rest, with pitch and volume.
+		"""
+		with self.lock:
+			voice = self.voice(key)
+			self.busy = key
+		try:
+			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped)
+		finally:
+			self.busy = None
+
+	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped):
+		rate = voice.config.sample_rate
+		eff_speed = 1.0 if (voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4) else speed
+		model_speed = voice.model_speed(eff_speed)
+		nv = self.nv
+		sonic = nv.nv_sonic_open(rate, eff_speed / model_speed, pitch, rate / out_rate, volume)
+		buf = (c_short * 8192)()
+		pause = bytes(2 * int(out_rate * 0.12 / max(1.0, eff_speed)))
+		if voice.pocket and voice.level is None:
+			self._learn_pocket_level(voice, stopped)
+
+		def audio_span(tensor):
+			_shape, _type, ptr, count = tensor.info()
+			lead = min(getattr(tensor, "lead_samples", 0), count)
+			return ptr + 4 * lead, count - lead
+
+		def push(tensor, flush, trim):
+			"""Float audio through libsonic to the player; None just flushes."""
+			ptr, start, end = None, c_int(0), c_int(0)
+			if tensor is not None:
+				ptr, count = audio_span(tensor)
+				end.value = count
+				if trim:
+					nv.nv_trim(ptr, count, 0.004, rate // 100, byref(start), byref(end))
+			n = end.value - start.value
+			got = nv.nv_sonic_process(sonic, ptr + 4 * start.value if n > 0 else None, max(n, 0), int(flush),
+				buf, len(buf))
+			while got > 0:
+				feed(bytes(memoryview(buf).cast("B")[: 2 * got]))
+				got = nv.nv_sonic_process(sonic, None, 0, 0, buf, len(buf))
+
+		def gain(tensor):
+			"""The voice's speech brought to one level, never clipping."""
+			ptr, count = audio_span(tensor)
+			rms, peak = c_float(), c_float()
+			nv.nv_level(ptr, count, byref(rms), byref(peak))
+			if rms.value > 1e-4:
+				voice.level = rms.value if voice.level is None else 0.7 * voice.level + 0.3 * rms.value
+			g = max(0.3, min(12.0, self.TARGET_RMS / (voice.level or self.TARGET_RMS)))
+			return min(g, 0.97 / peak.value) if peak.value > 0 else g
+
+		try:
+			chunks = voice.chunks(text, model_speed) if voice.pocket else voice.chunks(text)
+			for chunk, ends in chunks:
+				if stopped():
+					raise Stopped()
+				if voice.pocket:
+					nv.nv_sonic_volume(sonic, volume * max(0.3, min(30.0, self.TARGET_RMS / voice.level)))
+					voice.render_stream(chunk, lambda tensor, first: push(tensor, False, False), stopped)
+					push(None, True, False)
+				else:
+					audio = voice.render(chunk, model_speed)
+					if audio is None:
+						continue
+					if voice.config.hissy:
+						ptr, count = audio_span(audio)
+						nv.nv_treble_cut(ptr, count, rate)
+					nv.nv_sonic_volume(sonic, volume * gain(audio))
+					push(audio, True, True)
+				if ends:
+					feed(pause)
+		finally:
+			nv.nv_sonic_close(sonic)
+
+	def _learn_pocket_level(self, voice, stopped=lambda: False):
+		"""Pocket streams from its first frames, so its level is learnt once from a sentence."""
+		path = voice.files("model.onnx") + f".{voice.config.key}.speech-level"
+		try:
+			with open(path) as f:
+				voice.level = float(f.read())
+				return
+		except (OSError, ValueError):
+			pass
+		total, count = 0.0, 0
+
+		def emit(tensor, first):
+			nonlocal total, count
+			_s, _t, ptr, n = tensor.info()
+			rms, peak = c_float(), c_float()
+			self.nv.nv_level(ptr, n, byref(rms), byref(peak))
+			total += rms.value ** 2 * n
+			count += n
+
+		voice.render_stream("This is how my voice sounds when I read a sentence.", emit, stopped)
+		if stopped():
+			raise Stopped()
+		voice.level = max(1e-4, (total / count) ** 0.5) if count else self.TARGET_RMS
+		try:
+			with open(path, "w") as f:
+				f.write(repr(voice.level))
+		except OSError:
+			pass
+
+
+# Language runs: which language each piece of text is in, by its script
+
+# Script ranges (first, last, script); text in no listed script (digits,
+# punctuation, spaces) stays with the run around it.
+_SCRIPTS = (
+	(0x0041, 0x024F, "Latn"), (0x0370, 0x03FF, "Grek"), (0x0400, 0x052F, "Cyrl"), (0x0530, 0x058F, "Armn"),
+	(0x0590, 0x05FF, "Hebr"), (0x0600, 0x06FF, "Arab"), (0x0750, 0x077F, "Arab"), (0x0900, 0x097F, "Deva"),
+	(0x0980, 0x09FF, "Beng"), (0x0A00, 0x0A7F, "Guru"), (0x0A80, 0x0AFF, "Gujr"), (0x0B00, 0x0B7F, "Orya"),
+	(0x0B80, 0x0BFF, "Taml"), (0x0C00, 0x0C7F, "Telu"), (0x0C80, 0x0CFF, "Knda"), (0x0D00, 0x0D7F, "Mlym"),
+	(0x0D80, 0x0DFF, "Sinh"), (0x0E00, 0x0E7F, "Thai"), (0x1000, 0x109F, "Mymr"), (0x10A0, 0x10FF, "Geor"),
+	(0x1100, 0x11FF, "Hang"), (0x1200, 0x137F, "Ethi"), (0x1C90, 0x1CBF, "Geor"), (0x1E00, 0x1EFF, "Latn"),
+	(0x3040, 0x30FF, "Jpan"), (0x4E00, 0x9FFF, "Hani"), (0xAC00, 0xD7AF, "Hang"), (0xFB50, 0xFDFF, "Arab"),
+	(0xFE70, 0xFEFF, "Arab"),
+)
+# The script each language is written in (Latin when not listed).
+LANGUAGE_SCRIPT = {
+	"hi": "Deva", "mr": "Deva", "ne": "Deva", "sa": "Deva", "bho": "Deva", "brx": "Deva", "doi": "Deva",
+	"hne": "Deva", "kok": "Deva", "mag": "Deva", "mai": "Deva", "bn": "Beng", "as": "Beng", "bpy": "Beng",
+	"mni": "Beng", "pa": "Guru", "gu": "Gujr", "or": "Orya", "ta": "Taml", "te": "Telu", "kn": "Knda",
+	"ml": "Mlym", "si": "Sinh", "th": "Thai", "my": "Mymr", "shn": "Mymr", "ur": "Arab", "ar": "Arab",
+	"fa": "Arab", "ps": "Arab", "sd": "Arab", "ckb": "Arab", "ug": "Arab", "he": "Hebr", "ru": "Cyrl",
+	"uk": "Cyrl", "be": "Cyrl", "bg": "Cyrl", "mk": "Cyrl", "sr": "Cyrl", "kk": "Cyrl", "ky": "Cyrl",
+	"mn": "Cyrl", "tt": "Cyrl", "ba": "Cyrl", "cv": "Cyrl", "ab": "Cyrl", "el": "Grek", "hy": "Armn",
+	"ka": "Geor", "am": "Ethi", "ti": "Ethi", "ko": "Hang", "zh": "Hani", "yue": "Hani", "hak": "Hani",
+	"ja": "Jpan",
+}
+ALSO_WRITTEN_IN = {"ja": {"Hani"}, "ko": {"Hani"}, "sr": {"Latn"}}
+# A script's language when it is not the speaking language's own (as eSpeak switches).
+SCRIPT_LANGUAGE = {
+	"Latn": "en", "Deva": "hi", "Beng": "bn", "Guru": "pa", "Gujr": "gu", "Orya": "or", "Taml": "ta",
+	"Telu": "te", "Knda": "kn", "Mlym": "ml", "Sinh": "si", "Thai": "th", "Mymr": "my", "Arab": "ar",
+	"Hebr": "he", "Cyrl": "ru", "Grek": "el", "Armn": "hy", "Geor": "ka", "Ethi": "am", "Hang": "ko",
+	"Hani": "zh", "Jpan": "ja",
+}
+_FAMILY_ALIASES = {"nb": "no", "nn": "no", "cmn": "zh", "in": "id", "iw": "he", "fil": "tl"}
+
+
+def _script(ch):
+	cp = ord(ch)
+	if cp < 0x41:
+		return None
+	for first, last, script in _SCRIPTS:
+		if first <= cp <= last:
+			return script if ch.isalpha() or unicodedata.category(ch).startswith("M") else None
+	return None
+
+
+def family(lang):
+	code = (lang or "").lower().replace("-", "_").split("_")[0]
+	return _FAMILY_ALIASES.get(code, code)
+
+
+def script_runs(text, lang):
+	"""[(language family, text)]: runs in another script than lang's get that script's language."""
+	base = family(lang)
+	own = LANGUAGE_SCRIPT.get(base, "Latn")
+	extra = ALSO_WRITTEN_IN.get(base, ())
+	runs = []
+	for ch in text:
+		s = _script(ch)
+		run_lang = base if s is None or s == own or s in extra else SCRIPT_LANGUAGE.get(s, base)
+		if s is None and runs:
+			run_lang = runs[-1][0]
+		if runs and runs[-1][0] == run_lang:
+			runs[-1][1].append(ch)
+		else:
+			runs.append((run_lang, [ch]))
+	return [(lang_, "".join(chars)) for lang_, chars in runs]
+
+
+_DIGITS = re.compile(r"\d+(?:[.,:]\d+)*")
+
+
+def digit_runs(text):
+	"""[(is digits, text)]: letter voices say no digits, so eSpeak reads them."""
+	out, at = [], 0
+	for m in _DIGITS.finditer(text):
+		if m.start() > at:
+			out.append((False, text[at: m.start()]))
+		out.append((True, m.group()))
+		at = m.end()
+	if at < len(text):
+		out.append((False, text[at:]))
+	return out

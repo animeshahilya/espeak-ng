@@ -19,6 +19,8 @@ suites, editor integrations, and packaging tools have been removed.
   compile phoneme and dictionary data.
 - **`dictsource/`**, **`phsource/`**, **`espeak-ng-data/`** — pronunciation
   rules, phoneme definitions and voices, packed into the APK.
+- **`nvda-addon/`** — the same engine and data as an NVDA synthesizer
+  add-on (see "NVDA add-on" below).
 
 **Unless a path says otherwise, paths below are relative to `android/`**
 (e.g. `jni/jni/eSpeakService.c` = `android/jni/jni/eSpeakService.c`).
@@ -43,7 +45,7 @@ All from `android/`:
 # Build release APK (signed if android/keystore.properties exists, unsigned otherwise)
 ./gradlew assembleRelease
 
-# Run JVM unit tests (no device required, 56 test classes)
+# Run JVM unit tests (no device required, 59 test classes)
 ./gradlew testDebugUnitTest
 
 # Run on-device instrumentation tests (requires connected device/emulator, 42 classes / ~210 tests)
@@ -594,6 +596,17 @@ voices" does not, so voices can still be deleted to free space.
   and faber, ro mihai, ur fasih v2; even: ca upc_ona, amy, eu maider, nl_BE
   nathalie. Pixel 8: Gosia downloads, loads (1.7 s) and reads Polish
   word for word. NPU contexts not yet run on a Snapdragon phone.
+  2026-12-08: added 6 vetted commit-pinned rhasspy voices (`kept_voices.json`:
+  58 languages, 128 voices; `extra_voices.json`: 152 entries): `af_ZA-google-medium`
+  (default speaker 7), `ku_TR-berfin_renas-medium` (default speaker 1),
+  `ar_JO-clartts-medium` (ranked #1 Arabic, `TASHKEEL`), `si_LK-google-medium`
+  (default speaker 1, ranked #1 Sinhala), `gu_IN-google-medium` (#2 behind Nita),
+  and `ta_IN-google-medium` (#3 behind Rasa). `PiperVoiceConfig.DEFAULT_SPEAKER`
+  sets their best speaker IDs on both Android and NVDA (`natural.py`), and
+  `PiperDownloads.sampleUrl()` / `nvda-addon/buildEngine.py` map pinned
+  `rhasspy/piper-voices` entries to `rhasspy.github.io/piper-samples`.
+  `PiperVoiceStore.languageKey` bridges `cmn->zho` and `nob->nor` so direct
+  Norwegian/Mandarin lookups hit kept natural voices.
 - **Lithuanian voices** (2026-11-16, `"phoneme_type": "lithuanian"`: rhasspy's
   lt_LT ingute and reginute1). piper1-gpl's phonemize_lithuanian.py (GPL-3.0,
   main branch, not yet in piper-tts 1.8.0) keeps eSpeak's IPA per word and moves
@@ -1701,13 +1714,112 @@ ANSI code page, so non-ASCII test text arrives mangled. Exact WAV hashes
 expectations differ through `-f`; compare against a build of the previous
 commit rather than against the expectations.
 
+## NVDA add-on (`nvda-addon/`, 2026-12-03)
+
+The fork's engine and data as an NVDA synth driver, "eSpeak NG Advanced"
+(`espeakAdvanced`), built with NV Access's AddonTemplate files (sconstruct,
+site_scons, manifest templates, buildVars.py), as the nvdaaddons devGuide
+recommends. `buildEngine.py` (MSVC via vswhere + vcvarsall, NMake) compiles
+the data once (root CMake, x64, target `data`) into
+`addon/synthDrivers/espeak-ng-data` - the same layout as NVDA's program folder
+- and the DLL for x64 (NVDA 2026.1+) and x86 (older NVDA) through
+`engine/CMakeLists.txt`: shared library, vendored libsonic linked in (rate
+boost), static C runtime (`MultiThreaded`), no CLI, no data step. Outputs go
+to `addon/synthDrivers/espeakAdvanced/<arch>/espeak-ng.dll` (gitignored);
+`scons` packages `espeakAdvanced-<version>.nvda-addon`.
+
+The driver (`addon/synthDrivers/espeakAdvanced/__init__.py`) is NVDA's own
+eSpeak driver: it re-executes NVDA's `synthDrivers._espeak` and
+`synthDrivers.espeak` modules (from NVDA's library.zip, through their own
+loader) as private copies, gives the engine copy a `globalVars` whose
+`appDir` is the add-on folder and a `cdll` that loads the add-on's DLL, and
+subclasses the copied `SynthDriver` with a new name. So it tracks NVDA's driver
+release by release, and NVDA's built-in eSpeak is untouched. It depends on
+`_espeak` finding the DLL, data and `!v` variants through `globalVars.appDir`
+and `cdll.LoadLibrary`; recheck that when NVDA's `_espeak.py` changes.
+
+UTF-16 surrogates (`encoding.c` `string_decoder_getc_wchar`): NVDA passes text
+as `espeakCHARS_WCHAR`, which is UTF-16 on Windows; eSpeak returned each half
+of a surrogate pair, so every character above U+FFFF was dropped (NVDA's own
+2026.3.2 eSpeak: "😀 smile" 0.46 s, the emoji silent - 1.06 s once it is
+read; 𝐇𝐞𝐥𝐥𝐨 silent). The
+decoder now joins the pair where `WCHAR_MAX <= 0xFFFF`; compiled out where
+wchar_t is 32-bit, so Android is unchanged. After it, 𝐇𝐞𝐥𝐥𝐨 reads as "hello"
+through NormalizeStyledLatin in both encodings. `tests/checkEngine.py` checks
+the x64 DLL outside NVDA (64-bit Python).
+
+**Natural voices** (2026-12-04, 64-bit NVDA only, off by default): the
+Android app's graded voices - every kind (Piper, SYSPIN/Rasa letter voices,
+Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
+- `engine/natural.c`, compiled into the x64 DLL with
+  `android/jni/jni/piperPhonemizer.c`: a thin ONNX Runtime binding loaded at
+  run time (LoadLibrary + OrtGetApiBase, opaque tensor handles, `nv_stop` =
+  RunOptionsSetTerminate), the phonemizer (puts the driver's eSpeak voice
+  back), libsonic for speed/pitch/volume and the voice-rate -> player-rate
+  change, and the level/trim helpers. Audio and Pocket's KV cache never pass
+  through Python as numbers; no NumPy.
+- `natural.py`: Python ports of the input building (PiperPhonemes ids and
+  trained spellings, Kitten, TinyVoca, Pocket's tokenizer and stream loop),
+  chunking (`sentence_chunks`, ported from `SentenceChunks`), treble cut (`nv_treble_cut`),
+  SYSPIN lead-in trim (`LEAD_IN = 8` via `durations`), `DEFAULT_SPEAKER`
+  (`af_ZA-google-medium: 7`, `ku_TR-berfin_renas-medium: 1`, `si_LK-google-medium: 1`),
+  levelling to eSpeak's speech RMS (0.15 at NVDA's default
+  volume), and expanded script/alias routing (`_FAMILY_ALIASES`, `LANGUAGE_SCRIPT`,
+  `ALSO_WRITTEN_IN`, `SCRIPT_LANGUAGE`).
+- `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
+  `android/assets/piper`: kept_voices order plus English tiny-voca,
+  preserving `extra_files` and generating `sample_url`; 130 voices in 58 languages;
+  gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
+  content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
+  ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
+  requests (20 MB of 184 MB, SHA-256 pinned). Everything lives in
+  `<NVDA config>/espeakAdvanced`. buildEngine fetches the C API headers the
+  same way.
+- The driver plans each sequence into eSpeak SSML parts (NVDA's own speak(),
+  captured) and natural parts, queued as one `_speak` call so NVDA's stop()
+  drops it; `_Player` holds back eSpeak's idle/done between parts. Natural
+  off, or nothing natural in a sequence: NVDA's own path, unchanged.
+- The on/off switch and language -> voice choices are in
+  `<NVDA config>/espeakAdvanced/settings.json`, set from the panel, NOT a
+  driver setting: NVDA's Voice panel would save its stale copy over the
+  panel's change on OK. `naturalPanel.py` downloads run at module level (the
+  dialog may close; NVDA announces the end); the first download for a
+  language assigns it and turns natural voices on. Listen: installed ->
+  `preview()` (the voice reads the Android `sample_text`); not installed ->
+  the voice's recording (catalog `sample_url`, same URLs as Android's
+  `PiperDownloads.sampleUrl`, cached in `samples/`) played by Windows MCI
+  (`mpegvideo`, Windows' default output device, not NVDA's).
+  Voices are not deleted in onUninstall (NVDA runs it on every update).
+- Robustness: a natural text entry carries eSpeak's SSML for it, made on
+  NVDA's thread at plan time (the fallback when the voice fails; `_ssml`
+  swaps `_engine.speak`, so never call it on the speech thread); the
+  fallback holds eSpeak's done; a failed voice rests 60 s. Lone characters
+  (`_isLoneCharacter`: an Indic syllable with vowel signs/virama counts as
+  one) stay with eSpeak.
+- NVDA's built-in eSpeak NG is untouched: private module copies (not in
+  sys.modules), own DLL/data/player/settings; the scratch harness asserts
+  NVDA's `_espeak`/`espeak` modules are identical before, during and after.
+- Not ported: word timing, phrase cache, number words for letter
+  voices (digits go to eSpeak), Lithuanian, tashkeel.
+- `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
+  counts (`130` voices / `58` languages), `extra_files` byte sizes, download
+  cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
+  14 languages in `dictsource/better/`, verified by `android/tools/update_better_dicts.py --check`,
+  reloaded across translators via `ReloadDictionariesForOptions`).
+`tests/checkNatural.py` installs voices into a scratch folder, speaks each
+kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
+tested were transcribed correctly (Parakeet/Omnilingual), renders 5-60x real
+time on the PC. The driver was also run on NVDA 2026.3.2's own
+`espeak.py`/`_espeak.py` with stub NVDA modules (mixed parts, indexes, one
+done, cancel), not yet inside a real NVDA.
+
 ## Source Layout
 
 ```
 android/
 ├── src/com/animeshahilya/espeakng/   # Java: 6 root classes + text/ tts/ piper/ ui/ util/ (see Key Classes)
 │   └── ui/preference/                # Custom preference widgets (14 classes)
-├── test/                             # Host JVM unit tests (56 classes)
+├── test/                             # Host JVM unit tests (59 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
 ├── eSpeakTests/                      # On-device instrumentation tests (42 classes, ~210 tests)
@@ -1731,8 +1843,7 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 56 classes (500 `@Test` methods, more cases
-through parameterization) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 59 classes (513 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
 - `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `VoiceEngineRegistryTest`, `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`

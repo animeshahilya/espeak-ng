@@ -1,0 +1,456 @@
+# eSpeak NG Advanced for NVDA
+# Copyright (C) 2026 animeshahilya
+# This file is covered by the GNU General Public License version 2 or later.
+# See the file COPYING.txt for more details.
+
+"""eSpeak NG Advanced: the eSpeak NG fork's engine and voice data in NVDA.
+
+The driver is NVDA's own eSpeak NG driver, run on this add-on's engine. NVDA's
+``synthDrivers._espeak`` and ``synthDrivers.espeak`` modules are executed again
+as private copies, and the copies are pointed at the add-on's DLL and data. So
+speech, settings, indexing, language switching and SSML behave exactly as with
+NVDA's built-in eSpeak NG, and the driver follows NVDA's own changes from one
+release to the next; only the engine and its pronunciation data differ.
+NVDA's built-in eSpeak NG keeps working and is not touched.
+"""
+
+import ctypes
+import importlib.util
+import json
+import os
+import threading
+import time
+import types
+import unicodedata
+
+import addonHandler
+from autoSettingsUtils.driverSetting import BooleanDriverSetting
+from logHandler import log
+from speech.commands import BreakCommand, CharacterModeCommand, IndexCommand, LangChangeCommand
+from synthDrivers import _espeak as _nvdaEngine
+from synthDrivers import espeak as _nvdaDriver
+
+addonHandler.initTranslation()
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
+# The add-on's root: like NVDA's program folder, it has synthDrivers/espeak-ng-data.
+_ADDON_DIR = os.path.dirname(os.path.dirname(_PACKAGE_DIR))
+_ARCH = "x64" if ctypes.sizeof(ctypes.c_void_p) == 8 else "x86"
+_DLL_PATH = os.path.join(_PACKAGE_DIR, _ARCH, "espeak-ng.dll")
+
+
+def _privateCopy(module: types.ModuleType) -> types.ModuleType:
+	"""Execute a module's code again as a new module with its own globals."""
+	spec = importlib.util.spec_from_loader(module.__name__, module.__spec__.loader, origin=module.__spec__.origin)
+	copy = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(copy)
+	return copy
+
+
+class _AddonDll:
+	"""Stands in for ctypes.cdll in the engine copy: always loads this add-on's DLL."""
+
+	@staticmethod
+	def LoadLibrary(_path):
+		return ctypes.cdll.LoadLibrary(_DLL_PATH)
+
+
+_engine = _privateCopy(_nvdaEngine)
+# NVDA's engine module finds the DLL, data and variants under globalVars.appDir;
+# the copy finds them in the add-on instead.
+_engine.globalVars = types.SimpleNamespace(appDir=_ADDON_DIR)
+_engine.cdll = _AddonDll
+
+_driver = _privateCopy(_nvdaDriver)
+_driver._espeak = _engine
+
+
+_ESPEAK_OPTIONS = 8  # espeakOPTIONS, a fork parameter (speak_lib.h)
+_BETTER_PRONUNCIATION = 2  # its bit 1: load "<language>-better" dictionaries
+
+# Natural voices need ONNX Runtime's 64-bit DLL: 64-bit NVDA (2026.1 and later) only.
+NATURAL = _ARCH == "x64"
+_ESPEAK_DEFAULT_WPM = 175
+
+
+_RETRY_SECONDS = 60
+_JOINERS = "\u200c\u200d"
+
+
+def _isLoneCharacter(text):
+	"""One character, as when reading by character; an Indic syllable (a
+	consonant with its vowel sign, or a conjunct) counts as one. eSpeak NG reads these."""
+	letters, joined = 0, False
+	for ch in text.strip():
+		if ch in _JOINERS or unicodedata.category(ch).startswith("M"):
+			# A virama (halant) or joiner binds the next letter into this one.
+			joined = ch in _JOINERS or "VIRAMA" in unicodedata.name(ch, "")
+			continue
+		if not joined:
+			letters += 1
+			if letters > 1:
+				return False
+		joined = False
+	return True
+
+
+class _Player:
+	"""NVDA's player for the engine copy, able to hold back "done speaking".
+
+	When a sequence mixes eSpeak and natural voices, eSpeak's callback ends
+	each of its parts with player.idle() and an index of None, which NVDA takes
+	as the end of speech; while held, those wait for the last part.
+	"""
+
+	def __init__(self, player):
+		self.real = player
+		self.hold = False
+
+	def idle(self):
+		if not self.hold:
+			self.real.idle()
+
+	def __getattr__(self, name):
+		return getattr(self.real, name)
+
+
+class _Plan:
+	"""One speech sequence as parts: eSpeak SSML strings and natural voice lists."""
+
+	def __init__(self, generation):
+		self.generation = generation
+		self.parts = []
+
+
+class SynthDriver(_driver.SynthDriver):
+	name = "espeakAdvanced"
+	# Product name; not translated.
+	description = "eSpeak NG Advanced"
+
+	supportedSettings = _driver.SynthDriver.supportedSettings + (
+		BooleanDriverSetting(
+			"betterPronunciation",
+			# Translators: a checkbox in NVDA's voice settings for eSpeak NG Advanced.
+			# On, languages such as Dutch, Swedish, Polish and Russian use newer word
+			# fixes from eSpeak NG contributors; off reads exactly as NVDA's eSpeak NG.
+			_("&Better pronunciation"),
+			defaultVal=False,
+		),
+	)
+	# Natural voices are switched on and chosen in their own settings panel and
+	# saved beside the voices, not with NVDA's voice settings: the Voice panel
+	# would save its own (older) copy of a switch over the panel's change.
+
+	_betterPronunciation = False
+	_naturalVoices = False
+	_natural = None
+
+	def __init__(self):
+		super().__init__()
+		self._generation = 0
+		if NATURAL:
+			from . import natural, naturalStore
+			import globalVars
+
+			self._naturalModule = natural
+			self._store = naturalStore.Store(os.path.join(globalVars.appArgs.configPath, "espeakAdvanced"))
+			try:
+				self._natural = natural.Engine(_engine.espeakDLL, self._store)
+			except AttributeError:
+				# A DLL without natural voices: eSpeak NG alone, as before.
+				log.error("eSpeak NG Advanced: this engine has no natural voices", exc_info=True)
+				return
+			self._failed = {}  # voice key -> when it last failed to load
+			self._loadNaturalSettings()
+			self._configs = {}
+			self._player = _engine.player = _Player(_engine.player)
+			self._onIndex = _engine.onIndexReached
+			_engine.onIndexReached = self._heldIndex
+			self._espeakSpeak = _engine._speak
+			# _engine.speak queues _speak and stop() drops queued _speak calls: a
+			# plan queued as _speak is dropped by a cancel like any utterance.
+			_engine._speak = self._speakPlan
+			from . import naturalPanel
+
+			naturalPanel.register(self)
+
+	def terminate(self):
+		if self._natural is not None:
+			from . import naturalPanel
+
+			naturalPanel.unregister()
+		super().terminate()
+		if self._natural is not None:
+			self._natural.unload()
+
+	# Natural voice settings, beside the voices: on or off, and
+	# {language family: voice key}.
+
+	def _settingsPath(self):
+		return os.path.join(self._store.root, "settings.json")
+
+	def _loadNaturalSettings(self):
+		try:
+			with open(self._settingsPath(), encoding="utf-8") as f:
+				data = json.load(f)
+		except (OSError, ValueError):
+			data = {}
+		self._assigned = {k: v for k, v in data.get("assigned", {}).items() if v in self._store.voices}
+		self._naturalVoices = bool(data.get("enabled"))
+		self.preload()
+
+	def _saveNaturalSettings(self):
+		os.makedirs(self._store.root, exist_ok=True)
+		with open(self._settingsPath(), "w", encoding="utf-8") as f:
+			json.dump({"enabled": self._naturalVoices, "assigned": self._assigned}, f, indent="\t")
+
+	def assign(self, language, key):
+		"""Give a language a natural voice (None: eSpeak reads it)."""
+		if key:
+			self._assigned[language] = key
+			self._failed.pop(key, None)
+		else:
+			self._assigned.pop(language, None)
+		self._saveNaturalSettings()
+		self.preload()
+
+	def assigned(self):
+		return dict(self._assigned)
+
+	def preload(self):
+		"""Load the chosen voices in the background, so the first words are not late."""
+		if not (self._naturalVoices and self._assigned):
+			return
+		keys = [k for k in self._assigned.values() if self._store.is_installed(k)]
+
+		def load():
+			for key in keys[: self._natural.KEEP]:
+				try:
+					self._natural.voice(key)
+				except Exception:
+					self._failed[key] = time.monotonic()
+					log.error(f"Natural voice {key} failed to load", exc_info=True)
+
+		threading.Thread(target=load, name="espeakAdvanced.preload", daemon=True).start()
+
+	def _get_naturalVoices(self) -> bool:
+		return self._naturalVoices
+
+	def _set_naturalVoices(self, value: bool):
+		value = bool(value) and self._natural is not None
+		if value == self._naturalVoices:
+			return
+		self._naturalVoices = value
+		self._saveNaturalSettings()
+		if value:
+			self.preload()
+		elif self._natural is not None:
+			self._natural.unload()
+
+	def _voiceFor(self, language):
+		"""The installed natural voice chosen for a language, or None."""
+		key = self._assigned.get(self._naturalModule.family(language))
+		if not key or not self._store.is_installed(key):
+			return None
+		# A voice that failed to load waits a minute before it is tried again.
+		failed = self._failed.get(key)
+		return None if failed and time.monotonic() - failed < _RETRY_SECONDS else key
+
+	def _readsLetters(self, key):
+		if key not in self._configs:
+			self._configs[key] = self._naturalModule.Config(key, self._store.config_path(key)).reads_letters
+		return self._configs[key]
+
+	# Speech
+
+	def speak(self, speechSequence):
+		if not (self._naturalVoices and self._assigned):
+			return super().speak(speechSequence)
+		plan = self._plan(speechSequence)
+		if all(isinstance(p, str) for p in plan.parts):
+			# No natural voice reads any of it: exactly as without them.
+			return super().speak(speechSequence)
+		_engine.speak(plan)
+
+	def _plan(self, sequence):
+		"""Split a speech sequence by who reads each part, keeping its commands in order."""
+		natural = self._naturalModule
+		plan = _Plan(self._generation)
+		espeak = []  # the eSpeak part being built: NVDA speech items
+		espeakLang = [None]
+		# natural parts: [key, [("text", s, eSpeak's SSML for s) | ("index", n) | ("break", ms)]]
+		spoken = []
+		language = None
+		characters = False
+
+		def flushEspeak():
+			if any(isinstance(x, (str, IndexCommand, BreakCommand))
+					or type(x).__name__ in ("PhonemeCommand", "BeepCommand", "WaveFileCommand") for x in espeak):
+				plan.parts.append(self._ssml(espeakLang[0], espeak))
+			espeak.clear()
+
+		def toEspeak(lang, item):
+			if espeak and espeakLang[0] != lang:
+				flushEspeak()
+			espeakLang[0] = lang
+			espeak.append(item)
+
+		def toNatural(key, lang, text):
+			flushEspeak()
+			# eSpeak reads it instead if the voice fails; made here, on NVDA's thread.
+			entry = ("text", text, self._ssml(lang, [text]))
+			if not (spoken and plan.parts and plan.parts[-1] is spoken[-1] and spoken[-1][0] == key):
+				spoken.append([key, []])
+				plan.parts.append(spoken[-1])
+			spoken[-1][1].append(entry)
+
+		def current():
+			"""Who the next command goes with: the part being built."""
+			return "espeak" if espeak or not (plan.parts and isinstance(plan.parts[-1], list)) else "natural"
+
+		for item in sequence:
+			if isinstance(item, LangChangeCommand):
+				language = item.lang
+			elif isinstance(item, CharacterModeCommand):
+				characters = item.state
+				toEspeak(language, item)
+			elif isinstance(item, str):
+				base = language or self._language
+				if characters or _isLoneCharacter(item):
+					toEspeak(language, item)
+					continue
+				for runLang, text in natural.script_runs(item, base):
+					key = self._voiceFor(runLang)
+					same = runLang == natural.family(base)
+					lang = language if same else runLang
+					if key is None:
+						# A run in another script with no natural voice: eSpeak in its
+						# language when the text around it is natural, else as before.
+						toEspeak(lang if self._voiceFor(natural.family(base)) else language, text)
+					elif self._readsLetters(key):
+						for digits, piece in natural.digit_runs(text):
+							if digits:
+								toEspeak(lang, piece)
+							else:
+								toNatural(key, lang, piece)
+					else:
+						toNatural(key, lang, text)
+			elif isinstance(item, IndexCommand):
+				if current() == "natural":
+					plan.parts[-1][1].append(("index", item.index))
+				else:
+					toEspeak(espeakLang[0] if espeak else language, item)
+			elif isinstance(item, BreakCommand) and current() == "natural":
+				plan.parts[-1][1].append(("break", item.time))
+			else:
+				toEspeak(espeakLang[0] if espeak else language, item)
+		flushEspeak()
+		return plan
+
+	def _ssml(self, language, items):
+		"""The SSML NVDA's own driver makes for these items (its speak(), captured)."""
+		captured = []
+		speak = _engine.speak
+		_engine.speak = captured.append
+		try:
+			prefix = [LangChangeCommand(language)] if language else []
+			super().speak(prefix + list(items))
+		finally:
+			_engine.speak = speak
+		return "".join(captured)
+
+	def _heldIndex(self, index):
+		if index is None and self._player.hold:
+			return
+		self._onIndex(index)
+
+	def _speakPlan(self, plan):
+		"""Runs on the engine's background thread, in order with other speech."""
+		if isinstance(plan, str):
+			return self._espeakSpeak(plan)
+		generation = plan.generation
+
+		def stopped():
+			return generation != self._generation
+
+		player = self._player
+		try:
+			for i, part in enumerate(plan.parts):
+				if stopped():
+					return
+				last = i == len(plan.parts) - 1
+				player.hold = not last
+				if isinstance(part, str):
+					self._espeakSpeak(part)
+					continue
+				_engine.isSpeaking = True
+				self._speakNatural(part[0], part[1], stopped)
+			if not stopped() and not isinstance(plan.parts[-1], str):
+				player.hold = False
+				player.real.idle()
+				_engine.isSpeaking = False
+				self._onIndex(None)
+		finally:
+			player.hold = False
+
+	def _speakNatural(self, key, entries, stopped):
+		rate = _engine.getParameter(_engine.espeakRATE, 1)
+		speed = max(0.3, rate / _ESPEAK_DEFAULT_WPM)
+		pitch = self.pitch
+		# NVDA's 40-50 (eSpeak's own range of defaults) keep the voice's own pitch.
+		pitchFactor = 2 ** ((pitch - 40) / 100) if pitch < 40 else 2 ** ((pitch - 50) / 100) if pitch > 50 else 1.0
+		volume = max(0, self.volume) / 100
+		player = self._player.real
+		outRate = player.samplesPerSec
+		for kind, value, *fallback in entries:
+			if stopped():
+				return
+			if kind == "index":
+				player.feed(b"", onDone=lambda index=value: self._onIndex(index))
+			elif kind == "break":
+				player.feed(bytes(2 * int(outRate * value / 1000)))
+			else:
+				try:
+					self._natural.speak(key, value, outRate, speed, pitchFactor, volume, player.feed, stopped)
+				except self._naturalModule.Stopped:
+					return
+				except Exception:
+					log.error(f"Natural voice {key} failed; eSpeak reads instead", exc_info=True)
+					self._failed[key] = time.monotonic()
+					# eSpeak's own "done" would end the sequence here: hold it.
+					hold, self._player.hold = self._player.hold, True
+					try:
+						self._espeakSpeak(fallback[0])
+					finally:
+						self._player.hold = hold
+					_engine.isSpeaking = True
+
+	def preview(self, key, language, text):
+		"""Read text with a natural voice now, in use or not (the panel's Listen)."""
+		import speech
+
+		speech.cancelSpeech()
+		plan = _Plan(self._generation)
+		plan.parts.append([key, [("text", text, self._ssml(language, [text]))]])
+		self._failed.pop(key, None)
+		_engine.speak(plan)
+
+	def cancel(self):
+		self._generation += 1
+		super().cancel()
+		if self._natural is not None:
+			self._natural.stop()
+
+	def _get_betterPronunciation(self) -> bool:
+		return self._betterPronunciation
+
+	def _set_betterPronunciation(self, value: bool):
+		self._betterPronunciation = bool(value)
+		# The engine reloads the loaded dictionaries when this bit changes.
+		_engine.setParameter(_ESPEAK_OPTIONS, _BETTER_PRONUNCIATION if value else 0, 0)
+
+	@classmethod
+	def check(cls):
+		return os.path.isfile(_DLL_PATH) and os.path.isdir(
+			os.path.join(_ADDON_DIR, "synthDrivers", "espeak-ng-data"),
+		)
