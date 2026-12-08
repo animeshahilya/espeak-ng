@@ -4,7 +4,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.5.1'
+        classpath 'com.android.tools.build:gradle:9.5.3'
         // createPackedAssets: zstd-compresses the dictionaries and data/ put in the APK
         classpath 'com.github.luben:zstd-jni:1.5.7-28'
     }
@@ -79,19 +79,19 @@ dependencies {
     // User-dictionary regex rules run on RE2/J: linear time whatever the
     // pattern, so an imported rule can never freeze speech (Android's regex
     // engine backtracks and cannot be interrupted). Pure Java, BSD-style.
-    implementation 'com.google.re2j:re2j:1.8'
+    implementation 'com.google.re2j:re2j:1.9'
     // Piper natural voices: ONNX Runtime runs the VITS models on the CPU.
     // A full (not "minimal") build: Piper models are plain ONNX files from
     // the voice catalog, optimized on the phone. Only arm64-v8a ships.
-    // ONNX Runtime 1.30.0 built for this app by tools/ort-voices/build.sh:
+    // ONNX Runtime 1.32.0 built for this app by tools/ort-voices/build.sh:
     // arm64 only, only the operators the natural voices use, no
-    // NNAPI/XNNPACK/WebGPU/telemetry - libonnxruntime.so 16 MB instead of
+    // NNAPI/XNNPACK/WebGPU/telemetry - libonnxruntime.so 17.5 MB instead of
     // Microsoft's 33 (APK 34.7 -> 28.4 MB). Both arm64 APKs use it; the lite
     // APK only compiles against it and never runs it.
     if (lite) {
-        compileOnly files('libs/onnxruntime-voices-1.30.0.aar')
+        compileOnly files('libs/onnxruntime-voices-1.32.0.aar')
     } else {
-        implementation files('libs/onnxruntime-voices-1.30.0.aar')
+        implementation files('libs/onnxruntime-voices-1.32.0.aar')
     }
     testImplementation 'junit:junit:4.13.2'
     // Writes the tar archives VoiceImportTest reads (the app reads them itself).

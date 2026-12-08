@@ -1225,6 +1225,19 @@ voices" does not, so voices can still be deleted to free space.
   the slim runtime from; Microsoft's AAR is 36 MB unpacked (vs ours 17) and
   merges `ai.onnxruntime.TelemetryInitializer` and ACCESS_NETWORK_STATE back
   into the manifest.
+  **Adopted 2026-12-08**: the repo is back, `libs/onnxruntime-voices-1.32.0.aar`
+  built by `tools/ort-voices/build.sh` from v1.32.0 with NDK 30 and the same
+  `voices_ops.config` (libonnxruntime.so 16.1 -> 17.6 MB). Pixel 11 Pro, same
+  phone and voices, `PiperEngine` "loaded in" log (one line per model load):
+  Amy ~555 -> 184-220 ms, Thorsten ~620 -> 214-272, Kitten ~680 -> ~300,
+  Pocket ~685 -> 411-442, tiny-voca 273 -> 107-117, Chetan ~300 -> 263-271.
+  Both paths checked: voices optimized by 1.30 (adopted under the new name)
+  and voices installed fresh (optimized by 1.32) load equally fast. No
+  missing kernels: all seven engines spoke, PiperE2E 10/10, full device suite
+  205/205 (Snapshot and Bench excluded). Release R8 mapping keeps all 71
+  `ai.onnxruntime` classes by name. `PiperBenchDeviceTest` no longer finds
+  installed voices (they are stored only as `model.<ver>.enc/dec.ort` now);
+  use the log line instead.
 - **Imported voices** (2026-10-27, `piper/VoiceImport`, Natural voices ->
   Import a voice file): a voice the user downloaded elsewhere - a sherpa-onnx
   archive (`vits-piper-*.tar.bz2`, `vits-coqui-*.tar.bz2`), a .zip or .tar.gz

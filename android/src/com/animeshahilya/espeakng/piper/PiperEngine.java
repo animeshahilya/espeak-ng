@@ -449,7 +449,13 @@ public final class PiperEngine {
                     }
                 }
             }
-            return learnStreamLevel(PiperModel.load(onnx, config, inferenceThreads()), onnx);
+            final long t0 = android.os.SystemClock.elapsedRealtime();
+            final PiperModel model = PiperModel.load(onnx, config, inferenceThreads());
+            // Load time per voice and runtime, for comparing ONNX Runtime versions on a phone.
+            android.util.Log.i("PiperEngine", key + " loaded in "
+                    + (android.os.SystemClock.elapsedRealtime() - t0) + " ms (ONNX Runtime "
+                    + PiperModel.loadedRuntimeVersion() + ")");
+            return learnStreamLevel(model, onnx);
         } finally {
             exitNative(key);
         }

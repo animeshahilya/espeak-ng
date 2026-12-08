@@ -12,6 +12,7 @@ The espeak-ng project is a fork of the espeak project.
 *  **Natural voices**:
    *  Added Afrikaans and Kurmanji Kurdish, and updated Arabic, Sinhala, Tamil and Gujarati with clearer new voices.
    *  Norwegian and Mandarin now match their natural voices when selected directly.
+   *  Natural voices load two to three times faster.
 *  **Better pronunciation**:
    *  New setting in Text and symbols, off by default: newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole. Off reads exactly like NVDA.
 *  **Other languages**:
