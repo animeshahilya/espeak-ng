@@ -13,7 +13,10 @@ The espeak-ng project is a fork of the espeak project.
    *  Added Afrikaans and Kurmanji Kurdish, and updated Arabic, Sinhala, Tamil and Gujarati with clearer new voices.
    *  Norwegian and Mandarin now match their natural voices when selected directly.
 *  **Better pronunciation**:
-   *  New setting in Text and symbols, off by default: newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Russian, Lithuanian, Italian, Hungarian, Finnish, Slovenian, Afrikaans, Belarusian, Persian, Pashto and Haitian Creole. Off reads exactly like NVDA.
+   *  New setting in Text and symbols, off by default: newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole. Off reads exactly like NVDA.
+*  **Other languages**:
+   *  Russian, Italian, Hungarian, Slovenian, Afrikaans, Latvian, Swedish, Polish and Dutch read many more words correctly, from the latest eSpeak NG.
+   *  Mongolian r is a real rolled r.
 *  **Urdu**:
    *  Numbers written in Urdu digits (۰ to ۹) are read aloud; before, they were skipped. The same fix applies to Sindhi and Pashto.
    *  ۲٫۵ is read as a decimal number, and years such as ۲۰۲۶ء and ۱۴۴۷ھ end with "isvi" and "hijri" instead of a letter name.
@@ -24,6 +27,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Number words are corrected, for example ಮೂವತ್ತು and ನಾನೂರು.
    *  Old letters such as ೞ and ೠ, and vowel signs typed in two parts, read correctly.
 *  **Indian languages**:
+   *  Bengali words such as পদ্ম, বিশ্ব, আত্মা, লক্ষ্মী and জ্ঞান are said the Bengali way: the ব or ম after a consonant doubles it instead of being spoken.
    *  ×, ÷ and ° are read in Hindi, for example 2×3 as "do guna teen".
    *  Bengali, Assamese, Gujarati, Marathi, Konkani, Nepali, Odia, Punjabi, Kannada, Malayalam, Tamil, Telugu, Sinhala and Sindhi name symbols such as +, =, ×, ÷, °, /, &, @ and # in their own language instead of switching to English or skipping them.
 *  **Shan**:

@@ -23,6 +23,9 @@ and rebuild. Each PR's own `test_phon` cases passed with the option on when it
 was added (2026-12-04: 31 PRs, 208 cases); one case per PR is in
 `tests/translate.test`.
 
+2026-12-08: upstream merged 2391, 2419, 2509, 2649, 2682, 2696, 2720, 2722
+and 2730; they are now in the base and their patches are gone.
+
 Only dictionary changes can be switched this way. PRs that also change the
 engine (Roman numerals, Turkish ordinals, Swedish times and abbreviation
 lookup) or a language's phonemes (Danish, Japanese, Russian soft sign) are not
@@ -30,17 +33,12 @@ here.
 
 | Language | Pull requests |
 |---|---|
-| Afrikaans | 2722 |
 | Belarusian | 1509 |
-| Dutch | 2648-2664 (13) |
+| Dutch | 2648-2664 (12; 2649 merged) |
 | Finnish | 2390 |
 | Haitian Creole | 2510 |
-| Hungarian | 2509 |
-| Italian | 2419 |
 | Lithuanian | 2629 |
 | Pashto | 2466 |
 | Persian | 2554 |
-| Polish | 2631, 2695, 2696, 2697 |
-| Russian | 2682 |
-| Slovenian | 2720 |
-| Swedish | 2391, 2729, 2730 |
+| Polish | 2631, 2695, 2697 |
+| Swedish | 2729 |

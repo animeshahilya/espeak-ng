@@ -66,7 +66,7 @@ int main(int argc, char **argv)
 
 	TEST_ASSERT(espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, NULL, espeakINITIALIZE_DONT_EXIT) == 22050);
 	check("nl", "sherry", 1);                   // nl-better: English loanwords the Dutch way
-	check("sv", "3,5 miljoner", 1);             // sv-better: the decimal comma is "komma"
+	check("sv", "Vi ses kl.", 1);               // sv-better: common abbreviations in full
 	check("en", "hello", 0);                    // no en-better
 	// a voice loaded while the option is on gets its better dictionary at once
 	TEST_ASSERT(espeak_SetParameter(espeakOPTIONS, 2, 0) == EE_OK);

@@ -1804,7 +1804,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
   counts (`130` voices / `58` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
-  14 languages in `dictsource/better/`, verified by `android/tools/update_better_dicts.py --check`,
+  9 languages in `dictsource/better/` since 2026-12-08, when 9 of its PRs merged upstream and moved into the base, verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).
 `tests/checkNatural.py` installs voices into a scratch folder, speaks each
 kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
