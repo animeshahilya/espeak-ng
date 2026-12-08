@@ -2,8 +2,8 @@
   "versionCode": 40,
   "versionName": "2.15",
   "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
-  "sha256": "68c65f4be1e6652376b30bec63064dcfe655791771bd789e8361909b39d79c58",
+  "sha256": "58fdd61483453df8714e5592b60fae57ff70642b2f96284864721610356bb2d8",
   "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
-  "snapdragonSha256": "68c65f4be1e6652376b30bec63064dcfe655791771bd789e8361909b39d79c58",
+  "snapdragonSha256": "58fdd61483453df8714e5592b60fae57ff70642b2f96284864721610356bb2d8",
   "notes": "A clearer natural voice for nine Indian languages, new light voices for Russian, Spanish, French, Arabic and English, natural voices that load two to three times faster, and many pronunciation fixes."
 }
