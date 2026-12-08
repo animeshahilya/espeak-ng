@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(146, voices.size()); // 120 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2)
+        assertEquals(152, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -247,6 +247,10 @@ public class PiperCatalogTest {
         assertEquals("de_DE-kitten_lukas-medium", keptAsset().get("de").iterator().next());
         assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
         assertEquals("it_IT-kitten_davide-medium", keptAsset().get("it").iterator().next());
+        assertEquals("af_ZA-google-medium", keptAsset().get("af").iterator().next());
+        assertEquals("ku_TR-berfin_renas-medium", keptAsset().get("ku").iterator().next());
+        assertEquals("ar_JO-clartts-medium", keptAsset().get("ar").iterator().next());
+        assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
     }
 
     @Test
@@ -311,6 +315,11 @@ public class PiperCatalogTest {
     public void languageKeysBridgeLegacyCodes() {
         // Piper says "id", Java may say "in": both must meet at "ind".
         assertEquals(PiperVoiceStore.languageKey("id"), PiperVoiceStore.languageKey(new Locale("in")));
+        assertEquals("zho", PiperVoiceStore.languageKey("zh"));
+        assertEquals("zho", PiperVoiceStore.languageKey("cmn"));
+        assertEquals("nor", PiperVoiceStore.languageKey("no"));
+        assertEquals("nor", PiperVoiceStore.languageKey("nb"));
+        assertEquals("nor", PiperVoiceStore.languageKey(new Locale("nb", "NO")));
         assertEquals("hin", PiperVoiceStore.languageKey("hi"));
         assertEquals(PiperVoiceStore.languageKey("en"), PiperVoiceStore.languageKey(Locale.US));
     }

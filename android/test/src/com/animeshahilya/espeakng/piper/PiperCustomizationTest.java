@@ -7,6 +7,7 @@ import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.SharedPreferences;
 
@@ -119,5 +120,20 @@ public class PiperCustomizationTest {
         assertNull(PiperSettings.countryName("india"));
         assertNull(PiperSettings.countryName(""));
         assertNull(PiperSettings.countryName(null));
+    }
+
+    @Test
+    public void pinnedRhasspySampleUrlsAndSpeakerDefaults() {
+        assertEquals(7, PiperVoiceConfig.defaultSpeakerFor("af_ZA-google-medium"));
+        assertEquals(1, PiperVoiceConfig.defaultSpeakerFor("ku_TR-berfin_renas-medium"));
+        assertEquals(1, PiperVoiceConfig.defaultSpeakerFor("si_LK-google-medium"));
+        assertEquals(0, PiperVoiceConfig.defaultSpeakerFor("en_US-amy-medium"));
+        assertTrue(PiperVoiceConfig.TASHKEEL.contains("ar_JO-clartts-medium"));
+        final PiperDownloads.CatalogVoice af = new PiperDownloads.CatalogVoice();
+        af.key = "af_ZA-google-medium";
+        af.baseUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/";
+        af.modelPath = "af/af_ZA/google/medium/af_ZA-google-medium.onnx";
+        assertEquals("https://rhasspy.github.io/piper-samples/samples/af/af_ZA/google/medium/speaker_7.mp3",
+                af.sampleUrl());
     }
 }

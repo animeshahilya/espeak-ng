@@ -344,7 +344,16 @@ public final class PiperVoiceStore {
             return "";
         }
         final String iso3 = Voice.iso3Language(locale);
-        return iso3.isEmpty() ? locale.getLanguage() : iso3;
+        final String code = iso3.isEmpty() ? locale.getLanguage() : iso3;
+        // Piper spells Chinese "zh" (zho) and Norwegian "no" (nor), while
+        // eSpeak uses "cmn" and "nb" (nob).
+        if ("cmn".equals(code)) {
+            return "zho";
+        }
+        if ("nob".equals(code)) {
+            return "nor";
+        }
+        return code;
     }
 
     @SuppressWarnings("deprecation")

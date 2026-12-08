@@ -119,7 +119,22 @@ public final class PiperVoiceConfig {
 
     /** Arabic voices trained on vowelled text: see {@link Tashkeel}. */
     static final java.util.Set<String> TASHKEEL = new java.util.HashSet<>(Arrays.asList(
-            "ar_JO-kareem-medium"));
+            "ar_JO-kareem-medium", "ar_JO-clartts-medium"));
+
+    /** Verified clearest speakers for multi-speaker models whose config defaults to 0. */
+    private static final Map<String, Integer> DEFAULT_SPEAKER;
+    static {
+        final Map<String, Integer> m = new HashMap<>();
+        m.put("af_ZA-google-medium", 7);
+        m.put("ku_TR-berfin_renas-medium", 1);
+        m.put("si_LK-google-medium", 1);
+        DEFAULT_SPEAKER = Collections.unmodifiableMap(m);
+    }
+
+    static int defaultSpeakerFor(String key) {
+        final Integer spk = key != null ? DEFAULT_SPEAKER.get(key) : null;
+        return spk != null ? spk : 0;
+    }
 
     static final String PAD = "_";
     static final String BOS = "^";
@@ -405,7 +420,8 @@ public final class PiperVoiceConfig {
         b.noiseW = inference != null ? (float) inference.optDouble("noise_w", 0.8) : 0.8f;
 
         b.numSpeakers = root.optInt("num_speakers", 1);
-        b.defaultSpeakerId = root.optInt("default_speaker_id", 0);
+        final int configSpeaker = root.optInt("default_speaker_id", 0);
+        b.defaultSpeakerId = configSpeaker != 0 ? configSpeaker : defaultSpeakerFor(key);
         b.speakerNames = new String[Math.max(1, b.numSpeakers)];
         final JSONObject speakers = root.optJSONObject("speaker_id_map");
         if (speakers != null) {

@@ -1,5 +1,9 @@
 {
+ "af": [
+  "af_ZA-google-medium"
+ ],
  "ar": [
+  "ar_JO-clartts-medium",
   "ar_JO-kareem-medium",
   "ar_AE-emirati_female-medium"
  ],
@@ -87,6 +91,7 @@
  ],
  "gu": [
   "gu_IN-nita-medium",
+  "gu_IN-google-medium",
   "gu_IN-jay-medium"
  ],
  "hi": [
@@ -130,6 +135,9 @@
  ],
  "ko": [
   "ko_KR-kss-medium"
+ ],
+ "ku": [
+  "ku_TR-berfin_renas-medium"
  ],
  "lb": [
   "lb_LU-marylux-medium"
@@ -187,6 +195,7 @@
   "sa_IN-vedant-medium"
  ],
  "si": [
+  "si_LK-google-medium",
   "si_LK-dilu-medium",
   "si_LK-sinhala-medium"
  ],
@@ -211,7 +220,8 @@
  ],
  "ta": [
   "ta_IN-rasa_male-medium",
-  "ta_IN-rasa_female-medium"
+  "ta_IN-rasa_female-medium",
+  "ta_IN-google-medium"
  ],
  "te": [
   "te_IN-padmavathi-medium",

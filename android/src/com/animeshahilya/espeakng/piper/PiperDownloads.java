@@ -211,6 +211,11 @@ public final class PiperDownloads {
         }
 
         public String sampleUrl() {
+            if (baseUrl != null && baseUrl.startsWith("https://huggingface.co/rhasspy/piper-voices/")) {
+                final int slash = modelPath.lastIndexOf('/');
+                final int spk = PiperVoiceConfig.defaultSpeakerFor(key);
+                return slash < 0 ? null : asciiUrl(SAMPLES_BASE + modelPath.substring(0, slash) + "/speaker_" + spk + ".mp3");
+            }
             if (!REPO_BASE.equals(baseUrl)) {
                 // Only the bundled list sets another base_url; each of its
                 // voices has a recording in EXTRA_SAMPLES (piper-samples only
