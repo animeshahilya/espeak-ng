@@ -1,9 +1,9 @@
 {
-  "versionCode": 39,
-  "versionName": "2.14",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.14/espeak-ng-2.14.apk",
-  "sha256": "e6737e4a3a5cc071542fa44c0bf2c268273aa872c15caf770f3cf2a0c801e511",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.14/espeak-ng-2.14.apk",
-  "snapdragonSha256": "e6737e4a3a5cc071542fa44c0bf2c268273aa872c15caf770f3cf2a0c801e511",
-  "notes": "Pocket and Kitten natural voices, a clearer Urdu voice and five clearer retrained voices, one recommended voice per language, and one app for every phone (the Snapdragon edition, Phonon and Supertonic are gone)."
+  "versionCode": 40,
+  "versionName": "2.15",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
+  "sha256": "68c65f4be1e6652376b30bec63064dcfe655791771bd789e8361909b39d79c58",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
+  "snapdragonSha256": "68c65f4be1e6652376b30bec63064dcfe655791771bd789e8361909b39d79c58",
+  "notes": "A clearer natural voice for nine Indian languages, new light voices for Russian, Spanish, French, Arabic and English, natural voices that load two to three times faster, and many pronunciation fixes."
 }
