@@ -1,6 +1,6 @@
 # Contributing to eSpeak NG Advanced
 
-Thank you for your interest in contributing. This project is a fork of [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng) that makes eSpeak NG an Android text-to-speech engine for screen reader users, with an NVDA add-on built from the same engine.
+Thank you for your interest in contributing. This project is a fork of [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng) that makes eSpeak NG an Android text-to-speech engine for screen reader users.
 
 ## Ways to Contribute
 
@@ -8,7 +8,7 @@ Thank you for your interest in contributing. This project is a fork of [espeak-n
 - **Feature requests** - Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md)
 - **Code contributions** - Fork, branch, and open a PR
 - **Translations** - Help translate the UI via [Transifex](https://www.transifex.com/espeak-ng/espeak-ng-android/)
-- **Testing** - Try new releases on your phone or in NVDA and report what goes wrong
+- **Testing** - Try new releases on your phone and report what goes wrong
 
 ## Development Setup
 
@@ -84,7 +84,7 @@ Voice data comes from `dictsource/` and `phsource/`. To update:
 
 ## Architecture Notes
 
-See [CLAUDE.md](CLAUDE.md) for architecture, build configuration and common workflows, and the [README](README.md#nvda-add-on) for building the NVDA add-on.
+See [CLAUDE.md](CLAUDE.md) for architecture, build configuration and common workflows.
 
 ## License
 

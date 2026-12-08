@@ -54,7 +54,6 @@ We follow [Coordinated Vulnerability Disclosure](https://en.wikipedia.org/wiki/C
 
 This policy covers:
 - The Android app (`android/` directory)
-- The NVDA add-on (`nvda-addon/` directory)
 - The bundled `libespeak-ng` native library
 - Build infrastructure (Gradle, GitHub Actions)
 

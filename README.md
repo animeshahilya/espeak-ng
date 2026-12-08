@@ -8,7 +8,7 @@
 [![150+ languages](https://img.shields.io/badge/Languages-150%2B-brightgreen.svg)](espeak-ng-data/lang)
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
 
-eSpeak NG Advanced is eSpeak NG as an Android text-to-speech engine, made for screen reader users: TalkBack, Jieshuo, Commentary and others. An NVDA add-on brings the same engine and voices to Windows.
+eSpeak NG Advanced is eSpeak NG as an Android text-to-speech engine, made for screen reader users: TalkBack, Jieshuo, Commentary and others.
 
 It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already use NVDA. The Indian languages are the one exception: they get extra fixes here, and those fixes change Indian voices only. Everything else beyond NVDA is a setting you turn on yourself.
 
@@ -36,7 +36,6 @@ It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already
 - [Natural voices](#natural-voices)
 - [User dictionary](#user-dictionary)
 - [Indian languages](#indian-languages)
-- [NVDA add-on](#nvda-add-on)
 - [Building](#building)
 - [Testing](#testing)
 - [Contributing](#contributing)
@@ -164,26 +163,6 @@ The only changes that go beyond NVDA by default are here, and they apply to Indi
 - **Indian English (`en-in`):** retroflex `t` and `d`, dental `th`, a merged `w` and `v`, single vowels in "face" and "goat", a clear `l`, and a full `r`.
 - **Hindi, Urdu, Bengali, Kannada and related languages:** pronunciation fixes, including word-final vowel length, symbols named in the language itself instead of in English, and Urdu digits read aloud.
 - **Indian numbering:** see [Numbers](#reading).
-
----
-
-## NVDA add-on
-
-`nvda-addon/` packages this fork's engine and natural voices as an NVDA synthesizer, **eSpeak NG Advanced**, so NVDA on Windows sounds the same as the app. It runs NVDA's own eSpeak NG driver on this engine, so settings, rate boost and language switching work as with NVDA's built-in eSpeak NG, which stays available beside it. It adds an opt-in **Better pronunciation** checkbox and, on 64-bit NVDA, natural voices: 150 voices in 58 languages, chosen per language. See its [readme](nvda-addon/readme.md).
-
-Requires NVDA 2024.1 or later, 32-bit or 64-bit. Natural voices need 64-bit NVDA 2026.1 or later.
-
-To build it you need Visual Studio (or its Build Tools) with the C compiler, CMake, and `pip install scons markdown`. Run these from `nvda-addon/`:
-
-```bash
-python buildEngine.py
-```
-
-```bash
-scons
-```
-
-`buildEngine.py` compiles the voice data and the 64-bit and 32-bit engine DLLs into `addon/`, and `scons` packages `espeakAdvanced-<version>.nvda-addon`. `python tests/checkEngine.py` checks the 64-bit DLL outside NVDA, and `python tests/testNaturalUnit.py` runs the natural-voice unit tests.
 
 ---
 
