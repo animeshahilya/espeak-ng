@@ -16,7 +16,6 @@
  */
 
 package com.animeshahilya.espeakng.ui.preference;
-import com.animeshahilya.espeakng.Voice;
 
 import android.content.Context;
 import android.content.SharedPreferences;

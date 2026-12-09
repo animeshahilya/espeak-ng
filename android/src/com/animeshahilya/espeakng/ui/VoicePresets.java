@@ -217,18 +217,13 @@ public final class VoicePresets {
                         fill(context, screen, prefs);
                     }
                 })
-                .setNegativeButton(R.string.dict_back, null)
+                .setNegativeButton(R.string.dialog_close, null)
                 .create();
-        dialog.setOnShowListener(d -> SettingsDialogs.markAlertTitleHeading(dialog));
-        dialog.show();
+        SettingsDialogs.show(dialog);
     }
 
     private static void askName(Context context, PreferenceScreen screen, SharedPreferences prefs) {
-        final float density = context.getResources().getDisplayMetrics().density;
-        final LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        final int pad = (int) (24 * density + 0.5f);
-        layout.setPadding(pad, (int) (8 * density + 0.5f), pad, 0);
+        final LinearLayout layout = SettingsDialogs.column(context);
         final EditText input = UserDictionaryScreen.labeledInput(context, layout,
                 context.getString(R.string.preset_name), context.getString(R.string.preset_name_hint), "",
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -244,8 +239,7 @@ public final class VoicePresets {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        dialog.setOnShowListener(d -> SettingsDialogs.markAlertTitleHeading(dialog));
-        dialog.show();
+        SettingsDialogs.show(dialog);
     }
 
     private static void saveAndRefresh(Context context, PreferenceScreen screen, SharedPreferences prefs,

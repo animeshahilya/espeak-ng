@@ -59,7 +59,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import android.view.ViewParent;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The user dictionary editor: rule list with search and category filter,
@@ -365,7 +364,7 @@ public final class UserDictionaryScreen {
                                 filterValueFor(filterValues, filterPos[0]));
                     }
                 })
-                .setNegativeButton(R.string.dict_back, null)
+                .setNegativeButton(R.string.dialog_close, null)
                 .create();
 
         lvRules.setOnItemClickListener(new AdapterView.OnItemClickListener() {
@@ -384,8 +383,7 @@ public final class UserDictionaryScreen {
         // A debounced filter still pending when the dialog closes must not
         // run against detached views.
         dialog.setOnDismissListener(d -> filterHandler.removeCallbacks(updateList));
-        dialog.show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
+        SettingsDialogs.show(dialog);
     }
 
     /**
@@ -460,19 +458,17 @@ public final class UserDictionaryScreen {
                                         }
                                     })
                                     .create();
-                            confirmDialog.show();
-                            SettingsDialogs.markAlertTitleHeading(confirmDialog);
+                            SettingsDialogs.show(confirmDialog);
                         }
                     }
                 })
-                .setNegativeButton(R.string.dict_back, new DialogInterface.OnClickListener() {
+                .setNegativeButton(R.string.dialog_back, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         showDialog(context, searchQuery, categoryFilter);
                     }
                 })
                 .create();
-        actionsDialog.show();
-        SettingsDialogs.markAlertTitleHeading(actionsDialog);
+        SettingsDialogs.show(actionsDialog);
     }
 
     private static void showDictionaryImportExportDialog(final Context context, final String searchQuery, final String categoryFilter) {
@@ -503,14 +499,13 @@ public final class UserDictionaryScreen {
                         }
                     }
                 })
-                .setNegativeButton(R.string.dict_back, new DialogInterface.OnClickListener() {
+                .setNegativeButton(R.string.dialog_back, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         showDialog(context, searchQuery, categoryFilter);
                     }
                 })
                 .create();
-        toolsDialog.show();
-        SettingsDialogs.markAlertTitleHeading(toolsDialog);
+        SettingsDialogs.show(toolsDialog);
     }
 
     private static void shareDictionary(final Context context) {
@@ -594,10 +589,6 @@ public final class UserDictionaryScreen {
         SpeechPreview.speakPreview(context, text, "dict_preview");
     }
 
-    private static void showAddRuleDialog(final Context context) {
-        showAddRuleDialog(context, "", "all");
-    }
-
     private static void showAddRuleDialog(final Context context, final String searchQuery, final String categoryFilter) {
         showEditRuleDialog(context, searchQuery, categoryFilter, -1);
     }
@@ -610,12 +601,8 @@ public final class UserDictionaryScreen {
 
         float density = context.getResources().getDisplayMetrics().density;
         int minTouch = (int) (48 * density + 0.5f);
-        int padH = (int) (20 * density + 0.5f);
-        int padV = (int) (12 * density + 0.5f);
 
-        final LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(padH, padV, padH, padV);
+        final LinearLayout layout = SettingsDialogs.column(context);
 
         final EditText etPattern = labeledInput(context, layout,
                 context.getString(R.string.dict_label_pattern),
@@ -758,8 +745,7 @@ public final class UserDictionaryScreen {
                 })
                 .create();
 
-        dialog.show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
+        SettingsDialogs.show(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             @Override

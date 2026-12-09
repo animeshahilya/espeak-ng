@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.tts;
 
 import com.animeshahilya.espeakng.piper.PiperEngine;
-import com.animeshahilya.espeakng.Voice;
 
 /**
  * Streaming 16-bit mono resampler (windowed sinc, polyphase). A request has

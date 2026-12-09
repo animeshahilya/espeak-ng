@@ -601,33 +601,6 @@ public final class PiperDownloads {
     }
 
     /**
-     * Streams a download into {@code target} (through a .tmp file), keeping it
-     * only when its MD5 is {@code md5}: for files too big to hold in memory.
-     */
-    static void fetchFile(String urlString, long maxBytes, String md5, File target) throws IOException {
-        final File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
-        final java.security.MessageDigest digest;
-        try {
-            digest = java.security.MessageDigest.getInstance("MD5");
-        } catch (java.security.NoSuchAlgorithmException e) {
-            throw new IOException(e);
-        }
-        try (OutputStream out = new java.security.DigestOutputStream(
-                new java.io.BufferedOutputStream(new FileOutputStream(tmp)), digest)) {
-            fetchTo(urlString, maxBytes, out);
-        } catch (IOException e) {
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            throw e;
-        }
-        if (!md5.equalsIgnoreCase(FileUtils.hex(digest.digest())) || !tmp.renameTo(target)) {
-            //noinspection ResultOfMethodCallIgnored
-            tmp.delete();
-            throw new IOException("Checksum mismatch or cannot store " + target.getName());
-        }
-    }
-
-    /**
      * A URL with every non-ASCII character percent-encoded as UTF-8. rhasspy has a voice
      * with one in its path (pt_PT-tugão): sent raw, its sample was a 404 and its
      * downloads depended on each client's own encoding.

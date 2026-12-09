@@ -273,7 +273,8 @@
   <string name="dict_share_subject">eSpeak NG User Dictionary</string>
   <string name="dict_share_empty">No dictionary rules to share</string>
   <string name="dict_share_preparing">Preparing dictionary to share…</string>
-  <string name="dict_back">Back</string>
+  <string name="dialog_back">Back</string>
+  <string name="dialog_close">Close</string>
   <string name="dict_add_title">Add pronunciation rule</string>
   <string name="dict_edit_title">Edit pronunciation rule</string>
   <string name="dict_save">Save</string>
@@ -539,8 +540,8 @@
   <string name="update_up_to_date">You have the latest version, %1$s.</string>
   <string name="update_no_browser">No browser found to download the update. Get it from github.com/animeshahilya/espeak-ng/releases.</string>
   <string name="update_check_failed">Could not check for updates. Check your internet connection and try again.</string>
-  <string name="whats_new_title">What\'s new in 2.15</string>
-  <string name="whats_new_body">NEW IN 2.15\n• A clearer natural voice for nine Indian languages in one 30 MB download, recommended for Bengali, Gujarati, Marathi, Punjabi, Tamil, Telugu, Kannada and Malayalam.\n• New light voices for Russian, Spanish, French, Arabic and English, and new Afrikaans and Kurmanji voices.\n• Natural voices load two to three times faster, and the Hindi Kitten voices are much clearer at fast rates.\n• Better pronunciation: an optional setting with newer word fixes for nine languages.\n• Urdu digits, Kannada, Bengali and many other languages read more correctly.</string>
+  <string name="whats_new_title">What\'s new in 2.16</string>
+  <string name="whats_new_body">NEW IN 2.16\n• Central Kurdish (Sorani) now has a natural voice.\n• Two new light Russian natural voices, Tiny Vanya, a woman and a man. The woman is now the recommended Russian voice.\n• The user dictionary and voice preset windows close with a Close button, and the dictionary\'s add and edit window lines up with the others.\n• eSpeak NG Advanced is now also an NVDA add-on for Windows, with the same natural voices on 64-bit NVDA.</string>
 
   <!-- Favorite voices: pinned to the top of the system voice list -->
   <string name="screen_voice_list_title">Voice list</string>
@@ -736,7 +737,6 @@
   <string name="test_routing_espeak_voice">eSpeak, %1$s voice</string>
   <string name="test_routing_nothing">Nothing was read. Type some text and try again.</string>
   <string name="test_routing_edit">Try other text</string>
-  <string name="test_routing_close">Close</string>
   <string name="preview_last_heard">Last heard</string>
   <string name="dict_label_read_in">Read in</string>
   <string name="dict_read_in_usual">The usual voice</string>
@@ -774,8 +774,6 @@
   <string name="recent_speech_spell">Spell</string>
   <string name="recent_speech_copy">Copy</string>
   <string name="recent_speech_copied">Copied</string>
-  <string name="recent_speech_close">Close</string>
-  <string name="recent_speech_back">Back</string>
   <string name="screen_presets_title">Presets</string>
   <string name="screen_presets_summary">Switch voice setups in one tap, here, from a Quick Settings tile or Tasker</string>
   <string name="category_preset_files">Files</string>

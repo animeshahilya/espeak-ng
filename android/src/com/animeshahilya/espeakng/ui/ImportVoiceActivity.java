@@ -91,8 +91,7 @@ public class ImportVoiceActivity extends AppCompatActivity {
         if (mDialog != null) {
             mDialog.dismiss();
         }
-        mDialog = builder.show();
-        SettingsDialogs.markAlertTitleHeading(mDialog);
+        mDialog = SettingsDialogs.show(builder);
     }
 
     /** The files in an Open with (VIEW) or Share (SEND, SEND_MULTIPLE) intent. */

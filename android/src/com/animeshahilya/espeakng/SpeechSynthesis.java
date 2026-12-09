@@ -27,7 +27,6 @@ import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.text.AsciiUtils;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.tts.DownloadVoiceData;
-import com.animeshahilya.espeakng.tts.GetSampleText;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperPhonemes;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
@@ -407,10 +406,6 @@ public class SpeechSynthesis {
 
         public int getValue() {
             return nativeGetParameter(id, 1);
-        }
-
-        public void setValue(int value, int scale) {
-            setValue((value * scale) / 100);
         }
 
         public void setValue(int value) {

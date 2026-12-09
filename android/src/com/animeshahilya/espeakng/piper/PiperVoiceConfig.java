@@ -9,7 +9,6 @@
 
 package com.animeshahilya.espeakng.piper;
 import com.animeshahilya.espeakng.text.Tashkeel;
-import com.animeshahilya.espeakng.Voice;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -176,6 +175,12 @@ public final class PiperVoiceConfig {
     public final boolean finalStop;
     /** Long sentences read in short pieces: see {@link #SHORT_CHUNKS}. */
     public final boolean shortChunks;
+    /**
+     * False when the config says "lead_in": false: a 22050 Hz letter voice
+     * that says lone words better without the SYSPIN lead-in (Sorani Vekol:
+     * 22.4/18.6% -> 14.3/15.0% CER, two rounds). See PiperEngine.needsLeadIn.
+     */
+    public final boolean leadIn;
     /** Short input at no more than normal speed: see {@link #NORMAL_SPEED_SHORT_INPUT}. */
     public final boolean normalSpeedShortInput;
     /** Arabic text gets vowel marks first: see {@link #TASHKEEL}. */
@@ -190,6 +195,8 @@ public final class PiperVoiceConfig {
      * "kitten" block): tiny-urdu-tts learned short a as "a", r as "r";
      * Kitten voices other than Hindi read misaki's folds of tied eSpeak IPA
      * ("a^ɪ" -> "I"), so their list also asks for ties ({@link #wantsTies}).
+     * A letter voice's "text_fold" lands here too: letters typed from another
+     * keyboard -> the ones it was trained on (Sorani ك ي ة -> ک ی ە).
      */
     public final List<String[]> ipaReplace;
     /**
@@ -199,6 +206,11 @@ public final class PiperVoiceConfig {
      */
     public final Map<Character, String> tinyVocaFallback;
     public final boolean tinyVocaStress;
+    /**
+     * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
+     * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.
+     */
+    public final float tinyVocaPitchOffset;
     /** The RL10x Indic model's front end ("indic" in the "tiny_voca" block), else null ({@link TinyIndic}). */
     final TinyIndic.Frontend tinyIndic;
     /**
@@ -247,7 +259,9 @@ public final class PiperVoiceConfig {
         ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
+        tinyVocaPitchOffset = b.tinyVocaPitchOffset;
         tinyIndic = b.tinyIndic;
+        leadIn = b.leadIn;
     }
 
     public boolean isPocket() {
@@ -485,6 +499,7 @@ public final class PiperVoiceConfig {
         final JSONObject tv = root.optJSONObject("tiny_voca");
         if (tv != null) {
             b.tinyVocaStress = tv.optBoolean("stress", true);
+            b.tinyVocaPitchOffset = (float) tv.optDouble("pitch_offset", 0);
             b.tinyIndic = TinyIndic.parse(tv.optJSONObject("indic"));
             putReplace(b, tv.optJSONObject("replace"));
             final JSONObject fallback = tv.optJSONObject("fallback");
@@ -499,6 +514,8 @@ public final class PiperVoiceConfig {
                 }
             }
         }
+        putReplace(b, root.optJSONObject("text_fold"));
+        b.leadIn = root.optBoolean("lead_in", true);
         return new PiperVoiceConfig(b);
     }
 
@@ -558,7 +575,9 @@ public final class PiperVoiceConfig {
         final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;
+        float tinyVocaPitchOffset;
         TinyIndic.Frontend tinyIndic;
+        boolean leadIn = true;
     }
 }
 

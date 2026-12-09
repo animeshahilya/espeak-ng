@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Central Kurdish sample: the system's TTS settings "Play" and Test voice (a Sorani letter voice cannot read the English one). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <string name="sample_text" tools:ignore="StringFormatCount">ئەمە نموونەی دەقێکە کە بە کوردی دەخوێندرێتەوە.</string>
+</resources>

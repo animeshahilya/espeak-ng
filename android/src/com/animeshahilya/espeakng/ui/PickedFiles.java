@@ -243,7 +243,8 @@ public final class PickedFiles {
                                 cancelled.run();
                             }
                         })
-                        .show();
+                        .create();
+        SettingsDialogs.show(dialog);
         if (cancelled != null) {
             // The Cancel button dismisses without cancelling; a choice dismisses too.
             dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).setOnClickListener(v -> {
@@ -251,7 +252,6 @@ public final class PickedFiles {
                 cancelled.run();
             });
         }
-        SettingsDialogs.markAlertTitleHeading(dialog);
     }
 
     /** Up to {@code max} bytes from the stream (fewer only at its end). */

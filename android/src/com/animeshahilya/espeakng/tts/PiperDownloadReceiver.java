@@ -12,7 +12,6 @@ import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.piper.PiperDownloads;
 import com.animeshahilya.espeakng.piper.PiperSettings;
-import com.animeshahilya.espeakng.Voice;
 
 import android.app.DownloadManager;
 import android.content.BroadcastReceiver;

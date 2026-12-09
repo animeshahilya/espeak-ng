@@ -15,7 +15,6 @@
  */
 
 package com.animeshahilya.espeakng.text;
-import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.TtsService;
 import com.animeshahilya.espeakng.Voice;
@@ -25,8 +24,6 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -1238,10 +1235,6 @@ public final class TextPreprocessor {
         return text;
     }
 
-    public static String indianGroupedNumberToWords(String grouped) {
-        return indianGroupedNumberToWords(grouped, false, false);
-    }
-
     public static String indianGroupedNumberToWords(String grouped, boolean devanagari) {
         return indianGroupedNumberToWords(grouped, devanagari, false);
     }
@@ -1278,10 +1271,6 @@ public final class TextPreprocessor {
             }
         }
         return out.toString();
-    }
-
-    public static String indianRupeeAmountToWords(String amount) {
-        return indianRupeeAmountToWords(amount, false);
     }
 
     private static String paiseWord(int paise, boolean devanagari) {
@@ -1328,10 +1317,6 @@ public final class TextPreprocessor {
             return intWords + "." + fracPart + " " + rupeesWord;
         }
         return out.toString();
-    }
-
-    public static String indianRupeeShorthandToWords(String amount, String unit, boolean devanagari) {
-        return indianRupeeShorthandToWords(amount, unit, devanagari, false);
     }
 
     public static String indianRupeeShorthandToWords(String amount, String unit, boolean devanagari, boolean marathi) {
@@ -1439,10 +1424,6 @@ public final class TextPreprocessor {
             i += Character.charCount(cp);
         }
         return SPACE_RUNS.matcher(out.toString()).replaceAll(" ");
-    }
-
-    public static String expandPhoneticMode(String text) {
-        return expandPhoneticMode(text, "en");
     }
 
     /**

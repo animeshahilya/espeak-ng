@@ -22,6 +22,24 @@ import static org.junit.Assert.*;
  */
 public class PiperPhonemesTest {
 
+    /**
+     * Vekol (Central Kurdish) reads letters and knows only Sorani ones: text
+     * typed from an Arabic keyboard (ك ي ة, FLEURS has "پێشبڕكێ") is folded by
+     * its config's text_fold instead of losing those letters, one for one.
+     */
+    @Test
+    public void letterVoiceFoldsArabicKeyboardLetters() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("ckb_IQ-vekol-medium", new String(
+                java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test", "resources", "vekol_ckb.onnx.json")),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertFalse(c.usesEspeak());
+        assertEquals(PiperPhonemes.tokenize("پێشبڕکێ هەیە، ئەمە", c),
+                PiperPhonemes.tokenize("پێشبڕكێ هەيە، ئەمة", c));
+        for (String letter : PiperPhonemes.tokenize("كيىةھ", c)) {
+            assertTrue(letter, c.phonemeIdMap.containsKey(letter));
+        }
+    }
+
     private static final String AMY_SUBSET = "{"
             + "\"audio\": {\"sample_rate\": 16000, \"quality\": \"low\"},"
             + "\"espeak\": {\"voice\": \"en-us\"},"

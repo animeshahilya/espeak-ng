@@ -25,7 +25,6 @@ import android.speech.tts.TextToSpeech;
 import android.text.format.DateUtils;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.animeshahilya.espeakng.EspeakApp;
@@ -92,16 +91,16 @@ public class RecentSpeechActivity extends AppCompatActivity {
                         DateUtils.getRelativeTimeSpanString(item.at, now, DateUtils.SECOND_IN_MILLIS));
             }
             builder.setItems(labels, (d, which) -> showActions(items.get(which).text))
-                    .setNegativeButton(R.string.recent_speech_close, (d, w) -> finish());
+                    .setNegativeButton(R.string.dialog_close, (d, w) -> finish());
         }
-        show(builder);
+        SettingsDialogs.show(builder);
     }
 
     private void showActions(String text) {
         final CharSequence[] actions = {getString(R.string.recent_speech_again),
                 getString(R.string.recent_speech_slowly), getString(R.string.recent_speech_spell),
                 getString(R.string.recent_speech_copy)};
-        show(new MaterialAlertDialogBuilder(this)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(this)
                 .setTitle(shorten(text))
                 .setItems(actions, (d, which) -> {
                     switch (which) {
@@ -112,13 +111,8 @@ public class RecentSpeechActivity extends AppCompatActivity {
                     }
                     showActions(text); // stay on the item: spell it again, copy it...
                 })
-                .setNegativeButton(R.string.recent_speech_back, (d, w) -> showList())
+                .setNegativeButton(R.string.dialog_back, (d, w) -> showList())
                 .setOnCancelListener(d -> showList()));
-    }
-
-    private void show(MaterialAlertDialogBuilder builder) {
-        final AlertDialog dialog = builder.show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
     }
 
     private void whenReady(Runnable action) {

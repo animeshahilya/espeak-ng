@@ -18,7 +18,6 @@
 package com.animeshahilya.espeakng.util;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
-import com.animeshahilya.espeakng.Voice;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -54,10 +53,6 @@ public class FileUtils {
 
     public static String read(InputStream stream) throws IOException {
         return readByteArray(stream, stream.available()).toString(StandardCharsets.UTF_8.name());
-    }
-
-    public static String read(InputStream stream, int length) throws IOException {
-        return readByteArray(stream, length).toString(StandardCharsets.UTF_8.name());
     }
 
     private static ByteArrayOutputStream readByteArray(InputStream stream, int length) throws IOException {

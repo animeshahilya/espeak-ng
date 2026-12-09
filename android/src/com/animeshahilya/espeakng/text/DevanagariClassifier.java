@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.text;
-import com.animeshahilya.espeakng.Voice;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -542,10 +541,6 @@ public final class DevanagariClassifier {
     /**
      * Maps an internal language index to the appropriate 2-letter or 3-letter code.
      */
-    static String toOutputCode(int langIndex, String ownLanguage) {
-        return toOutputCode(langIndex, ownLanguage, null);
-    }
-
     static String toOutputCode(int langIndex, String ownLanguage, String chosenDevanagari) {
         switch (langIndex) {
             case IDX_HINDI:

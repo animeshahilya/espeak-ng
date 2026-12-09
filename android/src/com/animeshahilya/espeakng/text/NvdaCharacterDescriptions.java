@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.text;
-import com.animeshahilya.espeakng.Voice;
 
 import java.io.BufferedReader;
 import java.io.IOException;

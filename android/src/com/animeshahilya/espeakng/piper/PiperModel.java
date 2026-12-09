@@ -16,10 +16,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.LongBuffer;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -107,6 +105,8 @@ public final class PiperModel implements Closeable {
         volatile boolean mmsInputs;
         /** The model takes tiny-voca's inputs ({@link #hasTinyVocaInputs}). */
         volatile boolean tinyVocaInputs;
+        /** Tiny Vanya's graphs also take a per-token pitch ("pitch_offset"). */
+        volatile boolean pitchOffsetInput;
         /** The model takes KittenTTS 2's inputs ({@link #hasKittenInputs}). */
         volatile boolean kittenInputs;
         final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
@@ -143,6 +143,7 @@ public final class PiperModel implements Closeable {
         private void readNames(OrtSession session) {
             mmsInputs = hasMmsInputs(session.getInputNames());
             tinyVocaInputs = hasTinyVocaInputs(session.getInputNames());
+            pitchOffsetInput = session.getInputNames().contains("pitch_offset");
             kittenInputs = hasKittenInputs(session.getInputNames());
             hasSpeakerInput = session.getInputNames().contains("sid");
             hasDurations = session.getOutputNames().size() > (decoder != null ? boundary.length : 1);
@@ -228,12 +229,9 @@ public final class PiperModel implements Closeable {
      * Creates a new PiperModel sharing the existing ONNX Runtime session and memory-mapped
      * weights with a new voice configuration (e.g. different speaker id and phoneme map
      * over the same multi-speaker model).
+     *
+     * @param voiceFile the new voice's own model.onnx: a Pocket voice's state is read beside it
      */
-    PiperModel withConfig(PiperVoiceConfig newConfig) {
-        return withConfig(newConfig, null);
-    }
-
-    /** @param voiceFile the new voice's own model.onnx: a Pocket voice's state is read beside it */
     PiperModel withConfig(PiperVoiceConfig newConfig, File voiceFile) {
         if (newConfig == null) {
             return null;
@@ -850,6 +848,12 @@ public final class PiperModel implements Closeable {
             inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale), one));
             inputs.put("pitch_shift", scalar(env, 0f, one)); // pitch is libsonic's, as for every voice
             inputs.put("pitch_range", scalar(env, 1f, one));
+            if (group.pitchOffsetInput) {
+                // Tiny Vanya: the voice's own pitch, per token (its card's default)
+                final float[] pitch = new float[ids.length];
+                java.util.Arrays.fill(pitch, config.tinyVocaPitchOffset);
+                inputs.put("pitch_offset", OnnxTensor.createTensor(env, FloatBuffer.wrap(pitch), shape));
+            }
             if (indic) {
                 final long[] langs = new long[ids.length];
                 java.util.Arrays.fill(langs, config.tinyIndic.language);

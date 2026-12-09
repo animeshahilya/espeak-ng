@@ -15,7 +15,6 @@
  */
 
 package com.animeshahilya.espeakng.text;
-import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.util.FileUtils;
 import com.animeshahilya.espeakng.TtsService;

@@ -26,6 +26,9 @@
   "ca_ES-upc_ona-medium",
   "ca_ES-ona-high"
  ],
+ "ckb": [
+  "ckb_IQ-vekol-medium"
+ ],
  "cs": [
   "cs_CZ-kasandra-medium",
   "cs_CZ-jirka-medium"
@@ -204,10 +207,12 @@
   "ro_RO-mihai-medium"
  ],
  "ru": [
+  "ru_RU-tiny_vanya_f-medium",
   "ru_RU-irina-medium",
   "ru_RU-ruslan-medium",
   "ru_RU-tiny_voca_f-medium",
-  "ru_RU-tiny_voca_m-medium"
+  "ru_RU-tiny_voca_m-medium",
+  "ru_RU-tiny_vanya_m-medium"
  ],
  "sa": [
   "sa_IN-vedant-medium"

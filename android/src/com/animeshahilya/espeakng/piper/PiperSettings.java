@@ -37,7 +37,6 @@ import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -1047,7 +1046,7 @@ public final class PiperSettings {
             rows[i] = speakerLabel(context, config, i);
         }
         final int current = PiperVoiceStore.speakerId(prefs, voice.key);
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.piper_choose_speaker, config.displayName()))
                 .setSingleChoiceItems(rows, current >= 0 && current < rows.length
                         ? current : config.defaultSpeakerId, (d, which) -> {
@@ -1057,8 +1056,7 @@ public final class PiperSettings {
                 })
                 .setPositiveButton(android.R.string.ok, null)
                 .setOnDismissListener(d -> done.run())
-                .show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
+                );
     }
 
     private static String speedLabel(Context context, SharedPreferences prefs, String key) {
@@ -1086,7 +1084,7 @@ public final class PiperSettings {
         System.arraycopy(entries, 0, rows, 1, entries.length);
         final String pref = PiperVoiceStore.PREF_VOICE_SPEED_PREFIX + voice.key;
         final int current = Arrays.asList(values).indexOf(prefs.getString(pref, "")) + 1;
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.piper_choose_speed, voice.config.displayName()))
                 .setSingleChoiceItems(rows, current, (d, which) -> {
                     if (which == 0) {
@@ -1098,15 +1096,14 @@ public final class PiperSettings {
                 })
                 .setPositiveButton(android.R.string.ok, null)
                 .setOnDismissListener(d -> done.run())
-                .show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
+                );
     }
 
     /** Deletes after a confirm, then goes back one page: this voice's page is gone. */
     private static void confirmDelete(final SettingsFragment f,
                                       final SharedPreferences prefs, final PiperVoiceStore.Installed voice) {
         final Context context = f.requireContext();
-        final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
                 .setMessage(context.getString(R.string.piper_delete_confirm, voice.config.displayName()))
                 .setPositiveButton(R.string.piper_action_delete, (d, w) -> EspeakApp.runAsync(() -> {
                     PiperVoiceStore.delete(storage(context), prefs, voice.key);
@@ -1121,8 +1118,7 @@ public final class PiperSettings {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        SettingsDialogs.markAlertTitleHeading(dialog);
+                );
     }
 
     /**

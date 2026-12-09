@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.text;
 
 import com.animeshahilya.espeakng.TtsService;
-import com.animeshahilya.espeakng.Voice;
 
 /**
  * Punctuation sounds (opt-in): brackets and the quote mark play a short tone instead

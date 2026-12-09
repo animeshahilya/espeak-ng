@@ -22,7 +22,6 @@ import com.animeshahilya.espeakng.ui.VoiceSettings;
 import com.animeshahilya.espeakng.TtsService;
 import com.animeshahilya.espeakng.text.UserDictionary;
 import com.animeshahilya.espeakng.text.UserDictionaryManager;
-import com.animeshahilya.espeakng.Voice;
 
 import android.content.Context;
 import android.content.SharedPreferences;

@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.piper;
-import com.animeshahilya.espeakng.Voice;
 
 import android.app.ActivityManager;
 import android.content.Context;

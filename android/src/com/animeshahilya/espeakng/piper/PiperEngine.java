@@ -1864,7 +1864,8 @@ public final class PiperEngine {
 
     /** SYSPIN: a letter-reading voice at 22050 Hz (Rasa's are 24 kHz, Piper's read phonemes). */
     static boolean needsLeadIn(PiperModel model) {
-        return model.hasDurations() && !model.config.usesEspeak() && model.config.sampleRate == 22050;
+        return model.hasDurations() && !model.config.usesEspeak() && model.config.sampleRate == 22050
+                && model.config.leadIn;
     }
 
     /** {@code ids} with {@code lead} blanks after BOS; word starts shift with them. */

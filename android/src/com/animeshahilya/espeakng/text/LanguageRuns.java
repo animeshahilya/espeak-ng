@@ -11,7 +11,6 @@ package com.animeshahilya.espeakng.text;
 
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.TtsService;
-import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
 import java.lang.Character.UnicodeScript;
@@ -438,10 +437,6 @@ public final class LanguageRuns {
             }
         }
         return true;
-    }
-
-    static int countWords(String text) {
-        return countWords(text, Integer.MAX_VALUE);
     }
 
     static int countWords(String text, int maxCount) {

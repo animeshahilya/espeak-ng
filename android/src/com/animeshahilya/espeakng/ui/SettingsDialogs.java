@@ -27,6 +27,7 @@ import android.net.Uri;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.animeshahilya.espeakng.BuildConfig;
@@ -49,6 +50,28 @@ public final class SettingsDialogs {
      * categories and the about dialog's own headings. No-op when the dialog
      * has no title view yet (called before show()).
      */
+    /** A dialog's content column, inset like Material dialogs' own text (24 dp sides). */
+    public static LinearLayout column(Context context) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        final int pad = (int) (24 * density + 0.5f);
+        layout.setPadding(pad, (int) (8 * density + 0.5f), pad, 0);
+        return layout;
+    }
+
+    /** Shows a dialog with its title as a TalkBack heading: every dialog of the app goes through here. */
+    public static AlertDialog show(AlertDialog.Builder builder) {
+        return show(builder.create());
+    }
+
+    /** {@link #show(AlertDialog.Builder)} for a dialog already created (listeners set on it first). */
+    public static AlertDialog show(AlertDialog dialog) {
+        dialog.show();
+        markAlertTitleHeading(dialog);
+        return dialog;
+    }
+
     public static void markAlertTitleHeading(AlertDialog dialog) {
         if (dialog == null) {
             return;
@@ -112,8 +135,7 @@ public final class SettingsDialogs {
             androidx.core.view.ViewCompat.setAccessibilityHeading(featuresHeader, true);
         }
 
-        dialog.show();
-        markAlertTitleHeading(dialog);
+        SettingsDialogs.show(dialog);
     }
 
     private static final String FEEDBACK_GROUP_URL =
@@ -161,8 +183,7 @@ public final class SettingsDialogs {
                     .create();
             dialog.setOnDismissListener(d ->
                     prefs.edit().putInt(VoiceSettings.PREF_WHATS_NEW_SEEN, current).apply());
-            dialog.show();
-            markAlertTitleHeading(dialog);
+            SettingsDialogs.show(dialog);
         } catch (Throwable t) {
             Log.w(TAG, "What's-new skipped", t);
         }

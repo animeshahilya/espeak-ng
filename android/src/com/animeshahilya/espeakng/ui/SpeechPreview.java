@@ -145,11 +145,7 @@ public final class SpeechPreview {
      */
     public static void previewText(final Context context, int title, final String sample,
                                    final String utteranceId) {
-        final float density = context.getResources().getDisplayMetrics().density;
-        final LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        final int pad = (int) (24 * density + 0.5f);
-        layout.setPadding(pad, (int) (8 * density + 0.5f), pad, 0);
+        final LinearLayout layout = SettingsDialogs.column(context);
         final EditText input = UserDictionaryScreen.labeledInput(context, layout,
                 context.getString(R.string.test_routing_hint), null, sample,
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -158,7 +154,7 @@ public final class SpeechPreview {
                 .setTitle(title)
                 .setView(layout)
                 .setPositiveButton(R.string.test_routing_play, null)
-                .setNegativeButton(R.string.test_routing_close, null);
+                .setNegativeButton(R.string.dialog_close, null);
         if (!recent.isEmpty()) {
             builder.setNeutralButton(R.string.preview_last_heard, null);
         }
@@ -192,11 +188,7 @@ public final class SpeechPreview {
      * then lists the plan speech used - each part, its language and reader.
      */
     public static void previewRouting(final Context context) {
-        final float density = context.getResources().getDisplayMetrics().density;
-        final LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        final int pad = (int) (24 * density + 0.5f);
-        layout.setPadding(pad, (int) (8 * density + 0.5f), pad, 0);
+        final LinearLayout layout = SettingsDialogs.column(context);
         final EditText input = UserDictionaryScreen.labeledInput(context, layout,
                 context.getString(R.string.test_routing_hint), null,
                 sRoutingText != null ? sRoutingText : context.getString(R.string.test_mixed_languages_sample),
@@ -210,8 +202,7 @@ public final class SpeechPreview {
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        dialog.setOnShowListener(d -> SettingsDialogs.markAlertTitleHeading(dialog));
-        dialog.show();
+        SettingsDialogs.show(dialog);
     }
 
     private static void playRouting(final Context context, final String text) {
@@ -274,10 +265,9 @@ public final class SpeechPreview {
                 .setTitle(R.string.test_routing_result_title)
                 .setMessage(message.length() > 0 ? message : context.getString(R.string.test_routing_nothing))
                 .setPositiveButton(R.string.test_routing_edit, (d, w) -> previewRouting(context))
-                .setNegativeButton(R.string.test_routing_close, null)
+                .setNegativeButton(R.string.dialog_close, null)
                 .create();
-        dialog.setOnShowListener(d -> SettingsDialogs.markAlertTitleHeading(dialog));
-        dialog.show();
+        SettingsDialogs.show(dialog);
     }
 
     /** The preview engine: this app's own TTS service, started on first use. */

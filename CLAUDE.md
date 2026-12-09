@@ -403,6 +403,19 @@ voices" does not, so voices can still be deleted to free space.
   (`mlas.disable_kleidiai` per session, off/on/off/on): no difference
   beyond noise for any of the five - these models' hot ops do not reach
   KleidiAI's SME2 kernels, so SME2 phones gain nothing as is.
+  Re-run 2026-12-09 (ORT 1.32, same phone and rate, two rounds, release-key
+  debug build): tiny-voca 37-40/71-74 ms, 0.22 s; Amy 55-58/68-70 ms, 0.51 s;
+  Kitten 84-86/188-196 ms, 0.70 s; Thorsten high 76-80/103-121 ms, 1.38-1.41 s;
+  Chetan 81/129-143 ms, 1.89-1.94 s; Pocket 60-65/64-68 ms, 1.86-2.09 s. Same
+  as 12-01 within ~10 ms; Kitten's whole-sentence render is the slowest start.
+  Threads (2026-12-09, non-debuggable build, file override, 4/5/6/7 x2): all 7
+  cores pass the half-capacity test (627/800/1024), so the rule gives 6.
+  Kitten sentence 186-191 (4) -> 174-178 (6) -> 166-170 (7) ms, Chetan
+  paragraph 1.96-2.06 -> 1.86-1.88 -> 1.78-1.79 s, Amy flat (7 had a 615 ms
+  paragraph). 6 is right; 7 is a few % at best, not worth the risk.
+  Compiled vs not (`cmd package compile -m verify` vs `speed`, two rounds):
+  eSpeak first audio 0.27 ms median either way, cold init 25-46 ms noise -
+  a baseline profile would not speed speech up.
 - **Device fit.** Intra-op threads = cores with at least half the top
   core's `cpu_capacity`, max 4 (`PiperEngine.threadsFor`): 4 on a Pixel 8,
   2 on a 2+6 phone. The catalog offers Piper "medium" as Standard, "high"
@@ -893,6 +906,29 @@ voices" does not, so voices can still be deleted to free space.
   speed cap of 1.8 instead of 1.25 was worse (34.7%); slowing up to 11% above normal
   speed (9.7 s) gave 16.8%. Speed (`engine_bench.py`, 450 wpm): phrase first audio
   ~50 ms vs Rasa ~59, paragraph done 446 vs 527 ms; first load 1.3 s (optimizing).
+  **Tiny Vanya** (2026-12-09, keys `ru_RU-tiny_vanya_<f|m>-medium`, release
+  `tinyvanya-v1`, a user's request): region23/tiny-vanya (OpenRAIL - Dialogs, use
+  restrictions in the release's LICENSE; code Apache-2.0; Qwen3-TTS teacher), a model per
+  voice, made by sherpa-onnx-respin-syspin `build_tinyvanya.py` (build_tinyvoca's rewrites
+  plus AveragePool, InstanceNormalization and ScatterND done exactly; audio max diff 4e-5;
+  INT8 weights, 42 MB each). Reads eSpeak's ru IPA nearly as is (small replace map; 3 of
+  435 corpus words differ from its own front end) and takes a `pitch_offset` input [1, T]
+  (config `tiny_voca.pitch_offset`, -0.173 as published; `PiperModel` feeds it when the
+  graph has it). `TinyVoca.isVowel` gained ɵ. Parakeet, two rounds: F1 4.0/3.8% vs
+  tiny-voca-ru F 6.0/5.7, Irina 7.0/6.3; M1 5.3/7.4 (lone words 30%). F1 is Russian's
+  first (recommended), M1 last. `TinyVocaTest.tinyVanyaReadsEspeakRussianAsIs`, NVDA
+  parity cases. PC one thread ~8x real time (tiny-voca-ru 18x).
+  **Central Kurdish (Sorani) Vekol** (2026-12-09, key `ckb_IQ-vekol-medium`, release
+  `ckb-v1`, a Kurdish user's request): RevgeAI/vekol-tts-ckb-edge (CC BY-NC 4.0; distilled
+  from an XTTS teacher), a 22050 Hz letter voice (`phoneme_type` text), INT8 weights
+  (20 MB), `build_vekol.py`. Its config adds `text_fold` (Arabic-keyboard ك ي ى ة ھ ۀ ہ
+  -> Sorani letters, applied in `PiperPhonemes.textTokens` through `ipaReplace`) and
+  `"lead_in": false` (`PiperVoiceConfig.leadIn`, `needsLeadIn`): judge
+  rzgar/whisper-large-v3-sorani-kurdish-ckb-v2 (as CTranslate2 INT8, language "fa"),
+  FLEURS ckb test/dev corpora (voice-eval grade_ckb.py): speaker 0 with the lead-in
+  22.4/18.6%, without 14.3/15.0%, speaker 1 27.7/26.8%, eSpeak ckb 28.7/29.2%. Speaker 0
+  is the config's. `values-b+ckb` has a Sorani `sample_text` (a letter voice cannot read
+  the English one). `PiperPhonemesTest.letterVoiceFoldsArabicKeyboardLetters`.
   **Kitten Nano Hindi** (2026-11-30, `"phoneme_type": "kitten"`, keys
   `hi_IN-kitten_<ananya|priya|arjun|vikram>-medium`, release `kitten-v1`):
   KittenML/kitten-tts-2-nano (Apache-2.0, StyleTTS 2 student, 24 kHz), the
@@ -963,7 +999,16 @@ voices" does not, so voices can still be deleted to free space.
   decoder is ~49% of a run, so capping the predicted silence durations
   (after Round/Clip, scratch/voice-eval kitten_caps.py) was A/B'd: lone-word
   errors 0 -> 7.4% (caps 6/5/2 frames) and 14.8% (4/4/1) for only 5-8% speed.
-  Streaming its decoder would need SineGen's phase carried across pieces.
+  Streaming its decoder (2026-12-09, voice-eval kitten_stream.py, rejected by
+  ear): the text side runs once and the audio side (91% of a run at ~70% of the
+  time: generator 161, source 37 of 289 ms on the PC) decodes in pieces; the
+  source's running phase (/CumSum_1, double) is passed exactly. ~45% sooner
+  first audio, but nearly every generator layer is AdaIN (instance norm over
+  the whole sentence), so a piece decoded alone differs: first 0.6 s 1.0-2.1 dB
+  log-mel from the whole render (two renders differ 0.2 dB), not a level
+  difference; the user heard it. The only clean fix seen (a Kokoro streaming
+  export) retrains those norms as fixed ones on a GPU; user chose to leave
+  Kitten as is. sherpa-onnx (12-2026) also renders Kitten whole; nothing to take.
   **Long clauses:** Kitten fails past 512 ids ("/bert/Expand: invalid
   expand shape"), tiny-voca takes 512 tokens, and one eSpeak clause can run
   to ~800 characters (an unpunctuated list, OCR text).
@@ -1599,7 +1644,7 @@ words would replace running text). The native engine is forced to `PUNCT_NONE` o
 - **VoiceProfile** — Named preset files (variant, rate, pitch, punctuation) via SAF; unknown keys ignored both directions
 - **CheckVoiceData** — Intent handler that verifies voice data files exist on device
 - **DownloadVoiceData** — Extracts `espeakdata.zip` (every bundled language) to device-protected storage on a single-thread executor (~1 s on a Pixel 8 for the ~14 MB archive; runs on the caller's behalf via `CheckVoiceData.ensureVoiceData()`, which also re-verifies the tree before reporting success)
-- **TtsSettingsActivity** — the settings host: edge-to-edge window insets, predictive back, the menu's SearchView, file-picker results, and the `CONFIGURE_ENGINE` target (on Wear, the launcher entry point). The screen itself is `ui/SettingsFragment` (screen stack, sub-screen focus, the whole-tree settings search with scroll+focus to a result, the status-bar backing). `ui/SettingsBuilder` gathers engine data off the main thread, inflates `res/xml/preferences.xml` (list choices in `res/values/arrays.xml`) and wires every row (`buildPreferences()`: engine-dependent rows, Wear-hidden rows dropped, summaries, `showWhile`, sleep-timer arming). `ui/SpeechPreview` plays samples through the preview engine (per-language touch-and-hold samples retarget it per locale and restore the voice after; the routing preview). `ui/SettingsDialogs`: About, what's new, and `markAlertTitleHeading()` (dialog titles are TalkBack headings; also `ButtonDialogFragment.onStart()`). `ui/PickedFiles`: dictionary/backup/profile/voice-data import and export off the main thread. `ui/LanguageLabels`: voice-picker labels - the system-language name first (`Locale.getDisplayName()`), the voice data's English name in parentheses. `UserDictionaryScreen` holds the user dictionary editor. Sub-screen navigation moves TalkBack focus to the first row (announcement alone leaves focus behind); conditionally revealed rows announce on reveal
+- **TtsSettingsActivity** — the settings host: edge-to-edge window insets, predictive back, the menu's SearchView, file-picker results, and the `CONFIGURE_ENGINE` target (on Wear, the launcher entry point). The screen itself is `ui/SettingsFragment` (screen stack, sub-screen focus, the whole-tree settings search with scroll+focus to a result, the status-bar backing). `ui/SettingsBuilder` gathers engine data off the main thread, inflates `res/xml/preferences.xml` (list choices in `res/values/arrays.xml`) and wires every row (`buildPreferences()`: engine-dependent rows, Wear-hidden rows dropped, summaries, `showWhile`, sleep-timer arming). `ui/SpeechPreview` plays samples through the preview engine (per-language touch-and-hold samples retarget it per locale and restore the voice after; the routing preview). `ui/SettingsDialogs`: About, what's new, `show()` - every dialog opens through it, which makes its title a TalkBack heading (`markAlertTitleHeading`; preference dialogs do it in `ButtonDialogFragment.onStart()`) - and `column()`, the padded content layout of dialogs with text fields. Dismiss buttons: "Close" (`dialog_close`) when nothing came before, "Back" (`dialog_back`) when it returns to the previous dialog. `ui/PickedFiles`: dictionary/backup/profile/voice-data import and export off the main thread. `ui/LanguageLabels`: voice-picker labels - the system-language name first (`Locale.getDisplayName()`), the voice data's English name in parentheses. `UserDictionaryScreen` holds the user dictionary editor. Sub-screen navigation moves TalkBack focus to the first row (announcement alone leaves focus behind); conditionally revealed rows announce on reveal
 - **Voice / VoiceVariant** — Data models for voice metadata and variant parsing, with robust locale resolution
 - **Piper\*** — natural voices (see "Natural voices (Piper)" above): `PiperEngine` (model cache + text->audio), `PiperModel` (ORT sessions and inference), `ModelFiles` (optimized and shared model copies on disk), `PiperPhonemes` (records -> chunks -> ids), `PiperAudio` (PCM post-processing, word timing), `PiperVoiceConfig` (`.onnx.json`), `PiperVoiceStore` (installed voices + per-language prefs), `PiperDownloads`/`PiperDownloadReceiver` (catalog, DownloadManager, verify/install), `PiperSettings` (the settings page). Everything except the store/downloads/settings is Android-free and unit-tested on the JVM.
 - **NumberReading (everyday + STEM)** — besides money/digit grouping/codes, opt-in rows for phone numbers, dates, maths, fractions, sub/superscripts, dimensions and Roman numerals (`espeak_read_*`, all default false, on the Numbers page with a live preview)
@@ -1823,6 +1868,18 @@ boost), static C runtime (`MultiThreaded`), no CLI, no data step. Outputs go
 to `addon/synthDrivers/espeakAdvanced/<arch>/espeak-ng.dll` (gitignored);
 `scons` packages `espeakAdvanced-<version>.nvda-addon`.
 
+**Released with the Android app (from 2026-12-09).** Every app release also
+ships the add-on: while working, add-on changes go under an `**NVDA add-on**:`
+group in ChangeLog.md's `### Unreleased (Android and NVDA add-on)` section
+(same short user-facing style). At release: bump `addon_version` in
+`buildVars.py` (own numbering, 1.0.0 first) and set `addon_changelog` to that
+group's lines; run `python buildEngine.py` then `scons` in `nvda-addon/`; run
+`tests/` there; install the built `.nvda-addon` in the local NVDA and check
+speech, stop and natural voices; attach it (with its sha256) to the same
+GitHub release as the APK. The released section keeps the group, headed
+`### X.Y (Android and NVDA add-on)`. A release with no add-on changes still
+rebuilds it (same engine and data) and says so only if users would notice.
+
 The driver (`addon/synthDrivers/espeakAdvanced/__init__.py`) is NVDA's own
 eSpeak driver: it re-executes NVDA's `synthDrivers._espeak` and
 `synthDrivers.espeak` modules (from NVDA's library.zip, through their own
@@ -1863,7 +1920,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   `ALSO_WRITTEN_IN`, `SCRIPT_LANGUAGE`).
 - `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
   `android/assets/piper`: kept_voices order plus English tiny-voca,
-  preserving `extra_files` and generating `sample_url`; 150 voices in 58 languages;
+  preserving `extra_files` and generating `sample_url`; 153 voices in 59 languages;
   gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
   content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
   ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
@@ -1894,10 +1951,35 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - NVDA's built-in eSpeak NG is untouched: private module copies (not in
   sys.modules), own DLL/data/player/settings; the scratch harness asserts
   NVDA's `_espeak`/`espeak` modules are identical before, during and after.
-- Not ported: word timing, phrase cache, number words for letter
-  voices (digits go to eSpeak), Lithuanian, tashkeel.
+- Android parity (2026-12-09): speaking style (`STYLES`, noise multipliers,
+  VITS only), "Switch natural voices" (`switchLanguages`; off = only the
+  speaking language's natural voice), per-voice speed (`VOICE_SPEEDS`, percent of
+  NVDA's rate) and speaker (`Config.speaker_names`), all in settings.json and the
+  panel; a phrase cache (`natural.PhraseCache`, raw model output of chunks up
+  to 3 s, 16 MB, keyed on voice/speaker/model speed/style/chunk; PC: Amy repeat
+  59 -> 1 ms, Kitten 90 -> 2 ms). Kitten's style pack is read once per voice.
+- Downloads (2026-12-09): `naturalStore` asks IPv4 and IPv6 addresses at once
+  (`_resolve`, its own urllib opener, nothing global): on the user's network the
+  AAAA lookup for GitHub hosts (they have none) took 11.6 s, so a 20 KB sample
+  took 24 s (github.com + release-assets) and a 17 MB voice 24.7 s; now 0.6-1.1 s
+  and 1.9 s. ONNX Runtime's place in its NuGet package is pinned (`ORT_AT`, beside
+  the SHA-256) and read in 4 parallel ranges (`_fetch_range`): 11.3 -> 3.8 s.
+  Voice files are hashed while they download.
+- Tested inside real NVDA 2026.3.2 x64 (2026-12-09, a throwaway config with a
+  harness global plugin: `nvda.exe -r -c <cfg>` via Start-Process/ShellExecute -
+  Git Bash cannot start the uiAccess exe; the harness restarts the normal NVDA
+  with ShellExecuteW "-r"). Core Ultra 7 258V, first audio: eSpeak 4 ms; Amy
+  phrase 48 ms, repeat 5 ms (cache); Kitten phrase 75 -> 3 ms; sentences Amy 102,
+  Kitten 153, Hindi Kitten 136 ms; index callbacks, mixed scripts, lone letters,
+  style, voice speed, switching off all as expected, log clean. It found a stop
+  bug, fixed: after a cancel the rest of a chunk was still fed to NVDA's stopped
+  player, which restarted it (audio after Control); `Engine._speak` now checks
+  `stopped()` before every feed. Threads: 4 (= the P-cores here) is right; 6 gained
+  10-20 ms, 8 (with the LP E-cores) was 1.5x slower.
+- Not ported: word timing, number words for letter voices (digits go to
+  eSpeak), Lithuanian, tashkeel.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
-  counts (`150` voices / `58` languages), `extra_files` byte sizes, download
+  counts (`153` voices / `59` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
   9 languages in `dictsource/better/` since 2026-12-08, when 9 of its PRs merged upstream and moved into the base, verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).

@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.piper;
-import com.animeshahilya.espeakng.Voice;
 
 import java.util.Arrays;
 import java.util.List;

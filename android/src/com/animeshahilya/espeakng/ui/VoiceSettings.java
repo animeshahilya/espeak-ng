@@ -19,7 +19,6 @@ package com.animeshahilya.espeakng.ui;
 import com.animeshahilya.espeakng.tts.AudioOptimizer;
 import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.util.TolerantPreferences;
-import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.VoiceVariant;
 
 import android.content.SharedPreferences;
@@ -698,10 +697,6 @@ public class VoiceSettings {
                 presence, warmth, declicker, leveler, limiter, speechRateWpm, isSingleCharUtterance);
     }
 
-    public AudioOptimizer createAudioOptimizer(int sampleRateHz) {
-        return createAudioOptimizer(sampleRateHz, 175, false);
-    }
-
     public boolean isUserDictionaryEnabled() {
         return mPreferences.getBoolean(PREF_USER_DICTIONARY, true);
     }
@@ -831,10 +826,6 @@ public class VoiceSettings {
 
     public boolean isNormalizeTechWordsEnabled() {
         return mPreferences.getBoolean(PREF_NORMALIZE_TECH_WORDS, false);
-    }
-
-    public boolean isFollowKeyboardLanguage() {
-        return mPreferences.getBoolean(PREF_FOLLOW_KEYBOARD_LANGUAGE, false);
     }
 
     public static boolean isFollowKeyboardLanguage(SharedPreferences prefs) {

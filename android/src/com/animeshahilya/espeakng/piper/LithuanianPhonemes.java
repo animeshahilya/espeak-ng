@@ -31,7 +31,6 @@ import java.util.regex.Pattern;
 final class LithuanianPhonemes {
     static final char ACUTE = 'ˈ';
     static final char CIRCUMFLEX = 'ˌ';
-    static final char GRAVE = 'ˋ';
     private static final String STRESS_MARKS = "ˈˌˋ";
     private static final String IPA_VOWELS = "aeiouɑɐɔɛɪʊæøɘəɜ";
     private static final char LENGTH = 'ː';

@@ -18,7 +18,6 @@
 package com.animeshahilya.espeakng.ui.preference;
 import com.animeshahilya.espeakng.TtsService;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
-import com.animeshahilya.espeakng.Voice;
 
 import android.content.Context;
 import android.content.SharedPreferences;

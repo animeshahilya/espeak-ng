@@ -21,7 +21,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import androidx.appcompat.app.AlertDialog;
 
 import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.EspeakApp;
@@ -198,14 +197,8 @@ public final class AppUpdater {
         });
     }
 
-    private static AlertDialog show(MaterialAlertDialogBuilder b) {
-        final AlertDialog d = b.show();
-        SettingsDialogs.markAlertTitleHeading(d);
-        return d;
-    }
-
     private static void message(Context activity, String text) {
-        show(new MaterialAlertDialogBuilder(activity)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(activity)
                 .setTitle(R.string.update_title)
                 .setMessage(text)
                 .setPositiveButton(android.R.string.ok, null));
@@ -213,7 +206,7 @@ public final class AppUpdater {
 
     private static void showAvailable(Context activity, Release r) {
         final String notes = r.notes.isEmpty() ? "" : "\n\n" + r.notes;
-        show(new MaterialAlertDialogBuilder(activity)
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(activity)
                 .setTitle(activity.getString(R.string.update_available_title, r.versionName))
                 .setMessage(activity.getString(R.string.update_available_body, BuildConfig.VERSION_NAME) + notes)
                 .setPositiveButton(R.string.update_action_update, (d, w) -> startUpdate(activity, r))

@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.piper;
-import com.animeshahilya.espeakng.Voice;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -569,7 +568,9 @@ public final class PiperPhonemes {
      * voices map decomposed letters).
      */
     private static List<String> textTokens(String text, PiperVoiceConfig config) {
-        final String nfc = Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        // text_fold: one letter for another, so spans keep their length
+        final String nfc = TinyVoca.trained(
+                Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT), config);
         final List<String> out = new ArrayList<>(nfc.length());
         for (int i = 0; i < nfc.length(); ) {
             final int n = Character.charCount(nfc.codePointAt(i));

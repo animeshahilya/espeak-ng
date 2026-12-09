@@ -4906,5 +4906,86 @@
         "md5_digest": "86bd1ecf867c5ff80467a5e15e015f0a"
       }
     }
+  },
+  "ru_RU-tiny_vanya_f-medium": {
+    "key": "ru_RU-tiny_vanya_f-medium",
+    "name": "tiny_vanya_f",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "region23/tiny-vanya (trained on Qwen3-TTS speech)",
+    "license": "OpenRAIL (Dialogs; use restrictions apply), code Apache-2.0",
+    "files": {
+      "tinyvanya-v1/tiny-vanya-f1.onnx": {
+        "size_bytes": 41889246,
+        "md5_digest": "448946ac1107f9c94661e2c724858eb0"
+      },
+      "tinyvanya-v1/ru_RU-tiny_vanya_f-medium.onnx.json": {
+        "size_bytes": 3496,
+        "md5_digest": "1d1c99470869408bc964d1d3f24eaea9"
+      }
+    }
+  },
+  "ru_RU-tiny_vanya_m-medium": {
+    "key": "ru_RU-tiny_vanya_m-medium",
+    "name": "tiny_vanya_m",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "region23/tiny-vanya (trained on Qwen3-TTS speech)",
+    "license": "OpenRAIL (Dialogs; use restrictions apply), code Apache-2.0",
+    "files": {
+      "tinyvanya-v1/tiny-vanya-m1.onnx": {
+        "size_bytes": 41889579,
+        "md5_digest": "3ef30f7b755a319ee4c6374db88b313f"
+      },
+      "tinyvanya-v1/ru_RU-tiny_vanya_m-medium.onnx.json": {
+        "size_bytes": 3496,
+        "md5_digest": "b78f38a4e99a8d27feb43a3bcab9eee7"
+      }
+    }
+  },
+  "ckb_IQ-vekol-medium": {
+    "key": "ckb_IQ-vekol-medium",
+    "name": "vekol",
+    "language": {
+      "code": "ckb_IQ",
+      "family": "ckb",
+      "region": "IQ",
+      "name_native": "کوردیی ناوەندی",
+      "name_english": "Central Kurdish",
+      "country_english": "Iraq"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "RevgeAI/vekol-tts-ckb-edge (Vekol, by Revge)",
+    "license": "CC BY-NC 4.0",
+    "files": {
+      "ckb-v1/vekol-ckb.onnx": {
+        "size_bytes": 20388479,
+        "md5_digest": "bfc26809e0407375c9cf222970581dd1"
+      },
+      "ckb-v1/ckb_IQ-vekol-medium.onnx.json": {
+        "size_bytes": 1705,
+        "md5_digest": "8c661c68032473788b922708e011fbca"
+      }
+    }
   }
 }

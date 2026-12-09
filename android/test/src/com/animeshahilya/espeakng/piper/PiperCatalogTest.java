@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(172, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2), 2 tiny-voca-ru, 9 community tiny-voca (tinyvc-v1), 9 RL10x Indic (tinyindic-v1)
+        assertEquals(175, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2), 2 tiny-voca-ru, 9 community tiny-voca (tinyvc-v1), 9 RL10x Indic (tinyindic-v1), 2 Tiny Vanya (tinyvanya-v1), 1 Sorani Vekol (ckb-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -146,6 +146,14 @@ public class PiperCatalogTest {
                     // tiny-voca-ru: one shared two-voice Russian model, a config per voice
                     assertEquals(v.key, "tinyru-v1/tiny-voca-ru.onnx", v.modelPath);
                     assertEquals(v.key, "tinyru-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("tinyvanya-v1/")) {
+                    // Tiny Vanya: a model per voice (F1, M1), a config per voice
+                    assertTrue(v.key, v.modelPath.matches("tinyvanya-v1/tiny-vanya-[fm]1\\.onnx"));
+                    assertEquals(v.key, "tinyvanya-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("ckb-v1/")) {
+                    // Sorani Vekol: a letter voice with its own config
+                    assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
+                    assertEquals(v.key, "ckb-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("tinyindic-v1/")) {
                     // RL10x Indic: one shared model for every Indian language, a config per language
                     assertEquals(v.key, "tinyindic-v1/tiny-voca-indic.onnx", v.modelPath);

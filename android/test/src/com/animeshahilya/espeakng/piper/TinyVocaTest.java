@@ -121,6 +121,33 @@ public class TinyVocaTest {
     }
 
     /**
+     * Tiny Vanya (region23/tiny-vanya) learned eSpeak's own Russian phonemes:
+     * no respelling beyond tie bars and lone eSpeak units (FALLBACK), ɵ (ё)
+     * takes the stress, and its pitch rides in the config. Ids from
+     * sherpa-onnx-respin-syspin build_tinyvanya.tokenize (grade_tinyvanya.py's adapter).
+     */
+    @Test
+    public void tinyVanyaReadsEspeakRussianAsIs() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("ru_RU-tiny_vanya_f-medium", new String(Files.readAllBytes(
+                Paths.get("test", "resources", "tiny_vanya_f.onnx.json")), StandardCharsets.UTF_8));
+        assertTrue(c.isTinyVoca());
+        assertEquals("ru", c.espeakVoice);
+        assertEquals(0, c.defaultSpeakerId);
+        assertEquals(-0.173f, c.tinyVocaPitchOffset, 1e-6f);
+        final Object[][] cases = {
+            {"tˈy prˈɑvda dˈumʌɭ, ʃto ˈja zabˈudu",
+                new long[] {1, 19, 78 | 1L << 16, 3, 17, 32, 71 | 1L << 16, 24, 20, 70, 3, 20, 83 | 1L << 16, 30, 85, 34, 5, 3, 27, 19, 80, 3, 86 | 1L << 16, 3, 26, 70, 18, 83 | 1L << 16, 20, 83, 6, 2}},
+            {"jˈɵɭka u prʲitʃʲˈɑɭa, aftʌmʌbʲˈiɭʲ",
+                new long[] {1, 35, 82 | 1L << 16, 34, 21, 70, 3, 83, 3, 17, 51, 76, 54, 71 | 1L << 16, 34, 70, 5, 3, 70, 23, 19, 85, 30, 85, 41, 76 | 1L << 16, 52, 6, 2}},
+            {"maˈjak ɪ tsˈɛntr, dʒˈɑs",
+                new long[] {1, 30, 70, 86 | 1L << 16, 21, 3, 77, 3, 36, 74 | 1L << 16, 31, 19, 32, 5, 3, 38, 71 | 1L << 16, 25, 6, 2}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+    }
+
+    /**
      * French (DanielSuncost/tiny-voca-fr): its rounded front vowels take the
      * stress, and eSpeak's liaison hyphen is dropped. Ids from
      * sherpa-onnx-respin-syspin build_tinyvc.tokenize, the graded adapter.

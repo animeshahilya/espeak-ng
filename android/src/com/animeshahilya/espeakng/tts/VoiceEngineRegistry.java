@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.tts;
-import com.animeshahilya.espeakng.Voice;
 
 import java.util.Collection;
 import java.util.Collections;

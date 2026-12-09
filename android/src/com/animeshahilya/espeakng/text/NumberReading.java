@@ -1,6 +1,4 @@
 package com.animeshahilya.espeakng.text;
-import com.animeshahilya.espeakng.R;
-import com.animeshahilya.espeakng.Voice;
 
 import java.util.Locale;
 import java.util.regex.Matcher;

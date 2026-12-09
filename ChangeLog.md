@@ -7,6 +7,18 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### 2.16 (Android and NVDA add-on)
+
+*  **Natural voices**:
+   *  Central Kurdish (Sorani) now has a natural voice and appears in the natural voices language list.
+   *  Two new light Russian natural voices, Tiny Vanya, a woman and a man. The woman is now the recommended Russian voice.
+*  **Settings**:
+   *  The user dictionary and a voice preset's options now close with a Close button instead of Back.
+   *  The dictionary's add and edit window lines up with the other windows.
+*  **NVDA add-on**:
+   *  First release: eSpeak NG Advanced as an NVDA voice, with the app's pronunciation fixes. It sits beside NVDA's own eSpeak NG, which stays unchanged.
+   *  On 64-bit NVDA it can read the languages you choose with the app's natural voices, downloaded from its settings.
+
 ### 2.15 (Android)
 
 *  **Natural voices**:

@@ -8,7 +8,6 @@
  */
 
 package com.animeshahilya.espeakng.tts;
-import com.animeshahilya.espeakng.Voice;
 
 import android.content.Context;
 import android.content.SharedPreferences;
