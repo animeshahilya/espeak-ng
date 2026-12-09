@@ -74,6 +74,10 @@ _ESPEAK_DEFAULT_WPM = 175
 
 
 _RETRY_SECONDS = 60
+# Speaking styles: multipliers of a voice's noise_scale and noise_w (Android's piper_style).
+STYLES = {"steady": (0.5, 0.5), "natural": (1.0, 1.0), "lively": (1.3, 1.25)}
+# A voice's own speed, percent of the shared one (Android's piper_speed_values).
+VOICE_SPEEDS = (60, 75, 90, 100, 110, 125, 150)
 _JOINERS = "\u200c\u200d"
 
 
@@ -197,12 +201,40 @@ class SynthDriver(_driver.SynthDriver):
 			data = {}
 		self._assigned = {k: v for k, v in data.get("assigned", {}).items() if v in self._store.voices}
 		self._naturalVoices = bool(data.get("enabled"))
+		# As on Android: speaking style, switching to other languages' natural voices,
+		# and per voice a speed (percent of the shared one) and a speaker.
+		self._style = data.get("style") if data.get("style") in STYLES else "natural"
+		self._switchLanguages = data.get("switchLanguages", True) is not False
+		self._voiceSpeed = {k: v for k, v in (data.get("voiceSpeed") or {}).items()
+			if k in self._store.voices and v in VOICE_SPEEDS}
+		self._speaker = {k: v for k, v in (data.get("speaker") or {}).items()
+			if k in self._store.voices and isinstance(v, int) and v >= 0}
 		self.preload()
 
 	def _saveNaturalSettings(self):
 		os.makedirs(self._store.root, exist_ok=True)
 		with open(self._settingsPath(), "w", encoding="utf-8") as f:
-			json.dump({"enabled": self._naturalVoices, "assigned": self._assigned}, f, indent="\t")
+			json.dump({
+				"enabled": self._naturalVoices, "assigned": self._assigned, "style": self._style,
+				"switchLanguages": self._switchLanguages, "voiceSpeed": self._voiceSpeed, "speaker": self._speaker,
+			}, f, indent="\t")
+
+	def naturalOption(self, name):
+		"""style, switchLanguages, voiceSpeed (dict) or speaker (dict): the panel's choices."""
+		value = getattr(self, "_" + name)
+		return dict(value) if isinstance(value, dict) else value
+
+	def setNaturalOption(self, name, value, key=None):
+		"""Set a choice; with key, a per-voice one (None removes it: the default)."""
+		if key is None:
+			setattr(self, "_" + name, value)
+		else:
+			table = getattr(self, "_" + name)
+			if value is None:
+				table.pop(key, None)
+			else:
+				table[key] = value
+		self._saveNaturalSettings()
 
 	def assign(self, language, key):
 		"""Give a language a natural voice (None: eSpeak reads it)."""
@@ -320,8 +352,9 @@ class SynthDriver(_driver.SynthDriver):
 					toEspeak(language, item)
 					continue
 				for runLang, text in natural.script_runs(item, base):
-					key = self._voiceFor(runLang)
 					same = runLang == natural.family(base)
+					# Switching off: only the speaking language's natural voice is used.
+					key = self._voiceFor(runLang) if same or self._switchLanguages else None
 					lang = language if same else runLang
 					if key is None:
 						# A run in another script with no natural voice: eSpeak in its
@@ -400,6 +433,7 @@ class SynthDriver(_driver.SynthDriver):
 		# NVDA's 40-50 (eSpeak's own range of defaults) keep the voice's own pitch.
 		pitchFactor = 2 ** ((pitch - 40) / 100) if pitch < 40 else 2 ** ((pitch - 50) / 100) if pitch > 50 else 1.0
 		volume = max(0, self.volume) / 100
+		voiceSpeed = speed * self._voiceSpeed.get(key, 100) / 100
 		player = self._player.real
 		outRate = player.samplesPerSec
 		for kind, value, *fallback in entries:
@@ -411,7 +445,8 @@ class SynthDriver(_driver.SynthDriver):
 				player.feed(bytes(2 * int(outRate * value / 1000)))
 			else:
 				try:
-					self._natural.speak(key, value, outRate, speed, pitchFactor, volume, player.feed, stopped)
+					self._natural.speak(key, value, outRate, voiceSpeed, pitchFactor, volume, player.feed, stopped,
+						STYLES[self._style], self._speaker.get(key))
 				except self._naturalModule.Stopped:
 					return
 				except Exception:

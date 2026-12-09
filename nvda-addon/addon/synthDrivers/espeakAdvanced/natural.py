@@ -227,6 +227,9 @@ class Config:
 		self.num_speakers = c.get("num_speakers", 1)
 		raw_spk = c.get("default_speaker_id") or 0
 		self.speaker = raw_spk if raw_spk != 0 else _DEFAULT_SPEAKER.get(key, 0)
+		self.default_speaker = self.speaker
+		# Speaker names of multi-speaker voices, by id (the panel's speaker choice).
+		self.speaker_names = {v: k for k, v in (c.get("speaker_id_map") or {}).items() if isinstance(v, int)}
 		self.ids = {k: v for k, v in (c.get("phoneme_id_map") or {}).items()}
 		self.clusters = sorted((c.get("vowel_clusters") or []), key=len, reverse=True)
 		m = re.match(r"^(\d+)\.(\d+)", c.get("piper_version", ""))
@@ -234,8 +237,12 @@ class Config:
 		self.spellings = _spellings(self.espeak_voice, old) if self.kind == "espeak" else []
 		extra = c.get("kitten") or c.get("tiny_voca") or {}
 		self.replace = sorted((extra.get("replace") or {}).items(), key=lambda kv: -len(kv[0]))
+		# A letter voice's text_fold: letters typed from another keyboard (Sorani ك ي ة)
+		self.text_fold = str.maketrans(c.get("text_fold") or {})
+		self.lead_in = c.get("lead_in", True)  # "lead_in": false - Sorani Vekol says lone words better without it
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
+		self.pitch_offset = float(tv.get("pitch_offset", 0.0))  # Tiny Vanya's per-token pitch
 		self.indic = tv.get("indic")  # RL10x Indic model's front end (TinyIndic.java)
 		# As TinyVoca.java: a config's own list, even empty, replaces English's
 		self.fallback = tv["fallback"] if isinstance(tv.get("fallback"), dict) else _TINY_VOCA_FALLBACK
@@ -447,6 +454,9 @@ class Voice:
 		self.nv, self.config, self.files = nv, config, files
 		self.session = self.open(files("model.onnx"), threads)
 		self.level = None  # running RMS of this voice's speech
+		# Speaking style: multipliers of the voice's noise_scale and noise_w (Android's
+		# piper_style: steady 0.5/0.5, natural 1/1, lively 1.3/1.25); VITS voices only.
+		self.noise = (1.0, 1.0)
 
 	def open(self, path, threads, fold=False):
 		return Session(self.nv, path, threads, optimized_copy(path), fold)
@@ -486,7 +496,7 @@ class PiperVoice(Voice):
 			if c.family == "en":
 				chunk = re.sub(r"\.+\s*$", ",", chunk)
 			out = []
-			for ch in unicodedata.normalize("NFC", chunk).lower():
+			for ch in unicodedata.normalize("NFC", chunk).lower().translate(c.text_fold):
 				out += [ch] if ch in c.ids else list(unicodedata.normalize("NFD", ch))
 			return out
 		ipa = chunk
@@ -528,23 +538,24 @@ class PiperVoice(Voice):
 			return None
 		names = self.session.inputs
 		lead = 0
-		if c.reads_letters and c.sample_rate == 22050 and len(self.session.outputs) > 1:
+		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > 1:
 			pad = c.ids.get("_")
 			if pad and len(pad) == 1:
 				lead = _LEAD_IN
 				ids = ids[:1] + [pad[0]] * lead + ids[1:]
 		length = c.length_scale / model_speed
+		noise, noise_w = c.noise_scale * self.noise[0], c.noise_w * self.noise[1]
 		feeds = {}
 		if "x" in names:  # MMS export
 			feeds["x"] = Tensor.make(self.nv, INT64, ids, [1, len(ids)])
 			feeds["x_length"] = Tensor.make(self.nv, INT64, [len(ids)], [1])
-			feeds["noise_scale"] = Tensor.make(self.nv, FLOAT, [c.noise_scale], [1])
+			feeds["noise_scale"] = Tensor.make(self.nv, FLOAT, [noise], [1])
 			feeds["length_scale"] = Tensor.make(self.nv, FLOAT, [length], [1])
-			feeds["noise_scale_w"] = Tensor.make(self.nv, FLOAT, [c.noise_w], [1])
+			feeds["noise_scale_w"] = Tensor.make(self.nv, FLOAT, [noise_w], [1])
 		else:
 			feeds["input"] = Tensor.make(self.nv, INT64, ids, [1, len(ids)])
 			feeds["input_lengths"] = Tensor.make(self.nv, INT64, [len(ids)], [1])
-			feeds["scales"] = Tensor.make(self.nv, FLOAT, [c.noise_scale, length, c.noise_w], [3])
+			feeds["scales"] = Tensor.make(self.nv, FLOAT, [noise, length, noise_w], [3])
 		if "sid" in names:
 			feeds["sid"] = Tensor.make(self.nv, INT64, [c.speaker], [1])
 		want = self.session.outputs[:2] if lead else self.session.outputs[:1]
@@ -567,6 +578,7 @@ def slow_above_normal(speed):
 class KittenVoice(Voice):
 	max_model_speed = 1.25
 	DIM = 256
+	styles = None
 
 	def open(self, path, threads, fold=False):
 		return Session(self.nv, path, threads, optimized_copy(path), True)
@@ -605,13 +617,16 @@ class KittenVoice(Voice):
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
-		with open(self.files("style.bin"), "rb") as f:
-			rows = os.fstat(f.fileno()).st_size // (self.DIM * 4)
-			f.seek(max(0, min(len(ids) - 1, rows - 1)) * self.DIM * 4)
-			style = f.read(self.DIM * 4)
+		if self.styles is None:
+			# The voice's style pack (510 x 256 floats, 0.5 MB), read once instead of per chunk.
+			with open(self.files("style.bin"), "rb") as f:
+				self.styles = f.read()
+		rows = len(self.styles) // (self.DIM * 4)
+		at = max(0, min(len(ids) - 1, rows - 1)) * self.DIM * 4
+		style = (c_float * self.DIM).from_buffer_copy(self.styles, at)
 		feeds = {
 			"input_ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)]),
-			"style": Tensor.make(self.nv, FLOAT, (c_float * self.DIM).from_buffer_copy(style), [1, self.DIM]),
+			"style": Tensor.make(self.nv, FLOAT, style, [1, self.DIM]),
 			"speed": Tensor.make(self.nv, FLOAT, [model_speed], [1]),
 		}
 		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
@@ -765,7 +780,7 @@ class TinyVocaVoice(Voice):
 					continue
 			mark = len(match) == 1 and match in ",.?!;:"
 			in_word = in_word or not mark
-			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœy" for x in match)
+			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœyɵ" for x in match)
 			tokens.append(c.ids[match][0])
 			stress.append(pending if pending and vowel else 0)
 			if pending and vowel:
@@ -792,6 +807,8 @@ class TinyVocaVoice(Voice):
 			"pitch_shift": Tensor.make(self.nv, FLOAT, [0.0], one),
 			"pitch_range": Tensor.make(self.nv, FLOAT, [1.0], one),
 		}
+		if "pitch_offset" in self.session.inputs:
+			feeds["pitch_offset"] = Tensor.make(self.nv, FLOAT, [self.config.pitch_offset] * n, [1, n])
 		if indic:
 			feeds["langs"] = Tensor.make(self.nv, INT64, [indic["language"]] * n, [1, n])
 			feeds["style"] = Tensor.make(self.nv, INT64, [0], [1])
@@ -975,6 +992,68 @@ def optimized_copy(model):
 ORT_TAG = "1.32.0"
 
 
+class _CachedAudio:
+	"""A phrase cache entry, looking like a model output Tensor to the speech loop.
+	Each replay gets its own copy: the treble cut changes audio in place."""
+
+	def __init__(self, data, lead):
+		self.buf = (c_float * (len(data) // 4)).from_buffer_copy(data)
+		self.lead_samples = lead
+
+	def info(self):
+		return [len(self.buf)], FLOAT, ctypes.addressof(self.buf), len(self.buf)
+
+
+class PhraseCache:
+	"""Raw model output of short chunks, replayed when the same chunk comes again.
+
+	Screen readers repeat short phrases ("button", "link", menu names), so a
+	repeat skips the model and speaks at once, as on Android (PiperPhraseCache).
+	Keyed on everything that shapes the model's output: voice, speaker, model
+	speed, style and the chunk itself. Speed, pitch, volume and levelling still
+	apply on replay. Chunks up to 3 s, 16 MB of float audio, least recently used
+	out, memory only."""
+
+	MAX_SECONDS = 3.0
+	MAX_BYTES = 16 << 20
+
+	def __init__(self):
+		self.entries = OrderedDict()
+		self.size = 0
+		self.lock = threading.Lock()
+		self.hits = self.misses = 0
+
+	def get(self, key):
+		with self.lock:
+			hit = self.entries.get(key)
+			if hit is None:
+				self.misses += 1
+				return None
+			self.entries.move_to_end(key)
+			self.hits += 1
+		return _CachedAudio(*hit)
+
+	def put(self, key, audio, rate):
+		_shape, type, ptr, count = audio.info()
+		if type != FLOAT or not ptr or count <= 0 or count > rate * self.MAX_SECONDS:
+			return
+		data = ctypes.string_at(ptr, 4 * count)
+		with self.lock:
+			old = self.entries.pop(key, None)
+			if old:
+				self.size -= len(old[0])
+			self.entries[key] = (data, getattr(audio, "lead_samples", 0))
+			self.size += len(data)
+			while self.size > self.MAX_BYTES and self.entries:
+				gone, _lead = self.entries.popitem(last=False)[1]
+				self.size -= len(gone)
+
+	def forget(self, voice_key=None):
+		with self.lock:
+			for k in [k for k in self.entries if voice_key is None or k[0] == voice_key]:
+				self.size -= len(self.entries.pop(k)[0])
+
+
 class Engine:
 	"""Loaded voices (a few, least recently used out) and speech for one player."""
 
@@ -990,6 +1069,7 @@ class Engine:
 		self.runtime_loaded = False
 		self.busy = None
 		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
+		self.cache = PhraseCache()
 
 	def load_runtime(self):
 		if not self.runtime_loaded:
@@ -1021,19 +1101,25 @@ class Engine:
 				v = self.voices.pop(k, None)
 				if v:
 					v.close()
+				self.cache.forget(k)
 
 	def stop(self):
 		self.nv.nv_stop()
 
-	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped):
+	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped, noise=(1.0, 1.0), speaker=None):
 		"""Render text with a voice, feeding 16-bit PCM at out_rate to feed(bytes).
 
 		speed: 1 = the voice's normal pace (eSpeak's 175 words a minute); the
 		model does what it can and libsonic the rest, with pitch and volume.
+		noise: the speaking style's noise multipliers; speaker: a multi-speaker
+		voice's chosen speaker (None: the voice's default).
 		"""
 		with self.lock:
 			voice = self.voice(key)
 			self.busy = key
+			voice.noise = tuple(noise)
+			c = voice.config
+			c.speaker = speaker if speaker is not None and 0 <= speaker < max(1, c.num_speakers) else c.default_speaker
 		try:
 			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped)
 		finally:
@@ -1067,6 +1153,10 @@ class Engine:
 			got = nv.nv_sonic_process(sonic, ptr + 4 * start.value if n > 0 else None, max(n, 0), int(flush),
 				buf, len(buf))
 			while got > 0:
+				# A cancel stops NVDA's player; feeding it again would start it
+				# again, so the rest of a chunk would still be heard after Control.
+				if stopped():
+					raise Stopped()
 				feed(bytes(memoryview(buf).cast("B")[: 2 * got]))
 				got = nv.nv_sonic_process(sonic, None, 0, 0, buf, len(buf))
 
@@ -1090,15 +1180,19 @@ class Engine:
 					voice.render_stream(chunk, lambda tensor, first: push(tensor, False, False), stopped)
 					push(None, True, False)
 				else:
-					audio = voice.render(chunk, model_speed)
+					cache_key = (voice.config.key, voice.config.speaker, round(model_speed, 3), voice.noise, chunk)
+					audio = self.cache.get(cache_key)
 					if audio is None:
-						continue
+						audio = voice.render(chunk, model_speed)
+						if audio is None:
+							continue
+						self.cache.put(cache_key, audio, rate)
 					if voice.config.hissy:
 						ptr, count = audio_span(audio)
 						nv.nv_treble_cut(ptr, count, rate)
 					nv.nv_sonic_volume(sonic, volume * gain(audio))
 					push(audio, True, True)
-				if ends:
+				if ends and not stopped():
 					feed(pause)
 		finally:
 			nv.nv_sonic_close(sonic)

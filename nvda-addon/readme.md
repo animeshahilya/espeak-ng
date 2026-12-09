@@ -23,7 +23,7 @@ Voice settings has a **Better pronunciation** checkbox, off by default. When it 
 
 ## Natural voices (64-bit NVDA)
 
-eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 150 voices in 58 languages, including Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
+eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 153 voices in 59 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
 
 1. Choose eSpeak NG Advanced as your synthesizer, open NVDA settings and go to **Natural voices (eSpeak NG Advanced)**.
 2. Pick a language and a voice. The first voice listed reads that language best, and each voice shows its download size. Press **Listen** to hear it first.
@@ -32,6 +32,15 @@ eSpeak NG Advanced can read the languages you choose with natural voices: offlin
 **Listen** works at any time: before you download a voice it plays a short recording of it, as the Android app does, and after you download it the voice itself reads a sample.
 
 The first voice you download for a language is used for it, and natural voices turn on. **Use for this language** and **Read with eSpeak NG** change who reads a language, and the **Read chosen languages with natural voices** checkbox turns them all off or on. **Delete voice** and **Delete all voices** free the space.
+
+The same page has the Android app's other natural voice settings:
+
+* **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made) or Lively (more varied tone and rhythm).
+* **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
+* **Voice speed**, for the selected voice: slower or faster than eSpeak NG at the same rate.
+* **Speaker**, for voices with several speakers.
+
+Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 
 Voices run on your computer; the internet is used only to download them. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
 

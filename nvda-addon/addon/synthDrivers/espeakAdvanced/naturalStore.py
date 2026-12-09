@@ -12,16 +12,20 @@ never loaded.
 
 ONNX Runtime comes from Microsoft's NuGet package, but only its DLL: the
 package is a 184 MB zip of every platform, so its central directory and the
-one member are read with HTTP range requests (about 14 MB).
+one member are read with HTTP range requests (7 MB, deflated; its place in the
+package is pinned with the checksum).
 """
 
 import hashlib
+import http.client
 import io
 import json
 import os
 import shutil
+import socket
 import struct
 import threading
+import time
 import urllib.request
 import zipfile
 import zlib
@@ -35,6 +39,9 @@ ORT_MEMBER = "runtimes/win-x64/native/onnxruntime.dll"
 # SHA-256 of ORT_MEMBER in that package (checked 2026-12-04).
 ORT_SIZE = 20602168
 ORT_SHA256 = "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042"
+# Where ORT_MEMBER's deflated bytes sit in that package (start, length, method): read
+# straight away instead of the zip index, which took four ~1.2 s requests to nuget.org.
+ORT_AT = (171375657, 7192376, zipfile.ZIP_DEFLATED)
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 CATALOG = os.path.join(_HERE, "naturalVoices.json")
@@ -45,11 +52,98 @@ class Cancelled(Exception):
 	pass
 
 
+# Address lookups. Windows asks for IPv4 and IPv6 addresses one after the other,
+# and some DNS servers take ~12 s to answer "no IPv6 address" (github.com has none):
+# every download from GitHub started 12 s late per host, 24 s for a 20 KB sample
+# (github.com, then the release-assets host it redirects to). Both families are asked
+# at once and IPv4 is used as soon as it answers; IPv6 gets a short grace period.
+_IPV6_GRACE = 0.25
+_DNS_TTL = 600
+_dns_cache = {}
+_dns_lock = threading.Lock()
+
+
+def _resolve(host, port):
+	key = (host, port)
+	with _dns_lock:
+		hit = _dns_cache.get(key)
+	if hit and time.monotonic() - hit[0] < _DNS_TTL:
+		return hit[1]
+	found = {}
+	got_any = threading.Event()
+
+	def ask(family):
+		try:
+			found[family] = socket.getaddrinfo(host, port, family, socket.SOCK_STREAM)
+		except OSError:
+			found[family] = []
+		if found[family] or len(found) == 2:
+			got_any.set()
+
+	for family in (socket.AF_INET, socket.AF_INET6):
+		threading.Thread(target=ask, args=(family,), name="espeakAdvanced.dns", daemon=True).start()
+	got_any.wait(60)
+	if found.get(socket.AF_INET) and socket.AF_INET6 not in found:
+		deadline = time.monotonic() + _IPV6_GRACE
+		while socket.AF_INET6 not in found and time.monotonic() < deadline:
+			time.sleep(0.01)
+	addresses = list(found.get(socket.AF_INET6) or ()) + list(found.get(socket.AF_INET) or ())
+	if not addresses:
+		addresses = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)  # raises the real error
+	with _dns_lock:
+		_dns_cache[key] = (time.monotonic(), addresses)
+	return addresses
+
+
+def _create_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, *args, **kwargs):
+	host, port = address
+	error = None
+	for family, kind, proto, _name, addr in _resolve(host, port):
+		sock = socket.socket(family, kind, proto)
+		try:
+			if timeout is not socket._GLOBAL_DEFAULT_TIMEOUT:
+				sock.settimeout(timeout)
+			if source_address:
+				sock.bind(source_address)
+			sock.connect(addr)
+			return sock
+		except OSError as e:
+			error = e
+			sock.close()
+	raise error or OSError(f"cannot connect to {host}")
+
+
+class _HTTPSConnection(http.client.HTTPSConnection):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._create_connection = _create_connection
+
+
+class _HTTPConnection(http.client.HTTPConnection):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self._create_connection = _create_connection
+
+
+class _HTTPSHandler(urllib.request.HTTPSHandler):
+	def https_open(self, req):
+		return self.do_open(_HTTPSConnection, req, context=self._context)
+
+
+class _HTTPHandler(urllib.request.HTTPHandler):
+	def http_open(self, req):
+		return self.do_open(_HTTPConnection, req)
+
+
+# Only this module's downloads use it: nothing global changes inside NVDA.
+_opener = urllib.request.build_opener(_HTTPSHandler(), _HTTPHandler())
+
+
 def _open(url, start=None, end=None):
 	req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
 	if start is not None:
 		req.add_header("Range", f"bytes={start}-{end}")
-	return urllib.request.urlopen(req, timeout=60)
+	return _opener.open(req, timeout=60)
 
 
 class _RangeFile(io.RawIOBase):
@@ -85,33 +179,69 @@ class _RangeFile(io.RawIOBase):
 		return len(data)
 
 
-def fetch_zip_member(url, member, dest, progress=None, cancel=None):
-	"""Extract one member of a remote zip to dest, fetching only its bytes."""
-	raw = _RangeFile(url)
-	with zipfile.ZipFile(io.BufferedReader(raw, 1 << 16)) as z:
-		info = z.getinfo(member)
-	# The member's own bytes: local header, then compressed data.
-	with _open(url, info.header_offset, info.header_offset + 29) as r:
-		head = r.read()
-	name_len, extra_len = struct.unpack("<HH", head[26:30])
-	start = info.header_offset + 30 + name_len + extra_len
-	inflate = zlib.decompressobj(-15) if info.compress_type == zipfile.ZIP_DEFLATED else None
+def _fetch_range(url, start, length, progress=None, cancel=None, parts=4):
+	"""length bytes from start, in parts requests at once (each server request
+	waits ~1 s before its first byte, and one stream from nuget.org gave ~1.7 MB/s)."""
+	data = bytearray(length)
+	step = -(-length // parts)
+	done = [0] * parts
+	errors = []
+
+	def get(i):
+		lo, hi = i * step, min(length, (i + 1) * step)
+		try:
+			with _open(url, start + lo, start + hi - 1) as r:
+				pos = lo
+				while pos < hi:
+					if cancel is not None and cancel.is_set() or errors:
+						return
+					block = r.read(min(1 << 16, hi - pos))
+					if not block:
+						raise IOError(f"{url}: the download ended early")
+					data[pos:pos + len(block)] = block
+					pos += len(block)
+					done[i] = pos - lo
+		except BaseException as e:
+			errors.append(e)
+
+	threads = [threading.Thread(target=get, args=(i,), name="espeakAdvanced.range", daemon=True)
+		for i in range(min(parts, max(1, length)))]
+	for t in threads:
+		t.start()
+	while any(t.is_alive() for t in threads):
+		for t in threads:
+			t.join(0.1)
+		if progress:
+			progress(sum(done), length)
+	if cancel is not None and cancel.is_set():
+		raise Cancelled()
+	if errors:
+		raise errors[0]
+	if progress:
+		progress(length, length)
+	return data
+
+
+def fetch_zip_member(url, member, dest, progress=None, cancel=None, at=None):
+	"""Extract one member of a remote zip to dest, fetching only its bytes.
+
+	at = (start, length, method) of its data when already known; otherwise the
+	zip's index is read first."""
+	if at is None:
+		raw = _RangeFile(url)
+		with zipfile.ZipFile(io.BufferedReader(raw, 1 << 16)) as z:
+			info = z.getinfo(member)
+		# The member's own bytes: local header, then compressed data.
+		with _open(url, info.header_offset, info.header_offset + 29) as r:
+			head = r.read()
+		name_len, extra_len = struct.unpack("<HH", head[26:30])
+		at = (info.header_offset + 30 + name_len + extra_len, info.compress_size, info.compress_type)
+	start, length, method = at
+	data = _fetch_range(url, start, length, progress, cancel)
 	part = dest + ".part"
-	done = 0
 	try:
-		with _open(url, start, start + info.compress_size - 1) as r, open(part, "wb") as out:
-			while True:
-				if cancel is not None and cancel.is_set():
-					raise Cancelled()
-				block = r.read(1 << 16)
-				if not block:
-					break
-				out.write(inflate.decompress(block) if inflate else block)
-				done += len(block)
-				if progress:
-					progress(done, info.compress_size)
-			if inflate:
-				out.write(inflate.flush())
+		with open(part, "wb") as out:
+			out.write(zlib.decompress(bytes(data), -15) if method == zipfile.ZIP_DEFLATED else data)
 	except BaseException:
 		try:
 			os.remove(part)
@@ -197,6 +327,7 @@ class Store:
 			return dest
 		part = dest + ".part"
 		done = 0
+		digest = hashlib.md5()
 		try:
 			with _open(url) as r, open(part, "wb") as out:
 				while True:
@@ -206,10 +337,11 @@ class Store:
 					if not block:
 						break
 					out.write(block)
+					digest.update(block)
 					done += len(block)
 					if progress:
 						progress(done, size)
-			if _digest(part, "md5") != md5:
+			if digest.hexdigest() != md5:
 				raise IOError(f"{url}: the download is damaged (checksum differs)")
 			os.replace(part, dest)
 		except BaseException:
@@ -224,7 +356,7 @@ class Store:
 		if os.path.isfile(self.runtime):
 			return self.runtime
 		os.makedirs(self.root, exist_ok=True)
-		part = fetch_zip_member(ORT_PACKAGE, ORT_MEMBER, self.runtime, progress, cancel)
+		part = fetch_zip_member(ORT_PACKAGE, ORT_MEMBER, self.runtime, progress, cancel, ORT_AT)
 		if _digest(part, "sha256") != ORT_SHA256:
 			os.remove(part)
 			raise IOError("ONNX Runtime download is damaged (checksum differs)")

@@ -106,11 +106,14 @@ ANDROID_RES = {"en": "values", "id": "values-in", "no": "values-nb"}
 
 def sample_text(lang, language):
 	"""The Android app's "sample of text spoken in <language>" in that language (Listen)."""
-	path = os.path.join(REPO, "android", "res", ANDROID_RES.get(lang, f"values-{lang}"), "strings.xml")
+	res = os.path.join(REPO, "android", "res")
+	path = os.path.join(res, ANDROID_RES.get(lang, f"values-{lang}"), "strings.xml")
+	if not os.path.exists(path):
+		path = os.path.join(res, f"values-b+{lang}", "strings.xml")  # three-letter codes: ckb, bho...
 	native = language.get("name_native") or language.get("name_english") or lang
 	try:
 		with open(path, encoding="utf-8") as f:
-			m = re.search(r'<string name="sample_text">(.*?)</string>', f.read())
+			m = re.search(r'<string name="sample_text"[^>]*>(.*?)</string>', f.read())
 	except OSError:
 		m = None
 	if not m:

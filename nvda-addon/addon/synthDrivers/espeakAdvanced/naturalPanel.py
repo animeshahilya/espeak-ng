@@ -154,6 +154,35 @@ def _needsDriver(handler):
 	return wrapper
 
 
+# Speaking styles and voice speeds, worded as on Android. Functions: translated
+# when the panel is built, after NVDA's language is set.
+STYLE_LABELS = {
+	# Translators: a speaking style of natural voices.
+	"steady": lambda: _("Steady: even and clear, fewer glitches"),
+	# Translators: a speaking style of natural voices (the default).
+	"natural": lambda: _("Natural: as the voice was made"),
+	# Translators: a speaking style of natural voices.
+	"lively": lambda: _("Lively: more varied tone and rhythm"),
+}
+from . import VOICE_SPEEDS as SPEEDS  # noqa: E402
+SPEED_LABELS = {
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	60: lambda: _("Much slower than eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	75: lambda: _("Slower than eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	90: lambda: _("A little slower than eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate (the default).
+	100: lambda: _("Same as eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	110: lambda: _("A little faster than eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	125: lambda: _("Faster than eSpeak"),
+	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+	150: lambda: _("Much faster than eSpeak"),
+}
+
+
 class NaturalVoicesPanel(SettingsPanel):
 	# Translators: a category in NVDA's settings, shown while eSpeak NG Advanced speaks.
 	title = _("Natural voices ({product})").format(product=_PRODUCT)
@@ -179,6 +208,20 @@ class NaturalVoicesPanel(SettingsPanel):
 		)))
 		self.enabled.SetValue(_driver.naturalVoices)
 		self.enabled.Bind(wx.EVT_CHECKBOX, self._onEnabled)
+		self.switch = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox in the natural voices panel: words in another
+			# language (another script) go to that language's natural voice.
+			"&Switch natural voices for words in other languages",
+		)))
+		self.switch.SetValue(_driver.naturalOption("switchLanguages"))
+		self.switch.Bind(wx.EVT_CHECKBOX, self._onSwitch)
+		self.styleKeys = list(STYLE_LABELS)
+		self.style = helper.addLabeledControl(
+			# Translators: label of the speaking style choice in the natural voices panel.
+			_("Speaking st&yle:"), wx.Choice, choices=[STYLE_LABELS[k]() for k in self.styleKeys],
+		)
+		self.style.SetSelection(self.styleKeys.index(_driver.naturalOption("style")))
+		self.style.Bind(wx.EVT_CHOICE, self._onStyle)
 		self.language = helper.addLabeledControl(
 			# Translators: label of the language list in the natural voices panel.
 			_("&Language:"), wx.Choice, choices=[self._languageLabel(c) for c in self.languages],
@@ -199,6 +242,16 @@ class NaturalVoicesPanel(SettingsPanel):
 		# Translators: a button in the natural voices panel: eSpeak NG Advanced reads the language.
 		self.espeak = buttons.addButton(self, label=_("Read with &eSpeak NG"))
 		helper.addItem(buttons)
+		self.speed = helper.addLabeledControl(
+			# Translators: label of the selected voice's own speed in the natural voices panel.
+			_("Voice s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
+		)
+		self.speed.Bind(wx.EVT_CHOICE, self._onSpeed)
+		self.speaker = helper.addLabeledControl(
+			# Translators: label of the speaker choice of a voice with several speakers.
+			_("Spea&ker:"), wx.Choice, choices=[],
+		)
+		self.speaker.Bind(wx.EVT_CHOICE, self._onSpeaker)
 		more = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		# Translators: a button in the natural voices panel.
 		self.delete = more.addButton(self, label=_("De&lete voice"))
@@ -273,6 +326,26 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.delete.Enable(installed and not _download)
 		self.espeak.Enable(self._code() in _driver.assigned())
 		self.deleteAll.Enable(bool(_driver._store.installed()) and not _download)
+		self.speed.SetSelection(SPEEDS.index(_driver.naturalOption("voiceSpeed").get(key, 100)) if key else SPEEDS.index(100))
+		self.speed.Enable(installed)
+		self.speakerIds = []
+		labels = []
+		if installed:
+			config = _driver._naturalModule.Config(key, _driver._store.config_path(key))
+			if config.num_speakers > 1:
+				self.speakerIds = list(range(config.num_speakers))
+				for i in self.speakerIds:
+					name = config.speaker_names.get(i)
+					labels.append(
+						# Translators: a speaker of a voice with several speakers, and its name.
+						_("Speaker {number} ({name})").format(number=i + 1, name=name) if name
+						# Translators: a speaker of a voice with several speakers.
+						else _("Speaker {number}").format(number=i + 1))
+				chosen = _driver.naturalOption("speaker").get(key, config.default_speaker)
+		self.speaker.Set(labels)
+		if self.speakerIds:
+			self.speaker.SetSelection(chosen if 0 <= chosen < len(self.speakerIds) else 0)
+		self.speaker.Enable(bool(self.speakerIds))
 
 	def _say(self, text):
 		self.status.SetLabel(text)
@@ -281,6 +354,25 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onEnabled(self, event):
 		_driver.naturalVoices = self.enabled.GetValue()
+
+	@_needsDriver
+	def _onSwitch(self, event):
+		_driver.setNaturalOption("switchLanguages", self.switch.GetValue())
+
+	@_needsDriver
+	def _onStyle(self, event):
+		_driver.setNaturalOption("style", self.styleKeys[self.style.GetSelection()])
+
+	@_needsDriver
+	def _onSpeed(self, event):
+		value = SPEEDS[self.speed.GetSelection()]
+		_driver.setNaturalOption("voiceSpeed", None if value == 100 else value, self._key())
+
+	@_needsDriver
+	def _onSpeaker(self, event):
+		i = self.speaker.GetSelection()
+		if 0 <= i < len(self.speakerIds):
+			_driver.setNaturalOption("speaker", self.speakerIds[i], self._key())
 
 	@_needsDriver
 	def _onDownload(self, event):

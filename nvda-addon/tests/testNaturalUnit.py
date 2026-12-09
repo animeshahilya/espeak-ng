@@ -81,7 +81,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(7, af.speaker)
 
 	def test_tiny_voca_ids_match_android(self):
-		"""Same cases and ids as Android's TinyVocaTest (Russian M, French F, Arabic): own replace map,
+		"""Same cases and ids as Android's TinyVocaTest (Russian M, French F, Arabic, Tiny Vanya): own replace map,
 		an empty fallback list (not English's), stress on ɨ and on French ø œ y."""
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
 		cases = {
@@ -95,6 +95,13 @@ class ConfigAndStoreTests(unittest.TestCase):
 				("qˈa.ːf", [1, 24, 48 | 1 << 16, 16, 6, 2]),
 				("sˈadː ʔˈiːd", [1, 26, 41 | 1 << 16, 13, 13, 3, 38, 45 | 1 << 16, 13, 6, 2]),
 				("nˈut̪quh", [1, 23, 43 | 1 << 16, 29, 24, 43, 17, 6, 2])],
+			("ru_RU-tiny_vanya_f-medium", "tiny_vanya_f.onnx.json"): [
+				("tˈy prˈɑvda dˈumʌɭ, ʃto ˈja zabˈudu",
+					[1, 19, 78 | 1 << 16, 3, 17, 32, 71 | 1 << 16, 24, 20, 70, 3, 20, 83 | 1 << 16, 30, 85, 34, 5, 3, 27, 19, 80, 3, 86 | 1 << 16, 3, 26, 70, 18, 83 | 1 << 16, 20, 83, 6, 2]),
+				("jˈɵɭka u prʲitʃʲˈɑɭa, aftʌmʌbʲˈiɭʲ",
+					[1, 35, 82 | 1 << 16, 34, 21, 70, 3, 83, 3, 17, 51, 76, 54, 71 | 1 << 16, 34, 70, 5, 3, 70, 23, 19, 85, 30, 85, 41, 76 | 1 << 16, 52, 6, 2]),
+				("maˈjak ɪ tsˈɛntr, dʒˈɑs",
+					[1, 30, 70, 86 | 1 << 16, 21, 3, 77, 3, 36, 74 | 1 << 16, 31, 19, 32, 5, 3, 38, 71 | 1 << 16, 25, 6, 2])],
 		}
 		for (key, name), items in cases.items():
 			config = natural.Config(key, os.path.join(res, name))
@@ -105,6 +112,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			for ipa, packed in items:
 				tokens, stress = voice.ids(ipa)
 				self.assertEqual(packed, [t | s << 16 for t, s in zip(tokens, stress)], ipa)
+		self.assertAlmostEqual(-0.173, natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json")).pitch_offset, places=6)
 
 	def test_tiny_indic_ids_match_android(self):
 		"""The RL10x Indic front end gives Android's TinyIndicTest ids for its 200 cases."""
@@ -126,10 +134,12 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(58, len(store.languages))
-			self.assertEqual(150, len(store.voices))
+			self.assertEqual(59, len(store.languages))
+			self.assertEqual(153, len(store.voices))
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
 			self.assertEqual(["ku_TR-berfin_renas-medium"], store.languages["ku"])
+			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
+			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
 			self.assertIn("speaker_7.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
@@ -201,6 +211,103 @@ class ConfigAndStoreTests(unittest.TestCase):
 			if os.path.isdir(store.shared_dir):
 				parts = [n for n in os.listdir(store.shared_dir) if n.endswith(".part")]
 				self.assertEqual([], parts)
+
+
+class DownloadSpeedTests(unittest.TestCase):
+	def test_lookup_does_not_wait_for_a_missing_ipv6_answer(self):
+		"""Some DNS servers take ~12 s to say a host has no IPv6 address (github.com):
+		the IPv4 answer is used as soon as it comes."""
+		import socket
+		import time
+
+		def slow_getaddrinfo(host, port, family=0, kind=0, *args):
+			if family == socket.AF_INET6:
+				time.sleep(3)
+				raise socket.gaierror("no IPv6")
+			return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", port))]
+
+		naturalStore._dns_cache.clear()
+		with mock.patch.object(naturalStore.socket, "getaddrinfo", side_effect=slow_getaddrinfo):
+			start = time.monotonic()
+			found = naturalStore._resolve("example.invalid", 443)
+			took = time.monotonic() - start
+		naturalStore._dns_cache.clear()
+		self.assertLess(took, 1.0)
+		self.assertEqual([("192.0.2.1", 443)], [a[4] for a in found])
+
+	def test_range_fetch_reassembles_parts_in_order(self):
+		blob = bytes(range(256)) * 1000
+
+		class Part:
+			def __init__(self, data):
+				self.data, self.at = data, 0
+
+			def __enter__(self):
+				return self
+
+			def __exit__(self, *args):
+				return False
+
+			def read(self, n):
+				out = self.data[self.at: self.at + n]
+				self.at += len(out)
+				return out
+
+		def fake_open(url, start=None, end=None):
+			return Part(blob[start: end + 1])
+
+		seen = []
+		with mock.patch.object(naturalStore, "_open", side_effect=fake_open):
+			got = naturalStore._fetch_range("u", 1000, 200000, lambda d, t: seen.append((d, t)), parts=4)
+		self.assertEqual(blob[1000:201000], bytes(got))
+		self.assertEqual((200000, 200000), seen[-1])
+
+
+class PhraseCacheTests(unittest.TestCase):
+	class FakeTensor:
+		def __init__(self, samples, lead=0):
+			self.buf = (natural.c_float * len(samples))(*samples)
+			self.lead_samples = lead
+
+		def info(self):
+			return [len(self.buf)], natural.FLOAT, natural.ctypes.addressof(self.buf), len(self.buf)
+
+	def test_replays_a_copy_with_its_lead_in(self):
+		cache = natural.PhraseCache()
+		key = ("v", 0, 1.0, (1.0, 1.0), "həloʊ")
+		self.assertIsNone(cache.get(key))
+		cache.put(key, self.FakeTensor([0.1, 0.2, 0.3], lead=1), 22050)
+		first = cache.get(key)
+		self.assertEqual(1, first.lead_samples)
+		_shape, _type, ptr, count = first.info()
+		self.assertEqual(3, count)
+		first.buf[0] = 9.0  # the treble cut changes audio in place
+		self.assertAlmostEqual(0.1, cache.get(key).buf[0], places=6)
+		self.assertEqual((2, 1), (cache.hits, cache.misses))
+
+	def test_long_chunks_are_not_kept_and_old_ones_go_first(self):
+		cache = natural.PhraseCache()
+		cache.put(("v", 0, 1.0, (1, 1), "long"), self.FakeTensor([0.0] * 400), 100)  # 4 s at 100 Hz
+		self.assertIsNone(cache.get(("v", 0, 1.0, (1, 1), "long")))
+		cache.MAX_BYTES = 4 * 250
+		for i in range(3):
+			cache.put(("v", 0, 1.0, (1, 1), str(i)), self.FakeTensor([0.0] * 100), 100)
+		self.assertIsNone(cache.get(("v", 0, 1.0, (1, 1), "0")))
+		self.assertIsNotNone(cache.get(("v", 0, 1.0, (1, 1), "2")))
+		cache.put(("w", 0, 1.0, (1, 1), "x"), self.FakeTensor([0.0] * 10), 100)
+		cache.forget("v")
+		self.assertEqual([("w", 0, 1.0, (1, 1), "x")], list(cache.entries))
+		self.assertEqual(40, cache.size)
+
+	def test_speaker_names_and_default(self):
+		with tempfile.TemporaryDirectory() as d:
+			path = os.path.join(d, "c.json")
+			with open(path, "w", encoding="utf-8") as f:
+				json.dump({"num_speakers": 3, "default_speaker_id": 2,
+					"speaker_id_map": {"anna": 0, "ben": 1, "cleo": 2}, "phoneme_id_map": {}}, f)
+			config = natural.Config("xx_XX-test-medium", path)
+		self.assertEqual(2, config.default_speaker)
+		self.assertEqual({0: "anna", 1: "ben", 2: "cleo"}, config.speaker_names)
 
 
 if __name__ == "__main__":
