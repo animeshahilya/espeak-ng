@@ -1,9 +1,9 @@
 {
-  "versionCode": 40,
-  "versionName": "2.15",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
-  "sha256": "58fdd61483453df8714e5592b60fae57ff70642b2f96284864721610356bb2d8",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.15/espeak-ng-2.15.apk",
-  "snapdragonSha256": "58fdd61483453df8714e5592b60fae57ff70642b2f96284864721610356bb2d8",
-  "notes": "A clearer natural voice for nine Indian languages, new light voices for Russian, Spanish, French, Arabic and English, natural voices that load two to three times faster, and many pronunciation fixes."
+  "versionCode": 41,
+  "versionName": "2.16",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.16/espeak-ng-2.16.apk",
+  "sha256": "77df761dbb6b5b3a73668a15660320bef2f835f682fe6c84bedff3231e536268",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.16/espeak-ng-2.16.apk",
+  "snapdragonSha256": "77df761dbb6b5b3a73668a15660320bef2f835f682fe6c84bedff3231e536268",
+  "notes": "A natural voice for Central Kurdish (Sorani), two new light Russian voices, and tidier dictionary and preset windows. eSpeak NG Advanced is now also an NVDA add-on for Windows."
 }
