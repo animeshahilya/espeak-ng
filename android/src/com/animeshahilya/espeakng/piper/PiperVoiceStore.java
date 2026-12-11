@@ -122,6 +122,11 @@ public final class PiperVoiceStore {
 
         /** The folder's files and the shared store's files derived from this voice's model. */
         List<File> files() {
+            return files(sharedFiles(dir));
+        }
+
+        /** Those files, given the shared store's listing (read once per totals pass). */
+        List<File> files(File[] shared) {
             final List<File> out = new ArrayList<>();
             final File[] own = dir.listFiles();
             if (own != null) {
@@ -132,10 +137,7 @@ public final class PiperVoiceStore {
                 }
             }
             final String md5 = ModelFiles.sourceMd5(dir);
-            final File parent = dir.getParentFile();
-            final File[] shared = md5 == null || parent == null ? null
-                    : new File(parent.getParentFile(), SHARED_DIR).listFiles();
-            if (shared != null) {
+            if (md5 != null && shared != null) {
                 final String prefix = md5.toLowerCase(Locale.ROOT) + ".";
                 for (File f : shared) {
                     if (f.isFile() && f.getName().startsWith(prefix)) {
@@ -146,9 +148,25 @@ public final class PiperVoiceStore {
             return out;
         }
 
+        /** The shared store's files for a voice folder, or null without an MD5. */
+        private static File[] sharedFiles(File dir) {
+            final File parent = dir.getParentFile();
+            if (parent == null || parent.getParentFile() == null) {
+                return null;
+            }
+            return new File(parent.getParentFile(), SHARED_DIR).listFiles();
+        }
+
+        private volatile String mLanguageKey;
+
         /** Language key of the voice, comparable with {@link #languageKey(Locale)}. */
         public String languageKey() {
-            return PiperVoiceStore.languageKey(config.languageFamily);
+            String key = mLanguageKey;
+            if (key == null) {
+                key = PiperVoiceStore.languageKey(config.languageFamily);
+                mLanguageKey = key;
+            }
+            return key;
         }
     }
 
@@ -161,8 +179,11 @@ public final class PiperVoiceStore {
     public static long diskBytes(Context storageContext) {
         long bytes = 0;
         final java.util.Set<String> seen = new java.util.HashSet<>();
+        // The shared store is listed once for the whole pass, not once per
+        // voice (20 Rasa voices share 20 derived files between them).
+        final File[] shared = new File(root(storageContext), SHARED_DIR).listFiles();
         for (Installed v : list(storageContext)) {
-            for (File f : v.files()) {
+            for (File f : v.files(shared)) {
                 bytes += countOnce(f, seen);
             }
         }

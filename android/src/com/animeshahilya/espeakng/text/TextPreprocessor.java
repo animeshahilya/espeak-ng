@@ -371,6 +371,7 @@ public final class TextPreprocessor {
         if (normalReading && settings.isNameQuotedSymbolsEnabled()) {
             text = edits.track(text, nameQuotedSymbols(text, lang));
         }
+        String repeatedCharsMode = null;
         if (!isSsml) {
             // Opt-in: brackets and quotes the level would name become sounds
             // (markers TtsService turns into tones); the pass below then
@@ -379,7 +380,10 @@ public final class TextPreprocessor {
                 text = edits.track(text, Earcons.mark(text, symbolLevel(settings, readingMode),
                         customSymbols(settings, readingMode), lang));
             }
-            text = edits.track(text, processNvdaSymbols(text, settings, readingMode, lang));
+            // Read once here: the emoji condensing below needs the same mode.
+            repeatedCharsMode = settings.getRepeatedCharactersMode();
+            text = edits.track(text, processNvdaSymbols(text, settings, readingMode, lang,
+                    repeatedCharsMode));
         }
 
         // Digit grouping (digits/pairs/triplets with space or pause).
@@ -401,9 +405,9 @@ public final class TextPreprocessor {
             text = edits.track(text, PhrasePauses.process(text, lang));
         }
 
-        if (!isSsml && containsPotentialEmoji(text)
-                && !VoiceSettings.REPEATED_CHARS_OFF.equals(settings.getRepeatedCharactersMode())) {
-            text = edits.track(text, condenseRepeatedEmojis(text, settings.getRepeatedCharactersMode()));
+        if (!isSsml && repeatedCharsMode != null && containsPotentialEmoji(text)
+                && !VoiceSettings.REPEATED_CHARS_OFF.equals(repeatedCharsMode)) {
+            text = edits.track(text, condenseRepeatedEmojis(text, repeatedCharsMode));
         }
 
         if (!isSsml && containsPotentialEmoji(text)) {
@@ -421,9 +425,9 @@ public final class TextPreprocessor {
      * individually, which is what the list approximates here).
      */
     private static String processNvdaSymbols(String text, VoiceSettings settings, String readingMode,
-            String lang) {
+            String lang, String repeatedCharsMode) {
         final boolean collapse =
-                !VoiceSettings.REPEATED_CHARS_OFF.equals(settings.getRepeatedCharactersMode());
+                !VoiceSettings.REPEATED_CHARS_OFF.equals(repeatedCharsMode);
         final String custom = customSymbols(settings, readingMode);
         if (custom != null) {
             return NvdaSymbolProcessor.processCustom(text, custom, collapse, lang);

@@ -34,6 +34,11 @@ public final class TolerantPreferences implements SharedPreferences {
         return prefs instanceof TolerantPreferences ? prefs : new TolerantPreferences(prefs);
     }
 
+    /** The wrapped store, for identity comparisons across {@link #of} wrappers. */
+    public static SharedPreferences unwrap(SharedPreferences prefs) {
+        return prefs instanceof TolerantPreferences ? ((TolerantPreferences) prefs).mPrefs : prefs;
+    }
+
     /** Warned once per setting: this runs several times per utterance. Bounded to avoid leaks. */
     private static final int MAX_WARNED_KEYS = 128;
     private static final Set<String> sWarned = java.util.concurrent.ConcurrentHashMap.newKeySet();

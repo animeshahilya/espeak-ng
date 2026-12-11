@@ -136,6 +136,12 @@ public final class NvdaEmoji {
         root();
     }
 
+    /** Also loads one language's names file, which the root trie does not cover. */
+    public static void warmup(String languageTag) {
+        root();
+        namesFor(languageTag);
+    }
+
     private static String[] namesFile(String locale) {
         String[] names = sNames.get(locale);
         if (names == null) {

@@ -68,22 +68,43 @@ public final class LanguageLabels {
      * always present also keeps regional variants that share a localized
      * name ("English (India)" vs "English (Singapore)") distinguishable.
      */
+    /**
+     * {@link #getVoiceLabel} results by voice name + system language. The
+     * settings build asks for ~150 labels (then again per script choice),
+     * each a Locale display-name lookup; the answer only changes with the
+     * lang/ data or the system language, and forgetLangInfo clears this
+     * beside the lang cache.
+     */
+    private static final java.util.HashMap<String, String> sLabelCache =
+            new java.util.HashMap<String, String>();
+
     public static String getVoiceLabel(Voice voice) {
+        final String cacheKey = voice.name + '' + Locale.getDefault().toLanguageTag();
+        synchronized (LanguageLabels.class) {
+            final String hit = sLabelCache.get(cacheKey);
+            if (hit != null) {
+                return hit;
+            }
+        }
         LangInfo info = lookupLangInfo(voice);
         final String english = info != null ? info.displayName : voice.name;
-        if ("en".equals(Locale.getDefault().getLanguage())) {
-            return english;
+        String label = english;
+        if (!"en".equals(Locale.getDefault().getLanguage())) {
+            String localized;
+            try {
+                localized = voice.locale.getDisplayName(Locale.getDefault());
+            } catch (Exception e) {
+                localized = null;
+            }
+            if (localized != null && !localized.isEmpty()
+                    && !localized.equalsIgnoreCase(english)) {
+                label = localized + " (" + english + ")";
+            }
         }
-        final String localized;
-        try {
-            localized = voice.locale.getDisplayName(Locale.getDefault());
-        } catch (Exception e) {
-            return english;
+        synchronized (LanguageLabels.class) {
+            sLabelCache.put(cacheKey, label);
         }
-        if (localized == null || localized.isEmpty() || localized.equalsIgnoreCase(english)) {
-            return english;
-        }
-        return localized + " (" + english + ")";
+        return label;
     }
 
     private static class LangInfo {
@@ -144,6 +165,7 @@ public final class LanguageLabels {
     /** The voice data changed (a voice was imported): names are read again. */
     public static synchronized void forgetLangInfo() {
         sLangInfo.clear();
+        sLabelCache.clear();
     }
 
     private static LangInfo parseLangFile(File file) {

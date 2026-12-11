@@ -104,11 +104,27 @@ public class CheckVoiceData extends Activity {
         return true;
     }
 
+    /**
+     * Memo of {@link #canUpgradeResources}: it opens the raw version resource
+     * and reads the installed version file on every call, and every
+     * {@code new SpeechSynthesis} (service create, settings open, previews)
+     * pays it. The installed tree only changes inside extractVoiceData,
+     * which clears this beside {@link #sHasBaseResources}. A failed read is
+     * not memoized, so a transient failure retries next time.
+     */
+    private static volatile Boolean sCanUpgradeResources = null;
+
     public static boolean canUpgradeResources(Context context) {
+        final Boolean cached = sCanUpgradeResources;
+        if (cached != null) {
+            return cached;
+        }
         try (java.io.InputStream stream = context.getResources().openRawResource(R.raw.espeakdata_version)) {
             final String version = FileUtils.read(stream);
             final String installedVersion = FileUtils.read(new File(getDataPath(context), "version"));
-            return !version.trim().equals(installedVersion.trim());
+            final boolean upgrade = !version.trim().equals(installedVersion.trim());
+            sCanUpgradeResources = upgrade;
+            return upgrade;
         } catch (Exception e) {
             return false;
         }
@@ -155,6 +171,7 @@ public class CheckVoiceData extends Activity {
             // Invalidate the hasBaseResources() memo before the tree
             // disappears, so concurrent readers don't trust stale stats.
             sHasBaseResources = null;
+            sCanUpgradeResources = null;
             SpeechSynthesis.clearVoiceCache();
             FileUtils.deleteRecursively(dataPath);
 
@@ -177,6 +194,7 @@ public class CheckVoiceData extends Activity {
                 // itself one of the base resources. Re-scan rather than trust
                 // the memo: a reader may have cached "missing" mid-extraction.
                 sHasBaseResources = null;
+                sCanUpgradeResources = null;
                 if (!hasBaseResources(context)) {
                     Log.e(TAG, "Voice data extraction incomplete, will retry");
                     return false;

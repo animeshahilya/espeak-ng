@@ -85,7 +85,16 @@ public final class ModelFiles {
         return md5 != null ? md5 : onnx.length() + ":" + onnx.lastModified();
     }
 
-    /** {@code source}'s first line: the installed model's MD5, or null. */
+    /**
+     * {@code source}'s first line: the installed model's MD5, or null.
+     * Memoized per {@code source} file (validated by its length and mtime):
+     * the settings' size columns and session sharing ask every voice for it
+     * repeatedly - {@code sharedWith} alone re-read them all per voice row,
+     * opening a stream each time on the calling (often main) thread.
+     */
+    private static final java.util.Map<String, Object[]> sSourceMd5Cache =
+            new java.util.HashMap<>();
+
     static String sourceMd5(File dir) {
         if (dir == null) {
             return null;
@@ -94,17 +103,29 @@ public final class ModelFiles {
         if (!source.isFile()) {
             return null;
         }
+        final long stamp = source.lastModified();
+        final long length = source.length();
+        final String key = source.getAbsolutePath();
+        synchronized (sSourceMd5Cache) {
+            final Object[] hit = sSourceMd5Cache.get(key);
+            if (hit != null && (Long) hit[0] == stamp && (Long) hit[1] == length) {
+                return (String) hit[2];
+            }
+        }
+        final String md5;
         try (java.io.BufferedReader r = new java.io.BufferedReader(
                 new java.io.InputStreamReader(new java.io.FileInputStream(source),
                         java.nio.charset.StandardCharsets.UTF_8))) {
-            final String md5 = r.readLine();
-            if (md5 == null || md5.trim().isEmpty() || "null".equals(md5.trim())) {
-                return null;
-            }
-            return md5.trim().toLowerCase(java.util.Locale.ROOT);
+            final String line = r.readLine();
+            md5 = line == null || line.trim().isEmpty() || "null".equals(line.trim())
+                    ? null : line.trim().toLowerCase(java.util.Locale.ROOT);
         } catch (IOException e) {
             return null;
         }
+        synchronized (sSourceMd5Cache) {
+            sSourceMd5Cache.put(key, new Object[] {stamp, length, md5});
+        }
+        return md5;
     }
 
     /** Whether a voice folder still has something to load: the model or an optimized copy of it. */

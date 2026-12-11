@@ -69,8 +69,15 @@ public final class NvdaCharacterDescriptions {
                 entries = MISSING;
             }
         }
-        FILES.put(locale, entries);
-        return entries;
+        final Map<String, String[]> raced = FILES.putIfAbsent(locale, entries);
+        return raced != null ? raced : entries;
+    }
+
+    /** Parses the locale's description file (and its fallbacks) ahead of use. */
+    public static void warmup(String languageTag) {
+        for (String locale : NvdaSymbolProcessor.localeCandidates(languageTag)) {
+            file(locale);
+        }
     }
 
     /** The descriptions for one character, or null when none is known. */

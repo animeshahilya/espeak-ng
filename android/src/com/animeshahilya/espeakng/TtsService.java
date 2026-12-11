@@ -296,6 +296,16 @@ public class TtsService extends TextToSpeechService {
 
     private volatile VoiceSelection mLastSelection = null;
 
+    /**
+     * {@link #findVoice} results by language/country/variant, guarded by the
+     * mAvailableVoices monitor and cleared in rebuildAvailableVoices (the
+     * only mutator of that map). Run voices re-scan all ~150 voices per
+     * segment otherwise - the main request voice was already memoized
+     * ({@link #mLastSelection}), run voices were not.
+     */
+    private final Map<String, Pair<Voice, Integer>> mFindVoiceCache =
+            new HashMap<String, Pair<Voice, Integer>>();
+
     private String voiceRequestKey(SynthesisRequest request, SharedPreferences prefs) {
         // '' separators: engine voice names never contain it, so two
         // different requests cannot fold into the same key.
@@ -692,19 +702,35 @@ public class TtsService extends TextToSpeechService {
         }
 
         // Null/empty codes from the framework must not crash the matcher.
-        final Locale query = legacyLocale(
-                language != null ? language : "",
-                country != null ? country : "",
-                variant != null ? variant : "");
+        final String lang = language != null ? language : "";
+        final String ctry = country != null ? country : "";
+        final String vrnt = variant != null ? variant : "";
+        final String cacheKey = lang + '\0' + ctry + '\0' + vrnt;
+        synchronized (mAvailableVoices) {
+            final Pair<Voice, Integer> cached = mFindVoiceCache.get(cacheKey);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        final Locale query = legacyLocale(lang, ctry, vrnt);
 
         Voice languageVoice = null;
         Voice countryVoice = null;
+        Pair<Voice, Integer> result;
 
         synchronized (mAvailableVoices) {
+            // Another thread may have filled the cache (and a rebuild may
+            // have cleared it) while the query locale was built.
+            final Pair<Voice, Integer> raced = mFindVoiceCache.get(cacheKey);
+            if (raced != null) {
+                return raced;
+            }
             for (Voice voice : mAvailableVoices.values()) {
                 switch (voice.match(query)) {
                     case TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE:
-                        return new Pair<>(voice, TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE);
+                        result = new Pair<>(voice, TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE);
+                        mFindVoiceCache.put(cacheKey, result);
+                        return result;
                     case TextToSpeech.LANG_COUNTRY_AVAILABLE:
                         countryVoice = voice;
                     case TextToSpeech.LANG_AVAILABLE:
@@ -712,14 +738,15 @@ public class TtsService extends TextToSpeechService {
                         break;
                 }
             }
-        }
-
-        if (languageVoice == null) {
-            return new Pair<>(null, TextToSpeech.LANG_NOT_SUPPORTED);
-        } else if (countryVoice == null) {
-            return new Pair<>(languageVoice, TextToSpeech.LANG_AVAILABLE);
-        } else {
-            return new Pair<>(countryVoice, TextToSpeech.LANG_COUNTRY_AVAILABLE);
+            if (languageVoice == null) {
+                result = new Pair<>(null, TextToSpeech.LANG_NOT_SUPPORTED);
+            } else if (countryVoice == null) {
+                result = new Pair<>(languageVoice, TextToSpeech.LANG_AVAILABLE);
+            } else {
+                result = new Pair<>(countryVoice, TextToSpeech.LANG_COUNTRY_AVAILABLE);
+            }
+            mFindVoiceCache.put(cacheKey, result);
+            return result;
         }
     }
 
@@ -1941,6 +1968,7 @@ public class TtsService extends TextToSpeechService {
             // object from the previous set.
             mCachedFrameworkVoices = null;
             mLastSelection = null;
+            mFindVoiceCache.clear();
             mAvailableVoices.clear();
             List<Voice> voices = mAllVoices;
             if (mPreferences != null) {

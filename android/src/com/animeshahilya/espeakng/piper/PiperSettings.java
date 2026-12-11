@@ -188,6 +188,11 @@ public final class PiperSettings {
         final BroadcastReceiver changed = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent intent) {
+                // An external change (install/download/delete finished):
+                // drop the cached voice list here, where the event is known.
+                // Plain refresh() (open/resume/back) keeps the cache - every
+                // install and delete path already invalidates on its own.
+                PiperVoiceStore.invalidate();
                 refresh(context, screen, prefs, () -> {
                     if (fragment != null && fragment.isAdded()) {
                         onShown(fragment.getPreferenceScreen()); // the page showing, if it is one of ours
@@ -274,7 +279,10 @@ public final class PiperSettings {
                         Runnable after) {
         final Context app = context.getApplicationContext();
         EspeakApp.runAsync(() -> {
-            PiperVoiceStore.invalidate();
+            // No invalidate() here: refresh runs on every open/resume/back,
+            // and invalidating would re-list every voice folder each time.
+            // Install/delete/download paths invalidate themselves, and the
+            // voices-changed broadcast above invalidates before refreshing.
             final List<PiperVoiceStore.Installed> installed =
                     PiperVoiceStore.list(storage(app));
             final long bytes = PiperVoiceStore.diskBytes(storage(app));

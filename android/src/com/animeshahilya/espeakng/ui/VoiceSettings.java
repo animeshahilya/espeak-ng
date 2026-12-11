@@ -681,10 +681,12 @@ public class VoiceSettings {
     }
 
     public AudioOptimizer createAudioOptimizer(int sampleRateHz, int speechRateWpm, boolean isSingleCharUtterance) {
-        if (!isAudioOptimizerEnabled() || sampleRateHz <= 0) {
+        // The level read once: isAudioOptimizerEnabled() is exactly this
+        // comparison, so this is the same test with one read instead of two.
+        final String profile = getAudioOptimizerLevel();
+        if (AUDIO_PROFILE_OFF.equals(profile) || sampleRateHz <= 0) {
             return null;
         }
-        final String profile = getAudioOptimizerLevel();
         final boolean glottal = isOptimizerGlottalTiltEnabled();
         final boolean sibilant = isOptimizerSibilantBypassEnabled();
         final boolean presence = isOptimizerPresenceEnabled();

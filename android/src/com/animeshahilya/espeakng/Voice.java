@@ -35,6 +35,16 @@ public class Voice {
      */
     public final Voice standIn;
 
+    /**
+     * ISO-3 codes computed once: {@link #match} runs per voice per scan (up
+     * to ~150 voices on every run-voice lookup), and each getISO3* is a
+     * resource lookup. Null language = the lookup threw (match() then
+     * reports not-supported, as its catch did); empty country likewise.
+     */
+    private final String mIso3Language;
+    private final String mIso3Country;
+    private final boolean mScriptVariant;
+
     public Voice(String name, String identifier, int gender, int age, Locale locale) {
         this(name, identifier, gender, age, locale, null);
     }
@@ -46,6 +56,48 @@ public class Voice {
         this.age = age;
         this.locale = locale;
         this.standIn = standIn;
+        String lang = null;
+        String country = "";
+        if (locale != null) {
+            try {
+                lang = locale.getISO3Language();
+            } catch (MissingResourceException ignored) {
+            }
+            try {
+                country = locale.getISO3Country();
+            } catch (MissingResourceException ignored) {
+            }
+        }
+        mIso3Language = lang;
+        mIso3Country = country;
+        mScriptVariant = computeScriptVariant(name);
+    }
+
+    /** Manual {@code split("-")} scan: same segments, no regex compile per call. */
+    private static boolean computeScriptVariant(String name) {
+        if (name == null) {
+            return false;
+        }
+        int start = name.indexOf('-');
+        if (start < 0) {
+            return false;
+        }
+        while (start >= 0) {
+            final int from = start + 1;
+            int end = name.indexOf('-', from);
+            if (end < 0) {
+                end = name.length();
+            }
+            final int length = end - from;
+            if (length == 1 && (name.charAt(from) == 'x' || name.charAt(from) == 'X')) {
+                return false; // private-use tail: "x-west" is not a script
+            }
+            if (length == 4 && Character.isLetter(name.charAt(from))) {
+                return true;
+            }
+            start = end < name.length() ? end : -1;
+        }
+        return false;
     }
 
     /** A voice for {@code locale} that eSpeak speaks as {@code standIn}. */
@@ -72,29 +124,21 @@ public class Voice {
         if (locale == null) {
             return TextToSpeech.LANG_NOT_SUPPORTED;
         }
-        String thisLang;
-        String queryLang;
-        try {
-            thisLang = locale.getISO3Language();
-        } catch (MissingResourceException e) {
+        if (mIso3Language == null) {
             return TextToSpeech.LANG_NOT_SUPPORTED;
         }
+        final String queryLang;
         try {
             queryLang = query.getISO3Language();
         } catch (MissingResourceException e) {
             return TextToSpeech.LANG_NOT_SUPPORTED;
         }
-        if (!thisLang.equals(queryLang)) {
+        if (!mIso3Language.equals(queryLang)) {
             return TextToSpeech.LANG_NOT_SUPPORTED;
         }
 
-        String thisCountry;
+        final String thisCountry = mIso3Country;
         String queryCountry;
-        try {
-            thisCountry = locale.getISO3Country();
-        } catch (MissingResourceException e) {
-            thisCountry = "";
-        }
         try {
             queryCountry = query.getISO3Country();
         } catch (MissingResourceException e) {
@@ -132,19 +176,7 @@ public class Voice {
      * trained on its usual script, so they must not read for it.
      */
     public boolean isScriptVariant() {
-        if (name == null) {
-            return false;
-        }
-        final String[] parts = name.split("-");
-        for (int i = 1; i < parts.length; i++) {
-            if ("x".equalsIgnoreCase(parts[i])) {
-                break; // private-use tail: "x-west" is not a script
-            }
-            if (parts[i].length() == 4 && Character.isLetter(parts[i].charAt(0))) {
-                return true;
-            }
-        }
-        return false;
+        return mScriptVariant;
     }
 
     /** ISO 639-2 code ("hin"), or the locale's own code when it has none. */

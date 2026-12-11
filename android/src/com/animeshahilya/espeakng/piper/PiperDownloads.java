@@ -559,6 +559,31 @@ public final class PiperDownloads {
     }
 
     /**
+     * Parsed catalog memo, keyed by the cache file's mtime+length. The
+     * catalog JSON is megabytes and withExtras re-reads both bundled assets;
+     * service-start callers (update checks) paid that on every load. A copy
+     * is handed out - callers may sort or group their own list.
+     */
+    private static volatile List<CatalogVoice> sCatalogMemo;
+    private static volatile long sCatalogMemoModified;
+    private static volatile long sCatalogMemoLength = -1;
+
+    private static List<CatalogVoice> catalogMemo(File cache) {
+        if (sCatalogMemo != null && sCatalogMemoModified == cache.lastModified()
+                && sCatalogMemoLength == cache.length()) {
+            return new ArrayList<>(sCatalogMemo);
+        }
+        return null;
+    }
+
+    private static List<CatalogVoice> memoizeCatalog(File cache, List<CatalogVoice> parsed) {
+        sCatalogMemo = parsed;
+        sCatalogMemoModified = cache.lastModified();
+        sCatalogMemoLength = cache.length();
+        return new ArrayList<>(parsed);
+    }
+
+    /**
      * The catalog: the cached copy when fresh, otherwise downloaded (falling
      * back to a stale cache when offline). Blocking - call off the main thread.
      */
@@ -568,8 +593,13 @@ public final class PiperDownloads {
         final boolean fresh = cache.isFile()
                 && System.currentTimeMillis() - cache.lastModified() < CATALOG_MAX_AGE_MS;
         if (!refresh && fresh) {
+            final List<CatalogVoice> memo = catalogMemo(cache);
+            if (memo != null) {
+                return memo;
+            }
             try {
-                return withExtras(storageContext, parseCatalog(FileUtils.readText(cache)));
+                return memoizeCatalog(cache,
+                        withExtras(storageContext, parseCatalog(FileUtils.readText(cache))));
             } catch (JSONException e) {
                 Log.w(TAG, "Cached catalog unreadable; refetching", e);
             }
@@ -578,11 +608,16 @@ public final class PiperDownloads {
             final byte[] data = fetch(CATALOG_URL, 8 * 1024 * 1024);
             final List<CatalogVoice> parsed = parseCatalog(new String(data, StandardCharsets.UTF_8));
             FileUtils.write(cache, data);
-            return withExtras(storageContext, parsed);
+            return memoizeCatalog(cache, withExtras(storageContext, parsed));
         } catch (IOException e) {
             if (cache.isFile()) {
+                final List<CatalogVoice> memo = catalogMemo(cache);
+                if (memo != null) {
+                    return memo;
+                }
                 Log.w(TAG, "Catalog fetch failed; using cached copy", e);
-                return withExtras(storageContext, parseCatalog(FileUtils.readText(cache)));
+                return memoizeCatalog(cache,
+                        withExtras(storageContext, parseCatalog(FileUtils.readText(cache))));
             }
             final List<CatalogVoice> extras = keptFirst(bundledExtras(storageContext),
                     keptVoices(storageContext));
@@ -992,9 +1027,21 @@ public final class PiperDownloads {
      * files only they used go with {@link PiperVoiceStore#delete}'s
      * collection. Off the main thread.
      */
+    /** Set once the retired-voice cleanup below has run to completion. */
+    private static final String PREF_RETIRED_CLEANED = "piper_retired_cleaned_v1";
+    /** Set once reconcile's shared-model dedup has run to completion. */
+    private static final String PREF_DEDUP_SHARED_DONE = "piper_dedup_shared_v1";
+
     public static void removeRetiredVoices(Context appContext, Context storageContext) {
         final File voicesDir = PiperVoiceStore.voicesDir(storageContext);
         final SharedPreferences settings = settingsPrefs(storageContext);
+        // Runs once per install (the update that removed QNN), then never
+        // again: nothing current can install Phonon/Supertonic or write NPU
+        // files, so the scans below only ever find the same empty result.
+        // The stamp is written last, after every deletion above it.
+        if (settings.getBoolean(PREF_RETIRED_CLEANED, false)) {
+            return;
+        }
         final java.util.Set<String> orphaned = new java.util.HashSet<>();
         for (Map.Entry<String, ?> e : settings.getAll().entrySet()) {
             if (e.getKey().startsWith(PiperVoiceStore.PREF_VOICE_PREFIX) && e.getValue() instanceof String
@@ -1057,6 +1104,7 @@ public final class PiperDownloads {
             PiperVoiceStore.invalidate();
             broadcastChanged(appContext, null, null);
         }
+        settings.edit().putBoolean(PREF_RETIRED_CLEANED, true).apply();
     }
 
     /** {@link #collectVoiceGarbage(File, String)} for every installed voice (service start). */
@@ -1398,10 +1446,17 @@ public final class PiperDownloads {
             }
         }
         // Migrates pre-fix installs (20 × 62 MB Rasa copies) to shared links.
-        try {
-            dedupSharedModels(storageContext);
-        } catch (RuntimeException e) {
-            logw("Shared-model dedup on reconcile failed", e);
+        // Once per install: installs now link the shared store directly, so
+        // duplicates cannot reappear, and the scan (which hashes pre-source
+        // models) need not run on every reconcile. Install-time dedup is a
+        // separate caller and is not gated by this stamp.
+        if (!prefs.getBoolean(PREF_DEDUP_SHARED_DONE, false)) {
+            try {
+                dedupSharedModels(storageContext);
+                prefs.edit().putBoolean(PREF_DEDUP_SHARED_DONE, true).apply();
+            } catch (RuntimeException e) {
+                logw("Shared-model dedup on reconcile failed", e);
+            }
         }
     }
 
@@ -1489,13 +1544,23 @@ public final class PiperDownloads {
      * installed voice that uses it; the next request picks it up.
      */
     public static void fetchTashkeel(Context storageContext) {
+        final SharedPreferences settings = settingsPrefs(storageContext);
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             if (!PiperVoiceConfig.TASHKEEL.contains(v.key)) {
                 continue;
             }
             final File target = new File(v.dir, Tashkeel.MODEL_FILE);
+            // Verified once at install, then by stamp (size+mtime): hashing
+            // the 10 MB model on every service start bought nothing.
+            final String stampKey = "tashkeel_stamp_" + v.key;
+            final String stamp = target.isFile()
+                    ? target.length() + ":" + target.lastModified() : null;
+            if (stamp != null && stamp.equals(settings.getString(stampKey, null))) {
+                continue;
+            }
             try {
                 if (target.isFile() && Tashkeel.MODEL_MD5.equalsIgnoreCase(md5(target))) {
+                    settings.edit().putString(stampKey, stamp).apply();
                     continue;
                 }
                 final byte[] data = fetch(Tashkeel.MODEL_URL, 16 * 1024 * 1024);
@@ -1503,6 +1568,8 @@ public final class PiperDownloads {
                     throw new IOException("Tashkeel model checksum mismatch");
                 }
                 FileUtils.write(target, data);
+                settings.edit().putString(stampKey,
+                        target.length() + ":" + target.lastModified()).apply();
                 Log.i(TAG, "Arabic vowel marks for " + v.key + " installed");
             } catch (IOException | RuntimeException e) {
                 Log.w(TAG, "Arabic vowel marks for " + v.key + " not fetched; tried again later", e);

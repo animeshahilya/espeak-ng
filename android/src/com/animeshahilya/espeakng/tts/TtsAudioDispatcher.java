@@ -146,7 +146,13 @@ public final class TtsAudioDispatcher {
         return mCallbackDone.get();
     }
 
+    /** Chunk size from the sink, asked once: it is a per-request constant. */
+    private int mSafeChunkSize = -1;
+
     private int getSafeChunkSize() {
+        if (mSafeChunkSize >= 0) {
+            return mSafeChunkSize;
+        }
         int max = mSink != null ? mSink.getMaxBufferSize() : 512;
         if (max <= 0) {
             max = 512;
@@ -154,7 +160,8 @@ public final class TtsAudioDispatcher {
         if ((max & 1) != 0) {
             max--;
         }
-        return Math.max(2, max);
+        mSafeChunkSize = Math.max(2, max);
+        return mSafeChunkSize;
     }
 
     private void flushTrailingFadeLocked() {

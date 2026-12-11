@@ -332,9 +332,11 @@ public class EspeakApp extends Application {
     private static void warmUpText(android.content.SharedPreferences settings) {
         try {
             TextPreprocessor.isSingleCharacter("a"); // compiles its patterns
-            NvdaSymbolProcessor.warmup(java.util.Locale.getDefault().toLanguageTag());
+            final String systemTag = java.util.Locale.getDefault().toLanguageTag();
+            NvdaSymbolProcessor.warmup(systemTag);
+            NvdaCharacterDescriptions.warmup(systemTag);
             UserDictionaryManager.getInstance(storageContext);
-            NvdaEmoji.warmup();
+            NvdaEmoji.warmup(systemTag);
             ImportedVariants.refresh(storageContext); // the voice picker lists them
             if (settings.getBoolean(VoiceSettings.PREF_HINGLISH, false)) {
                 HinglishReader.warmup();

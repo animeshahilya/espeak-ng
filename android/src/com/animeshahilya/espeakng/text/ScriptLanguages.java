@@ -81,13 +81,60 @@ public final class ScriptLanguages {
     };
 
     /**
+     * The last {@link #chosen} result for one preferences store, invalidated
+     * by a change listener on any {@code espeak_script_*} key. {@code chosen}
+     * runs on every utterance (12 prefs reads + choice scans even when
+     * nothing is chosen); the choice only changes from the settings screen,
+     * which writes through the same store this listener observes.
+     */
+    private static SharedPreferences sChosenPrefs;
+    private static Map<String, String> sChosenCache;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener sChosenListener =
+            (prefs, key) -> {
+                if (key == null || key.startsWith(PREF_PREFIX)) {
+                    synchronized (ScriptLanguages.class) {
+                        sChosenCache = null;
+                    }
+                }
+            };
+
+    /**
      * Native script name -> eSpeak voice name, for each script the user chose
-     * a language for. Empty when nothing was chosen.
+     * a language for. Empty when nothing was chosen. Cached per store (see
+     * {@link #sChosenCache}); the returned map is unmodifiable.
      */
     public static Map<String, String> chosen(SharedPreferences prefs) {
         if (prefs == null) {
             return Collections.emptyMap();
         }
+        final SharedPreferences store =
+                com.animeshahilya.espeakng.util.TolerantPreferences.unwrap(prefs);
+        synchronized (ScriptLanguages.class) {
+            if (sChosenPrefs != store) {
+                if (sChosenPrefs != null) {
+                    try {
+                        sChosenPrefs.unregisterOnSharedPreferenceChangeListener(sChosenListener);
+                    } catch (Exception ignored) {
+                    }
+                }
+                sChosenPrefs = store;
+                sChosenCache = null;
+                try {
+                    store.registerOnSharedPreferenceChangeListener(sChosenListener);
+                } catch (Exception ignored) {
+                    // A store that refuses listeners (test fakes) just never
+                    // hits the cache below across instances: sChosenPrefs
+                    // still changes with each new store, forcing a recompute.
+                }
+            }
+            if (sChosenCache == null) {
+                sChosenCache = computeChosen(prefs);
+            }
+            return sChosenCache;
+        }
+    }
+
+    private static Map<String, String> computeChosen(SharedPreferences prefs) {
         Map<String, String> chosen = null;
         for (Script script : SCRIPTS) {
             final String voice = prefs.getString(script.prefKey(), "");
@@ -98,7 +145,7 @@ public final class ScriptLanguages {
                 chosen.put(script.key, voice);
             }
         }
-        return chosen != null ? chosen : Collections.emptyMap();
+        return chosen != null ? Collections.unmodifiableMap(chosen) : Collections.emptyMap();
     }
 
     public static boolean isChoice(String[] choices, String voice) {
