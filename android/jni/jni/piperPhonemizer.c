@@ -22,6 +22,7 @@
  * PIPER_TERMINATOR_MASK).
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -96,9 +97,21 @@ static void buf_free(buf_t *b)
 static void buf_append(buf_t *b, const char *s, size_t n)
 {
   if (b->failed || n == 0) return;
-  if (b->len + n + 1 > b->cap) {
+  /* len+n+1 must not wrap size_t (32-bit lite build): fail the buffer. */
+  if (n > SIZE_MAX - b->len - 1) {
+    b->failed = 1;
+    return;
+  }
+  const size_t need = b->len + n + 1;
+  if (need > b->cap) {
     size_t cap = b->cap ? b->cap : 256;
-    while (b->len + n + 1 > cap) cap *= 2;
+    while (cap < need) {
+      if (cap > SIZE_MAX / 2) {
+        cap = need;
+        break;
+      }
+      cap *= 2;
+    }
     char *p;
     if (b->is_allocated) {
       p = (char *)realloc(b->data, cap);

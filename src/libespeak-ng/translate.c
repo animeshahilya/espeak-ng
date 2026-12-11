@@ -388,6 +388,13 @@ static int SetAlternateTranslator(const char *new_language, Translator **transla
 			(*translator)->phonemes_repeat[0] = 0;
 			return (*translator)->phoneme_tab_ix;
 		}
+		if (*translator == NULL && (strcmp(key, translator_language) == 0)) {
+			// This exact choice already failed to load (missing voice file
+			// or dictionary): do not retry the full load per word. A
+			// different choice (Settings changed) has a different key and
+			// retries below.
+			return -1;
+		}
 		if (*translator != NULL) {
 			DeleteTranslator(*translator);
 			*translator = NULL;
@@ -396,6 +403,8 @@ static int SetAlternateTranslator(const char *new_language, Translator **transla
 		if ((new_phoneme_tab = LoadSwitchTranslator(new_language, translator, translator == &translator2)) >= 0) {
 			snprintf(translator_language, 20, "%s", key);
 			(*translator)->phonemes_repeat[0] = 0;
+		} else {
+			snprintf(translator_language, 20, "%s", key);
 		}
 		return new_phoneme_tab;
 	}
@@ -1139,6 +1148,10 @@ static int ScriptOfLetter(int c)
 // Used by espeak_TextToPhonemesWithTerminator.
 void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_change, int *terminator_out)
 {
+	// A clause can end (buffer full) with a .replace skip pending; the
+	// statics must not leak that state into the next clause's first chars.
+	replace_skip_n = 0;
+	replace_pass_inserted = false;
 	int ix;
 	int c;
 	int cc = 0;

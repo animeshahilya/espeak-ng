@@ -199,6 +199,10 @@ static _Atomic int frames_delivered = 0;
  * still running without seeing the stop. */
 static atomic_int stop_generation;
 static atomic_int current_synthesis_generation;
+/* Set when a Java callback throws and the callback aborts synthesis: the
+ * synth thread then resets embedded parameter state (espeak_Cancel)
+ * instead of leaking it into the next utterance. */
+static atomic_int synth_aborted = 0;
 
 /* The APK's assets: compiled dictionaries are read from espeak-dicts/ there
  * instead of being extracted (~30 MB for all languages). The Java object is
@@ -269,12 +273,13 @@ static int SynthCallback(short *audioData, int numSamples,
     return SYNTH_ABORT;
   }
   jobject object = (jobject)events->user_data;
+  if (METHOD_nativeSynthCallback == NULL) return SYNTH_ABORT;
 
   /* If an abort was requested (stop_generation bumped), notify Java and return SYNTH_ABORT
    * to immediately halt synthesis in libespeak-ng. */
   if (atomic_load(&stop_generation) != atomic_load(&current_synthesis_generation)) {
     (*env)->CallVoidMethod(env, object, METHOD_nativeSynthCallback, NULL);
-    if (check_jni_exception(env)) {
+    if (check_jni_exception(env)) { atomic_store(&synth_aborted, 1);
       return SYNTH_ABORT;
     }
     return SYNTH_ABORT;
@@ -286,7 +291,7 @@ static int SynthCallback(short *audioData, int numSamples,
    * completes cleanly with EE_OK. */
   if (audioData == NULL) {
     (*env)->CallVoidMethod(env, object, METHOD_nativeSynthCallback, NULL);
-    if (check_jni_exception(env)) {
+    if (check_jni_exception(env)) { atomic_store(&synth_aborted, 1);
       return SYNTH_ABORT;
     }
     return SYNTH_CONTINUE;
@@ -309,10 +314,11 @@ static int SynthCallback(short *audioData, int numSamples,
     else if (marker > delivered + numSamples)
       marker = delivered + numSamples;
 
+    if (METHOD_nativeSynthWordCallback == NULL) continue;
     (*env)->CallVoidMethod(env, object, METHOD_nativeSynthWordCallback,
                            (jint) event->text_position, (jint) event->length,
                            (jint) marker);
-    if (check_jni_exception(env)) {
+    if (check_jni_exception(env)) { atomic_store(&synth_aborted, 1);
       return SYNTH_ABORT;
     }
   }
@@ -323,7 +329,7 @@ static int SynthCallback(short *audioData, int numSamples,
       return SYNTH_ABORT;
     }
     (*env)->SetByteArrayRegion(env, arrayAudioData, 0, (numSamples * 2), (jbyte *) audioData);
-    if (check_jni_exception(env)) {
+    if (check_jni_exception(env)) { atomic_store(&synth_aborted, 1);
       (*env)->DeleteLocalRef(env, arrayAudioData);
       return SYNTH_ABORT;
     }
@@ -331,7 +337,7 @@ static int SynthCallback(short *audioData, int numSamples,
     /* The callback runs many times per request without returning to Java, so
      * the local reference has to be released here or the table overflows. */
     (*env)->DeleteLocalRef(env, arrayAudioData);
-    if (check_jni_exception(env)) {
+    if (check_jni_exception(env)) { atomic_store(&synth_aborted, 1);
       return SYNTH_ABORT;
     }
     atomic_fetch_add(&frames_delivered, numSamples);
@@ -376,12 +382,19 @@ JNIEXPORT jboolean
 JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeClassInit(
     JNIEnv* env, jclass clazz) {
   if (DEBUG) LOGV("%s", __FUNCTION__);
-  METHOD_nativeSynthCallback = (*env)->GetMethodID(env, clazz, "nativeSynthCallback", "([B)V");
-  METHOD_nativeSynthWordCallback = (*env)->GetMethodID(env, clazz, "nativeSynthWordCallback", "(III)V");
-  if (METHOD_nativeSynthCallback == NULL || METHOD_nativeSynthWordCallback == NULL) {
+  jmethodID synth = (*env)->GetMethodID(env, clazz, "nativeSynthCallback", "([B)V");
+  if (synth == NULL || check_jni_exception(env)) {
     LOGE("nativeClassInit: GetMethodID failed (callback methods not found)");
     return JNI_FALSE;
   }
+  jmethodID word = (*env)->GetMethodID(env, clazz, "nativeSynthWordCallback", "(III)V");
+  if (word == NULL || check_jni_exception(env)) {
+    LOGE("nativeClassInit: GetMethodID failed (callback methods not found)");
+    return JNI_FALSE;
+  }
+  // Published together: SynthCallback never calls through a half-set pair.
+  METHOD_nativeSynthCallback = synth;
+  METHOD_nativeSynthWordCallback = word;
 
   return JNI_TRUE;
 }
@@ -426,7 +439,11 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeUnpackAsset(
     JNIEnv *env, jclass clazz, jobject assets, jstring path) {
   AAssetManager *manager = assets ? AAssetManager_fromJava(env, assets) : NULL;
   const char *c_path = path ? (*env)->GetStringUTFChars(env, path, NULL) : NULL;
-  if (manager == NULL || c_path == NULL) return NULL;
+  if (manager == NULL) {
+    if (c_path != NULL) (*env)->ReleaseStringUTFChars(env, path, c_path);
+    return NULL;
+  }
+  if (c_path == NULL) return NULL; /* no path, or OOM with exception pending */
   size_t length = 0;
   char *data = unpackAsset(manager, c_path, &length);
   (*env)->ReleaseStringUTFChars(env, path, c_path);
@@ -600,7 +617,16 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetScriptLanguage(
     JNIEnv *env, jobject object, jstring script, jstring language) {
   if (DEBUG) LOGV("%s", __FUNCTION__);
   const char *c_script = script ? (*env)->GetStringUTFChars(env, script, NULL) : NULL;
+  if (script != NULL && c_script == NULL) {
+    (*env)->ExceptionClear(env);
+    return JNI_FALSE;
+  }
   const char *c_language = language ? (*env)->GetStringUTFChars(env, language, NULL) : NULL;
+  if (language != NULL && c_language == NULL) {
+    if (c_script) (*env)->ReleaseStringUTFChars(env, script, c_script);
+    (*env)->ExceptionClear(env);
+    return JNI_FALSE;
+  }
   const espeak_ERROR result = espeak_SetScriptLanguage(c_script, c_language);
   if (c_script) (*env)->ReleaseStringUTFChars(env, script, c_script);
   if (c_language) (*env)->ReleaseStringUTFChars(env, language, c_language);
@@ -628,6 +654,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSynthesize(
 
   espeak_SetSynthCallback(SynthCallback);
   atomic_store(&frames_delivered, 0);
+  atomic_store(&synth_aborted, 0);
   int current_generation = atomic_fetch_add(&stop_generation, 1) + 1;
   atomic_store(&current_synthesis_generation, current_generation);
   const char *synth_input = c_text ? c_text : "";
@@ -661,6 +688,12 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSynthesize(
 
   const int stopped =
       atomic_load(&stop_generation) != atomic_load(&current_synthesis_generation);
+  if (!stopped && atomic_load(&synth_aborted)) {
+    /* A Java callback threw and aborted the synthesis: reset any embedded
+     * parameter state (e.g. an SSML <prosody>) on this thread, as after a
+     * stop, so it cannot leak into the next utterance. */
+    espeak_Cancel();
+  }
   if (stopped) {
     /* Here rather than in nativeStop: espeak_Cancel() resets every speech
      * parameter (rate tables, the translator's intonation) from
@@ -745,7 +778,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
 JNIEXPORT jlong
 JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSonicOpen(
     JNIEnv *env, jclass clazz, jint sampleRate, jfloat speed, jfloat pitch) {
-  if (sampleRate <= 0 || speed <= 0.0f || pitch <= 0.0f) return 0;
+  if (sampleRate <= 0 || !(speed > 0.0f) || !(pitch > 0.0f) || speed > 16.0f || pitch > 16.0f) return 0;
   sonicStream stream = sonicCreateStream(sampleRate, 1);
   if (stream == NULL) return 0;
   sonicSetSpeed(stream, speed);

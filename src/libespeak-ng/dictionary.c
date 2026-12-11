@@ -343,6 +343,33 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 		tr->data_dictlist = old_dictlist;
 		return 2;
 	}
+	/* Snapshot the derived state InitGroups/hash-walk are about to overwrite,
+	 * so a late failure can put the previous dictionary back whole - name,
+	 * rules pointer and every table - instead of destroying it (the early
+	 * failures above already restore data_dictlist; these two checks run
+	 * after the old buffer used to be freed). */
+	char saved_name[sizeof(tr->dictionary_name)];
+	char *saved_dictrules = tr->data_dictrules;
+	unsigned char *saved_replace = tr->langopts.replace_chars;
+	char *saved_groups1[256];
+	char *saved_groups3[128];
+	char *saved_groups2[N_RULE_GROUP2];
+	unsigned int saved_groups2_name[N_RULE_GROUP2];
+	char *saved_letterGroups[N_LETTER_GROUPS];
+	char *saved_hashtab[N_HASH_DICT];
+	unsigned char saved_groups2_count[256];
+	unsigned char saved_groups2_start[256];
+	int saved_n_groups2 = tr->n_groups2;
+	snprintf(saved_name, sizeof(saved_name), "%s", tr->dictionary_name);
+	memcpy(saved_groups1, tr->groups1, sizeof(saved_groups1));
+	memcpy(saved_groups3, tr->groups3, sizeof(saved_groups3));
+	memcpy(saved_groups2, tr->groups2, sizeof(saved_groups2));
+	memcpy(saved_groups2_name, tr->groups2_name, sizeof(saved_groups2_name));
+	memcpy(saved_letterGroups, tr->letterGroups, sizeof(saved_letterGroups));
+	memcpy(saved_hashtab, tr->dict_hashtab, sizeof(saved_hashtab));
+	memcpy(saved_groups2_count, tr->groups2_count, sizeof(saved_groups2_count));
+	memcpy(saved_groups2_start, tr->groups2_start, sizeof(saved_groups2_start));
+
 	free(old_dictlist);
 	tr->data_dictlist = new_dictlist;
 	end = tr->data_dictlist + size;
@@ -355,8 +382,7 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 	// set up indices into data_dictrules
 	if (!InitGroups(tr, end)) {
 		fprintf(stderr, "Bad data: '%s' (invalid rule groups)\n", fname);
-		release_dictionary(tr);
-		return 2;
+		goto late_failure;
 	}
 
 	// set up hash table for data_dictlist
@@ -368,11 +394,37 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 			p += length;
 		if (p >= end) {
 			fprintf(stderr, "Bad data: '%s' (truncated word list)\n", fname);
-			release_dictionary(tr);
-			return 2;
+			goto late_failure;
 		}
 		p++; // skip over the zero which terminates the list for this hash value
 	}
+	goto loaded;
+
+late_failure:
+	/* Free the new buffer and put the previous dictionary back whole. With
+	 * no previous dictionary (old_dictlist NULL) this is release_dictionary
+	 * plus the old name, so a retry still sees the load as needed. */
+	if (old_dictlist != NULL) {
+		free(new_dictlist);
+		tr->data_dictlist = old_dictlist;
+		tr->data_dictrules = saved_dictrules;
+		tr->langopts.replace_chars = saved_replace;
+		memcpy(tr->groups1, saved_groups1, sizeof(saved_groups1));
+		memcpy(tr->groups3, saved_groups3, sizeof(saved_groups3));
+		memcpy(tr->groups2, saved_groups2, sizeof(saved_groups2));
+		memcpy(tr->groups2_name, saved_groups2_name, sizeof(saved_groups2_name));
+		memcpy(tr->letterGroups, saved_letterGroups, sizeof(saved_letterGroups));
+		memcpy(tr->dict_hashtab, saved_hashtab, sizeof(saved_hashtab));
+		memcpy(tr->groups2_count, saved_groups2_count, sizeof(saved_groups2_count));
+		memcpy(tr->groups2_start, saved_groups2_start, sizeof(saved_groups2_start));
+		tr->n_groups2 = saved_n_groups2;
+	} else {
+		release_dictionary(tr);
+	}
+	snprintf(tr->dictionary_name, sizeof(tr->dictionary_name), "%s", saved_name);
+	return 2;
+
+loaded:
 
 	if ((tr->dict_min_size > 0) && ((unsigned int)size < (unsigned int)tr->dict_min_size))
 		fprintf(stderr, "Full dictionary is not installed for '%s'\n", name);

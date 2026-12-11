@@ -57,6 +57,14 @@ Java_com_animeshahilya_espeakng_util_Bzip2InputStream_nativeDecode(
     jbyteArray out, jint outOff, jint outLen, jintArray used) {
   Decoder *d = (Decoder *)(intptr_t)handle;
   if (d == NULL) return -2;
+  /* Java offsets/lengths are trusted only after range checks: unchecked, a
+   * bad (off,len) reads/writes past the pinned arrays. Subtraction form
+   * cannot overflow. */
+  if (in == NULL || out == NULL || used == NULL) return -2;
+  if (inOff < 0 || inLen < 0 || outOff < 0 || outLen < 0) return -2;
+  if (inOff > (*env)->GetArrayLength(env, in) || inLen > (*env)->GetArrayLength(env, in) - inOff) return -2;
+  if (outOff > (*env)->GetArrayLength(env, out) || outLen > (*env)->GetArrayLength(env, out) - outOff) return -2;
+  if ((*env)->GetArrayLength(env, used) < 1) return -2;
   if (d->ended) {
     if (inLen == 0) return -1;
     /* Another stream follows: start it. */
@@ -69,6 +77,7 @@ Java_com_animeshahilya_espeakng_util_Bzip2InputStream_nativeDecode(
   jbyte *dst = src == NULL ? NULL : (*env)->GetPrimitiveArrayCritical(env, out, NULL);
   if (dst == NULL) {
     if (src != NULL) (*env)->ReleasePrimitiveArrayCritical(env, in, src, JNI_ABORT);
+    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
     return -2;
   }
   d->stream.next_in = (char *)src + inOff;

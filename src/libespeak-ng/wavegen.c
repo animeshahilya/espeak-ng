@@ -85,11 +85,17 @@ static int harm_inc[MAX_HARMONIC]; // amplitude increments between steps (N_LOWH
 int option_wavegen_flags = 0;
 #define SMOOTH_HARMONICS (option_wavegen_flags & 1)
 
-// Peak-shape index; a zero width divides to 0, as ARM's sdiv does (the
-// Android build's old output) instead of trapping on x86.
+#define PEAKSHAPEW 256
+
+// Peak-shape index into pk_shape[PEAKSHAPEW+1]; a zero width divides to 0,
+// as ARM's sdiv does (the Android build's old output) instead of trapping
+// on x86. Clamped to the table: a peak width from an imported variant can
+// exceed the table (OSS-Fuzz 536581693; the unclamped read landed in
+// pk_shape2 and distorted amplitude instead of crashing).
 static inline int ShapeIx(int d, int width)
 {
-	return width ? d / width : 0;
+	const int ix = width ? d / width : 0;
+	return ix < 0 ? 0 : (ix > PEAKSHAPEW ? PEAKSHAPEW : ix);
 }
 static int *harmspect;
 static int hswitch = 0;
@@ -294,10 +300,21 @@ int WcmdqTail(void)
 // Drops what was queued since WcmdqTail() returned mark, freeing voice copies.
 void WcmdqDropFrom(int mark)
 {
-	while (wcmdq_tail != mark) {
+	int steps = 0;
+	while (wcmdq_tail != mark && steps < N_WCMDQ) {
+		steps++;
 		wcmdq_tail = (wcmdq_tail == 0 ? N_WCMDQ : wcmdq_tail) - 1;
 		if ((wcmdq[wcmdq_tail][0] & 0xff) == WCMD_VOICE)
 			free((voice_t *)wcmdq[wcmdq_tail][2]);
+		wcmdq[wcmdq_tail][0] = 0;
+		wcmdq[wcmdq_tail][2] = 0;
+	}
+	if (steps >= N_WCMDQ) {
+		// The queue lapped the mark: entries before it were overwritten
+		// (and leaked) on the way round. Drop everything still pending
+		// and rewind to the head rather than looping forever.
+		WcmdqFreePendingVoices();
+		wcmdq_tail = wcmdq_head;
 	}
 }
 
@@ -326,8 +343,6 @@ static void WcmdqIncHead(void)
 	wcmdq_head++;
 	if (wcmdq_head >= N_WCMDQ) wcmdq_head = 0;
 }
-
-#define PEAKSHAPEW 256
 
 static const unsigned char pk_shape1[PEAKSHAPEW+1] = {
 	255, 254, 254, 254, 254, 254, 253, 253, 252, 251, 251, 250, 249, 248, 247, 246,
