@@ -69,9 +69,14 @@ def fetch_ort_headers():
 	import naturalStore
 
 	include = os.path.join(BUILD, f"ort-{naturalStore.ORT_VERSION}-include")
-	if not os.path.isfile(os.path.join(include, "onnxruntime_c_api.h")):
+	# A truncated header from an interrupted fetch counts as missing:
+	# trusting it broke the C build confusingly forever.
+	missing = [name for name in ORT_HEADERS
+		if not os.path.isfile(os.path.join(include, name))
+		or os.path.getsize(os.path.join(include, name)) == 0]
+	if missing:
 		os.makedirs(include, exist_ok=True)
-		for name in ORT_HEADERS:
+		for name in missing:
 			dest = os.path.join(include, name)
 			os.replace(naturalStore.fetch_zip_member(
 				naturalStore.ORT_PACKAGE, "build/native/include/" + name, dest), dest)
@@ -91,7 +96,8 @@ def build_dll(vcvarsall, arch, ort_include=None):
 	found = glob.glob(os.path.join(out, "**", "espeak-ng.dll"), recursive=True)
 	if not found:
 		sys.exit(f"espeak-ng.dll was not built for {arch}")
-	return found[0]
+	# Newest wins: a stale output from an earlier build must not be packaged.
+	return max(found, key=os.path.getmtime)
 
 
 PIPER_ASSETS = os.path.join(REPO, "android", "assets", "piper")
@@ -173,6 +179,9 @@ def main():
 	data = build_data(vcvarsall)
 	target = os.path.join(DRIVERS, "espeak-ng-data")
 	shutil.rmtree(target, ignore_errors=True)
+	if os.path.exists(target):
+		sys.exit(f"Cannot clear {target} (NVDA running with the add-on installed?): "
+		         "close NVDA and re-run")
 	shutil.copytree(data, target)
 	# Natural voices are for 64-bit NVDA only (ONNX Runtime's x64 DLL).
 	ort_include = fetch_ort_headers()

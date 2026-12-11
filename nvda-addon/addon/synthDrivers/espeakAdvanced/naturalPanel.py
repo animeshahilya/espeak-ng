@@ -330,9 +330,13 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.speed.Enable(installed)
 		self.speakerIds = []
 		labels = []
+		config = None
 		if installed:
-			config = _driver._naturalModule.Config(key, _driver._store.config_path(key))
-			if config.num_speakers > 1:
+			try:
+				config = _driver._naturalModule.Config(key, _driver._store.config_path(key))
+			except Exception:
+				config = None  # unreadable config: no speaker list, voice still listed
+			if config is not None and config.num_speakers > 1:
 				self.speakerIds = list(range(config.num_speakers))
 				for i in self.speakerIds:
 					name = config.speaker_names.get(i)
@@ -431,6 +435,16 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onDelete(self, event):
 		key = self._key()
+		if _driver._natural is not None and _driver._natural.busy == key:
+			gui.messageBox(
+				# Translators: asked to delete the voice that is speaking right now.
+				_("That voice is speaking right now. Stop speech and try again."),
+				# Translators: title of the busy-voice message.
+				_("Delete voice"),
+				wx.OK | wx.ICON_EXCLAMATION,
+				self,
+			)
+			return
 		for code, chosen in _driver.assigned().items():
 			if chosen == key:
 				_driver.assign(code, None)

@@ -88,6 +88,10 @@ def _resolve(host, port):
 		while socket.AF_INET6 not in found and time.monotonic() < deadline:
 			time.sleep(0.01)
 	addresses = list(found.get(socket.AF_INET6) or ()) + list(found.get(socket.AF_INET) or ())
+	if not addresses and not got_any.is_set():
+		# Both lookups are still stuck (broken DNS): fail here rather than
+		# re-asking synchronously with no timeout, which no cancel can stop.
+		raise OSError(f"DNS lookup timed out for {host}")
 	if not addresses:
 		addresses = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)  # raises the real error
 	with _dns_lock:
@@ -339,6 +343,8 @@ class Store:
 					out.write(block)
 					digest.update(block)
 					done += len(block)
+					if size and done > size:
+						raise IOError(f"{url}: download larger than its catalog size")
 					if progress:
 						progress(done, size)
 			if digest.hexdigest() != md5:
@@ -431,8 +437,14 @@ class Store:
 			shutil.rmtree(self.voice_dir(key), ignore_errors=True)
 			used = set()
 			for other in self.installed():
-				with open(os.path.join(self.voice_dir(other), "files.json"), encoding="utf-8") as f:
-					used.update(json.load(f).values())
+				try:
+					with open(os.path.join(self.voice_dir(other), "files.json"), encoding="utf-8") as f:
+						used.update(json.load(f).values())
+				except (OSError, ValueError):
+					# Unreadable references: deleting shared files now could
+					# take a file this voice still uses. Leave them; the
+					# next remove with a readable index collects them.
+					return
 			if os.path.isdir(self.shared_dir):
 				for name in os.listdir(self.shared_dir):
 					base = name.split(".", 1)[0]
@@ -449,11 +461,31 @@ class Store:
 			return None
 		folder = os.path.join(self.root, "samples")
 		dest = os.path.join(folder, key + ".mp3")
-		if not os.path.isfile(dest):
-			os.makedirs(folder, exist_ok=True)
-			with _open(url) as r, open(dest + ".part", "wb") as out:
-				shutil.copyfileobj(r, out)
-			os.replace(dest + ".part", dest)
+		# Locked, capped and cleaned up: two Listen clicks used to write the
+		# same .part at once (corrupt MP3) and a trickling endpoint filled
+		# the disk with no bound.
+		with self._lock:
+			if not os.path.isfile(dest):
+				os.makedirs(folder, exist_ok=True)
+				part = dest + ".part"
+				try:
+					done = 0
+					with _open(url) as r, open(part, "wb") as out:
+						while True:
+							block = r.read(1 << 16)
+							if not block:
+								break
+							done += len(block)
+							if done > 20 * 1024 * 1024:
+								raise IOError(f"{url}: sample larger than 20 MB")
+							out.write(block)
+					os.replace(part, dest)
+				except BaseException:
+					try:
+						os.remove(part)
+					except OSError:
+						pass
+					raise
 		return dest
 
 	def remove_all(self):

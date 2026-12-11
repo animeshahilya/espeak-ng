@@ -114,12 +114,23 @@ class Tensor:
 class Session:
 	def __init__(self, nv, model, threads, optimized=None, fold=False):
 		self.nv = nv
+		self.handle = None
 		err = ctypes.create_string_buffer(_ERR)
 		self.handle = nv.nv_open(model, threads, optimized, int(fold), err, _ERR)
 		if not self.handle:
 			raise NaturalError(err.value.decode("utf-8", "replace"))
-		self.inputs = self._names(0)
-		self.outputs = self._names(1)
+		try:
+			self.inputs = self._names(0)
+			self.outputs = self._names(1)
+		except BaseException:
+			self.close()
+			raise
+
+	def __del__(self):
+		try:
+			self.close()
+		except Exception:
+			pass
 
 	def _names(self, output):
 		buf = ctypes.create_string_buffer(256)
@@ -721,9 +732,16 @@ class TinyVocaVoice(Voice):
 	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
 
 	def __init__(self, *args):
-		super().__init__(*args)
-		self.keys = sorted((k for k in self.config.ids if not k.startswith("<") and k not in "_^$"),
-			key=len, reverse=True)
+		try:
+			super().__init__(*args)
+			self.keys = sorted((k for k in self.config.ids if not k.startswith("<") and k not in "_^$"),
+				key=len, reverse=True)
+		except BaseException:
+			try:
+				self.close()
+			except Exception:
+				pass
+			raise
 
 	def model_speed(self, speed):
 		"""Pace like the Piper voices at the same setting (TinyVoca.pace, TinyIndic.pace)."""
@@ -875,24 +893,30 @@ class PocketVoice(Voice):
 
 	def __init__(self, nv, config, files, threads):
 		self.nv, self.config, self.files = nv, config, files
-		with open(files("pocket.json"), encoding="utf-8") as f:
-			self.meta = m = json.load(f)
-		self.tokenizer = _SentencePiece(files("tokenizer.json"))
-		self.session = self.open(files("model.onnx"), threads)
-		self.decoder = self.open(files("decoder.onnx"), threads)
-		with open(files("voice.bin"), "rb") as f:
-			raw = f.read()
-		per_position = 2 * m["layers"] * m["kv_heads"] * m["head_dim"]
-		self.positions = len(raw) // 2 // per_position
-		cache = (c_float * (len(raw) // 2))(*struct.unpack(f"<{len(raw) // 2}e", raw))
-		self.past0 = Tensor.make(nv, FLOAT, cache,
-			[m["layers"], 2, 1, self.positions, m["kv_heads"], m["head_dim"]])
-		self.replace = {k: v for k, v in (m.get("replace_characters") or {}).items() if len(k) == 1}
-		self.level = None
+		self.session = self.decoder = None
+		try:
+			with open(files("pocket.json"), encoding="utf-8") as f:
+				self.meta = m = json.load(f)
+			self.tokenizer = _SentencePiece(files("tokenizer.json"))
+			self.session = self.open(files("model.onnx"), threads)
+			self.decoder = self.open(files("decoder.onnx"), threads)
+			with open(files("voice.bin"), "rb") as f:
+				raw = f.read()
+			per_position = 2 * m["layers"] * m["kv_heads"] * m["head_dim"]
+			self.positions = len(raw) // 2 // per_position
+			cache = (c_float * (len(raw) // 2))(*struct.unpack(f"<{len(raw) // 2}e", raw))
+			self.past0 = Tensor.make(nv, FLOAT, cache,
+				[m["layers"], 2, 1, self.positions, m["kv_heads"], m["head_dim"]])
+			self.replace = {k: v for k, v in (m.get("replace_characters") or {}).items() if len(k) == 1}
+			self.level = None
+		except BaseException:
+			self.close()
+			raise
 
 	def close(self):
-		self.session.close()
-		self.decoder.close()
+		for session in (getattr(self, "session", None), getattr(self, "decoder", None)):
+			if session is not None:
+				session.close()
 
 	def chunks(self, text, model_speed=1.0):
 		return sentence_chunks(text, model_speed)
@@ -1068,15 +1092,28 @@ class Engine:
 		self.lock = threading.RLock()
 		self.runtime_loaded = False
 		self.busy = None
+		self._pending_close = set()
 		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 		self.cache = PhraseCache()
 
 	def load_runtime(self):
-		if not self.runtime_loaded:
-			err = ctypes.create_string_buffer(_ERR)
-			if self.nv.nv_ort_load(self.store.runtime, err, _ERR) != 0:
-				raise NaturalError(err.value.decode("utf-8", "replace"))
+		if self.runtime_loaded:
+			return
+		err = ctypes.create_string_buffer(_ERR)
+		if self.nv.nv_ort_load(self.store.runtime, err, _ERR) == 0:
 			self.runtime_loaded = True
+			return
+		# A truncated/corrupt DLL (crash mid-download, antivirus) would fail
+		# every load forever: delete it, fetch it again and retry once.
+		try:
+			os.remove(self.store.runtime)
+		except OSError:
+			pass
+		self.store.ensure_runtime()
+		err = ctypes.create_string_buffer(_ERR)
+		if self.nv.nv_ort_load(self.store.runtime, err, _ERR) != 0:
+			raise NaturalError(err.value.decode("utf-8", "replace"))
+		self.runtime_loaded = True
 
 	def voice(self, key):
 		with self.lock:
@@ -1093,15 +1130,29 @@ class Engine:
 			# Least recently used out, never the one speaking.
 			for old in [k for k in self.voices if k not in (key, self.busy)][: max(0, len(self.voices) - self.KEEP)]:
 				self.voices.pop(old).close()
+				self.cache.forget(old)
 			return voice
 
 	def unload(self, key=None):
 		with self.lock:
-			for k in [k for k in ([key] if key else list(self.voices)) if k != self.busy]:
+			for k in [k for k in ([key] if key else list(self.voices))]:
+				if k == self.busy:
+					# Speaking now: close when its speak() unwinds (see
+					# _close_pending in speak), or terminate leaks it.
+					self._pending_close.add(k)
+					continue
 				v = self.voices.pop(k, None)
 				if v:
 					v.close()
 				self.cache.forget(k)
+
+	def _close_pending_locked(self):
+		for k in [k for k in self._pending_close if k != self.busy]:
+			self._pending_close.discard(k)
+			v = self.voices.pop(k, None)
+			if v:
+				v.close()
+			self.cache.forget(k)
 
 	def stop(self):
 		self.nv.nv_stop()
@@ -1123,7 +1174,9 @@ class Engine:
 		try:
 			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped)
 		finally:
-			self.busy = None
+			with self.lock:
+				self.busy = None
+				self._close_pending_locked()
 
 	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped):
 		rate = voice.config.sample_rate
@@ -1131,10 +1184,10 @@ class Engine:
 		model_speed = voice.model_speed(eff_speed)
 		nv = self.nv
 		sonic = nv.nv_sonic_open(rate, eff_speed / model_speed, pitch, rate / out_rate, volume)
+		if not sonic:
+			raise NaturalError("libsonic stream open failed")
 		buf = (c_short * 8192)()
 		pause = bytes(2 * int(out_rate * 0.12 / max(1.0, eff_speed)))
-		if voice.pocket and voice.level is None:
-			self._learn_pocket_level(voice, stopped)
 
 		def audio_span(tensor):
 			_shape, _type, ptr, count = tensor.info()
@@ -1171,6 +1224,10 @@ class Engine:
 			return min(g, 0.97 / peak.value) if peak.value > 0 else g
 
 		try:
+			# Inside the try: a cancel during learning must still close the
+			# sonic stream opened above.
+			if voice.pocket and voice.level is None:
+				self._learn_pocket_level(voice, stopped)
 			chunks = voice.chunks(text, model_speed) if voice.pocket else voice.chunks(text)
 			for chunk, ends in chunks:
 				if stopped():

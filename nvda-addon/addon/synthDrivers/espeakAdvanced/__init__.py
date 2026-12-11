@@ -74,6 +74,13 @@ _ESPEAK_DEFAULT_WPM = 175
 
 
 _RETRY_SECONDS = 60
+# _ssml swaps the engine copy's speak() to capture SSML; the panel's Listen
+# (wx thread) and speak planning (NVDA speech thread) must not interleave
+# inside one swap, or _engine.speak stays bound to a dead capture list.
+_SSML_LOCK = threading.Lock()
+# Settings saves come from the panel thread and from download-finished
+# callbacks; serialize them and write atomically (see _saveNaturalSettings).
+_SETTINGS_LOCK = threading.Lock()
 # Speaking styles: multipliers of a voice's noise_scale and noise_w (Android's piper_style).
 STYLES = {"steady": (0.5, 0.5), "natural": (1.0, 1.0), "lively": (1.3, 1.25)}
 # A voice's own speed, percent of the shared one (Android's piper_speed_values).
@@ -183,6 +190,13 @@ class SynthDriver(_driver.SynthDriver):
 			from . import naturalPanel
 
 			naturalPanel.unregister()
+			# Undo the patches on the shared engine copy, or the next
+			# activation wraps them again (another layer per switch) and
+			# its callbacks chain onto this dead driver instance.
+			_engine._speak = self._espeakSpeak
+			_engine.onIndexReached = self._onIndex
+			_engine.player = self._player.real
+			self._player.hold = False
 		super().terminate()
 		if self._natural is not None:
 			self._natural.unload()
@@ -212,12 +226,18 @@ class SynthDriver(_driver.SynthDriver):
 		self.preload()
 
 	def _saveNaturalSettings(self):
-		os.makedirs(self._store.root, exist_ok=True)
-		with open(self._settingsPath(), "w", encoding="utf-8") as f:
-			json.dump({
-				"enabled": self._naturalVoices, "assigned": self._assigned, "style": self._style,
-				"switchLanguages": self._switchLanguages, "voiceSpeed": self._voiceSpeed, "speaker": self._speaker,
-			}, f, indent="\t")
+		# Locked and atomic (tmp + replace): two saves racing (panel toggle
+		# vs a download finishing) once tore the file, and the loader then
+		# silently dropped every assignment.
+		with _SETTINGS_LOCK:
+			os.makedirs(self._store.root, exist_ok=True)
+			tmp = self._settingsPath() + ".tmp"
+			with open(tmp, "w", encoding="utf-8") as f:
+				json.dump({
+					"enabled": self._naturalVoices, "assigned": self._assigned, "style": self._style,
+					"switchLanguages": self._switchLanguages, "voiceSpeed": self._voiceSpeed, "speaker": self._speaker,
+				}, f, indent="\t")
+			os.replace(tmp, self._settingsPath())
 
 	def naturalOption(self, name):
 		"""style, switchLanguages, voiceSpeed (dict) or speaker (dict): the panel's choices."""
@@ -290,7 +310,16 @@ class SynthDriver(_driver.SynthDriver):
 
 	def _readsLetters(self, key):
 		if key not in self._configs:
-			self._configs[key] = self._naturalModule.Config(key, self._store.config_path(key)).reads_letters
+			try:
+				self._configs[key] = self._naturalModule.Config(
+					key, self._store.config_path(key)).reads_letters
+			except Exception:
+				# A missing/corrupt config (partial delete, antivirus):
+				# mark the voice failed so _voiceFor rests it, and treat it
+				# as a phoneme voice - its load will fail into eSpeak fallback.
+				log.error(f"Natural voice {key} has an unreadable config", exc_info=True)
+				self._failed[key] = time.monotonic()
+				self._configs[key] = False
 		return self._configs[key]
 
 	# Speech
@@ -298,7 +327,14 @@ class SynthDriver(_driver.SynthDriver):
 	def speak(self, speechSequence):
 		if not (self._naturalVoices and self._assigned):
 			return super().speak(speechSequence)
-		plan = self._plan(speechSequence)
+		try:
+			plan = self._plan(speechSequence)
+		except Exception:
+			# Planning must never escape speak(): NVDA would drop the
+			# utterance (or worse). eSpeak reads the sequence as without
+			# natural voices.
+			log.error("eSpeak NG Advanced: planning failed, eSpeak reads instead", exc_info=True)
+			return super().speak(speechSequence)
 		if all(isinstance(p, str) for p in plan.parts):
 			# No natural voice reads any of it: exactly as without them.
 			return super().speak(speechSequence)
@@ -383,13 +419,14 @@ class SynthDriver(_driver.SynthDriver):
 	def _ssml(self, language, items):
 		"""The SSML NVDA's own driver makes for these items (its speak(), captured)."""
 		captured = []
-		speak = _engine.speak
-		_engine.speak = captured.append
-		try:
-			prefix = [LangChangeCommand(language)] if language else []
-			super().speak(prefix + list(items))
-		finally:
-			_engine.speak = speak
+		with _SSML_LOCK:
+			speak = _engine.speak
+			_engine.speak = captured.append
+			try:
+				prefix = [LangChangeCommand(language)] if language else []
+				super().speak(prefix + list(items))
+			finally:
+				_engine.speak = speak
 		return "".join(captured)
 
 	def _heldIndex(self, index):
@@ -418,13 +455,17 @@ class SynthDriver(_driver.SynthDriver):
 					continue
 				_engine.isSpeaking = True
 				self._speakNatural(part[0], part[1], stopped)
-			if not stopped() and not isinstance(plan.parts[-1], str):
+			if not stopped() and plan.parts and not isinstance(plan.parts[-1], str):
 				player.hold = False
 				player.real.idle()
 				_engine.isSpeaking = False
 				self._onIndex(None)
 		finally:
 			player.hold = False
+			if plan.parts and not isinstance(plan.parts[-1], str):
+				# A natural part ended (or escaped): never leave the engine
+				# believing it is still speaking.
+				_engine.isSpeaking = False
 
 	def _speakNatural(self, key, entries, stopped):
 		rate = _engine.getParameter(_engine.espeakRATE, 1)
@@ -450,6 +491,8 @@ class SynthDriver(_driver.SynthDriver):
 				except self._naturalModule.Stopped:
 					return
 				except Exception:
+					if stopped():
+						return
 					log.error(f"Natural voice {key} failed; eSpeak reads instead", exc_info=True)
 					self._failed[key] = time.monotonic()
 					# eSpeak's own "done" would end the sequence here: hold it.

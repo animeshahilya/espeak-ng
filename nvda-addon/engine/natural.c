@@ -50,8 +50,21 @@ static void set_error(OrtStatus *status, char *err, int errlen)
 
 #define TRY(call) do { OrtStatus *s_ = (call); if (s_) { set_error(s_, err, errlen); goto fail; } } while (0)
 
-/* Load onnxruntime.dll from path. 0 on success. */
+static SRWLOCK ort_load_lock = SRWLOCK_INIT;
+
+/* Load onnxruntime.dll from path. 0 on success. Serialised: separate
+ * Engine instances (synth switch, preload thread) must not race the
+ * one-time load - double LoadLibrary leaks an OrtEnv and re-initialises
+ * run_lock under a live run. */
 NV_API int nv_ort_load(const wchar_t *path, char *err, int errlen)
+{
+	AcquireSRWLockExclusive(&ort_load_lock);
+	int rc = nv_ort_load_locked(path, err, errlen);
+	ReleaseSRWLockExclusive(&ort_load_lock);
+	return rc;
+}
+
+static int nv_ort_load_locked(const wchar_t *path, char *err, int errlen)
 {
 	if (ort != NULL) return 0;
 	HMODULE dll = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
@@ -233,7 +246,15 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 	if (v && v->identifier) snprintf(saved, sizeof(saved), "%s", v->identifier);
 	else if (v && v->name) snprintf(saved, sizeof(saved), "%s", v->name);
 	char *out = piper_phonemize(espeak_voice, text, 1, tie);
-	if (saved[0]) espeak_SetVoiceByName(saved);
+	if (saved[0]) {
+		espeak_SetVoiceByName(saved);
+	} else {
+		/* No current voice to restore (none set, or its identifier/name was
+		 * truncated away): following eSpeak speech uses the phonemizer's
+		 * voice until the driver next sets one. Surface it in the debugger
+		 * instead of silently leaving the wrong voice active. */
+		OutputDebugStringA("espeakAdvanced: nv_phonemize could not capture the current voice; not restored\n");
+	}
 	return out;
 }
 
