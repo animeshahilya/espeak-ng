@@ -224,7 +224,7 @@ phoneme_feature_t phoneme_feature_from_string(const char *feature);
 #define phonPAUSE_CLAUSE 27
 #define phonVOWELTYPES   28  // 28 to 33
 
-#define N_PHONEME_TABS     150     // number of phoneme tables
+#define N_PHONEME_TABS     160     // number of phoneme tables (fork: 150 counted the implicit base table plus 149 in phsource/phonemes, and Coptic took it past upstream's 150)
 #define N_PHONEME_TAB      256     // max phonemes in a phoneme table
 #define N_PHONEME_TAB_NAME  32     // must be multiple of 4
 
