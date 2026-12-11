@@ -598,6 +598,12 @@ public class TtsService extends TextToSpeechService {
             try {
                 PiperDownloads.removeRetiredVoices(getApplicationContext(), mStorageContext);
                 PiperDownloads.mergeCompactTwins(mStorageContext);
+                // Missing models are re-downloaded BEFORE preloads: a preload
+                // racing an absent model failed its load (and throttled the
+                // voice for a minute) while restoreMissing fetched it after.
+                if (mPreferences != null && PiperVoiceStore.isEnabled(TolerantPreferences.of(mPreferences))) {
+                    PiperDownloads.restoreMissing(getApplicationContext(), mStorageContext);
+                }
                 // Natural voice for the system language first: it takes the
                 // longest, and the first utterance is usually in that language.
                 final Voice systemVoice = findVoice(Voice.iso3Language(Locale.getDefault()),
@@ -612,7 +618,6 @@ public class TtsService extends TextToSpeechService {
             try {
                 if (mPreferences != null && PiperVoiceStore.isEnabled(TolerantPreferences.of(mPreferences))) {
                     PiperDownloads.checkForUpdates(getApplicationContext(), mStorageContext);
-                    PiperDownloads.restoreMissing(getApplicationContext(), mStorageContext);
                     PiperDownloads.fetchVoiceExtras(getApplicationContext(), mStorageContext);
                     PiperDownloads.collectVoiceGarbage(mStorageContext);
                 }

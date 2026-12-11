@@ -63,6 +63,10 @@ static wchar_t *unicode_string(JNIEnv *env, jstring str)
   const jchar *chars = (*env)->GetStringChars(env, str, NULL);
   if (chars == NULL) return NULL;
 
+  if ((size_t)len + 1 > SIZE_MAX / sizeof(wchar_t)) {
+    (*env)->ReleaseStringChars(env, str, chars);
+    return NULL;
+  }
   wchar_t *utf32 = (wchar_t *)malloc(((size_t)len + 1) * sizeof(wchar_t));
   if (utf32 == NULL) {
     (*env)->ReleaseStringChars(env, str, chars);
@@ -111,6 +115,12 @@ static char *utf16_to_utf8(JNIEnv *env, jstring str, size_t *out_len)
   const jsize len = (*env)->GetStringLength(env, str);
   const jchar *chars = (*env)->GetStringChars(env, str, NULL);
   if (chars == NULL) return NULL;
+  /* At most 3 bytes per UTF-16 unit: reject lengths whose byte count could
+   * wrap size_t on 32-bit (the lite build) instead of under-allocating. */
+  if ((size_t)len > (SIZE_MAX - 1) / 3) {
+    (*env)->ReleaseStringChars(env, str, chars);
+    return NULL;
+  }
 
   // First pass: compute exact standard UTF-8 byte count
   size_t utf8_len = 0;
