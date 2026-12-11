@@ -295,6 +295,9 @@ class SynthDriver(_driver.SynthDriver):
 		self._naturalVoices = value
 		self._saveNaturalSettings()
 		if value:
+			# A timed-out unload (terminate racing a preload) may have marked
+			# the engine terminated; re-enabling natural voices revives it.
+			self._natural._terminated = False
 			self.preload()
 		elif self._natural is not None:
 			self._natural.unload()

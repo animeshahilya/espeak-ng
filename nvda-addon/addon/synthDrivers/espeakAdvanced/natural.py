@@ -1093,6 +1093,7 @@ class Engine:
 		self.runtime_loaded = False
 		self.busy = None
 		self._pending_close = set()
+		self._terminated = False
 		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 		self.cache = PhraseCache()
 
@@ -1117,6 +1118,8 @@ class Engine:
 
 	def voice(self, key):
 		with self.lock:
+			if self._terminated:
+				raise NaturalError("engine terminated")
 			if key in self.voices:
 				self.voices.move_to_end(key)
 				return self.voices[key]
@@ -1134,7 +1137,16 @@ class Engine:
 			return voice
 
 	def unload(self, key=None):
-		with self.lock:
+		# Bounded wait: terminate() runs on NVDA's main thread while a
+		# preload may hold the lock for a whole session open. On timeout,
+		# mark terminated instead of hanging the UI: in-flight loads then
+		# fail fast in voice(), and loaded voices close when the lock frees
+		# (next speak() finally, or _close_pending_locked via a later unload).
+		if not self.lock.acquire(timeout=2):
+			self._terminated = True
+			self._pending_close.update([key] if key else list(self.voices))
+			return
+		try:
 			for k in [k for k in ([key] if key else list(self.voices))]:
 				if k == self.busy:
 					# Speaking now: close when its speak() unwinds (see
@@ -1145,6 +1157,10 @@ class Engine:
 				if v:
 					v.close()
 				self.cache.forget(k)
+			if self._terminated:
+				self._close_pending_locked()
+		finally:
+			self.lock.release()
 
 	def _close_pending_locked(self):
 		for k in [k for k in self._pending_close if k != self.busy]:
