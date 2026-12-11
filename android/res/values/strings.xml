@@ -25,7 +25,7 @@
         Description: Status message shown when installing voice data.
     -->
   <string name="installing_voice_data">Installing voice data…</string>
-  <string name="installing_voice_data_subtitle">This may take a moment. All 153 languages are being prepared.</string>
+  <string name="installing_voice_data_subtitle">This may take a moment. All 154 languages are being prepared.</string>
   <!--
         Source: Spoken aloud.
         Description: Sample text spoken aloud when the user is trying out a language.

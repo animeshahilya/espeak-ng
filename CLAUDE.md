@@ -64,10 +64,10 @@ Output APKs land in `build/outputs/apk/debug/` and `build/outputs/apk/release/`.
 - Edge-to-edge Material 3 UI with `WindowInsetsControllerCompat` and predictive back gesture support (`enableOnBackInvokedCallback="true"`, `OnBackPressedCallback`)
 - `gradle.properties` enables Gradle's build cache and a larger daemon heap - build-time only, no effect on the shipped app; the native CMake build and the ~30MB multi-language data archive make clean builds slow enough for this to matter locally and in CI
 
-Note: The app ships 153 languages.
+Note: The app ships 154 languages.
 
 The Gradle build has custom tasks that run automatically:
-1. CMake builds `libttsespeak.so` (JNI) + generates `espeak-ng-data/` (all 153 languages)
+1. CMake builds `libttsespeak.so` (JNI) + generates `espeak-ng-data/` (all 154 languages)
 2. `createDataArchive` zips the tree except the compiled dictionaries into
    `res/raw/espeakdata.zip` (~0.5 MB); `createPackedAssets` puts every
    `*_dict` in the APK as `assets/espeak-dicts/<name>_dict.zst` (zstd 19 - 20/22 measured, no smaller,
