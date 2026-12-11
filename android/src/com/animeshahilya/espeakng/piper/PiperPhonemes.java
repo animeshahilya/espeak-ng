@@ -376,6 +376,7 @@ public final class PiperPhonemes {
         put("ne", new String[] {"ɽʱ", "ɖʰ", "ɽ", "ɖ", "dzʱ", "ɟʰ", "dz", "ɟ", "tsʰ", "cʰ",
                 "ts", "c", "ʱ", "ʰ"});
         put("te", new String[] {"ŋ", "n", "ɲ", "n"});                  // పంక్తి
+        put("ar", new String[] {"ðˤ", "ð"});                    // upstream IPA for zah (2026-12-11); trained voices heard ð
         put("sv:old", new String[] {"ɧ", "sx", "ɳ", "rn", "ɭ", "rl", "ɖ", "rd", "ʈ", "t"});
         put("uk:old", new String[] {"w(?=[ptkfsʃxʧ])", "f", "[ʋw]", "β", "ʲ", "j"});
         put("ca:old", new String[] {"ʃ", "ɕ", "ʒ", "ʑ", "ɱ", "n", "ə" + END, "ɐ",
