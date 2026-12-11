@@ -74,6 +74,35 @@ jobs:
           path: android/build/outputs/apk/release/espeak-release-unsigned.apk
           retention-days: 5
 
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: JVM unit tests
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: 17
+          cache: gradle
+      - name: Run JVM unit tests
+        run: cd android && ./gradlew testDebugUnitTest
+
+  native-tests:
+    runs-on: ubuntu-latest
+    name: Native C tests
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build host binaries and test data
+        run: |
+          cmake -S . -B build-host -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONIC=OFF \
+            -DUSE_SPEECHPLAYER=OFF -DUSE_KLATT=ON -DBUILD_TESTING=ON
+          cmake --build build-host --target tests espeak-ng-bin -j
+      - name: Run C shell and binary tests
+        run: ctest --test-dir build-host --output-on-failure
+
   test:
     runs-on: ubuntu-latest
     name: Instrumented tests
