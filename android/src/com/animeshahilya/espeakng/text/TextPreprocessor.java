@@ -405,12 +405,15 @@ public final class TextPreprocessor {
             text = edits.track(text, PhrasePauses.process(text, lang));
         }
 
-        if (!isSsml && repeatedCharsMode != null && containsPotentialEmoji(text)
+        // One emoji probe serves both steps: condensing repeated emoji keeps
+        // at least one copy of every cluster, so presence cannot change.
+        final boolean hasEmoji = !isSsml && containsPotentialEmoji(text);
+        if (hasEmoji && repeatedCharsMode != null
                 && !VoiceSettings.REPEATED_CHARS_OFF.equals(repeatedCharsMode)) {
             text = edits.track(text, condenseRepeatedEmojis(text, repeatedCharsMode));
         }
 
-        if (!isSsml && containsPotentialEmoji(text)) {
+        if (hasEmoji) {
             text = edits.track(text, settings.isEmojiIgnoreEnabled() ? filterEmojis(text)
                     : nameEmoji(text, lang, numbersKey, settings));
         }
