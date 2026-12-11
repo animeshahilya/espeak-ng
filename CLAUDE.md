@@ -2062,7 +2062,7 @@ the reason, so a new error is a real one.
 Performance work on the native engine must stay bit-exact: compare
 `PipelineSnapshotTest` hash dumps before and after (18 voices, zero diff).
 A sound change to the generator goes behind an option, off by default:
-"Smoother sound" (`espeak_smooth_harmonics`, Advanced -> Sound) sets
+"Smoother sound" (`espeak_smooth_harmonics`, Voice -> Sound) sets
 `espeakOPTIONS` bit 0 (`option_wavegen_flags`, wavegen.c: interpolation over
 every harmonic, Nyquist taper, sign switch following pitch). Off is the old
 output bit for bit (Pixel 8, 2026-11-22: 234/234 hashes); on, all 234 differ.
@@ -2102,7 +2102,7 @@ Voice data comes from the parent project's `dictsource/` and `phsource/`. The Gr
 
 1. Add preference key constant in `VoiceSettings.java`
 2. Add it to `res/xml/preferences.xml` (the key must match the constant; `PreferenceStorageTest.settingsScreenHasEverySetting` checks).
-   Placement (simplified 2026-10-18): the first page is only for what most people change (voice, speed, rate boost, pitch, punctuation, one row per topic page); a topic page (Natural voices, Text and symbols, Numbers, Mixed languages) holds what its users reach for; anything expert goes under Advanced, in the category of the same topic (Sound, Pauses, Text, Languages, Speech control). A switch gets ONE short `android:summary`, an example where it helps ("$5.50 as 5 dollars 50 cents") - no `summaryOn`/`summaryOff` (TalkBack already says on or off; only the natural-voices and Supertonic switches keep them, where off changes what the page does). Rows that only matter under another choice are hidden with `showWhile`, not greyed out
+   Placement (2026-12-11): there is no Advanced page. The first page is only for what most people change (voice, speed, rate boost, pitch, punctuation, one row per topic page); a topic page (Natural voices, Sound, Voice list, Text and symbols, Numbers, Mixed languages, Speech by app, Backup and about) holds everything about that topic, expert or not, so a setting is found by what it is about, never by how expert it looks. Expert rows that used to sit under Advanced moved to their topic (pitch range/volume/smoother sound/audio optimizer/pauses -> Voice -> Sound; camel-case splitting and Unicode normalization -> Text and symbols -> Cleanup; switching sensitivity, Latin detection and keyboard language -> Mixed languages; force-rate/pitch/volume, the sleep timer, allow-other-apps and recent speech -> Speech by app). Pages are at most two taps deep. Navigation is part of the placement: `SettingsFragment` remembers the row that opened each page and returns TalkBack focus to it on Back, saves the open-page chain across rotation, debounces search typing (focus moves only on submit), and dialog titles take accessibility focus when a screen reader is on. A switch gets ONE short `android:summary`, an example where it helps ("$5.50 as 5 dollars 50 cents") - no `summaryOn`/`summaryOff` (TalkBack already says on or off; only the natural-voices switch keeps them, where off changes what the page does). Rows that only matter under another choice are hidden with `showWhile`, not greyed out
 3. Wire it through `TtsService.onSynthesizeText()` to the appropriate `SpeechSynthesis` parameter
 
 Settings and data paths strictly live in device-protected storage so that `TtsService` can read them

@@ -67,6 +67,8 @@ Settings are grouped the way they appear in the app. The search button in the to
 - **Speech rate**, with an optional **rate boost** (2× to 5×) for very fast listening.
 - **Pitch.**
 - **Natural voices:** see [Natural voices](#natural-voices).
+- **Sound:** pitch variation, volume up to 200%, **Smoother sound** (a softer, less buzzy eSpeak), **Sound enhancement** (warmth, clarity, even loudness and more, each part on its own, with a preview), and how long pauses last.
+- **Voice list:** which languages show in Android's voice list, and favorite voices shown first.
 - **Test voice:** hear your current settings.
 
 ### Reading
@@ -75,8 +77,8 @@ Settings are grouped the way they appear in the app. The search button in the to
 - **Text and symbols**
   - **Punctuation:** short tones for brackets and quotes, a symbol in quotes named by its meaning ("Press '_' to" as "press 'line' to"), and repeated characters read as "20 dashes" or shortened to three.
   - **Capital letters:** say nothing, play a sound, raise the pitch, or say "capital", always or only when reading by character.
-  - **Reading:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions), emoji (named or skipped), phonetic letters (Alfa, Bravo), named Devanagari vowel signs, and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
-  - **Cleanup:** **Better pronunciation** (newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole), Markdown cleanup, shorter web addresses, expanded abbreviations (English), and clearer app names and acronyms (ChatGPT, UPI, OTP).
+  - **Reading:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions), emoji (named or skipped), phonetic letters (Alfa, Bravo), named Devanagari vowel signs, short pauses in long sentences without commas (English and Hindi), and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
+  - **Cleanup:** **Better pronunciation** (newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole), Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
 - **Numbers**
   - **Format:** lakh, crore and rupees (₹1,00,000, 5L, 2cr) for Indian voices, and digit grouping: long numbers read whole, digit by digit, or in pairs or threes, with or without pauses, from a length you choose.
   - **Everyday:** money ($5.50 as "5 dollars 50 cents"), phone numbers, codes digit by digit (OTPs, PINs) and dates.
@@ -84,7 +86,7 @@ Settings are grouped the way they appear in the app. The search button in the to
   - Everything here is off by default except Indian numbering for Indian voices, and the page has a live preview.
 - **Mixed languages:** words in another language or script.
   - **Language for each script:** read Devanagari as Marathi, Nepali or Konkani instead of Hindi, Bengali script as Assamese, Arabic script as Urdu, Persian, Pashto, Sindhi or Kurdish, and English words in other text with an Indian or American accent. Cyrillic, Hebrew, Telugu, Odia, Chinese, Japanese and Ethiopic text, which eSpeak otherwise spells letter by letter, can be read as words in a language you pick. Every script starts on eSpeak's own choice, so nothing changes until you pick one.
-  - **Detect the language of each sentence:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian and Ukrainian.
+  - **Detect the language of each sentence:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian and Ukrainian. Also here: how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, and following the keyboard's language for typed letters.
   - **Numbers and times** and **Language of emoji names:** which language reads them.
   - **Speech by language:** a speed, pitch and volume for each language, a pause or tone where the language changes, and which voice reads it inside other text.
   - **Try your own text:** speaks your text and shows which language and voice read each part.
@@ -92,12 +94,7 @@ Settings are grouped the way they appear in the app. The search button in the to
 
 ### More
 
-- **Advanced**
-  - **Sound:** pitch variation, volume up to 200%, **Smoother sound** (a softer, less buzzy eSpeak) and **Sound enhancement** (warmth, clarity, even loudness and more, each part on its own, with a preview).
-  - **Pauses:** pause length, pause between words, and short pauses in long sentences without commas (English and Hindi).
-  - **Text:** split joined words (getUserName as "get User Name") and read fancy fonts (𝐇𝐞𝐥𝐥𝐨) as plain text.
-  - **Languages:** how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, following the keyboard's language for typed letters, which languages show in Android's voice list, and favorite voices shown first.
-  - **Speech control:** **Speech by app** (a speed, pitch and punctuation for each app, or stop apps from changing your rate, pitch and volume); **Recent speech** (hear what was just said again, slowly or spelled, or copy it; nothing is kept unless you add its Quick Settings tile, and only for 5 minutes); **Let other apps change settings** (Tasker and similar apps); and a **Sleep timer** that stops reading apps after a set time while the screen reader keeps talking.
+- **Speech by app:** a speed, pitch and punctuation for each app, or stop apps from changing your rate, pitch and volume; **Recent speech** (hear what was just said again, slowly or spelled, or copy it; nothing is kept unless you add its Quick Settings tile, and only for 5 minutes); **Let other apps change settings** (Tasker and similar apps); and a **Sleep timer** that stops reading apps after a set time while the screen reader keeps talking.
 - **Backup and about**
   - **Recommended reading style** in one tap.
   - **Presets:** named voice setups you switch from here, from a Quick Settings tile or from Tasker. Save and load them as files to share.
