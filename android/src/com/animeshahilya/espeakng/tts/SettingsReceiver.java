@@ -68,7 +68,10 @@ public class SettingsReceiver extends BroadcastReceiver {
         if (intent == null || !ACTION.equals(intent.getAction())) {
             return;
         }
-        final SharedPreferences prefs = EspeakApp.prefs(context);
+        // Tolerant: a wrongly-typed restored pref must not crash the
+        // process (TalkBack included) in onReceive.
+        final SharedPreferences prefs =
+                com.animeshahilya.espeakng.util.TolerantPreferences.of(EspeakApp.prefs(context));
         if (!prefs.getBoolean(VoiceSettings.PREF_ALLOW_OTHER_APPS, false)) {
             Log.i(TAG, "Ignored: changes from other apps are off (Settings -> More -> Speech by app)");
             return;

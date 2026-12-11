@@ -34,6 +34,7 @@ import com.animeshahilya.espeakng.TtsService;
 import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -82,22 +83,23 @@ public final class SpeechPreview {
                 } catch (Exception ignored) {
                 }
                 final android.speech.tts.Voice restoreTo = previous;
+                sPreviewToken = utteranceId;
                 try {
                     sTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
                         @Override public void onStart(String id) {
                         }
 
                         @Override public void onDone(String id) {
-                            restorePreviewVoice(restoreTo);
+                            restorePreviewVoice(restoreTo, id);
                         }
 
                         @SuppressWarnings("deprecation")
                         @Override public void onError(String id) {
-                            restorePreviewVoice(restoreTo);
+                            restorePreviewVoice(restoreTo, id);
                         }
 
                         @Override public void onError(String id, int errorCode) {
-                            restorePreviewVoice(restoreTo);
+                            restorePreviewVoice(restoreTo, id);
                         }
                     });
                 } catch (Exception ignored) {
@@ -105,7 +107,7 @@ public final class SpeechPreview {
                 try {
                     sTts.setLanguage(locale);
                 } catch (Exception e) {
-                    restorePreviewVoice(restoreTo);
+                    restorePreviewVoice(restoreTo, utteranceId);
                     return;
                 }
                 sTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
@@ -113,14 +115,23 @@ public final class SpeechPreview {
                 // not strand the preview voice. Harmless if onDone already ran.
                 new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() {
-                        restorePreviewVoice(restoreTo);
+                        restorePreviewVoice(restoreTo, utteranceId);
                     }
                 }, 8000);
             }
         });
     }
 
-    private static void restorePreviewVoice(android.speech.tts.Voice voice) {
+    /** The utterance whose language the preview engine currently speaks. */
+    private static volatile String sPreviewToken;
+
+    private static void restorePreviewVoice(android.speech.tts.Voice voice, String token) {
+        // A stale timer/callback from preview N must not restore over
+        // preview N+1, which set its own language in between.
+        if (token == null || !token.equals(sPreviewToken)) {
+            return;
+        }
+        sPreviewToken = null;
         if (sTts == null) return;
         try {
             if (voice != null) {
@@ -275,6 +286,11 @@ public final class SpeechPreview {
 
     /** Stops and frees the preview engine (the settings screen closed). */
     public static void shutdownPreview() {
+        synchronized (SpeechPreview.class) {
+            sInitializing = false;
+            sPendingPreview.clear();
+            sPreviewToken = null;
+        }
         if (sTts != null) {
             try {
                 sTts.stop();
@@ -285,19 +301,50 @@ public final class SpeechPreview {
         }
     }
 
+    private static boolean sInitializing;
+    private static final java.util.List<Runnable> sPendingPreview = new ArrayList<>();
+
     /** Runs {@code after} once the lazily-initialized preview engine exists. */
     private static void ensurePreviewEngine(final Context context, final Runnable after) {
-        if (sTts != null) {
-            after.run();
-            return;
-        }
-        sTts = new TextToSpeech(context.getApplicationContext(), new TextToSpeech.OnInitListener() {
-            @Override
-            public void onInit(int status) {
-                if (status == TextToSpeech.SUCCESS) {
-                    after.run();
-                }
+        synchronized (SpeechPreview.class) {
+            if (sTts != null && !sInitializing) {
+                // fall through to run outside the lock below via marker
+            } else if (sInitializing) {
+                // A second tap before init finished queues instead of
+                // creating (and leaking) a second TextToSpeech.
+                sPendingPreview.add(after);
+                return;
+            } else {
+                sInitializing = true;
+                sPendingPreview.add(after);
+                sTts = new TextToSpeech(context.getApplicationContext(), new TextToSpeech.OnInitListener() {
+                    @Override
+                    public void onInit(int status) {
+                        final java.util.List<Runnable> pending;
+                        synchronized (SpeechPreview.class) {
+                            sInitializing = false;
+                            pending = new ArrayList<>(sPendingPreview);
+                            sPendingPreview.clear();
+                            if (status != TextToSpeech.SUCCESS && sTts != null) {
+                                // Dead engine: drop it so the next tap retries
+                                // instead of speaking into a corpse forever.
+                                try {
+                                    sTts.shutdown();
+                                } catch (Exception ignored) {
+                                }
+                                sTts = null;
+                            }
+                        }
+                        if (status == TextToSpeech.SUCCESS) {
+                            for (Runnable r : pending) {
+                                r.run();
+                            }
+                        }
+                    }
+                }, context.getPackageName());
+                return;
             }
-        }, context.getPackageName());
+        }
+        after.run();
     }
 }

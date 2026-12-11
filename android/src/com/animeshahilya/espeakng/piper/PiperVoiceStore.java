@@ -148,13 +148,41 @@ public final class PiperVoiceStore {
             return out;
         }
 
+        /**
+         * The shared store's listing, memoized by the directory's mtime:
+         * sizeBytes() asked per voice row on the settings pages, and each
+         * ask re-listed the whole shared store. Entry add/remove bumps the
+         * directory mtime; file sizes are statted fresh by callers.
+         */
+        private static volatile File[] sSharedListing;
+        private static volatile long sSharedListingStamp = -1;
+        private static volatile String sSharedListingDir;
+
+        private static File[] sharedListing(File sharedDir) {
+            final String path = sharedDir.getAbsolutePath();
+            final long stamp = sharedDir.lastModified();
+            if (path.equals(sSharedListingDir) && stamp == sSharedListingStamp) {
+                return sSharedListing;
+            }
+            synchronized (PiperVoiceStore.class) {
+                if (path.equals(sSharedListingDir) && stamp == sSharedListingStamp) {
+                    return sSharedListing;
+                }
+                final File[] listing = sharedDir.listFiles();
+                sSharedListingDir = path;
+                sSharedListingStamp = stamp;
+                sSharedListing = listing;
+                return listing;
+            }
+        }
+
         /** The shared store's files for a voice folder, or null without an MD5. */
         private static File[] sharedFiles(File dir) {
             final File parent = dir.getParentFile();
             if (parent == null || parent.getParentFile() == null) {
                 return null;
             }
-            return new File(parent.getParentFile(), SHARED_DIR).listFiles();
+            return sharedListing(new File(parent.getParentFile(), SHARED_DIR));
         }
 
         private volatile String mLanguageKey;
@@ -319,7 +347,9 @@ public final class PiperVoiceStore {
                 sCache.put(key, voice);
             }
             return voice;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // One unreadable (or absurd) config must not poison the whole
+            // store listing: the voice simply does not list.
             Log.w(TAG, "Skipping unreadable voice " + key, e);
             return null;
         }

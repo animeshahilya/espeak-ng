@@ -181,11 +181,23 @@ public final class PiperEngine {
             new ConcurrentHashMap<>();
     /** Keys that failed to load, so a broken file isn't retried per utterance. */
     private final Map<String, Long> mFailed = new ConcurrentHashMap<>();
+    private volatile Thread mLoaderThread;
     private final ExecutorService mLoader = Executors.newSingleThreadExecutor(r -> {
         final Thread t = new Thread(r, "piper-loader");
         t.setPriority(Thread.NORM_PRIORITY - 1);
+        mLoaderThread = t;
         return t;
     });
+
+    /** True on the single loader thread every model load runs on. */
+    public boolean isOnLoaderThread() {
+        return Thread.currentThread() == mLoaderThread;
+    }
+
+    /** Runs {@code task} on the loader thread (behind any load already queued). */
+    public void runOnLoader(Runnable task) {
+        mLoader.execute(task);
+    }
     /** Renders the chunk after the one being delivered (see class comment). */
     /**
      * Repeated chunks (screen-reader UI words): 8 MB of 16-bit audio, chunks
@@ -1097,13 +1109,11 @@ public final class PiperEngine {
         }
         p.handle.cancel();
         if (p.first != null) {
-            try {
-                final Rendered r = p.first.get();
-                if (r != null && r.restTask != null) {
-                    awaitQuietly(r.restTask);
-                }
-            } catch (Exception ignored) {
-                // Cancelled or failed: nothing left in flight.
+            // Bounded: a render that ignored terminate must not wedge the
+            // synth thread discarding this run (see await()).
+            final Rendered r = awaitTimed(p.first, 2_000);
+            if (r != null && r.restTask != null) {
+                awaitQuietly(r.restTask, 2_000);
             }
         }
         mAhead.remove(p.handle);
@@ -1143,7 +1153,7 @@ public final class PiperEngine {
         try {
             for (int j = 0; j < jobs.size(); j++) {
                 Rendered rendered;
-                rendered = await(pending);
+                rendered = await(pending, handle::isCancelled);
                 // The chunk's later pieces were queued ahead of this.
                 pendingRest = rendered != null ? rendered.restTask : null;
                 if (j + 1 < jobs.size()) {
@@ -1182,7 +1192,7 @@ public final class PiperEngine {
                     if (rendered.rest == null) {
                         break;
                     }
-                    rendered = await(rendered.rest);
+                    rendered = await(rendered.rest, handle::isCancelled);
                 }
                 if (rendered != null && rendered.rest == null) {
                     pendingRest = null; // every piece delivered: nothing left in flight
@@ -1210,10 +1220,10 @@ public final class PiperEngine {
                 // before its RunOptions are closed below.
                 handle.cancel();
                 if (pendingRest != null) {
-                    awaitQuietly(pendingRest);
+                    awaitQuietly(pendingRest, 10_000);
                 }
                 if (pending != null) {
-                    awaitQuietly(pending);
+                    awaitQuietly(pending, 10_000);
                 }
             }
             if (mCurrentRun == handle) {
@@ -1683,13 +1693,13 @@ public final class PiperEngine {
             });
             final Rendered r;
             try {
-                r = await(first);
+                r = await(first, handle::isCancelled);
             } catch (OrtException | RuntimeException e) {
-                awaitQuietly(task);
+                awaitQuietly(task, 10_000);
                 throw e;
             }
             if (r == null) {
-                awaitQuietly(task);
+                awaitQuietly(task, 10_000);
                 return null;
             }
             r.restTask = task;
@@ -1967,9 +1977,24 @@ public final class PiperEngine {
         }
     }
 
-    private static <T> T await(Future<T> future) throws OrtException {
+    /**
+     * Waits for a render future, polling so a stop (handle cancelled from
+     * the control thread) breaks the wait instead of hanging the synth
+     * thread behind a native run that ignored terminate. A truly wedged
+     * native thread still wedges the single renderer - logged, not hidden.
+     */
+    private static <T> T await(Future<T> future,
+                               java.util.function.BooleanSupplier cancelled) throws OrtException {
         try {
-            return future.get();
+            while (true) {
+                try {
+                    return future.get(50, java.util.concurrent.TimeUnit.MILLISECONDS);
+                } catch (java.util.concurrent.TimeoutException e) {
+                    if (cancelled != null && cancelled.getAsBoolean()) {
+                        return null;
+                    }
+                }
+            }
         } catch (ExecutionException e) {
             throw asOrt(e.getCause());
         } catch (InterruptedException e) {
@@ -1978,11 +2003,26 @@ public final class PiperEngine {
         }
     }
 
-    private static void awaitQuietly(Future<?> future) {
+    /** Waits up to {@code timeoutMs} for a cancelled render to end; logs and gives up after. */
+    private static void awaitQuietly(Future<?> future, long timeoutMs) {
         try {
-            future.get();
+            future.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            // A native run that ignored terminate: proceeding lets the
+            // caller close the run handle instead of wedging the synth
+            // thread (and every request behind it) forever.
+            android.util.Log.e("PiperEngine", "Timed out waiting for a cancelled render to end");
         } catch (Exception ignored) {
             // Cancelled or failed: either way it no longer runs.
+        }
+    }
+
+    /** Bounded wait returning the result, or null on timeout/cancel/failure. */
+    private static <T> T awaitTimed(Future<T> future, long timeoutMs) {
+        try {
+            return future.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            return null;
         }
     }
 

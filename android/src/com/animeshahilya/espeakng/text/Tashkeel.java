@@ -79,6 +79,13 @@ public final class Tashkeel {
      * running when it was dropped. Guarded by {@link #sSessions}.
      */
     private static final Map<String, Integer> sUsers = new HashMap<>();
+    /**
+     * Runs currently inside {@link #apply} per model, so close() never frees
+     * a session mid-run without holding the lock across the inference
+     * (which stalled an unload on the main thread for the run's duration).
+     * Guarded by {@link #sSessions}.
+     */
+    private static final Map<String, Integer> sActive = new HashMap<>();
 
     private Tashkeel() {
     }
@@ -110,16 +117,39 @@ public final class Tashkeel {
         if (!model.isFile()) {
             return null;
         }
-        // Under the lock: a close() never frees the session mid-run (a few ms
-        // per sentence, one Arabic voice: nothing waits on it in practice).
-        synchronized (sSessions) {
-            return vowel(model, text);
+        // Snapshot the session under the lock and count this run active,
+        // then run unlocked: close() drops its reference instead of freeing
+        // mid-run, and the last active run frees a session nobody retains.
+        final String key = model.getAbsolutePath();
+        final OrtSession session;
+        try {
+            synchronized (sSessions) {
+                session = session(model);
+                sActive.merge(key, 1, Integer::sum);
+            }
+        } catch (OrtException e) {
+            android.util.Log.w("PiperVoices", "Tashkeel failed; reading unvowelled", e);
+            return null;
+        }
+        try {
+            return vowel(session, text);
+        } finally {
+            synchronized (sSessions) {
+                final int active = sActive.getOrDefault(key, 1) - 1;
+                if (active > 0) {
+                    sActive.put(key, active);
+                } else {
+                    sActive.remove(key);
+                    if (!sUsers.containsKey(key)) {
+                        closeLocked(key);
+                    }
+                }
+            }
         }
     }
 
-    private static Result vowel(File model, String text) {
+    private static Result vowel(OrtSession session, String text) {
         try {
-            final OrtSession session = session(model);
             final int[] cps = text.codePoints().toArray();
             final StringBuilder out = new StringBuilder(text.length() * 2);
             final int[] map = new int[cps.length * 3 + 1];
@@ -219,6 +249,18 @@ public final class Tashkeel {
         }
     }
 
+    /** Removes and closes a session with no retained users left. Caller holds the lock. */
+    private static void closeLocked(String key) {
+        final OrtSession s = sSessions.remove(key);
+        if (s != null) {
+            try {
+                s.close();
+            } catch (OrtException ignored) {
+                // Closing frees native memory; nothing to recover.
+            }
+        }
+    }
+
     /** Releases the model once the last loaded copy of its voice is unloaded or deleted. */
     public static void close(File voiceDir) {
         synchronized (sSessions) {
@@ -229,14 +271,10 @@ public final class Tashkeel {
                 return;
             }
             sUsers.remove(key);
-            final OrtSession s = sSessions.remove(key);
-            if (s != null) {
-                try {
-                    s.close();
-                } catch (OrtException ignored) {
-                    // Closing frees native memory; nothing to recover.
-                }
+            if (sActive.containsKey(key)) {
+                return; // the last active run closes it (see apply)
             }
+            closeLocked(key);
         }
     }
 

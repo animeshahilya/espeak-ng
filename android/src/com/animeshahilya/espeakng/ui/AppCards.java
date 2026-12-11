@@ -65,8 +65,13 @@ public final class AppCards {
     private static final String KEY_CATEGORY = "category_app_cards";
     private static final String KEY_SCREEN = "sub_app_cards";
 
-    /** uid -> package ("" for none), process-wide: a uid keeps its package. */
+    /** uid -> package ("" for none), with when it was resolved. Process-wide
+     * but expiring: Android can reuse a uid after uninstall/reinstall, and a
+     * forever-cache would hand the new app the old app's card (and feed the
+     * sleep timer's screen-reader exemption a stale name). */
     private static final Map<Integer, String> sPackages = new ConcurrentHashMap<>();
+    private static final Map<Integer, Long> sPackageTimes = new ConcurrentHashMap<>();
+    private static final long PACKAGE_CACHE_MS = 60_000L;
     /** Packages already in {@link #PREF_SEEN} in this process. */
     private static final Set<String> sNoted = ConcurrentHashMap.newKeySet();
 
@@ -85,10 +90,13 @@ public final class AppCards {
         if (uid < 0 || uid == Process.myUid()) {
             return null;
         }
+        final long now = System.currentTimeMillis();
         String name = sPackages.get(uid);
-        if (name == null) {
+        final Long resolvedAt = sPackageTimes.get(uid);
+        if (name == null || resolvedAt == null || now - resolvedAt >= PACKAGE_CACHE_MS) {
             name = cardPackage(context.getPackageManager().getPackagesForUid(uid));
             sPackages.put(uid, name);
+            sPackageTimes.put(uid, now);
         }
         return name.isEmpty() ? null : name;
     }

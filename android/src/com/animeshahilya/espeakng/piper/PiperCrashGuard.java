@@ -86,9 +86,10 @@ public final class PiperCrashGuard implements PiperEngine.NativeGuard {
             }
             //noinspection ResultOfMethodCallIgnored
             mFile.getParentFile().mkdirs();
-            try (FileOutputStream out = new FileOutputStream(mFile)) {
-                out.write(String.join("\n", mInFlight.keySet()).getBytes(StandardCharsets.UTF_8));
-            }
+            // Atomic (tmp + rename): an in-place truncate crashed mid-write
+            // left an empty file, and the next process charged no strike -
+            // a crash-looping voice then never got suspended.
+            FileUtils.write(mFile, String.join("\n", mInFlight.keySet()).getBytes(StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "Cannot record native work", e);
         }

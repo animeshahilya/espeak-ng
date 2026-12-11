@@ -197,12 +197,18 @@ public class SpeechSynthesis {
             return new ArrayList<Voice>(cached);
         }
 
-        // Lock order everywhere: EXTRACT_LOCK, then the class. The extraction
+        // Lock order everywhere: sSynthLock, then EXTRACT_LOCK, then the
+        // class. (reload() already takes sSynthLock -> class; the extraction
         // lock waits out a data re-extraction (listing mid-rmdir returns a
         // partial set of voices); CheckVoiceData.onCreate holds it while it
         // creates an engine (class lock). Taken the other way round here,
         // startup's prewarm() and that check deadlocked right after an app
-        // update (Pixel 8, 2.13 release build: TtsService ANR).
+        // update (Pixel 8, 2.13 release build: TtsService ANR). sSynthLock
+        // outermost also serialises espeak_ListVoices (which frees and
+        // rebuilds the native voice list) against synthesis/voice-setting
+        // on other threads - the startup race that could free entries a
+        // concurrent setVoice was reading.
+        synchronized (sSynthLock) {
         synchronized (CheckVoiceData.EXTRACT_LOCK) {
         synchronized (SpeechSynthesis.class) {
             cached = sCachedVoices;
@@ -275,6 +281,7 @@ public class SpeechSynthesis {
             return new ArrayList<Voice>(voices);
         }
         }
+        }
     }
 
     /**
@@ -334,7 +341,9 @@ public class SpeechSynthesis {
     }
 
     public void setPunctuationCharacters(String characters) {
-        nativeSetPunctuationCharacters(characters != null ? characters : "");
+        synchronized (sSynthLock) {
+            nativeSetPunctuationCharacters(characters != null ? characters : "");
+        }
     }
 
     /**
@@ -401,15 +410,29 @@ public class SpeechSynthesis {
         }
 
         public int getDefaultValue() {
-            return nativeGetParameter(id, 0);
+            synchronized (sSynthLock) {
+                return nativeGetParameter(id, 0);
+            }
         }
 
         public int getValue() {
-            return nativeGetParameter(id, 1);
+            synchronized (sSynthLock) {
+                return nativeGetParameter(id, 1);
+            }
         }
 
+        /**
+         * Under sSynthLock like every other native entry point: setting
+         * espeakOPTIONS with the better-pronunciation bit reloads every
+         * loaded dictionary in native code, and doing that from a
+         * background thread (the natural-voice test button) while the
+         * synthesis thread is inside a dictionary lookup freed the tables
+         * under it. The lock is reentrant for the synth thread's own sets.
+         */
         public void setValue(int value) {
-            nativeSetParameter(id, value);
+            synchronized (sSynthLock) {
+                nativeSetParameter(id, value);
+            }
         }
 
         public UnitType getUnitType() {

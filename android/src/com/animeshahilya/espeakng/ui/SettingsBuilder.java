@@ -99,7 +99,8 @@ public final class SettingsBuilder {
             }
         }
 
-        final SharedPreferences prefs = TtsSettingsActivity.getPrefs();
+        final SharedPreferences prefs = com.animeshahilya.espeakng.util.TolerantPreferences.of(
+                TtsSettingsActivity.getPrefs());
         final String value = prefs.getString(key, null);
         int defaultVal = parameter.getDefaultValue();
         if (VoiceSettings.PREF_PITCH.equals(key)) {
@@ -183,13 +184,23 @@ public final class SettingsBuilder {
                     if (TtsSettingsActivity.isGone(context) || !fragment.isAdded()) {
                         return;
                     }
-                    final PreferenceScreen root = buildPreferences(context,
-                            (SettingsFragment) fragment,
-                            fragment.getPreferenceManager(), engine, voices, isWatch);
-                    fragment.setPreferenceScreen(root);
-                    ((SettingsFragment) fragment).onRootScreenReady(root);
-                    SettingsDialogs.maybeShowWhatsNew(context);
-                    com.animeshahilya.espeakng.util.AppUpdater.checkIfDue(context);
+                    try {
+                        final PreferenceScreen root = buildPreferences(context,
+                                (SettingsFragment) fragment,
+                                fragment.getPreferenceManager(), engine, voices, isWatch);
+                        fragment.setPreferenceScreen(root);
+                        ((SettingsFragment) fragment).onRootScreenReady(root);
+                        SettingsDialogs.maybeShowWhatsNew(context);
+                        com.animeshahilya.espeakng.util.AppUpdater.checkIfDue(context);
+                    } catch (Throwable t) {
+                        // The build half runs on the main thread: a throw here
+                        // (e.g. a wrongly-typed restored pref) must surface as
+                        // the same failure toast, not kill the process with
+                        // the settings screen half-built.
+                        Log.e(TAG, "Failed to build settings preferences", t);
+                        Toast.makeText(context, R.string.settings_load_failed,
+                                Toast.LENGTH_LONG).show();
+                    }
                 });
             } catch (Throwable t) {
                 // The engine probe (native lib load, phondata, JNI voice
@@ -237,7 +248,11 @@ public final class SettingsBuilder {
                                                      PreferenceManager pm,
                                                      SpeechSynthesis engine, List<Voice> voices,
                                                      boolean isWatch) {
-        final SharedPreferences prefs = TtsSettingsActivity.getPrefs();
+        // Tolerant: the seed reads below and every direct read in this build
+        // must survive a wrongly-typed restored pref (VoiceSettings wraps
+        // its own; these did not).
+        final SharedPreferences prefs = com.animeshahilya.espeakng.util.TolerantPreferences.of(
+                TtsSettingsActivity.getPrefs());
         final VoiceSettings settings = new VoiceSettings(prefs, engine);
         // These lists show their stored value. Seed it from the legacy
         // booleans VoiceSettings still reads, or attaching the list would

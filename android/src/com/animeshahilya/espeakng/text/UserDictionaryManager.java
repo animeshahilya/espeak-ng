@@ -115,6 +115,7 @@ public class UserDictionaryManager {
         if (rule != null) {
             mRules.add(rule);
             invalidateCache();
+            mLoadFailed = false; // explicit edit/import: persist the in-memory rules
             save();
         }
     }
@@ -123,6 +124,7 @@ public class UserDictionaryManager {
         if (index >= 0 && index < mRules.size() && rule != null) {
             mRules.set(index, rule);
             invalidateCache();
+            mLoadFailed = false; // explicit edit/import: persist the in-memory rules
             save();
         }
     }
@@ -131,6 +133,7 @@ public class UserDictionaryManager {
         if (index >= 0 && index < mRules.size()) {
             mRules.remove(index);
             invalidateCache();
+            mLoadFailed = false; // explicit edit/import: persist the in-memory rules
             save();
         }
     }
@@ -138,6 +141,7 @@ public class UserDictionaryManager {
     public void clearRules() {
         mRules.clear();
         invalidateCache();
+        mLoadFailed = false; // explicit edit: persist the in-memory rules
         save();
     }
 
@@ -224,14 +228,23 @@ public class UserDictionaryManager {
     }
 
 
+    /** The on-disk dictionary failed to parse: save() refuses to overwrite it. */
+    private volatile boolean mLoadFailed;
+
     public synchronized void load() {
-        mRules.clear();
-        invalidateCache();
         File file = new File(mFilesDir, FILE_NAME);
         if (!file.exists()) {
+            mRules.clear();
+            invalidateCache();
+            mLoadFailed = false;
             return;
         }
 
+        // Parse into a temporary list and swap only on success: clearing
+        // first meant a corrupt file emptied the in-memory rules, and the
+        // next save() then persisted just the new rule over the recoverable
+        // original - permanent loss from one truncated write.
+        final List<UserDictionary> parsed = new ArrayList<>();
         try (FileInputStream fis = new FileInputStream(file);
              InputStreamReader reader = new InputStreamReader(fis, StandardCharsets.UTF_8);
              BufferedReader br = new BufferedReader(reader)) {
@@ -245,12 +258,22 @@ public class UserDictionaryManager {
                 JSONObject obj = arr.getJSONObject(i);
                 UserDictionary rule = UserDictionary.fromJson(obj);
                 if (rule != null && rule.isValid()) {
-                    mRules.add(rule);
+                    parsed.add(rule);
                 }
             }
         } catch (Exception e) {
-            Log.e(TAG, "Failed to load user dictionary", e);
+            // Keep the file exactly where it is and the rules we had: a
+            // later save must not overwrite a recoverable dictionary with
+            // whatever partial state follows. Importing a dictionary (or a
+            // successful reload) clears the flag.
+            Log.e(TAG, "Failed to load user dictionary; keeping the file untouched", e);
+            mLoadFailed = true;
+            return;
         }
+        mRules.clear();
+        mRules.addAll(parsed);
+        invalidateCache();
+        mLoadFailed = false;
     }
 
     /**
@@ -258,6 +281,10 @@ public class UserDictionaryManager {
      * the UI or speech synthesis threads.
      */
     public void save() {
+        if (mLoadFailed) {
+            Log.w(TAG, "Refusing to save over an unreadable dictionary file");
+            return;
+        }
         final List<UserDictionary> snapshot = new ArrayList<>(mRules);
         mExecutor.execute(() -> {
             saveAtomic(snapshot);
@@ -351,6 +378,7 @@ public class UserDictionaryManager {
                     Log.e(TAG, "Failed to parse JSON dictionary", e);
                 }
                 invalidateCache();
+                mLoadFailed = false; // explicit edit/import: persist the in-memory rules
                 save();
                 return added;
             }
@@ -375,6 +403,7 @@ public class UserDictionaryManager {
                 added += batch.size();
             }
             invalidateCache();
+            mLoadFailed = false; // explicit edit/import: persist the in-memory rules
             save();
         } catch (Exception e) {
             Log.e(TAG, "Failed to import dictionary", e);

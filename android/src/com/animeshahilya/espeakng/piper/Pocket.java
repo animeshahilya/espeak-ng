@@ -141,13 +141,18 @@ final class Pocket implements Closeable {
             throw new OrtException("Pocket files missing in " + dir + ": " + e);
         }
         OrtSession flow = null;
+        OrtSession dec = null;
         final ByteBuffer[] mapped = new ByteBuffer[2];
         try {
             flow = session(modelFile, threads, mapped, 0);
-            final OrtSession dec = session(new File(dir, DECODER), threads, mapped, 1);
+            dec = session(new File(dir, DECODER), threads, mapped, 1);
             return new Pocket(meta, tokenizer, flow, dec, mapped);
         } catch (OrtException | JSONException e) {
+            // The Pocket constructor parses meta after both sessions open:
+            // a failure there leaked the decoder session (and its mapping)
+            // on every retry.
             PiperModel.closeQuietly(flow);
+            PiperModel.closeQuietly(dec);
             throw e instanceof OrtException ? (OrtException) e : new OrtException(String.valueOf(e));
         }
     }

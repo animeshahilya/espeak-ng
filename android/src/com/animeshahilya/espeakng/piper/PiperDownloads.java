@@ -854,13 +854,38 @@ public final class PiperDownloads {
      * @return bytes of duplicate copies replaced by links
      */
     static long dedupSharedModels(Context storageContext) {
+        // On the loader thread: dedup renames model files into the shared
+        // store and re-links voice folders, which must not race a load
+        // opening the same path on the loader thread.
+        if (!PiperEngine.get().isOnLoaderThread()) {
+            final long[] saved = {0};
+            final java.util.concurrent.CountDownLatch done =
+                    new java.util.concurrent.CountDownLatch(1);
+            PiperEngine.get().runOnLoader(() -> {
+                try {
+                    saved[0] = dedupSharedModels(storageContext);
+                } finally {
+                    done.countDown();
+                }
+            });
+            try {
+                done.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return saved[0];
+        }
         long saved = 0;
         try {
             final List<PiperVoiceStore.Installed> installed = PiperVoiceStore.list(storageContext);
             final java.util.Map<String, List<PiperVoiceStore.Installed>> byMd5 = new java.util.HashMap<>();
             final java.util.Map<String, String> md5Of = new java.util.HashMap<>();
+            boolean anyUnreadable = false;
             for (PiperVoiceStore.Installed v : installed) {
                 final String[] source = installedSource(v);
+                if (source == null) {
+                    anyUnreadable = true; // its shared files must survive this round
+                }
                 final String md5 = source != null ? source[0] : null;
                 if (md5 == null || md5.isEmpty() || "null".equals(md5)) {
                     continue;
@@ -934,7 +959,11 @@ public final class PiperDownloads {
                     }
                 }
             }
-            collectSharedGarbage(storageContext, md5Of);
+            if (!anyUnreadable) {
+                collectSharedGarbage(storageContext, md5Of);
+            } else {
+                Log.w(TAG, "Skipping shared garbage collection: a voice source was unreadable");
+            }
         } catch (RuntimeException ex) {
             logw("Shared-model dedup failed", ex);
         }
@@ -975,7 +1004,18 @@ public final class PiperDownloads {
         } else {
             for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
                 final String[] source = installedSource(v);
-                if (source != null && source[0] != null && !source[0].isEmpty()
+                if (source == null) {
+                    // Fail safe: an unreadable source means this voice's
+                    // shared files look unreferenced. Skip shared deletion
+                    // this round (voice-folder garbage below still runs).
+                    Log.w(TAG, "Skipping shared garbage collection: a voice source was unreadable");
+                    final String runtime0 = PiperModel.loadedRuntimeVersion();
+                    for (PiperVoiceStore.Installed x : PiperVoiceStore.list(storageContext)) {
+                        collectVoiceGarbage(x.dir, runtime0);
+                    }
+                    return;
+                }
+                if (source[0] != null && !source[0].isEmpty()
                         && !"null".equals(source[0])) {
                     referenced.add(source[0].toLowerCase(Locale.ROOT));
                 }
@@ -1232,48 +1272,54 @@ public final class PiperDownloads {
             throw new UnsupportedVoiceException(voice.key);
         }
 
-        // Second voice sharing one file (all Rasa voices): no ~62 MB download.
-        if (tryInstallShared(appContext, storageContext, voice, configBytes)) {
-            return -1;
-        }
+        // Under the class lock complete() holds: a re-download of the same
+        // key must not rewrite staging or the download bookkeeping while
+        // the previous download is finishing (its finally would forget
+        // the new id and orphan it).
+        synchronized (PiperDownloads.class) {
+            // Second voice sharing one file (all Rasa voices): no ~62 MB download.
+            if (tryInstallShared(appContext, storageContext, voice, configBytes)) {
+                return -1;
+            }
 
-        final File staging = stagingDir(storageContext, voice.key);
-        if (!staging.isDirectory() && !staging.mkdirs()) {
-            throw new IOException("Cannot create " + staging);
-        }
-        FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), configBytes);
-        // Remember what the model must match, for install time.
-        FileUtils.write(new File(staging, "expected"), (voice.modelMd5 + "\n" + voice.modelSize)
-                .getBytes(StandardCharsets.UTF_8));
-        // Kept with the voice: which catalog version it is (checkForUpdates).
-        FileUtils.write(new File(staging, SOURCE_FILE), (voice.modelMd5 + "\n" + md5(configBytes))
-                .getBytes(StandardCharsets.UTF_8));
+            final File staging = stagingDir(storageContext, voice.key);
+            if (!staging.isDirectory() && !staging.mkdirs()) {
+                throw new IOException("Cannot create " + staging);
+            }
+            FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), configBytes);
+            // Remember what the model must match, for install time.
+            FileUtils.write(new File(staging, "expected"), (voice.modelMd5 + "\n" + voice.modelSize)
+                    .getBytes(StandardCharsets.UTF_8));
+            // Kept with the voice: which catalog version it is (checkForUpdates).
+            FileUtils.write(new File(staging, SOURCE_FILE), (voice.modelMd5 + "\n" + md5(configBytes))
+                    .getBytes(StandardCharsets.UTF_8));
 
-        final File target = downloadTarget(appContext, voice.key);
-        if (target == null) {
-            throw new IOException("External app storage unavailable");
+            final File target = downloadTarget(appContext, voice.key);
+            if (target == null) {
+                throw new IOException("External app storage unavailable");
+            }
+            if (target.exists() && !target.delete()) {
+                Log.w(TAG, "Could not remove stale " + target);
+            }
+            final DownloadManager dm = appContext.getSystemService(DownloadManager.class);
+            final DownloadManager.Request request = new DownloadManager.Request(
+                    Uri.parse(asciiUrl(voice.baseUrl + voice.modelPath)))
+                    .setTitle(appContext.getString(R.string.piper_download_title, voice.displayName()))
+                    .setDescription(appContext.getString(R.string.piper_download_description,
+                            voice.nameNative, voice.country))
+                    // Progress notification while downloading; completion is announced by
+                    // PiperDownloadReceiver once the voice is verified and usable, which
+                    // is later than the raw download finishing.
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                    .setDestinationUri(Uri.fromFile(target))
+                    .setAllowedOverRoaming(false);
+            final long id = dm.enqueue(request);
+            prefs(storageContext).edit()
+                    .putString(PREF_DL_ID_PREFIX + id, voice.key)
+                    .putLong(PREF_DL_KEY_PREFIX + voice.key, id)
+                    .apply();
+            return id;
         }
-        if (target.exists() && !target.delete()) {
-            Log.w(TAG, "Could not remove stale " + target);
-        }
-        final DownloadManager dm = appContext.getSystemService(DownloadManager.class);
-        final DownloadManager.Request request = new DownloadManager.Request(
-                Uri.parse(asciiUrl(voice.baseUrl + voice.modelPath)))
-                .setTitle(appContext.getString(R.string.piper_download_title, voice.displayName()))
-                .setDescription(appContext.getString(R.string.piper_download_description,
-                        voice.nameNative, voice.country))
-                // Progress notification while downloading; completion is announced by
-                // PiperDownloadReceiver once the voice is verified and usable, which
-                // is later than the raw download finishing.
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationUri(Uri.fromFile(target))
-                .setAllowedOverRoaming(false);
-        final long id = dm.enqueue(request);
-        prefs(storageContext).edit()
-                .putString(PREF_DL_ID_PREFIX + id, voice.key)
-                .putLong(PREF_DL_KEY_PREFIX + voice.key, id)
-                .apply();
-        return id;
     }
 
     /** Progress of a voice's download, or null when none is running. */
@@ -1322,17 +1368,21 @@ public final class PiperDownloads {
     }
 
     public static void cancel(Context appContext, Context storageContext, String key) {
-        final SharedPreferences prefs = prefs(storageContext);
-        final long id = prefs.getLong(PREF_DL_KEY_PREFIX + key, -1);
-        if (id >= 0) {
-            appContext.getSystemService(DownloadManager.class).remove(id);
-        }
-        forget(prefs, id, key);
-        FileUtils.deleteRecursively(stagingDir(storageContext, key));
-        final File target = downloadTarget(appContext, key);
-        if (target != null) {
-            //noinspection ResultOfMethodCallIgnored
-            target.delete();
+        // Under the class lock complete() holds: a cancel must not delete
+        // staging/target while complete() is verifying and moving them.
+        synchronized (PiperDownloads.class) {
+            final SharedPreferences prefs = prefs(storageContext);
+            final long id = prefs.getLong(PREF_DL_KEY_PREFIX + key, -1);
+            if (id >= 0) {
+                appContext.getSystemService(DownloadManager.class).remove(id);
+            }
+            forget(prefs, id, key);
+            FileUtils.deleteRecursively(stagingDir(storageContext, key));
+            final File target = downloadTarget(appContext, key);
+            if (target != null) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+            }
         }
     }
 
@@ -1886,7 +1936,13 @@ public final class PiperDownloads {
 
     /** Drops a download's bookkeeping. */
     private static void forget(SharedPreferences prefs, long id, String key) {
-        prefs.edit().remove(PREF_DL_ID_PREFIX + id).remove(PREF_DL_KEY_PREFIX + key).apply();
+        final SharedPreferences.Editor ed = prefs.edit().remove(PREF_DL_ID_PREFIX + id);
+        // Only if the key still points at this download: a re-download of
+        // the same key may already have registered its own id.
+        if (prefs.getLong(PREF_DL_KEY_PREFIX + key, -1) == id) {
+            ed.remove(PREF_DL_KEY_PREFIX + key);
+        }
+        ed.apply();
     }
 
     /** Bookkeeping lives with the other settings, in device-protected storage. */

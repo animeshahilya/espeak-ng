@@ -130,6 +130,14 @@ public final class BackupRestoreHelper {
             Log.w(TAG, "Backup from newer version " + version + ", attempting anyway");
         }
 
+        // Validate before applying either half: applying the dictionary
+        // first meant a too-many-settings backup threw AFTER the user's
+        // dictionary was already replaced and persisted.
+        final JSONObject prefsJson = root.optJSONObject("prefs");
+        if (prefsJson != null && prefsJson.length() > MAX_KEYS) {
+            throw new IllegalArgumentException("Backup has too many settings");
+        }
+
         int restoredRules = 0;
         JSONArray dict = root.optJSONArray("dictionary");
         if (dict != null) {
@@ -144,14 +152,10 @@ public final class BackupRestoreHelper {
             restoredRules = rules.size();
         }
 
-        JSONObject prefsJson = root.optJSONObject("prefs");
         if (prefsJson != null) {
             SharedPreferences prefs = EspeakApp.prefs(context);
             Map<String, ?> existingPrefs = prefs.getAll();
             SharedPreferences.Editor ed = prefs.edit();
-            if (prefsJson.length() > MAX_KEYS) {
-                throw new IllegalArgumentException("Backup has too many settings");
-            }
             java.util.Iterator<String> keys = prefsJson.keys();
             while (keys.hasNext()) {
                 String k = keys.next();

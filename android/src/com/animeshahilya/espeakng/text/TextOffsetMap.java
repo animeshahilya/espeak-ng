@@ -58,6 +58,22 @@ public final class TextOffsetMap {
         return new TextOffsetMap(toPrevious);
     }
 
+    /**
+     * This map with {@code count} inserted characters at the front (the
+     * say-"capital" prefix): inserted positions map to 0, the rest shift by
+     * {@code count} and keep their mapping. Identity when there is no map.
+     */
+    public TextOffsetMap prependBoundary(int count) {
+        if (mToPrevious == null || count <= 0) {
+            return this;
+        }
+        final int[] shifted = new int[mToPrevious.length + count];
+        for (int i = count; i < shifted.length; i++) {
+            shifted[i] = mToPrevious[i - count];
+        }
+        return new TextOffsetMap(shifted);
+    }
+
     /** Maps a UTF-16 offset in the newer text to one in the previous text. */
     public int toPrevious(int offset) {
         return clamp(mToPrevious, offset);

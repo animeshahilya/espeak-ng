@@ -281,15 +281,19 @@ public final class PiperVoiceConfig {
      * eSpeak and is ported ({@link LithuanianPhonemes}).
      */
     public boolean isSupported() {
+        // Sample rates are bounded: an imported config's 999983 Hz would
+        // make the resampler allocate ~10^6x32-bound coefficients on the
+        // synth thread. Real voices sit in 8000-48000.
+        final boolean rateOk = sampleRate >= 8000 && sampleRate <= 48000;
         if (isPocket()) {
-            return sampleRate > 0 && pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
+            return rateOk && pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
         }
         if (isKitten()) {
-            return sampleRate > 0 && espeakVoice != null && phonemeIdMap.containsKey(PAD)
+            return rateOk && espeakVoice != null && phonemeIdMap.containsKey(PAD)
                     && companionFiles.containsKey(Kitten.STYLE);
         }
         return (usesEspeak() || PHONEME_TYPE_TEXT.equals(phonemeType))
-                && sampleRate > 0
+                && rateOk
                 && phonemeIdMap.containsKey(PAD)
                 && (PHONEME_TYPE_TEXT.equals(phonemeType) || espeakVoice != null);
     }
@@ -435,9 +439,18 @@ public final class PiperVoiceConfig {
         b.noiseScale = inference != null ? (float) inference.optDouble("noise_scale", 0.667) : 0.667f;
         b.lengthScale = inference != null ? (float) inference.optDouble("length_scale", 1.0) : 1.0f;
         b.noiseW = inference != null ? (float) inference.optDouble("noise_w", 0.8) : 0.8f;
+        // Untrusted (imported) numbers are clamped where they are read: a
+        // num_speakers of 2e9 allocated a multi-GB speakerNames array at
+        // parse time, and the store's catch covers Exception, not the
+        // OutOfMemoryError that followed - every later request re-died.
+        b.noiseScale = Math.max(0f, Math.min(10f, b.noiseScale));
+        b.lengthScale = Math.max(0.1f, Math.min(10f, b.lengthScale));
+        b.noiseW = Math.max(0f, Math.min(10f, b.noiseW));
 
-        b.numSpeakers = root.optInt("num_speakers", 1);
+        b.numSpeakers = Math.max(1, Math.min(64, root.optInt("num_speakers", 1)));
         final int configSpeaker = root.optInt("default_speaker_id", 0);
+        // Not clamped to numSpeakers: single-voice fine-tunes of multi-voice
+        // models legitimately keep a default speaker id past their count.
         b.defaultSpeakerId = configSpeaker != 0 ? configSpeaker : defaultSpeakerFor(key);
         b.speakerNames = new String[Math.max(1, b.numSpeakers)];
         final JSONObject speakers = root.optJSONObject("speaker_id_map");
@@ -451,7 +464,7 @@ public final class PiperVoiceConfig {
                 }
             }
         }
-        b.hopLength = root.optInt("hop_length", 256);
+        b.hopLength = Math.max(16, Math.min(4096, root.optInt("hop_length", 256)));
 
         final JSONObject idMap = root.optJSONObject("phoneme_id_map");
         if (idMap != null) {

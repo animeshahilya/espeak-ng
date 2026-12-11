@@ -63,6 +63,12 @@ public final class PcmResampler {
         final int g = gcd(fromRate, toRate);
         up = toRate / g;
         down = fromRate / g;
+        // Coefficients are float[up][32]: a coprime pair near 10^6 would
+        // allocate ~128 MB on the synth thread. Voice sample rates are
+        // vouched to 8000-48000 by PiperVoiceConfig; refuse absurd ratios.
+        if (up > 8192 || down > 8192) {
+            throw new IllegalArgumentException("Unsupported sample rate ratio: " + fromRate + " to " + toRate);
+        }
         coef = cachedCoef(up, down);
     }
 

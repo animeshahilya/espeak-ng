@@ -87,21 +87,25 @@ public class CheckVoiceData extends Activity {
         if (cached != null) {
             return cached;
         }
-        final File dataPath = getDataPath(context);
-
-        for (String resource : BASE_RESOURCES) {
-            final File resourceFile = new File(dataPath, resource);
-
-            if (!resourceFile.exists()) {
-                // Expected on first run before extraction; info, not an error.
-                Log.i(TAG, "Missing base resource: " + resourceFile.getPath());
-                sHasBaseResources = false;
-                return false;
+        // Compute-and-store under EXTRACT_LOCK: an unlocked scan racing a
+        // re-extraction could memoize stats from the half-deleted tree.
+        synchronized (EXTRACT_LOCK) {
+            if (sHasBaseResources != null) {
+                return sHasBaseResources;
             }
+            final File dataPath = getDataPath(context);
+            for (String resource : BASE_RESOURCES) {
+                final File resourceFile = new File(dataPath, resource);
+                if (!resourceFile.exists()) {
+                    // Expected on first run before extraction; info, not an error.
+                    Log.i(TAG, "Missing base resource: " + resourceFile.getPath());
+                    sHasBaseResources = false;
+                    return false;
+                }
+            }
+            sHasBaseResources = true;
+            return true;
         }
-
-        sHasBaseResources = true;
-        return true;
     }
 
     /**
@@ -119,14 +123,21 @@ public class CheckVoiceData extends Activity {
         if (cached != null) {
             return cached;
         }
-        try (java.io.InputStream stream = context.getResources().openRawResource(R.raw.espeakdata_version)) {
-            final String version = FileUtils.read(stream);
-            final String installedVersion = FileUtils.read(new File(getDataPath(context), "version"));
-            final boolean upgrade = !version.trim().equals(installedVersion.trim());
-            sCanUpgradeResources = upgrade;
-            return upgrade;
-        } catch (Exception e) {
-            return false;
+        // As hasBaseResources: compute-and-store under EXTRACT_LOCK so a
+        // mid-extraction reader cannot memoize against a torn tree.
+        synchronized (EXTRACT_LOCK) {
+            if (sCanUpgradeResources != null) {
+                return sCanUpgradeResources;
+            }
+            try (java.io.InputStream stream = context.getResources().openRawResource(R.raw.espeakdata_version)) {
+                final String version = FileUtils.read(stream);
+                final String installedVersion = FileUtils.read(new File(getDataPath(context), "version"));
+                final boolean upgrade = !version.trim().equals(installedVersion.trim());
+                sCanUpgradeResources = upgrade;
+                return upgrade;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 

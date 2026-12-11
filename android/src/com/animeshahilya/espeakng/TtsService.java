@@ -307,6 +307,9 @@ public class TtsService extends TextToSpeechService {
      */
     private static final long NATURAL_WAIT_MS = 1200;
 
+    /** Shared natural-load wait deadline for the request being synthesized. */
+    private long mNaturalWaitDeadlineNanos;
+
     /** Pitch multiplier for a capital letter read by a natural voice this request. */
     private float mCapitalsPitchBoost = 1f;
     /** Whether a capital letter read by a natural voice beeps first this request. */
@@ -1121,7 +1124,19 @@ public class TtsService extends TextToSpeechService {
         }
         // One request at a time (see mSynthLock); the reload path never takes it.
         synchronized (mSynthLock) {
-            onSynthesizeTextLocked(request, callback);
+            try {
+                onSynthesizeTextLocked(request, callback);
+            } catch (Throwable t) {
+                // Nothing may escape into the framework call: after a
+                // successful callback.start() the client waits for done(),
+                // so an uncaught throw here hangs the utterance (and every
+                // request behind mSynthLock) instead of failing it.
+                Log.e(TAG, "Synthesis request failed; reporting an error", t);
+                try {
+                    reportError(callback, TextToSpeech.ERROR_SERVICE);
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 
@@ -1133,6 +1148,7 @@ public class TtsService extends TextToSpeechService {
         mIsStopped.set(false);
         mCapitalsPitchBoost = 1f;
         mCapitalsBeep = false;
+        mNaturalWaitDeadlineNanos = System.nanoTime() + NATURAL_WAIT_MS * 1_000_000L;
         // This request has reported nothing yet, and no earlier request's
         // dispatcher may answer for it: before, an early error (no voice, no
         // text) found the last request's done flag still set and was never
@@ -1306,10 +1322,17 @@ public class TtsService extends TextToSpeechService {
             mCapitalsBeep = true;
         } else if (capitalsMode == 2 && natural != null) {
             if (mPiper.getLoaded(natural.key) == null && mPiper.isLoading(natural.key)) {
-                mPiper.awaitLoaded(natural.key, NATURAL_WAIT_MS, mIsStopped::get);
+                final long remainingMs =
+                        (mNaturalWaitDeadlineNanos - System.nanoTime()) / 1_000_000L;
+                if (remainingMs > 0) {
+                    mPiper.awaitLoaded(natural.key, remainingMs, mIsStopped::get);
+                }
             }
             if (mPiper.getLoaded(natural.key) != null) {
                 text = "capital " + text;
+                if (offsetMap != null) {
+                    offsetMap = offsetMap.prependBoundary(8);
+                }
             }
         }
         final List<SynthUnit> units = espeakOnly && !detectOnly ? buildUnits(text, voice, isSsml)
@@ -1435,6 +1458,14 @@ public class TtsService extends TextToSpeechService {
         // whole text in another language (all Marathi, all Ukrainian) is one
         // unit too, but in that language's voice. A unit after a dictionary
         // entry's marks (ReadIn, own language) does not start the text.
+        if (units.isEmpty()) {
+            // Preprocessing emptied the text and planning kept nothing
+            // (planUnits now re-adds an empty unit, but never index blindly):
+            // a successful empty utterance, like the blank fast path above.
+            ahead.discard();
+            finishRequest();
+            return;
+        }
         if (units.size() > 1 || units.get(0).isEarcon() || units.get(0).model != null
                 || units.get(0).voice != voice || units.get(0).base != 0) {
             mSegmentsRemaining.set(units.size());
@@ -1837,7 +1868,10 @@ public class TtsService extends TextToSpeechService {
         // would read it by itself (French words in English).
         final String[] readIn = {null};
         final Voice[] unitVoice = {null};
-        final long waitDeadlineNanos = System.nanoTime() + NATURAL_WAIT_MS * 1_000_000L;
+        // One deadline per request (set in onSynthesizeTextLocked and shared
+        // with the capitals wait above): the total wait is NATURAL_WAIT_MS,
+        // not per call site.
+        final long waitDeadlineNanos = mNaturalWaitDeadlineNanos;
         final RunPlan.Readers<Voice> readers = new RunPlan.Readers<Voice>() {
             @Override
             public String naturalFor(String language) {
@@ -1928,7 +1962,16 @@ public class TtsService extends TextToSpeechService {
                     ? naturalRuns(unit.text, own, runLanguages, numbers, prefs)
                     : digitHelp ? LanguageRuns.splitDigits(whole, ESPEAK_ONLY)
                     : Collections.singletonList(whole);
-            for (RunPlan.Segment<Voice> seg : RunPlan.plan(runs, own, readers, espeakLetters, mayPreload)) {
+            final List<RunPlan.Segment<Voice>> segments =
+                    RunPlan.plan(runs, own, readers, espeakLetters, mayPreload);
+            if (segments.isEmpty()) {
+                // Preprocessing can empty a unit (emoji ignored, dictionary
+                // rule replacing everything); LanguageRuns.split("") is
+                // empty, so planning produced nothing. Keep the empty unit:
+                // the sink below indexes units.get(0).
+                out.add(new SynthUnit(unit.text, voice, unit.base, null, null, own, unit.runs));
+            }
+            for (RunPlan.Segment<Voice> seg : segments) {
                 out.add(seg.isNatural()
                         ? new SynthUnit(seg.text, voice, unit.base + seg.start,
                                 mPiper.getLoaded(seg.naturalKey), seg.naturalKey,
