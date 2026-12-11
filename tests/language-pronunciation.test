@@ -362,8 +362,6 @@ test_phon ku "d'U mIlj'ar" "2000000000"
 test_phon ku "p'endZ mIlj'ar" "5000000000"
 test_phon ku "trIlj'on" "1000000000000"
 test_phon ku "s'e trIlj'on" "3000000000000"
-<<<<<<< HEAD
-=======
 # Kurmanji four is çar (tS), not car (dZ)
 test_phon ku "tS'ar" "4"
 test_phon ku "p'endZ ,EU*'o" "5 €"
@@ -379,7 +377,6 @@ test_phon ku "mIlj'on" "1.000.000"
 test_phon ku "hEz'ar_! _up'endZs'Ed_u d'U" "1.502"
 test_phon ku "d'U _behn'ok p'endZ" "2,5"
 test_phon ku "s'e _behn'ok j'Ek p'endZ" "3,15"
->>>>>>> 7ce868b5 (fix(ku): read the amount before the currency word (#2628))
 test_phon la  "s'Ik_ f'UgI;Ens_
 d'Uks_
 zElOt'ypOs_
@@ -576,6 +573,10 @@ t'aa1_| m'u4n_| f'u3_| j'au5_| l'ei5_| s'ing3_| w'o4_| l'oeng4_| s'a1m_|" "人�
 
 ##### Ethiopic syllables read on their own.
 test_phon ti "lw'a mw'a rw'a" "ሏ ሟ ሯ" "ti eighth order"
+
+test_phon am "lw'a mw'a hw'a" "ሏ ሟ ሗ" "am eighth order"
+test_phon am "h'a h'a h'a" "ሀ ሐ ኀ" "am first order laryngeals"
+
 ##### Fallback to other languages in different scripts (language switch).
 
 test_phon bg "(en)f'Ut str'Vt(bg)" "foot strut" "Latn as English"
