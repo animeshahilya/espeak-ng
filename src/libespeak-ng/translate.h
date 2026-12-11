@@ -487,6 +487,7 @@ typedef struct {
 #define NUM2_ZERO_TENS             0x00100000 // say zero once for each run of skipped places after higher digits
 #define NUM2_FRACTION_FEMININE     0x00200000 // use feminine units in decimal fractions
 #define NUM2_ONE_TEN               0x01000000 // say "one" before tens of 10 to 19 that follow higher digits
+#define NUM2_CURRENCY_AFTER        0x00800000 // say a currency symbol after the number it precedes
 
 #define NUM2_THOUSANDPLEX_VAR_THOUSANDS 0x00000002
 #define NUM2_THOUSANDPLEX_VAR_MILLIARDS 0x00000008
