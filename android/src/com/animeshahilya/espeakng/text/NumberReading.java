@@ -189,9 +189,7 @@ public final class NumberReading {
     public static String readCodes(String text) {
         if (text == null || text.isEmpty() || !containsAsciiDigit(text)) return text;
         if (!CODE_KEYWORD.matcher(text).find()) return text;
-        Matcher m = CODE_RUN.matcher(text);
-        StringBuffer sb = null;
-        while (m.find()) {
+        return AsciiUtils.replaceMatches(CODE_RUN, text, m -> {
             String run = m.group(2);
             int digits = 0;
             for (int i = 0; i < run.length(); i++) {
@@ -199,9 +197,8 @@ public final class NumberReading {
             }
             if (digits < 4 || digits > 12 || isMoney(text, m.start(), m.end())
                     || !keywordNear(text, m.start(), m.end())) {
-                continue;
+                return null; // keep the run as written
             }
-            if (sb == null) sb = new StringBuffer(text.length() + 32);
             StringBuilder out = new StringBuilder();
             if (m.group(1) != null) out.append("ending ");
             for (int i = 0; i < run.length(); i++) {
@@ -213,11 +210,8 @@ public final class NumberReading {
                     out.append(ch);
                 }
             }
-            m.appendReplacement(sb, Matcher.quoteReplacement(out.toString()));
-        }
-        if (sb == null) return text;
-        m.appendTail(sb);
-        return sb.toString();
+            return out.toString();
+        });
     }
 
     private static boolean isMoney(String text, int start, int end) {
@@ -264,21 +258,15 @@ public final class NumberReading {
         String current = text;
         for (int pass = 0; pass < 8; pass++) {
             if (!containsDimensionCross(current)) break;
-            Matcher m = DIMENSION.matcher(current);
-            if (!m.find()) break;
-            StringBuffer sb = new StringBuffer(current.length() + 16);
-            boolean matched = false;
-            do {
+            final boolean[] matched = {false};
+            current = AsciiUtils.replaceMatches(DIMENSION, current, m -> {
                 if ("0".equals(m.group(1))) {
-                    m.appendReplacement(sb, Matcher.quoteReplacement(m.group(0)));
-                } else {
-                    m.appendReplacement(sb, m.group(1) + " by " + m.group(2));
-                    matched = true;
+                    return null;
                 }
-            } while (m.find());
-            m.appendTail(sb);
-            current = sb.toString();
-            if (!matched) break;
+                matched[0] = true;
+                return m.group(1) + " by " + m.group(2);
+            });
+            if (!matched[0]) break;
         }
         return current;
     }
@@ -416,22 +404,30 @@ public final class NumberReading {
     private static final Pattern MATH_DIVIDE = Pattern.compile("(?<=\\d)\\s*[÷/]\\s*(?=\\d)");
     private static final Pattern MATH_MINUS = Pattern.compile("(?<=\\d)\\s+-\\s+(?=\\d)");
 
+    /** Each operator: trigger chars gating its pattern, in application order. */
+    private static final char[][] MATH_TRIGGERS = {
+            {'+'}, {'='}, {'*', '\u00D7'}, {'/', '\u00F7'}, {'-'},
+    };
+    private static final Pattern[] MATH_PATTERNS = {
+            MATH_PLUS, MATH_EQUALS, MATH_TIMES, MATH_DIVIDE, MATH_MINUS,
+    };
+    private static final String[] MATH_WORDS = {
+            " plus ", " equals ", " times ", " divided by ", " minus ",
+    };
+
     public static String readMath(String text) {
         if (text == null || text.isEmpty() || !containsAsciiDigit(text)) return text;
-        if (text.indexOf('+') != -1) {
-            text = MATH_PLUS.matcher(text).replaceAll(" plus ");
-        }
-        if (text.indexOf('=') != -1) {
-            text = MATH_EQUALS.matcher(text).replaceAll(" equals ");
-        }
-        if (text.indexOf('*') != -1 || text.indexOf('\u00D7') != -1) {
-            text = MATH_TIMES.matcher(text).replaceAll(" times ");
-        }
-        if (text.indexOf('/') != -1 || text.indexOf('\u00F7') != -1) {
-            text = MATH_DIVIDE.matcher(text).replaceAll(" divided by ");
-        }
-        if (text.indexOf('-') != -1) {
-            text = MATH_MINUS.matcher(text).replaceAll(" minus ");
+        for (int op = 0; op < MATH_PATTERNS.length; op++) {
+            boolean present = false;
+            for (char trigger : MATH_TRIGGERS[op]) {
+                if (text.indexOf(trigger) != -1) {
+                    present = true;
+                    break;
+                }
+            }
+            if (present) {
+                text = MATH_PATTERNS[op].matcher(text).replaceAll(MATH_WORDS[op]);
+            }
         }
         return text;
     }
@@ -814,30 +810,20 @@ public final class NumberReading {
     }
 
     private static String replaceEnglish(String text, Pattern pattern, boolean all, boolean time) {
-        Matcher m = pattern.matcher(text);
-        StringBuffer sb = null;
-        while (m.find()) {
+        return AsciiUtils.replaceMatches(pattern, text, m -> {
             if (!all) {
                 int before = neighbourScript(text, m.start() - 1, -1);
                 int after = neighbourScript(text, m.end(), 1);
                 boolean english = (before == LATIN || after == LATIN)
                         && before != OTHER && after != OTHER;
                 if (!english) {
-                    continue;
+                    return null;
                 }
             }
-            if (sb == null) {
-                sb = new StringBuffer(text.length() + 32);
-            }
-            m.appendReplacement(sb, Matcher.quoteReplacement(time
+            return time
                     ? spellTime(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)))
-                    : spell(m.group(1).replace(",", ""), m.group(2))));
-        }
-        if (sb == null) {
-            return text;
-        }
-        m.appendTail(sb);
-        return sb.toString();
+                    : spell(m.group(1).replace(",", ""), m.group(2));
+        });
     }
 
     static String spellTime(int hours, int minutes) {

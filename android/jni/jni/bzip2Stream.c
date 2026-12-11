@@ -81,6 +81,12 @@ Java_com_animeshahilya_espeakng_util_Bzip2InputStream_nativeDecode(
   (*env)->ReleasePrimitiveArrayCritical(env, out, dst, 0);
   (*env)->ReleasePrimitiveArrayCritical(env, in, src, JNI_ABORT);
   (*env)->SetIntArrayRegion(env, used, 0, 1, &consumed);
+  if ((*env)->ExceptionCheck(env)) {
+    /* No JNI call may follow with an exception pending; report corrupt
+     * data (the caller then surfaces its damaged-archive path). */
+    (*env)->ExceptionClear(env);
+    return -2;
+  }
   if (rc == BZ_STREAM_END) {
     d->ended = 1;
   } else if (rc != BZ_OK) {

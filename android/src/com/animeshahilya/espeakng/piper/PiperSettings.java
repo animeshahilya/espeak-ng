@@ -303,15 +303,8 @@ public final class PiperSettings {
         }
 
         // Group by language, in the order of the voices' own language names.
-        final Map<String, List<PiperVoiceStore.Installed>> byLanguage = new LinkedHashMap<>();
-        for (PiperVoiceStore.Installed v : installed) {
-            List<PiperVoiceStore.Installed> list = byLanguage.get(v.languageKey());
-            if (list == null) {
-                list = new ArrayList<>();
-                byLanguage.put(v.languageKey(), list);
-            }
-            list.add(v);
-        }
+        final Map<String, List<PiperVoiceStore.Installed>> byLanguage =
+                groupBy(installed, PiperVoiceStore.Installed::languageKey);
 
         languages.removeAll();
         if (byLanguage.isEmpty()) {
@@ -550,6 +543,16 @@ public final class PiperSettings {
         f.pushScreen(screen, openerKey);
     }
 
+    /** Groups by {@code keyOf}, in first-seen key order. */
+    private static <T> Map<String, List<T>> groupBy(List<T> items,
+                                                     java.util.function.Function<T, String> keyOf) {
+        final Map<String, List<T>> grouped = new LinkedHashMap<>();
+        for (T item : items) {
+            grouped.computeIfAbsent(keyOf.apply(item), k -> new ArrayList<>()).add(item);
+        }
+        return grouped;
+    }
+
     /** A plain row; null {@code click} makes it text only. */
     private static Preference row(Context context, String key, CharSequence title, CharSequence summary,
                                   Runnable click) {
@@ -621,15 +624,8 @@ public final class PiperSettings {
                                        final PreferenceScreen screen, final SharedPreferences prefs) {
         final Context context = f.requireContext();
         final Context storage = storage(context);
-        final Map<String, List<PiperDownloads.CatalogVoice>> byLanguage = new LinkedHashMap<>();
-        for (PiperDownloads.CatalogVoice v : sCatalog) {
-            List<PiperDownloads.CatalogVoice> list = byLanguage.get(v.languageKey());
-            if (list == null) {
-                list = new ArrayList<>();
-                byLanguage.put(v.languageKey(), list);
-            }
-            list.add(v);
-        }
+        final Map<String, List<PiperDownloads.CatalogVoice>> byLanguage =
+                groupBy(sCatalog, PiperDownloads.CatalogVoice::languageKey);
         final List<String> keys = new ArrayList<>(byLanguage.keySet());
         final String system = PiperVoiceStore.languageKey(Locale.getDefault());
         Collections.sort(keys, (a, b) -> {
@@ -675,16 +671,8 @@ public final class PiperSettings {
                     s.removeAll();
                     // Grouped by country under headings, the phone's country
                     // first: English alone has 40 voices.
-                    final Map<String, List<PiperDownloads.CatalogVoice>> byRegion = new LinkedHashMap<>();
-                    for (PiperDownloads.CatalogVoice v : voices) {
-                        final String region = v.region != null ? v.region : "";
-                        List<PiperDownloads.CatalogVoice> list = byRegion.get(region);
-                        if (list == null) {
-                            list = new ArrayList<>();
-                            byRegion.put(region, list);
-                        }
-                        list.add(v);
-                    }
+                    final Map<String, List<PiperDownloads.CatalogVoice>> byRegion =
+                            groupBy(voices, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
                     final String home = Locale.getDefault().getCountry();
                     Collections.sort(regions, (a, b) -> a.equals(home) != b.equals(home)

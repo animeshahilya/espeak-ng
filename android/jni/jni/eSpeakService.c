@@ -232,6 +232,32 @@ static int check_jni_exception(JNIEnv *env) {
   return 0;
 }
 
+static char *readDictionaryAsset(const char *name, int *size);
+
+/* espeak_ERROR -> JNI boolean, logging the three named failures under the
+ * caller's espeak function name (NULL logs nothing). */
+static jboolean result_to_jni(const char *fn, espeak_ERROR result) {
+  switch (result) {
+    case EE_OK:             return JNI_TRUE;
+    case EE_INTERNAL_ERROR: if (fn) LOGE("%s: internal error.", fn); break;
+    case EE_BUFFER_FULL:    if (fn) LOGE("%s: buffer full.", fn); break;
+    case EE_NOT_FOUND:      if (fn) LOGE("%s: not found.", fn); break;
+  }
+  return JNI_FALSE;
+}
+
+/* Installs the APK-assets dictionary reader once (nativeCreate calls this
+ * on both its already-initialized and its fresh path). */
+static void install_dictionary_reader(JNIEnv *env, jobject assets) {
+  if (assets == NULL || s_assets != NULL) return;
+  jobject ref = (*env)->NewGlobalRef(env, assets);
+  if (ref != NULL) {
+    s_assetRef = ref;
+    s_assets = AAssetManager_fromJava(env, ref);
+    espeak_SetDictionaryReader(readDictionaryAsset);
+  }
+}
+
 /* Callback from espeak.  Should call back to the TTS API */
 static int SynthCallback(short *audioData, int numSamples,
                          espeak_EVENT *events) {
@@ -426,14 +452,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeCreate(
   if (cachedRate > 0) {
     if (DEBUG) LOGV("Already initialized with sample rate %d", cachedRate);
     /* A second create with assets still installs the dictionary reader. */
-    if (assets != NULL && s_assets == NULL) {
-      jobject ref = (*env)->NewGlobalRef(env, assets);
-      if (ref != NULL) {
-        s_assetRef = ref;
-        s_assets = AAssetManager_fromJava(env, ref);
-        espeak_SetDictionaryReader(readDictionaryAsset);
-      }
-    }
+    install_dictionary_reader(env, assets);
     return cachedRate;
   }
 
@@ -441,14 +460,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeCreate(
   if (path != NULL && c_path == NULL) return 0; // JNI OOM: exception pending
 
   if (DEBUG) LOGV("Initializing with path %s", c_path ? c_path : "(null)");
-  if (assets != NULL && s_assets == NULL) {
-    jobject ref = (*env)->NewGlobalRef(env, assets);
-    if (ref != NULL) {
-      s_assetRef = ref;
-      s_assets = AAssetManager_fromJava(env, ref);
-      espeak_SetDictionaryReader(readDictionaryAsset);
-    }
-  }
+  install_dictionary_reader(env, assets);
   const int rate = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, BUFFER_SIZE_IN_MILLISECONDS, c_path, 0);
 
   if (c_path) (*env)->ReleaseStringUTFChars(env, path, c_path);
@@ -501,41 +513,17 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeGetAvailableVoices
     snprintf(gender_buf, sizeof(gender_buf), "%d", v->gender);
     snprintf(age_buf, sizeof(age_buf), "%d", v->age);
 
-    jstring lang = (*env)->NewStringUTF(env, lang_name);
-    if (check_jni_exception(env)) return NULL;
-    (*env)->SetObjectArrayElement(env, voicesArray, voicesIndex++, lang);
-    if (check_jni_exception(env)) {
-      if (lang != NULL) (*env)->DeleteLocalRef(env, lang);
-      return NULL;
+    const char *fields[4] = {lang_name, identifier, gender_buf, age_buf};
+    for (int f = 0; f < 4; f++) {
+      jstring value = (*env)->NewStringUTF(env, fields[f]);
+      if (check_jni_exception(env)) return NULL;
+      (*env)->SetObjectArrayElement(env, voicesArray, voicesIndex++, value);
+      if (check_jni_exception(env)) {
+        if (value != NULL) (*env)->DeleteLocalRef(env, value);
+        return NULL;
+      }
+      if (value != NULL) (*env)->DeleteLocalRef(env, value);
     }
-    if (lang != NULL) (*env)->DeleteLocalRef(env, lang);
-
-    jstring ident = (*env)->NewStringUTF(env, identifier);
-    if (check_jni_exception(env)) return NULL;
-    (*env)->SetObjectArrayElement(env, voicesArray, voicesIndex++, ident);
-    if (check_jni_exception(env)) {
-      if (ident != NULL) (*env)->DeleteLocalRef(env, ident);
-      return NULL;
-    }
-    if (ident != NULL) (*env)->DeleteLocalRef(env, ident);
-
-    jstring gender = (*env)->NewStringUTF(env, gender_buf);
-    if (check_jni_exception(env)) return NULL;
-    (*env)->SetObjectArrayElement(env, voicesArray, voicesIndex++, gender);
-    if (check_jni_exception(env)) {
-      if (gender != NULL) (*env)->DeleteLocalRef(env, gender);
-      return NULL;
-    }
-    if (gender != NULL) (*env)->DeleteLocalRef(env, gender);
-
-    jstring age = (*env)->NewStringUTF(env, age_buf);
-    if (check_jni_exception(env)) return NULL;
-    (*env)->SetObjectArrayElement(env, voicesArray, voicesIndex++, age);
-    if (check_jni_exception(env)) {
-      if (age != NULL) (*env)->DeleteLocalRef(env, age);
-      return NULL;
-    }
-    if (age != NULL) (*env)->DeleteLocalRef(env, age);
   }
 
   return voicesArray;
@@ -553,14 +541,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetVoiceByName(
 
   if (c_name) (*env)->ReleaseStringUTFChars(env, name, c_name);
 
-  switch (result) {
-    case EE_OK:             return JNI_TRUE;
-    case EE_INTERNAL_ERROR: LOGE("espeak_SetVoiceByName: internal error."); break;
-    case EE_BUFFER_FULL:    LOGE("espeak_SetVoiceByName: buffer full."); break;
-    case EE_NOT_FOUND:      LOGE("espeak_SetVoiceByName: not found."); break;
-  }
-
-  return JNI_FALSE;
+  return result_to_jni("espeak_SetVoiceByName", result);
 }
 
 JNIEXPORT jboolean
@@ -580,14 +561,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetVoiceByProperti
 
   if (c_language) (*env)->ReleaseStringUTFChars(env, language, c_language);
 
-  switch (result) {
-    case EE_OK:             return JNI_TRUE;
-    case EE_INTERNAL_ERROR: LOGE("espeak_SetVoiceByProperties: internal error."); break;
-    case EE_BUFFER_FULL:    LOGE("espeak_SetVoiceByProperties: buffer full."); break;
-    case EE_NOT_FOUND:      LOGE("espeak_SetVoiceByProperties: not found."); break;
-  }
-
-  return JNI_FALSE;
+  return result_to_jni("espeak_SetVoiceByProperties", result);
 }
 
 JNIEXPORT jboolean
@@ -596,14 +570,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetParameter(
   if (DEBUG) LOGV("%s(parameter=%d, value=%d)", __FUNCTION__, parameter, value);
   const espeak_ERROR result = espeak_SetParameter((espeak_PARAMETER)parameter, (int)value, 0);
 
-  switch (result) {
-    case EE_OK:             return JNI_TRUE;
-    case EE_INTERNAL_ERROR: LOGE("espeak_SetParameter: internal error."); break;
-    case EE_BUFFER_FULL:    LOGE("espeak_SetParameter: buffer full."); break;
-    case EE_NOT_FOUND:      LOGE("espeak_SetParameter: not found."); break;
-  }
-
-  return JNI_FALSE;
+  return result_to_jni("espeak_SetParameter", result);
 }
 
 JNIEXPORT jint
@@ -625,14 +592,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetPunctuationChar
   }
   const espeak_ERROR result = espeak_SetPunctuationList(list);
   free_unicode_string(list);
-  switch (result) {
-    case EE_OK:             return JNI_TRUE;
-    case EE_INTERNAL_ERROR: LOGE("espeak_SetPunctuationList: internal error."); break;
-    case EE_BUFFER_FULL:    LOGE("espeak_SetPunctuationList: buffer full."); break;
-    case EE_NOT_FOUND:      LOGE("espeak_SetPunctuationList: not found."); break;
-  }
-
-  return JNI_FALSE;
+  return result_to_jni("espeak_SetPunctuationList", result);
 }
 
 JNIEXPORT jboolean
@@ -644,7 +604,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSetScriptLanguage(
   const espeak_ERROR result = espeak_SetScriptLanguage(c_script, c_language);
   if (c_script) (*env)->ReleaseStringUTFChars(env, script, c_script);
   if (c_language) (*env)->ReleaseStringUTFChars(env, language, c_language);
-  return (result == EE_OK) ? JNI_TRUE : JNI_FALSE;
+  return result_to_jni(NULL, result);
 }
 
 JNIEXPORT jboolean
@@ -719,14 +679,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSynthesize(
     return JNI_TRUE;
   }
 
-  switch (result) {
-    case EE_INTERNAL_ERROR: LOGE("espeak_Synth: internal error."); break;
-    case EE_BUFFER_FULL:    LOGE("espeak_Synth: buffer full."); break;
-    case EE_NOT_FOUND:      LOGE("espeak_Synth: not found."); break;
-    default: break;
-  }
-
-  return JNI_FALSE;
+  return result_to_jni("espeak_Synth", result);
 }
 
 JNIEXPORT jboolean

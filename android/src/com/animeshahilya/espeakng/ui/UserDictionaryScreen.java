@@ -74,38 +74,13 @@ public final class UserDictionaryScreen {
 
     /**
      * Adds a Material outlined text field with a floating label for TalkBack.
-     * TextInputEditText (not plain EditText) so the enclosing TextInputLayout
-     * owns accessibility: hint, error text and the field role are announced
-     * together as one control.
+     * The field itself lives in {@link SettingsDialogs}; this name stays for
+     * the dictionary editor's own call sites.
      */
     public static EditText labeledInput(Context context, LinearLayout layout,
                                          String labelText, String hintText, String initial,
                                          int inputType) {
-        float density = context.getResources().getDisplayMetrics().density;
-        int minTouch = (int) (48 * density + 0.5f);
-
-        // TextInputLayout carries the visible label (floating hint) and names
-        // the field to accessibility services, replacing the old standalone
-        // label TextView without losing the TalkBack binding. Outlined style
-        // matches the search fields in the XML dialog layouts.
-        final TextInputLayout field = new TextInputLayout(context, null,
-                com.google.android.material.R.attr.textInputOutlinedStyle);
-        field.setHint(labelText);
-        if (hintText != null && !hintText.isEmpty()) {
-            field.setPlaceholderText(hintText);
-        }
-        final EditText et = new TextInputEditText(context);
-        // Never set contentDescription on EditText: TalkBack needs to read user-typed text!
-        if (initial != null && !initial.isEmpty()) et.setText(initial);
-        if (inputType != 0) et.setInputType(inputType);
-        et.setMinimumHeight(minTouch);
-        field.addView(et);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = (int) (8 * density + 0.5f);
-        field.setLayoutParams(lp);
-        layout.addView(field);
-        return et;
+        return SettingsDialogs.labeledInput(context, layout, labelText, hintText, initial, inputType);
     }
 
     /**
@@ -124,12 +99,7 @@ public final class UserDictionaryScreen {
 
     /** Clears any TextInputLayout / EditText error on {@code et}. */
     private static void fieldErrorClear(EditText et) {
-        ViewParent parent = et.getParent();
-        if (parent instanceof TextInputLayout) {
-            ((TextInputLayout) parent).setError(null);
-        } else {
-            et.setError(null);
-        }
+        fieldError(et, null);
     }
 
     private static class RuleViewHolder {
@@ -327,19 +297,7 @@ public final class UserDictionaryScreen {
             @Override public void afterTextChanged(Editable s) {}
         });
 
-        etSearch.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER)) {
-                android.view.inputmethod.InputMethodManager imm =
-                        (android.view.inputmethod.InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
-                }
-                v.clearFocus();
-                return true;
-            }
-            return false;
-        });
+        SettingsDialogs.hideKeyboardOnDone(etSearch);
 
         spFilter.setOnItemClickListener((parent, view, position, id) -> {
             filterPos[0] = position;

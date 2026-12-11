@@ -444,15 +444,7 @@ public final class PiperVoiceStore {
 
     /** A stored percent, 50-200, or {@code fallback} when unset or unreadable. */
     private static int percent(SharedPreferences prefs, String pref, int fallback) {
-        try {
-            final String value = prefs.getString(pref, null);
-            if (value == null || value.isEmpty()) {
-                return fallback;
-            }
-            return Math.max(50, Math.min(200, Integer.parseInt(value)));
-        } catch (NumberFormatException | ClassCastException e) {
-            return fallback;
-        }
+        return com.animeshahilya.espeakng.util.TolerantPreferences.percentOr(prefs, pref, fallback);
     }
 
     /**
@@ -506,11 +498,8 @@ public final class PiperVoiceStore {
     }
 
     public static int speakerId(SharedPreferences prefs, String key) {
-        try {
-            return Integer.parseInt(prefs.getString(PREF_SPEAKER_PREFIX + key, "-1"));
-        } catch (NumberFormatException | ClassCastException e) {
-            return -1;
-        }
+        return com.animeshahilya.espeakng.util.TolerantPreferences.intOr(
+                prefs, PREF_SPEAKER_PREFIX + key, -1);
     }
 
     private static final java.util.regex.Pattern VOICE_KEY_LOCALE =

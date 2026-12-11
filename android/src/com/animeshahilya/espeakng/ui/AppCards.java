@@ -157,12 +157,8 @@ public final class AppCards {
     }
 
     private static String string(SharedPreferences prefs, String packageName, String field) {
-        try {
-            final String v = prefs.getString(key(packageName, field), null);
-            return v == null ? "" : v;
-        } catch (ClassCastException e) {
-            return "";
-        }
+        return com.animeshahilya.espeakng.util.TolerantPreferences.stringOr(
+                prefs, key(packageName, field), "");
     }
 
     /**
@@ -234,7 +230,7 @@ public final class AppCards {
             final float f = factor(prefs, name, fields[i]);
             if (f != 1f) {
                 parts.add(context.getString(R.string.app_card_part, context.getString(titles[i]),
-                        context.getString(R.string.language_card_percent, Math.round(f * 100))));
+                        LanguageCards.percentText(context, f)));
             }
         }
         final String punct = punctuation(prefs, name);

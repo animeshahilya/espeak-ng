@@ -170,9 +170,15 @@ public class SeekBarPreference extends PersistingDialogPreference
         return value;
     }
 
+    /** One parameter's display value, formatted as its row and dialog show it. */
+    String format(Parameter parameter)
+    {
+        return String.format(parameter.formatter, Integer.toString(getDisplayValue(parameter)));
+    }
+
     void updateValueText(Parameter parameter)
     {
-        String text = String.format(parameter.formatter, Integer.toString(getDisplayValue(parameter)));
+        String text = format(parameter);
         String label = (mParameters.size() > 1) ? (parameter.title + ", " + text) : text;
         parameter.mValueText.setText(label);
         parameter.mSeekBar.setContentDescription(parameter.title + ", " + text);
@@ -241,7 +247,7 @@ public class SeekBarPreference extends PersistingDialogPreference
             if (mParameters.size() > 1) {
                 summary.append(parameter.title).append(": ");
             }
-            summary.append(String.format(parameter.formatter, Integer.toString(getDisplayValue(parameter))));
+            summary.append(format(parameter));
         }
         return summary.toString();
     }

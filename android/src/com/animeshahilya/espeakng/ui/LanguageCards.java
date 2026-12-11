@@ -71,16 +71,9 @@ public final class LanguageCards {
 
     /** A stored "50"-"200" percent as a factor: 1 when unset or unreadable (shared with {@link AppCards}). */
     static float percentFactor(SharedPreferences prefs, String key) {
-        int percent = 100;
-        try {
-            final String raw = prefs.getString(key, null);
-            if (raw != null && !raw.isEmpty()) {
-                percent = Integer.parseInt(raw);
-            }
-        } catch (ClassCastException | NumberFormatException e) {
-            percent = 100; // a mistyped value never changes speech
-        }
-        return Math.max(MIN_PERCENT, Math.min(MAX_PERCENT, percent)) / 100f;
+        // percentOr's clamp is this card's 50-200; a mistyped value reads as
+        // the 100 fallback and never changes speech.
+        return com.animeshahilya.espeakng.util.TolerantPreferences.percentOr(prefs, key, 100) / 100f;
     }
 
     /** Who reads this language inside other text: RunPlan.MIXED_DEFAULT unless set. */
@@ -107,12 +100,8 @@ public final class LanguageCards {
         if (prefs == null || language == null || language.isEmpty()) {
             return "";
         }
-        try {
-            final String v = prefs.getString(key(language, field), null);
-            return v == null ? "" : v;
-        } catch (ClassCastException e) {
-            return "";
-        }
+        return com.animeshahilya.espeakng.util.TolerantPreferences.stringOr(
+                prefs, key(language, field), "");
     }
 
     /** The cue where speech switches into this language: Earcons.CUE_NONE unless set. */
@@ -210,8 +199,11 @@ public final class LanguageCards {
     private static CharSequence summary(Context context, SharedPreferences prefs, String lang) {
         final String cue = switchCue(prefs, lang);
         final boolean mixedSet = !whenMixed(prefs, lang).isEmpty();
-        final boolean sameProsody = factor(prefs, lang, SPEED) == 1f && factor(prefs, lang, PITCH) == 1f
-                && factor(prefs, lang, VOLUME) == 1f;
+        // Each factor read once: percent() below re-read them per field.
+        final float speed = factor(prefs, lang, SPEED);
+        final float pitch = factor(prefs, lang, PITCH);
+        final float volume = factor(prefs, lang, VOLUME);
+        final boolean sameProsody = speed == 1f && pitch == 1f && volume == 1f;
         if (sameProsody && cue.isEmpty() && !mixedSet) {
             return context.getString(R.string.language_card_summary_same);
         }
@@ -220,15 +212,16 @@ public final class LanguageCards {
         }
         final String prosody = sameProsody ? context.getString(R.string.language_card_summary_same)
                 : context.getString(R.string.language_card_summary,
-                        percent(context, prefs, lang, SPEED), percent(context, prefs, lang, PITCH),
-                        percent(context, prefs, lang, VOLUME));
+                        percentText(context, speed), percentText(context, pitch),
+                        percentText(context, volume));
         return cue.isEmpty() ? prosody : context.getString(R.string.language_card_summary_cue, prosody,
                 context.getString(com.animeshahilya.espeakng.text.Earcons.CUE_TONE.equals(cue)
                         ? R.string.language_card_cue_tone : R.string.language_card_cue_pause));
     }
 
-    private static String percent(Context context, SharedPreferences prefs, String lang, String field) {
-        return context.getString(R.string.language_card_percent, Math.round(factor(prefs, lang, field) * 100));
+    /** A prosody factor as its percent text (shared with {@link AppCards}). */
+    static String percentText(Context context, float factor) {
+        return context.getString(R.string.language_card_percent, Math.round(factor * 100));
     }
 
     /** The language's page: speed, pitch and volume, each "same as main" or 50-200%. */
@@ -252,36 +245,24 @@ public final class LanguageCards {
                 mixedValues.add(v.key);
             }
         }
-        final ListPreference mixed = new ListPreference(context);
-        mixed.setKey(key(lang, WHEN_MIXED));
-        mixed.setTitle(R.string.language_card_mixed);
-        mixed.setDialogTitle(R.string.language_card_mixed);
-        mixed.setEntries(mixedEntries.toArray(new CharSequence[0]));
-        mixed.setEntryValues(mixedValues.toArray(new CharSequence[0]));
-        mixed.setDefaultValue(com.animeshahilya.espeakng.tts.RunPlan.MIXED_DEFAULT);
-        mixed.setIconSpaceReserved(false);
-        mixed.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-        page.addPreference(mixed);
+        page.addPreference(listChoice(context, key(lang, WHEN_MIXED), R.string.language_card_mixed,
+                mixedEntries.toArray(new CharSequence[0]),
+                mixedValues.toArray(new CharSequence[0]),
+                com.animeshahilya.espeakng.tts.RunPlan.MIXED_DEFAULT));
         page.addPreference(choice(context, key(lang, SWITCH_AT), R.string.language_card_switch_at,
                 R.array.switching_sensitivity_entries, R.array.switching_sensitivity_values, ""));
         page.addPreference(choice(context, key(lang, NUMBERS), R.string.language_card_numbers,
                 R.array.numbers_language_entries, R.array.numbers_language_values, NUMBERS_AUTO));
         page.addPreference(choice(context, key(lang, EMOJI), R.string.language_card_emoji,
                 R.array.emoji_language_entries, R.array.emoji_language_values, EMOJI_VOICE));
-        final ListPreference cue = new ListPreference(context);
-        cue.setKey(key(lang, SWITCH_CUE));
-        cue.setTitle(R.string.language_card_cue);
-        cue.setDialogTitle(R.string.language_card_cue);
-        cue.setEntries(new CharSequence[] {context.getString(R.string.language_card_cue_none),
-                context.getString(R.string.language_card_cue_pause),
-                context.getString(R.string.language_card_cue_tone)});
-        cue.setEntryValues(new CharSequence[] {com.animeshahilya.espeakng.text.Earcons.CUE_NONE,
-                com.animeshahilya.espeakng.text.Earcons.CUE_PAUSE,
-                com.animeshahilya.espeakng.text.Earcons.CUE_TONE});
-        cue.setDefaultValue(com.animeshahilya.espeakng.text.Earcons.CUE_NONE);
-        cue.setIconSpaceReserved(false);
-        cue.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-        page.addPreference(cue);
+        page.addPreference(listChoice(context, key(lang, SWITCH_CUE), R.string.language_card_cue,
+                new CharSequence[] {context.getString(R.string.language_card_cue_none),
+                        context.getString(R.string.language_card_cue_pause),
+                        context.getString(R.string.language_card_cue_tone)},
+                new CharSequence[] {com.animeshahilya.espeakng.text.Earcons.CUE_NONE,
+                        com.animeshahilya.espeakng.text.Earcons.CUE_PAUSE,
+                        com.animeshahilya.espeakng.text.Earcons.CUE_TONE},
+                com.animeshahilya.espeakng.text.Earcons.CUE_NONE));
         f.pushScreen(page, "language_card_" + lang);
     }
 
@@ -308,16 +289,7 @@ public final class LanguageCards {
             values[i] = String.valueOf(p);
         }
         for (int i = 0; i < FIELDS.length; i++) {
-            final ListPreference setting = new ListPreference(context);
-            setting.setKey(key.of(FIELDS[i]));
-            setting.setTitle(titles[i]);
-            setting.setDialogTitle(titles[i]);
-            setting.setEntries(entries);
-            setting.setEntryValues(values);
-            setting.setDefaultValue("");
-            setting.setIconSpaceReserved(false);
-            setting.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
-            page.addPreference(setting);
+            page.addPreference(listChoice(context, key.of(FIELDS[i]), titles[i], entries, values, ""));
         }
     }
 
@@ -338,13 +310,19 @@ public final class LanguageCards {
             entries[i + 1] = mainEntries[i];
             values[i + 1] = mainValues[i].length() == 0 ? auto : mainValues[i];
         }
+        return listChoice(context, key, title, entries, values, "");
+    }
+
+    /** A persisting list row: title as dialog title, entry shown as summary. */
+    static ListPreference listChoice(Context context, String key, int title,
+                                     CharSequence[] entries, CharSequence[] values, String defValue) {
         final ListPreference p = new ListPreference(context);
         p.setKey(key);
         p.setTitle(title);
         p.setDialogTitle(title);
         p.setEntries(entries);
         p.setEntryValues(values);
-        p.setDefaultValue("");
+        p.setDefaultValue(defValue);
         p.setIconSpaceReserved(false);
         p.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
         return p;

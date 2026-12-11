@@ -827,12 +827,7 @@ public final class PiperEngine {
             if (s == null) {
                 return null;
             }
-            final java.util.regex.Matcher m = DIGITS.matcher(s);
-            if (!m.find()) {
-                return s;
-            }
-            final StringBuffer out = new StringBuffer(s.length() * 2);
-            do {
+            final String out = com.animeshahilya.espeakng.text.AsciiUtils.replaceMatches(DIGITS, s, m -> {
                 final String digits = m.group().replace(",", "");
                 String words;
                 try {
@@ -844,10 +839,11 @@ public final class PiperEngine {
                 } catch (RuntimeException e) {
                     words = m.group();
                 }
-                m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(" " + words + " "));
-            } while (m.find());
-            m.appendTail(out);
-            return WHITESPACE_RUN.matcher(out.toString()).replaceAll(" ").trim();
+                return " " + words + " ";
+            });
+            // No digits: replaceMatches returns the same instance, and the
+            // text goes back exactly as it arrived (no trim).
+            return out == s ? s : WHITESPACE_RUN.matcher(out).replaceAll(" ").trim();
         };
     }
 

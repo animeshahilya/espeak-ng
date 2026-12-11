@@ -1034,7 +1034,7 @@ public final class PiperDownloads {
 
     public static void removeRetiredVoices(Context appContext, Context storageContext) {
         final File voicesDir = PiperVoiceStore.voicesDir(storageContext);
-        final SharedPreferences settings = settingsPrefs(storageContext);
+        final SharedPreferences settings = prefs(storageContext);
         // Runs once per install (the update that removed QNN), then never
         // again: nothing current can install Phonon/Supertonic or write NPU
         // files, so the scans below only ever find the same empty result.
@@ -1544,7 +1544,7 @@ public final class PiperDownloads {
      * installed voice that uses it; the next request picks it up.
      */
     public static void fetchTashkeel(Context storageContext) {
-        final SharedPreferences settings = settingsPrefs(storageContext);
+        final SharedPreferences settings = prefs(storageContext);
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
             if (!PiperVoiceConfig.TASHKEEL.contains(v.key)) {
                 continue;
@@ -1665,7 +1665,7 @@ public final class PiperDownloads {
         final String configMd5 = standard.configMd5 != null ? standard.configMd5 : md5(bytes);
         FileUtils.write(new File(target, SOURCE_FILE), (modelMd5 + "\n" + configMd5).getBytes(StandardCharsets.UTF_8));
 
-        final SharedPreferences prefs = settingsPrefs(storageContext);
+        final SharedPreferences prefs = prefs(storageContext);
         final Map<String, ?> all = prefs.getAll();
         final SharedPreferences.Editor e = prefs.edit();
         for (Map.Entry<String, ?> p : all.entrySet()) {
@@ -1843,7 +1843,7 @@ public final class PiperDownloads {
             return null;
         }
         final String lang = installed.languageKey();
-        final SharedPreferences settings = settingsPrefs(storageContext);
+        final SharedPreferences settings = prefs(storageContext);
         if (PiperVoiceStore.assignedKey(settings, lang) != null) {
             return null;
         }
@@ -1891,10 +1891,6 @@ public final class PiperDownloads {
 
     /** Bookkeeping lives with the other settings, in device-protected storage. */
     private static SharedPreferences prefs(Context storageContext) {
-        return settingsPrefs(storageContext);
-    }
-
-    private static SharedPreferences settingsPrefs(Context storageContext) {
         return EspeakApp.prefs(storageContext);
     }
 

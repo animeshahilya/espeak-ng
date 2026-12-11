@@ -24,16 +24,9 @@ public final class Abbreviations {
             {"Sgt", "Sergeant"}, {"Rev", "Reverend"}, {"Corp", "Corporation"},
             {"Co", "Company"}, {"e.g", "for example"}, {"i.e", "that is"},
     };
-    private static final Pattern WORD;
-    static {
-        StringBuilder alt = new StringBuilder();
-        for (String[] w : WORDS) {
-            if (alt.length() > 0) alt.append('|');
-            alt.append(Pattern.quote(w[0]));
-        }
-        // whole word, optional trailing dot (kept as a pause only at a clause end)
-        WORD = Pattern.compile("(?<![\\p{L}\\p{N}'])(" + alt + ")(\\.)?(?![\\p{L}\\p{N}'])");
-    }
+    // whole word, optional trailing dot (kept as a pause only at a clause end)
+    private static final Pattern WORD = Pattern.compile(
+            "(?<![\\p{L}\\p{N}'])(" + quotedAlternation(WORDS) + ")(\\.)?(?![\\p{L}\\p{N}'])");
 
     private static final String[][] UNITS = {
             {"km/h", "kilometre per hour", "kilometres per hour"},
@@ -56,15 +49,8 @@ public final class Abbreviations {
             {"kW", "kilowatt", "kilowatts"}, {"W", "watt", "watts"},
             {"V", "volt", "volts"}, {"dB", "decibel", "decibels"},
     };
-    private static final Pattern UNIT;
-    static {
-        StringBuilder alt = new StringBuilder();
-        for (String[] u : UNITS) {
-            if (alt.length() > 0) alt.append('|');
-            alt.append(Pattern.quote(u[0]));
-        }
-        UNIT = Pattern.compile("(?<![\\p{L}\\p{N}.])(\\d+(?:[.,]\\d+)?) ?(" + alt + ")\\.?(?![\\p{L}\\p{N}])");
-    }
+    private static final Pattern UNIT = Pattern.compile(
+            "(?<![\\p{L}\\p{N}.])(\\d+(?:[.,]\\d+)?) ?(" + quotedAlternation(UNITS) + ")\\.?(?![\\p{L}\\p{N}])");
 
     private static final Pattern TEMPERATURE = Pattern.compile(
             "(?<![\\p{L}\\p{N}.])(\\d+(?:[.,]\\d+)?) ?° ?([CF])(?![\\p{L}\\p{N}])");
@@ -79,19 +65,34 @@ public final class Abbreviations {
                     + "|(?<![\\p{L}])(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?(?= \\d)");
     private static final Pattern NUMBER = Pattern.compile("(?<![\\p{L}])([Nn])o\\. ?(?=\\d)");
 
-    private static final java.util.Map<String, String> WORD_MAP = new java.util.HashMap<>(64);
-    private static final java.util.Map<String, String[]> UNIT_MAP = new java.util.HashMap<>(64);
-    private static final java.util.Map<String, String> MONTH_MAP = new java.util.HashMap<>(16);
-    static {
-        for (String[] w : WORDS) {
-            WORD_MAP.put(w[0], w[1]);
+    private static final java.util.Map<String, String> WORD_MAP = stringMap(WORDS, 64);
+    private static final java.util.Map<String, String[]> UNIT_MAP = unitMap(UNITS);
+    private static final java.util.Map<String, String> MONTH_MAP = stringMap(MONTHS, 16);
+
+    /** Table keys as a quoted alternation, in table order (regex tries left to right). */
+    private static String quotedAlternation(String[][] table) {
+        final StringBuilder alt = new StringBuilder();
+        for (String[] row : table) {
+            if (alt.length() > 0) alt.append('|');
+            alt.append(Pattern.quote(row[0]));
         }
-        for (String[] u : UNITS) {
-            UNIT_MAP.put(u[0], new String[] {u[1], u[2]});
+        return alt.toString();
+    }
+
+    private static java.util.Map<String, String> stringMap(String[][] table, int capacity) {
+        final java.util.Map<String, String> map = new java.util.HashMap<>(capacity);
+        for (String[] row : table) {
+            map.put(row[0], row[1]);
         }
-        for (String[] m : MONTHS) {
-            MONTH_MAP.put(m[0], m[1]);
+        return map;
+    }
+
+    private static java.util.Map<String, String[]> unitMap(String[][] table) {
+        final java.util.Map<String, String[]> map = new java.util.HashMap<>(64);
+        for (String[] row : table) {
+            map.put(row[0], new String[] {row[1], row[2]});
         }
+        return map;
     }
 
     public static String process(String text) {

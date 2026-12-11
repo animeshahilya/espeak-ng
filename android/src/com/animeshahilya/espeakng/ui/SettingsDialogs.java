@@ -27,6 +27,7 @@ import android.net.Uri;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -34,6 +35,8 @@ import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 /**
  * The settings screen's dialogs: About, what's new, and the TalkBack heading every dialog title gets.
@@ -50,6 +53,54 @@ public final class SettingsDialogs {
      * categories and the about dialog's own headings. No-op when the dialog
      * has no title view yet (called before show()).
      */
+    /**
+     * Adds a Material outlined text field with a floating label to a dialog
+     * column: TextInputLayout owns accessibility (hint, error text and the
+     * field role are announced together as one control), so the field itself
+     * never gets a content description - TalkBack must read typed text.
+     */
+    public static EditText labeledInput(Context context, LinearLayout layout,
+                                        String labelText, String hintText, String initial,
+                                        int inputType) {
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int minTouch = (int) (48 * density + 0.5f);
+        final TextInputLayout field = new TextInputLayout(context, null,
+                com.google.android.material.R.attr.textInputOutlinedStyle);
+        field.setHint(labelText);
+        if (hintText != null && !hintText.isEmpty()) {
+            field.setPlaceholderText(hintText);
+        }
+        final EditText et = new TextInputEditText(context);
+        if (initial != null && !initial.isEmpty()) et.setText(initial);
+        if (inputType != 0) et.setInputType(inputType);
+        et.setMinimumHeight(minTouch);
+        field.addView(et);
+        final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = (int) (8 * density + 0.5f);
+        field.setLayoutParams(lp);
+        layout.addView(field);
+        return et;
+    }
+
+    /** Hides the keyboard and drops focus on the editor's done/enter action. */
+    public static void hideKeyboardOnDone(final EditText et) {
+        et.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER)) {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) v.getContext()
+                                .getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                }
+                v.clearFocus();
+                return true;
+            }
+            return false;
+        });
+    }
+
     /** A dialog's content column, inset like Material dialogs' own text (24 dp sides). */
     public static LinearLayout column(Context context) {
         final float density = context.getResources().getDisplayMetrics().density;

@@ -128,8 +128,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
         final int step = Math.max(1, range / 25);
         parameter.mSeekBar.setKeyProgressIncrement(step);
 
-        final String initialText = String.format(parameter.formatter,
-                Integer.toString(preference.getDisplayValue(parameter)));
+        final String initialText = preference.format(parameter);
         androidx.core.view.ViewCompat.setStateDescription(parameter.mSeekBar, initialText);
 
         androidx.core.view.ViewCompat.setAccessibilityDelegate(parameter.mSeekBar,
@@ -138,8 +137,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                     public void onInitializeAccessibilityNodeInfo(View host,
                             androidx.core.view.accessibility.AccessibilityNodeInfoCompat info) {
                         super.onInitializeAccessibilityNodeInfo(host, info);
-                        String text = String.format(parameter.formatter,
-                                Integer.toString(preference.getDisplayValue(parameter)));
+                        String text = preference.format(parameter);
                         // Label and value apart: TalkBack reads both once
                         // (the compat state description works before API 30).
                         info.setContentDescription(parameter.title);
@@ -170,8 +168,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                 // setProgress() reports fromUser == false, so persist here
                 // rather than leaving it to the progress listener.
                 preference.persist(parameter);
-                String text = String.format(parameter.formatter,
-                        Integer.toString(preference.getDisplayValue(parameter)));
+                String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(parameter.mSeekBar, text);
                 v.announceForAccessibility(parameter.title + ": " + text);
             }
@@ -184,8 +181,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                 parameter.current = progress + parameter.min;
                 preference.updateValueText(parameter);
 
-                String text = String.format(parameter.formatter,
-                        Integer.toString(preference.getDisplayValue(parameter)));
+                String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
 
                 // TalkBack gestures and D-pad presses arrive here with
@@ -214,8 +210,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                 // Per-pixel announcements during the drag come from the
                 // system (or not at all); this mirrors the reset button's
                 // one-shot pattern so the final value is always spoken once.
-                String text = String.format(parameter.formatter,
-                        Integer.toString(preference.getDisplayValue(parameter)));
+                String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
                 seekBar.announceForAccessibility(parameter.title + ": " + text);
             }

@@ -39,6 +39,43 @@ public final class TolerantPreferences implements SharedPreferences {
         return prefs instanceof TolerantPreferences ? ((TolerantPreferences) prefs).mPrefs : prefs;
     }
 
+    /** A string setting, or {@code defValue} when unset or stored with the wrong type. */
+    public static String stringOr(SharedPreferences prefs, String key, String defValue) {
+        try {
+            final String value = prefs.getString(key, null);
+            return value != null ? value : defValue;
+        } catch (ClassCastException e) {
+            wrongType(key, e);
+            return defValue;
+        }
+    }
+
+    /** An integer stored as a string, or {@code defValue} when unset or unparsable. */
+    public static int intOr(SharedPreferences prefs, String key, int defValue) {
+        try {
+            final String value = prefs.getString(key, null);
+            return value != null ? Integer.parseInt(value) : defValue;
+        } catch (ClassCastException | NumberFormatException e) {
+            return defValue;
+        }
+    }
+
+    /**
+     * A stored percent (50-200, clamped), or {@code fallback} unclamped when
+     * unset or unparsable - callers use fallback 0 as their own sentinel.
+     */
+    public static int percentOr(SharedPreferences prefs, String key, int fallback) {
+        try {
+            final String value = prefs.getString(key, null);
+            if (value == null || value.isEmpty()) {
+                return fallback;
+            }
+            return Math.max(50, Math.min(200, Integer.parseInt(value)));
+        } catch (ClassCastException | NumberFormatException e) {
+            return fallback;
+        }
+    }
+
     /** Warned once per setting: this runs several times per utterance. Bounded to avoid leaks. */
     private static final int MAX_WARNED_KEYS = 128;
     private static final Set<String> sWarned = java.util.concurrent.ConcurrentHashMap.newKeySet();
