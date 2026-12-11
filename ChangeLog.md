@@ -287,6 +287,7 @@ bug fixes:
 *  fixed Sinhala ZWJ conjunct clusters being read as separate letters instead of one conjunct -- Ramees Muhammed
 *  fixed Arabic text being spelled letter-by-letter under non-Arabic voices -- Ramees Muhammed
 *  fixed Russian decimal fractions to use feminine unit forms and numerators (e.g. "одна сотая", "две тысячных") -- Danil Kostenkov
+*  added the `$nobreak` dictionary attribute: a dot after the word does not end the clause. English Mr, Mrs, Dr and Prof use it, so "Mr. Smith" now sounds like "Mr Smith" -- austek
 *  fixed Kurdish (ku) word stress for the oblique plural suffix and for negated/imperative/preverb-prefixed verbs and subject pronouns -- austek
 *  fixed flag emoji written without whitespace being spelled out codepoint by codepoint instead of read as country names -- Alexander Epaneshnikov
 *  fixed subdivision flag emoji (England, Scotland, Wales) being read as "black flag" -- Alexander Epaneshnikov
