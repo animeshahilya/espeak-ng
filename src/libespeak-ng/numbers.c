@@ -1259,7 +1259,24 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 	return used_and;
 }
 
-static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_null, int thousandplex, int control)
+static void LookupTensPrefix(Translator *tr, int tensunits, int hundreds_digit, bool higher_digits, char *ph_out, size_t size)
+{
+	// LANG=yue: 1010 is "one thousand zero one ten", 110 is "one hundred one ten"
+	char ph_one[N_PHONEME_BYTES];
+
+	ph_out[0] = 0;
+	if (!higher_digits || (tensunits < 10))
+		return;
+	if ((tr->langopts.numbers2 & NUM2_ZERO_TENS) && (hundreds_digit == 0))
+		Lookup(tr, "_0", ph_out, size);
+	if ((tr->langopts.numbers2 & NUM2_ONE_TEN) && (tensunits / 10 == 1)) {
+		Lookup(tr, "_1", ph_one, sizeof(ph_one));
+		if (strlen(ph_out) + strlen(ph_one) < size)
+			strcat(ph_out, ph_one);
+	}
+}
+
+static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_size, bool suppress_null, int thousandplex, int control)
 {
 	// Translate a 3 digit number
 	//  control  bit 0,  previous thousands
@@ -1276,6 +1293,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_nul
 	int exact;
 	int ordinal;
 	int tplex;
+	const bool prev_groups = control & 1;
 	bool say_zero_hundred = false;
 	bool say_one_hundred;
 	char string[14]; // for looking up entries in **_list
@@ -1287,6 +1305,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_nul
 	char ph_thousands[211];
 	char ph_hundred_and[12];
 	char ph_thousand_and[12];
+	char ph_tens_prefix[30];
 
 	ordinal = control & 0x22;
 	hundreds = value / 100;
@@ -1353,6 +1372,8 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_nul
 		if ((hundreds > 0) || say_zero_hundred) {
 			if ((tr->langopts.numbers & NUM_AND_HUNDRED) && ((control & 1) || (ph_thousands[0] != 0)))
 				Lookup(tr, "_0and", ph_thousand_and, sizeof(ph_thousand_and));
+			else if ((tr->langopts.numbers2 & NUM2_ZERO_TENS) && prev_groups && (value < 1000) && (hundreds > 0))
+				Lookup(tr, "_0", ph_thousand_and, sizeof(ph_thousand_and)); // the group's thousands place is empty
 
 			suppress_null = true;
 
@@ -1421,6 +1442,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_nul
 	}
 
 	buf2[0] = 0;
+	LookupTensPrefix(tr, tensunits, hundreds, (control & 1) || (hundreds > 0), ph_tens_prefix, sizeof(ph_tens_prefix));
 
 	if ((tensunits != 0) || (suppress_null == false)) {
 		x = 0;
@@ -1458,7 +1480,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, bool suppress_nul
 		}
 	}
 
-	sprintf(ph_out, "%s%s%c%s", buf1, ph_hundred_and, phonEND_WORD, buf2);
+	snprintf(ph_out, ph_out_size, "%s%s%c%s%s", buf1, ph_hundred_and, phonEND_WORD, ph_tens_prefix, buf2);
 
 	return 0;
 }
@@ -1486,7 +1508,7 @@ static bool LookupDecimal(Translator *tr, const char *digits, int count, char *p
 			bool exact = group > 0 && LookupThousands(tr, value, group, 0, scale);
 			number[0] = 0;
 			if (!exact)
-				LookupNum3(tr, value, number, false, group, control);
+				LookupNum3(tr, value, number, sizeof(number), false, group, control);
 			size_t len = strlen(number) + strlen(scale) + (group > 0 ? (exact ? 1 : 2) : 0);
 			if (used + len + 1 > size)
 				return false;
@@ -1531,7 +1553,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 	// "words" of 3 digits may be preceded by another number "word" for thousands or millions
 
 	int n_digits;
-	long value;
+	int value;
 	int ix;
 	int digix;
 	unsigned char c;
@@ -1578,7 +1600,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 	this_value = strtol(word, &end, 10);
 	if (errno || end == word || this_value > INT_MAX)
 		return 0; // long number, speak as individual digits
-	value = this_value;
+	value = (int)this_value;
 
 	group_len = 3;
 	if (tr->langopts.numbers2 & NUM2_MYRIADS)
@@ -1747,7 +1769,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 		if (prev_thousands == 0) {
 			if ((decimal_point == 0) && (ordinal == 0)) {
 				// Look for special pronunciation for this number in isolation (LANG=kl)
-				sprintf(string, "_%ldn", value);
+				snprintf(string, sizeof(string), "_%dn", value);
 				if (Lookup(tr, string, ph_out, (size_t)(ph_out_end - ph_out)))
 					return 1;
 			}
@@ -1767,7 +1789,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 
 	}
 
-	LookupNum3(tr, value, ph_buf, suppress_null, thousandplex, prev_thousands | ordinal | decimal_point);
+	LookupNum3(tr, value, ph_buf, sizeof(ph_buf), suppress_null, thousandplex, prev_thousands | ordinal | decimal_point);
 	if ((thousandplex > 0) && (tr->langopts.numbers2 & NUM2_SWAP_THOUSANDS))
 		len = sprintf(ph_out, "%s%s%c%s%s", ph_zeros, ph_append, phonEND_WORD, ph_buf2, ph_buf);
 	else
@@ -1802,7 +1824,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 				n_digits++;
 			}
 			if ((decimal_count <= max_decimal_count) && IsDigit09(word[n_digits])) {
-				LookupNum3(tr, atoi(&word[n_digits]), buf1, false, 0, 0);
+				LookupNum3(tr, atoi(&word[n_digits]), buf1, sizeof(buf1), false, 0, 0);
 				len = strlen(buf1);
 				if (ph_cur + len + 1 > ph_out_end)
 					goto stop;
@@ -1821,7 +1843,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 			if (decimal_count > 1)
 				value += 10 * (word[n_digits + decimal_count - 2] - '0');
 			if (decimal_count <= 5)
-				LookupNum3(tr, atoi(&word[n_digits]), ph_buf, false, 0,
+				LookupNum3(tr, atoi(&word[n_digits]), ph_buf, sizeof(ph_buf), false, 0,
 				           (tr->langopts.numbers2 & NUM2_FRACTION_FEMININE) ? 0x400 : 0);
 			else if (!LookupDecimal(tr, &word[n_digits], decimal_count, ph_buf, sizeof(ph_buf)))
 				break; // revert to speaking single digits
@@ -1866,7 +1888,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 		case NUM_DFRACTION_3:
 			// Romanian decimal fractions
 			if ((decimal_count <= 4) && (word[n_digits] != '0')) {
-				LookupNum3(tr, atoi(&word[n_digits]), buf1, false, 0, 0);
+				LookupNum3(tr, atoi(&word[n_digits]), buf1, sizeof(buf1), false, 0, 0);
 				len = strlen(buf1);
 				if (ph_cur + len + 1 > ph_out_end)
 					goto stop;
