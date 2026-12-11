@@ -34,9 +34,7 @@ import org.junit.runner.RunWith;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -45,28 +43,8 @@ import static org.hamcrest.Matchers.*;
 public class IndianFeaturesDeviceTest {
     private static final String TAG = "IndianFeaturesDeviceTest";
     private SpeechSynthesis mEngine;
-    private final AtomicInteger mAudioBytesReceived = new AtomicInteger(0);
-    private volatile CountDownLatch mLatch = new CountDownLatch(1);
-
-    private final SpeechSynthesis.SynthReadyCallback mCallback = new SpeechSynthesis.SynthReadyCallback() {
-        @Override
-        public void onSynthDataReady(byte[] audioData) {
-            if (audioData != null) {
-                mAudioBytesReceived.addAndGet(audioData.length);
-            }
-        }
-
-        @Override
-        public void onSynthDataComplete() {
-            if (mLatch != null) {
-                mLatch.countDown();
-            }
-        }
-
-        @Override
-        public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {
-        }
-    };
+    private final com.animeshahilya.espeakng.test.RecordingCallback mCallback =
+            new com.animeshahilya.espeakng.test.RecordingCallback();
 
     @Before
     public void setUp() {
@@ -249,15 +227,14 @@ public class IndianFeaturesDeviceTest {
             assertThat("Voice for " + lang + " should be available in bundled core APK", voice, is(notNullValue()));
 
             mEngine.setVoice(voice, defaultVariant);
-            mAudioBytesReceived.set(0);
-            mLatch = new CountDownLatch(1);
+            mCallback.reset();
 
             mEngine.synthesize(text, false);
-            boolean done = mLatch.await(5, TimeUnit.SECONDS);
+            boolean done = mCallback.latch.await(5, TimeUnit.SECONDS);
 
             assertThat("Synthesis for " + lang + " timed out", done, is(true));
-            assertThat("Audio bytes for " + lang + " should be > 0", mAudioBytesReceived.get(), greaterThan(0));
-            Log.i(TAG, "Successfully synthesized " + lang + ": " + mAudioBytesReceived.get() + " audio bytes generated");
+            assertThat("Audio bytes for " + lang + " should be > 0", mCallback.audioBytes.get(), greaterThan(0));
+            Log.i(TAG, "Successfully synthesized " + lang + ": " + mCallback.audioBytes.get() + " audio bytes generated");
         }
     }
 
@@ -281,13 +258,12 @@ public class IndianFeaturesDeviceTest {
                 "🥰", "🪔", "🛕", "🩷", "🐦‍🔥", "🫶", "🫡"
         };
         for (String emoji : enEmojiTests) {
-            mAudioBytesReceived.set(0);
-            mLatch = new CountDownLatch(1);
+            mCallback.reset();
             mEngine.synthesize("Emoji test: " + emoji, false);
-            boolean done = mLatch.await(5, TimeUnit.SECONDS);
+            boolean done = mCallback.latch.await(5, TimeUnit.SECONDS);
             assertThat("Synthesis for English emoji " + emoji + " timed out", done, is(true));
-            assertThat("Audio bytes for English emoji " + emoji + " should be > 0", mAudioBytesReceived.get(), greaterThan(0));
-            Log.i(TAG, "English emoji " + emoji + " synthesized: " + mAudioBytesReceived.get() + " bytes");
+            assertThat("Audio bytes for English emoji " + emoji + " should be > 0", mCallback.audioBytes.get(), greaterThan(0));
+            Log.i(TAG, "English emoji " + emoji + " synthesized: " + mCallback.audioBytes.get() + " bytes");
         }
 
         // 2. Test rich modern emojis in Hindi: प्यार में डूबा चेहरा, दीपक, हिंदू मंदिर, अभिवादन, गुलाबी दिल, गिलहरी
@@ -299,13 +275,12 @@ public class IndianFeaturesDeviceTest {
                 "🥰", "🙏", "🪔", "🛕", "🩷", "🐿", "🐸", "🥺"
         };
         for (String emoji : hiEmojiTests) {
-            mAudioBytesReceived.set(0);
-            mLatch = new CountDownLatch(1);
+            mCallback.reset();
             mEngine.synthesize("इमोजी परीक्षण: " + emoji, false);
-            boolean done = mLatch.await(5, TimeUnit.SECONDS);
+            boolean done = mCallback.latch.await(5, TimeUnit.SECONDS);
             assertThat("Synthesis for Hindi emoji " + emoji + " timed out", done, is(true));
-            assertThat("Audio bytes for Hindi emoji " + emoji + " should be > 0", mAudioBytesReceived.get(), greaterThan(0));
-            Log.i(TAG, "Hindi emoji " + emoji + " synthesized: " + mAudioBytesReceived.get() + " bytes");
+            assertThat("Audio bytes for Hindi emoji " + emoji + " should be > 0", mCallback.audioBytes.get(), greaterThan(0));
+            Log.i(TAG, "Hindi emoji " + emoji + " synthesized: " + mCallback.audioBytes.get() + " bytes");
         }
     }
 
@@ -334,13 +309,12 @@ public class IndianFeaturesDeviceTest {
 
         for (String phrase : testPhrases) {
             String expanded = codeSymbols(phrase);
-            mAudioBytesReceived.set(0);
-            mLatch = new CountDownLatch(1);
+            mCallback.reset();
             mEngine.synthesize(expanded, false);
-            boolean done = mLatch.await(5, TimeUnit.SECONDS);
+            boolean done = mCallback.latch.await(5, TimeUnit.SECONDS);
             assertThat("Synthesis for phrase timed out: " + phrase, done, is(true));
-            assertThat("Audio bytes should be > 0 for phrase: " + phrase, mAudioBytesReceived.get(), greaterThan(0));
-            Log.i(TAG, "Phrase synthesized successfully: " + mAudioBytesReceived.get() + " bytes");
+            assertThat("Audio bytes should be > 0 for phrase: " + phrase, mCallback.audioBytes.get(), greaterThan(0));
+            Log.i(TAG, "Phrase synthesized successfully: " + mCallback.audioBytes.get() + " bytes");
         }
     }
 
@@ -394,18 +368,16 @@ public class IndianFeaturesDeviceTest {
 
         VoiceVariant defaultVariant = VoiceVariant.parseVoiceVariant(VoiceVariant.MALE);
         mEngine.setVoice(hiVoice, defaultVariant);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("मानव का अस्तित्व और उसका महत्त्व।", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
 
         mEngine.setVoice(mrVoice, defaultVariant);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("मानवाचे अस्तित्व आणि त्याचे महत्त्व.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
     }
 
     @Test
@@ -426,35 +398,31 @@ public class IndianFeaturesDeviceTest {
 
         // Extreme fast rate (450 wpm)
         mEngine.Rate.setValue(450);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("Testing ultra fast 450 words per minute speech with full harmonic interpolation.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
 
         // Extreme slow rate (80 wpm)
         mEngine.Rate.setValue(80);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("Slow speech.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
 
         // Extreme high pitch (99) and low pitch (0)
         mEngine.Rate.setValue(175);
         mEngine.Pitch.setValue(99);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("High pitch test with pitch sync quiet points.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
 
         mEngine.Pitch.setValue(0);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("Low pitch test with Nyquist anti-aliasing filter.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
 
         // Rapid burst: 15 rapid synthesize & stop calls must not crash, deadlock, or leak native memory
         for (int i = 0; i < 15; i++) {
@@ -465,10 +433,9 @@ public class IndianFeaturesDeviceTest {
         }
         // Final utterance completes cleanly
         mEngine.Pitch.setValue(50);
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
         mEngine.synthesize("Rapid burst completed successfully.", false);
-        assertThat(mLatch.await(5, TimeUnit.SECONDS), is(true));
-        assertThat(mAudioBytesReceived.get(), greaterThan(0));
+        assertThat(mCallback.latch.await(5, TimeUnit.SECONDS), is(true));
+        assertThat(mCallback.audioBytes.get(), greaterThan(0));
     }
 }

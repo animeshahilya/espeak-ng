@@ -104,12 +104,7 @@ public class NumberWordsDeviceTest {
 
     /** Seconds of audio in a WAV the service wrote. */
     private static double seconds(File wav) throws Exception {
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(wav, "r")) {
-            final byte[] header = new byte[44];
-            raf.readFully(header);
-            final int rate = (header[24] & 0xff) | (header[25] & 0xff) << 8 | (header[26] & 0xff) << 16;
-            return (raf.length() - 44) / 2.0 / rate;
-        }
+        return com.animeshahilya.espeakng.test.Wav.seconds(wav);
     }
 
     private List<TtsService.PlanPart> plan(String id, String text, Locale locale) throws Exception {

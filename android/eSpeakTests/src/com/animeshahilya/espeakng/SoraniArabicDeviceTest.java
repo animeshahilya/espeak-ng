@@ -90,17 +90,7 @@ public class SoraniArabicDeviceTest {
     }
 
     private Voice voiceFor(String language) {
-        for (Voice v : mTts.getVoices()) {
-            if (language.equals(v.getLocale().getLanguage()) && v.getName().indexOf('-') < 0) {
-                return v;
-            }
-        }
-        for (Voice v : mTts.getVoices()) {
-            if (language.equals(v.getLocale().getLanguage())) {
-                return v;
-            }
-        }
-        return null;
+        return com.animeshahilya.espeakng.test.TestVoices.voiceFor(mTts, language);
     }
 
     /** Seconds of audio for {@code text} read by {@code voice}. */
@@ -113,7 +103,7 @@ public class SoraniArabicDeviceTest {
         mDone.put(id, latch);
         assertEquals(TextToSpeech.SUCCESS, mTts.synthesizeToFile(text, params, out, id));
         assertTrue(id + " timed out", latch.await(60, TimeUnit.SECONDS));
-        final double s = (out.length() - 44) / 2.0 / 22050;
+        final double s = com.animeshahilya.espeakng.test.Wav.seconds(out);
         Log.i(TAG, String.format(Locale.ROOT, "%s %.2fs", id, s));
         return s;
     }

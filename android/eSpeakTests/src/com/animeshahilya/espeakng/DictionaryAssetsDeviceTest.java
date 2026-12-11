@@ -32,11 +32,7 @@ public class DictionaryAssetsDeviceTest {
     public void setUp() {
         mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
         CheckVoiceData.ensureVoiceData(mContext);
-        mEngine = new SpeechSynthesis(mContext, new SpeechSynthesis.SynthReadyCallback() {
-            @Override public void onSynthDataReady(byte[] audioData) { }
-            @Override public void onSynthDataComplete() { }
-            @Override public void onSynthWordBoundary(int a, int b, int c) { }
-        });
+        mEngine = new SpeechSynthesis(mContext, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
     }
 
     /**

@@ -74,23 +74,7 @@ public class VoiceSettingsTest
                 .createDeviceProtectedStorageContext();
     }
 
-    private SpeechSynthesis.SynthReadyCallback mCallback = new SpeechSynthesis.SynthReadyCallback()
-    {
-        @Override
-        public void onSynthDataReady(byte[] audioData)
-        {
-        }
-
-        @Override
-        public void onSynthDataComplete()
-        {
-        }
-
-        @Override
-        public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames)
-        {
-        }
-    };
+    private SpeechSynthesis.SynthReadyCallback mCallback = RecordingCallback.NOOP;
 
     // No Settings (New Install)
 

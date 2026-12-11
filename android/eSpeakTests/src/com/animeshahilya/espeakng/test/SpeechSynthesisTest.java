@@ -107,23 +107,7 @@ import static org.hamcrest.Matchers.*;
     public static final Locale eng_GBR_scotland = new Locale("en", "GBR", "scotland"); // English (Scottish,Great Britain)
     public static final Locale eng_GBR_north = new Locale("en", "GBR", "north"); // English (North,Great Britain)
 
-    private SpeechSynthesis.SynthReadyCallback mCallback = new SpeechSynthesis.SynthReadyCallback()
-    {
-        @Override
-        public void onSynthDataReady(byte[] audioData)
-        {
-        }
-
-        @Override
-        public void onSynthDataComplete()
-        {
-        }
-
-        @Override
-        public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames)
-        {
-        }
-    };
+    private SpeechSynthesis.SynthReadyCallback mCallback = RecordingCallback.NOOP;
 
     private Map<String, Voice> mVoices = null;
     private Set<String> mAdded = new HashSet<String>();

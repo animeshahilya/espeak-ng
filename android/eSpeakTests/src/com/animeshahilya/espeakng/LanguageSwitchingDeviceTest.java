@@ -38,9 +38,7 @@ import org.junit.runner.RunWith;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * On-device instrumentation test verifying seamless language and script switching
@@ -51,28 +49,8 @@ public class LanguageSwitchingDeviceTest {
     private static final String TAG = "LanguageSwitchingDeviceTest";
 
     private SpeechSynthesis mEngine;
-    private final AtomicInteger mAudioBytesReceived = new AtomicInteger(0);
-    private volatile CountDownLatch mLatch = new CountDownLatch(1);
-
-    private final SpeechSynthesis.SynthReadyCallback mCallback = new SpeechSynthesis.SynthReadyCallback() {
-        @Override
-        public void onSynthDataReady(byte[] audioData) {
-            if (audioData != null) {
-                mAudioBytesReceived.addAndGet(audioData.length);
-            }
-        }
-
-        @Override
-        public void onSynthDataComplete() {
-            if (mLatch != null) {
-                mLatch.countDown();
-            }
-        }
-
-        @Override
-        public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {
-        }
-    };
+    private final com.animeshahilya.espeakng.test.RecordingCallback mCallback =
+            new com.animeshahilya.espeakng.test.RecordingCallback();
 
     @Before
     public void setUp() {
@@ -249,8 +227,7 @@ public class LanguageSwitchingDeviceTest {
 
     @Test
     public void testSynthesizeFourWayMixedSpeech() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice enVoice = new Voice("en", "en-us", 0, 0, java.util.Locale.US);
         mEngine.setVoice(enVoice, null);
@@ -258,16 +235,15 @@ public class LanguageSwitchingDeviceTest {
         final String text = "Hello world, नमस्ते दुनिया, வணக்கம் உலகம், Привет мир";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of 4-way mixed sentence timed out", completed);
-        assertTrue("Speech synthesis must produce non-empty PCM audio", mAudioBytesReceived.get() > 5000);
-        Log.i(TAG, "Synthesized 4-way audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("Speech synthesis must produce non-empty PCM audio", mCallback.audioBytes.get() > 5000);
+        Log.i(TAG, "Synthesized 4-way audio bytes: " + mCallback.audioBytes.get());
     }
 
     @Test
     public void testSynthesizeKannadaWithNumbers_DigitFallback() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice knVoice = new Voice("kn", "kn", 0, 0, new java.util.Locale("kn", "IN"));
         mEngine.setVoice(knVoice, null);
@@ -276,10 +252,10 @@ public class LanguageSwitchingDeviceTest {
         final String text = "ಇಂದಿನ ತಾಪಮಾನ 28 ಡಿಗ್ರಿ ಆಗಿದೆ ಮತ್ತು ಸಮಯ 10:30 ಆಗಿದೆ.";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of Kannada with digits timed out", completed);
-        assertTrue("Kannada with digits must produce non-empty PCM audio", mAudioBytesReceived.get() > 5000);
-        Log.i(TAG, "Synthesized Kannada+digits audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("Kannada with digits must produce non-empty PCM audio", mCallback.audioBytes.get() > 5000);
+        Log.i(TAG, "Synthesized Kannada+digits audio bytes: " + mCallback.audioBytes.get());
     }
 
     // =========================================================================
@@ -337,8 +313,7 @@ public class LanguageSwitchingDeviceTest {
 
     @Test
     public void testSynthesizeMarathiTextWithLla() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice mrVoice = new Voice("mr", "mr", 0, 0, new java.util.Locale("mr", "IN"));
         mEngine.setVoice(mrVoice, null);
@@ -346,16 +321,15 @@ public class LanguageSwitchingDeviceTest {
         final String text = "शाळा सुरू झाली आहे आणि वेळ नाही.";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of Marathi text timed out", completed);
-        assertTrue("Marathi text must produce non-empty PCM audio", mAudioBytesReceived.get() > 3000);
-        Log.i(TAG, "Synthesized Marathi audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("Marathi text must produce non-empty PCM audio", mCallback.audioBytes.get() > 3000);
+        Log.i(TAG, "Synthesized Marathi audio bytes: " + mCallback.audioBytes.get());
     }
 
     @Test
     public void testSynthesizeHindiText_PriyamvadaTarget() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice hiVoice = new Voice("hi", "hi", 0, 0, new java.util.Locale("hi", "IN"));
         mEngine.setVoice(hiVoice, null);
@@ -363,16 +337,15 @@ public class LanguageSwitchingDeviceTest {
         final String text = "नमस्ते! आप कैसे हैं? आज स्कूल बंद है और हम घर पर हैं.";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of Hindi text timed out", completed);
-        assertTrue("Hindi text must produce non-empty PCM audio", mAudioBytesReceived.get() > 3000);
-        Log.i(TAG, "Synthesized Hindi audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("Hindi text must produce non-empty PCM audio", mCallback.audioBytes.get() > 3000);
+        Log.i(TAG, "Synthesized Hindi audio bytes: " + mCallback.audioBytes.get());
     }
 
     @Test
     public void testSynthesizeMixedEnglishWithMarathi() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice enVoice = new Voice("en", "en", 0, 0, new java.util.Locale("en", "US"));
         mEngine.setVoice(enVoice, null);
@@ -380,16 +353,15 @@ public class LanguageSwitchingDeviceTest {
         final String text = "Please note: शाळा सुरू झाली आहे आणि वेळ नाही.";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of English with Marathi timed out", completed);
-        assertTrue("English with Marathi must produce non-empty PCM audio", mAudioBytesReceived.get() > 3000);
-        Log.i(TAG, "Synthesized English + Marathi audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("English with Marathi must produce non-empty PCM audio", mCallback.audioBytes.get() > 3000);
+        Log.i(TAG, "Synthesized English + Marathi audio bytes: " + mCallback.audioBytes.get());
     }
 
     @Test
     public void testSynthesizeNepaliText() throws InterruptedException {
-        mAudioBytesReceived.set(0);
-        mLatch = new CountDownLatch(1);
+        mCallback.reset();
 
         final Voice neVoice = new Voice("ne", "ne", 0, 0, new java.util.Locale("ne", "NP"));
         mEngine.setVoice(neVoice, null);
@@ -397,9 +369,9 @@ public class LanguageSwitchingDeviceTest {
         final String text = "तपाईं कस्तो हुनुहुन्छ? मलाई नेपाली बोल्न मन पर्छ.";
         mEngine.synthesize(text, false);
 
-        final boolean completed = mLatch.await(15, TimeUnit.SECONDS);
+        final boolean completed = mCallback.latch.await(15, TimeUnit.SECONDS);
         assertTrue("Speech synthesis of Nepali text timed out", completed);
-        assertTrue("Nepali text must produce non-empty PCM audio", mAudioBytesReceived.get() > 3000);
-        Log.i(TAG, "Synthesized Nepali audio bytes: " + mAudioBytesReceived.get());
+        assertTrue("Nepali text must produce non-empty PCM audio", mCallback.audioBytes.get() > 3000);
+        Log.i(TAG, "Synthesized Nepali audio bytes: " + mCallback.audioBytes.get());
     }
 }

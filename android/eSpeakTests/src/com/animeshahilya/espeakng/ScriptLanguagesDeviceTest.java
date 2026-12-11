@@ -33,11 +33,7 @@ public class ScriptLanguagesDeviceTest {
     public void setUp() {
         final Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
         CheckVoiceData.ensureVoiceData(ctx);
-        mEngine = new SpeechSynthesis(ctx, new SpeechSynthesis.SynthReadyCallback() {
-            @Override public void onSynthDataReady(byte[] audioData) { }
-            @Override public void onSynthDataComplete() { }
-            @Override public void onSynthWordBoundary(int a, int b, int c) { }
-        });
+        mEngine = new SpeechSynthesis(ctx, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
     }
 
     @After

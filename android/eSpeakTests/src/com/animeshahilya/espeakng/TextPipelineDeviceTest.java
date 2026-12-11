@@ -455,14 +455,7 @@ public class TextPipelineDeviceTest {
     public void testTechWordsInFullPipeline() {
         final Context context = androidx.test.platform.app.InstrumentationRegistry
                 .getInstrumentation().getTargetContext();
-        final SpeechSynthesis engine = new SpeechSynthesis(context, new SpeechSynthesis.SynthReadyCallback() {
-            @Override
-            public void onSynthDataReady(byte[] audioData) {}
-            @Override
-            public void onSynthDataComplete() {}
-            @Override
-            public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {}
-        });
+        final SpeechSynthesis engine = new SpeechSynthesis(context, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         try {
             final Voice voice = new Voice("en", "eng", 0, 0, new java.util.Locale("en", "US"));
             final android.content.SharedPreferences prefs =
@@ -534,14 +527,7 @@ public class TextPipelineDeviceTest {
     public void testTemperatureInFullPipeline() {
         final Context context = androidx.test.platform.app.InstrumentationRegistry
                 .getInstrumentation().getTargetContext();
-        final SpeechSynthesis engine = new SpeechSynthesis(context, new SpeechSynthesis.SynthReadyCallback() {
-            @Override
-            public void onSynthDataReady(byte[] audioData) {}
-            @Override
-            public void onSynthDataComplete() {}
-            @Override
-            public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {}
-        });
+        final SpeechSynthesis engine = new SpeechSynthesis(context, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         try {
             final Voice voice = new Voice("en", "eng", 0, 0, new java.util.Locale("en", "US"));
             final android.content.SharedPreferences prefs =

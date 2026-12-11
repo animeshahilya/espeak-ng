@@ -99,11 +99,7 @@ public class PiperBenchDeviceTest {
         Assume.assumeTrue("no models in " + dir, models != null && models.length > 0);
 
         CheckVoiceData.ensureVoiceData(ctx);
-        final SpeechSynthesis engine = new SpeechSynthesis(ctx, new SpeechSynthesis.SynthReadyCallback() {
-            @Override public void onSynthDataReady(byte[] audioData) { }
-            @Override public void onSynthDataComplete() { }
-            @Override public void onSynthWordBoundary(int a, int b, int c) { }
-        });
+        final SpeechSynthesis engine = new SpeechSynthesis(ctx, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
 
         final Map<String, Tuning> tunings = new java.util.LinkedHashMap<>();
         for (File onnx : models) {
@@ -277,11 +273,7 @@ public class PiperBenchDeviceTest {
         final File[] configs = new File(ctx.getFilesDir(), "piper-cfg").listFiles((d, n) -> n.endsWith(".json"));
         Assume.assumeTrue(configs != null && configs.length > 0);
         CheckVoiceData.ensureVoiceData(ctx);
-        final SpeechSynthesis engine = new SpeechSynthesis(ctx, new SpeechSynthesis.SynthReadyCallback() {
-            @Override public void onSynthDataReady(byte[] audioData) { }
-            @Override public void onSynthDataComplete() { }
-            @Override public void onSynthWordBoundary(int a, int b, int c) { }
-        });
+        final SpeechSynthesis engine = new SpeechSynthesis(ctx, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         java.util.Arrays.sort(configs);
         for (File f : configs) {
             final Config config = new Config(new JSONObject(new String(

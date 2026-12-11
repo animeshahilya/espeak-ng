@@ -106,13 +106,9 @@ public class PiperLatencyDeviceTest {
         assertEquals(id, "done", mOutcome.get(id));
         final Long first = mFirstAudio.get(id);
         final byte[] all = java.nio.file.Files.readAllBytes(out.toPath());
-        final int rate = (all[24] & 0xff) | (all[25] & 0xff) << 8 | (all[26] & 0xff) << 16;
-        int peak = 0;
-        for (int i = 44; i + 1 < all.length; i += 2) {
-            peak = Math.max(peak, Math.abs((short) ((all[i] & 0xff) | (all[i + 1] << 8))));
-        }
-        return new long[] {first == null ? -1 : (first - start) / 1_000_000, wall, rate,
-                (all.length - 44) / 2, peak};
+        final long[] stats = com.animeshahilya.espeakng.test.Wav.stats(all);
+        return new long[] {first == null ? -1 : (first - start) / 1_000_000, wall, stats[0],
+                stats[1], stats[2]};
     }
 
     private void measure(String name, Locale locale, String text) throws Exception {

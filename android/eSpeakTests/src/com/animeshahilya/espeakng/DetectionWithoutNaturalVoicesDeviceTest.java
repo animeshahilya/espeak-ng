@@ -81,17 +81,7 @@ public class DetectionWithoutNaturalVoicesDeviceTest {
     }
 
     private Voice voiceFor(String language) {
-        for (Voice v : mTts.getVoices()) {
-            if (language.equals(v.getLocale().getLanguage()) && v.getName().indexOf('-') < 0) {
-                return v;
-            }
-        }
-        for (Voice v : mTts.getVoices()) {
-            if (language.equals(v.getLocale().getLanguage())) {
-                return v;
-            }
-        }
-        return null;
+        return com.animeshahilya.espeakng.test.TestVoices.voiceFor(mTts, language);
     }
 
     /** Each part as language/reader (just the language when its own voice read it). */

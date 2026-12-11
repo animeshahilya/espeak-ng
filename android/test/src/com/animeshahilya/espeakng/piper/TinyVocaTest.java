@@ -21,8 +21,12 @@ import org.junit.Test;
  */
 public class TinyVocaTest {
     private static PiperVoiceConfig config() throws Exception {
-        return PiperVoiceConfig.parse("en_US-tiny_voca_m2-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_voca_m2.onnx.json")), StandardCharsets.UTF_8));
+        return config("en_US-tiny_voca_m2-medium", "tiny_voca_m2.onnx.json");
+    }
+
+    private static PiperVoiceConfig config(String key, String file) throws Exception {
+        return PiperVoiceConfig.parse(key, new String(Files.readAllBytes(
+                Paths.get("test", "resources", file)), StandardCharsets.UTF_8));
     }
 
     @Test
@@ -71,8 +75,7 @@ public class TinyVocaTest {
      */
     @Test
     public void urduFineTuneRespellsAndDropsStress() throws Exception {
-        final PiperVoiceConfig c = PiperVoiceConfig.parse("ur_PK-tiny_urdu-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_urdu.onnx.json")), StandardCharsets.UTF_8));
+        final PiperVoiceConfig c = config("ur_PK-tiny_urdu-medium", "tiny_urdu.onnx.json");
         assertTrue(c.isTinyVoca());
         assertEquals("ur", c.espeakVoice);
         assertEquals(1, c.defaultSpeakerId);
@@ -102,8 +105,7 @@ public class TinyVocaTest {
      */
     @Test
     public void russianRespellsAndStressesYery() throws Exception {
-        final PiperVoiceConfig c = PiperVoiceConfig.parse("ru_RU-tiny_voca_m-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_voca_ru_m.onnx.json")), StandardCharsets.UTF_8));
+        final PiperVoiceConfig c = config("ru_RU-tiny_voca_m-medium", "tiny_voca_ru_m.onnx.json");
         assertTrue(c.isTinyVoca());
         assertEquals("ru", c.espeakVoice);
         assertEquals(1, c.defaultSpeakerId);
@@ -128,8 +130,7 @@ public class TinyVocaTest {
      */
     @Test
     public void tinyVanyaReadsEspeakRussianAsIs() throws Exception {
-        final PiperVoiceConfig c = PiperVoiceConfig.parse("ru_RU-tiny_vanya_f-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_vanya_f.onnx.json")), StandardCharsets.UTF_8));
+        final PiperVoiceConfig c = config("ru_RU-tiny_vanya_f-medium", "tiny_vanya_f.onnx.json");
         assertTrue(c.isTinyVoca());
         assertEquals("ru", c.espeakVoice);
         assertEquals(0, c.defaultSpeakerId);
@@ -154,8 +155,7 @@ public class TinyVocaTest {
      */
     @Test
     public void frenchStressesRoundedFrontVowels() throws Exception {
-        final PiperVoiceConfig c = PiperVoiceConfig.parse("fr_FR-tiny_voca_f-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_voca_fr_f.onnx.json")), StandardCharsets.UTF_8));
+        final PiperVoiceConfig c = config("fr_FR-tiny_voca_f-medium", "tiny_voca_fr_f.onnx.json");
         assertTrue(c.isTinyVoca());
         assertEquals("fr", c.espeakVoice);
         final Object[][] cases = {
@@ -180,8 +180,7 @@ public class TinyVocaTest {
      */
     @Test
     public void arabicBackVowelAndDoubledConsonants() throws Exception {
-        final PiperVoiceConfig c = PiperVoiceConfig.parse("ar_JO-tiny_voca_assistant_f-medium", new String(Files.readAllBytes(
-                Paths.get("test", "resources", "tiny_voca_ar_f.onnx.json")), StandardCharsets.UTF_8));
+        final PiperVoiceConfig c = config("ar_JO-tiny_voca_assistant_f-medium", "tiny_voca_ar_f.onnx.json");
         assertTrue(c.isTinyVoca());
         assertEquals("ar", c.espeakVoice);
         final Object[][] cases = {

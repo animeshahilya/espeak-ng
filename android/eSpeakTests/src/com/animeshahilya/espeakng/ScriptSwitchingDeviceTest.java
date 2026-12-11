@@ -98,8 +98,7 @@ public class ScriptSwitchingDeviceTest {
         mDone.put(id, latch);
         assertEquals(TextToSpeech.SUCCESS, mTts.synthesizeToFile(TEXT, new Bundle(), out, id));
         assertTrue(id + " timed out", latch.await(60, TimeUnit.SECONDS));
-        // 16-bit mono at eSpeak's 22050 Hz after the 44-byte header.
-        final double s = (out.length() - 44) / 2.0 / 22050;
+        final double s = com.animeshahilya.espeakng.test.Wav.seconds(out);
         Log.i(TAG, String.format(Locale.ROOT, "%s %.2fs", id, s));
         return s;
     }

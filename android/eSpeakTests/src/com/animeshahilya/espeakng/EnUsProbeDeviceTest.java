@@ -151,15 +151,7 @@ public class EnUsProbeDeviceTest {
 
         // Phoneme log straight from the engine (deterministic, no ASR needed).
         final SpeechSynthesis engine =
-                new SpeechSynthesis(storage, new SpeechSynthesis.SynthReadyCallback() {
-                    @Override public void onSynthDataReady(byte[] audioData) { }
-
-                    @Override public void onSynthDataComplete() { }
-
-                    @Override
-                    public void onSynthWordBoundary(int textPosition, int textLength,
-                                                    int markerInFrames) { }
-                });
+                new SpeechSynthesis(storage, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         engine.setVoice(new Voice(VOICE, VOICE, 0, 0, new Locale("en", "US")),
                 VoiceVariant.parseVoiceVariant("male"));
         for (String text : PHONEMES) {

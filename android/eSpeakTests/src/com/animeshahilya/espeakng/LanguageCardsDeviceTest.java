@@ -23,7 +23,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.io.RandomAccessFile;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
@@ -108,14 +107,9 @@ public class LanguageCardsDeviceTest {
         mDone.put(id, latch);
         assertEquals(TextToSpeech.SUCCESS, mTts.synthesizeToFile(text, params, out, id));
         assertTrue(id + " timed out", latch.await(60, TimeUnit.SECONDS));
-        try (RandomAccessFile raf = new RandomAccessFile(out, "r")) {
-            final byte[] header = new byte[44];
-            raf.readFully(header);
-            final int rate = (header[24] & 0xff) | (header[25] & 0xff) << 8 | (header[26] & 0xff) << 16;
-            final double s = (raf.length() - 44) / 2.0 / rate;
-            Log.i(TAG, String.format(Locale.ROOT, "%s %.2fs", id, s));
-            return s;
-        }
+        final double s = com.animeshahilya.espeakng.test.Wav.seconds(out);
+        Log.i(TAG, String.format(Locale.ROOT, "%s %.2fs", id, s));
+        return s;
     }
 
     /**

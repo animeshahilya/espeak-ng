@@ -123,15 +123,11 @@ public class VoiceImportDeviceTest {
                     for (TtsService.PlanPart part : plan) {
                         assertEquals("read by another voice: " + part.text, key, part.naturalKey);
                     }
-                    try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(out, "r")) {
-                        final byte[] h = new byte[44];
-                        raf.readFully(h);
-                        final int rate = (h[24] & 0xff) | (h[25] & 0xff) << 8 | (h[26] & 0xff) << 16;
-                        final long samples = (raf.length() - 44) / 2;
-                        Log.i(TAG, String.format(Locale.ROOT, "%s: %.2f s audio in %d ms", key,
-                                samples / (double) rate, ms));
-                        return new long[] {rate, samples, 1};
-                    }
+                    final int rate = com.animeshahilya.espeakng.test.Wav.sampleRate(out);
+                    final long samples = com.animeshahilya.espeakng.test.Wav.sampleCount(out);
+                    Log.i(TAG, String.format(Locale.ROOT, "%s: %.2f s audio in %d ms", key,
+                            samples / (double) rate, ms));
+                    return new long[] {rate, samples, 1};
                 }
                 Thread.sleep(2000); // eSpeak read it while the voice loads
             }

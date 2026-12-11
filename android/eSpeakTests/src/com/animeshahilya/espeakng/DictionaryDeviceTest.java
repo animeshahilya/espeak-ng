@@ -45,7 +45,6 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -55,28 +54,8 @@ public class DictionaryDeviceTest {
     private static final String TAG = "DictionaryDeviceTest";
     private Context mContext;
     private SpeechSynthesis mEngine;
-    private final AtomicInteger mAudioBytesReceived = new AtomicInteger(0);
-    private volatile CountDownLatch mLatch;
-
-    private final SpeechSynthesis.SynthReadyCallback mCallback = new SpeechSynthesis.SynthReadyCallback() {
-        @Override
-        public void onSynthDataReady(byte[] audioData) {
-            if (audioData != null) {
-                mAudioBytesReceived.addAndGet(audioData.length);
-            }
-        }
-
-        @Override
-        public void onSynthDataComplete() {
-            if (mLatch != null) {
-                mLatch.countDown();
-            }
-        }
-
-        @Override
-        public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {
-        }
-    };
+    private final SpeechSynthesis.SynthReadyCallback mCallback =
+            com.animeshahilya.espeakng.test.RecordingCallback.NOOP;
 
     @Before
     public void setUp() {

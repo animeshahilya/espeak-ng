@@ -25,7 +25,6 @@ import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
 
 import java.io.File;
-import java.io.RandomAccessFile;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -116,29 +115,11 @@ public class PiperE2EDeviceTest {
         assertTrue(id + " timed out", latch.await(60, TimeUnit.SECONDS));
         final long ms = (System.nanoTime() - start) / 1_000_000;
         assertEquals(id, "done", mOutcome.get(id));
-        final long[] stats = wavStats(out);
+        final long[] stats = com.animeshahilya.espeakng.test.Wav.stats(out);
         mNatural = com.animeshahilya.espeakng.piper.PiperEngine.renderedChunks() > chunks;
         Log.i(TAG, String.format(Locale.ROOT, "%s rate=%d samples=%d (%.2fs) peak=%d rms=%.1f wall=%dms",
                 id, stats[0], stats[1], stats[1] / (double) stats[0], stats[2], stats[3] / 1000.0, ms));
         return stats;
-    }
-
-    private static long[] wavStats(File f) throws Exception {
-        try (RandomAccessFile raf = new RandomAccessFile(f, "r")) {
-            final byte[] all = new byte[(int) raf.length()];
-            raf.readFully(all);
-            assertTrue("no WAV header", all.length > 44);
-            final int rate = (all[24] & 0xff) | (all[25] & 0xff) << 8 | (all[26] & 0xff) << 16;
-            long peak = 0;
-            double sq = 0;
-            final int n = (all.length - 44) / 2;
-            for (int i = 0; i < n; i++) {
-                final int s = (short) ((all[44 + 2 * i] & 0xff) | (all[45 + 2 * i] << 8));
-                peak = Math.max(peak, Math.abs(s));
-                sq += (double) s * s;
-            }
-            return new long[]{rate, n, peak, n == 0 ? 0 : (long) (Math.sqrt(sq / n) * 1000)};
-        }
     }
 
     /** True once a natural voice speaks English (the first request can go to eSpeak while it loads). */
