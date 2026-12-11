@@ -1121,6 +1121,9 @@ class Engine:
 		with self.lock:
 			if self._terminated:
 				raise NaturalError("engine terminated")
+			# Wanted again: an earlier unload that could not close it must
+			# not close it now under its next speak().
+			self._pending_close.discard(key)
 			if key in self.voices:
 				self.voices.move_to_end(key)
 				return self.voices[key]
@@ -1137,29 +1140,39 @@ class Engine:
 				self.cache.forget(old)
 			return voice
 
-	def unload(self, key=None):
+	def unload(self, key=None, terminating=False):
+		"""Close key's voice (all voices when None). False when it is still
+		open: speaking now, or the lock stayed taken by a load.
+
+		terminating: the driver is going away or natural voices are being
+		turned off; only then may a timed-out wait stop the whole engine."""
 		# Bounded wait: terminate() runs on NVDA's main thread while a
-		# preload may hold the lock for a whole session open. On timeout,
-		# mark terminated instead of hanging the UI: in-flight loads then
-		# fail fast in voice(), and loaded voices close when the lock frees
-		# (next speak() finally, or _close_pending_locked via a later unload).
+		# preload may hold the lock for a whole session open. On timeout
+		# while terminating, mark terminated instead of hanging the UI:
+		# in-flight loads then fail fast in voice(), and loaded voices close
+		# when the lock frees (next speak() finally, or a later unload).
+		# A panel delete never terminates the engine: the voices it does
+		# not delete keep speaking.
 		if not self.lock.acquire(timeout=2):
-			self._terminated = True
+			if terminating:
+				self._terminated = True
 			self._pending_close.update([key] if key else list(self.voices))
-			return
+			return False
 		try:
+			closed = True
 			for k in [k for k in ([key] if key else list(self.voices))]:
 				if k == self.busy:
 					# Speaking now: close when its speak() unwinds (see
 					# _close_pending in speak), or terminate leaks it.
 					self._pending_close.add(k)
+					closed = False
 					continue
 				v = self.voices.pop(k, None)
 				if v:
 					v.close()
 				self.cache.forget(k)
-			if self._terminated:
-				self._close_pending_locked()
+			self._close_pending_locked()
+			return closed
 		finally:
 			self.lock.release()
 

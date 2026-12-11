@@ -51,6 +51,7 @@ static void set_error(OrtStatus *status, char *err, int errlen)
 #define TRY(call) do { OrtStatus *s_ = (call); if (s_) { set_error(s_, err, errlen); goto fail; } } while (0)
 
 static SRWLOCK ort_load_lock = SRWLOCK_INIT;
+static int nv_ort_load_locked(const wchar_t *path, char *err, int errlen);
 
 /* Load onnxruntime.dll from path. 0 on success. Serialised: separate
  * Engine instances (synth switch, preload thread) must not race the

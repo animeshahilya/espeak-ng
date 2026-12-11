@@ -445,10 +445,25 @@ class NaturalVoicesPanel(SettingsPanel):
 				self,
 			)
 			return
-		for code, chosen in _driver.assigned().items():
+		previous = _driver.assigned()
+		for code, chosen in previous.items():
 			if chosen == key:
 				_driver.assign(code, None)
-		_driver._natural.unload(key)
+		if not _driver._natural.unload(key):
+			for code, chosen in previous.items():
+				if chosen == key:
+					_driver.assign(code, chosen)
+			# Another voice's load held the engine: removing the files of a
+			# voice that may still be open would leave a broken folder.
+			gui.messageBox(
+				# Translators: a voice could not be closed for deleting yet.
+				_("That voice is still in use. Try again in a moment."),
+				# Translators: title of the busy-voice message.
+				_("Delete voice"),
+				wx.OK | wx.ICON_EXCLAMATION,
+				self,
+			)
+			return
 		_driver._store.remove(key)
 		self._refresh()
 		# Translators: reported when a natural voice was deleted.
@@ -456,6 +471,16 @@ class NaturalVoicesPanel(SettingsPanel):
 
 	@_needsDriver
 	def _onDeleteAll(self, event):
+		if _driver._natural is not None and _driver._natural.busy is not None:
+			gui.messageBox(
+				# Translators: asked to delete every voice while one is speaking.
+				_("A natural voice is speaking right now. Stop speech and try again."),
+				# Translators: title of the question before deleting every natural voice.
+				_("Delete all voices"),
+				wx.OK | wx.ICON_EXCLAMATION,
+				self,
+			)
+			return
 		store = _driver._store
 		installed = store.installed()
 		mb = round(sum(_installedBytes(store, k) for k in installed) / 1e6)
@@ -469,9 +494,21 @@ class NaturalVoicesPanel(SettingsPanel):
 			self,
 		) != wx.YES:
 			return
-		for code in list(_driver.assigned()):
+		previous = _driver.assigned()
+		for code in previous:
 			_driver.assign(code, None)
-		_driver._natural.unload()
+		if not _driver._natural.unload():
+			for code, chosen in previous.items():
+				_driver.assign(code, chosen)
+			gui.messageBox(
+				# Translators: the voices could not be closed for deleting yet.
+				_("The natural voices are still in use. Try again in a moment."),
+				# Translators: title of the question before deleting every natural voice.
+				_("Delete all voices"),
+				wx.OK | wx.ICON_EXCLAMATION,
+				self,
+			)
+			return
 		store.remove_all()
 		self._refresh()
 		# Translators: reported when every natural voice was deleted.

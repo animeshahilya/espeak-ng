@@ -199,7 +199,7 @@ class SynthDriver(_driver.SynthDriver):
 			self._player.hold = False
 		super().terminate()
 		if self._natural is not None:
-			self._natural.unload()
+			self._natural.unload(terminating=True)
 
 	# Natural voice settings, beside the voices: on or off, and
 	# {language family: voice key}.
@@ -300,7 +300,7 @@ class SynthDriver(_driver.SynthDriver):
 			self._natural._terminated = False
 			self.preload()
 		elif self._natural is not None:
-			self._natural.unload()
+			self._natural.unload(terminating=True)
 
 	def _voiceFor(self, language):
 		"""The installed natural voice chosen for a language, or None."""

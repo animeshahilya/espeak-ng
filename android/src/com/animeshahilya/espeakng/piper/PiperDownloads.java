@@ -845,13 +845,37 @@ public final class PiperDownloads {
         }
     }
 
+    /** How long a caller off the loader thread waits for its dedup. */
+    private static final long DEDUP_WAIT_MS = 30_000;
+
+    /** Queues a dedup on the loader thread; {@code done} (if any) counts down after it. */
+    private static void dedupOnLoader(Context storageContext, long[] saved,
+                                      java.util.concurrent.CountDownLatch done) {
+        PiperEngine.get().runOnLoader(() -> {
+            try {
+                final long bytes = dedupSharedModels(storageContext);
+                if (saved != null) {
+                    saved[0] = bytes;
+                }
+            } catch (RuntimeException e) {
+                logw("Shared-model dedup failed", e);
+            } finally {
+                if (done != null) {
+                    done.countDown();
+                }
+            }
+        });
+    }
+
     /**
      * Replaces duplicate on-disk model copies with links to one shared
      * file per MD5, then garbage-collects shared files no voice references.
      * This migrates existing installs (20 × 62 MB Rasa copies) and keeps
      * future ones deduplicated. Idempotent; blocking (hashes models).
      *
-     * @return bytes of duplicate copies replaced by links
+     * @return bytes of duplicate copies replaced by links, or -1 when the
+     *         loader stayed busy past {@link #DEDUP_WAIT_MS} (the dedup then
+     *         still runs once the loader gets to it)
      */
     static long dedupSharedModels(Context storageContext) {
         // On the loader thread: dedup renames model files into the shared
@@ -861,17 +885,17 @@ public final class PiperDownloads {
             final long[] saved = {0};
             final java.util.concurrent.CountDownLatch done =
                     new java.util.concurrent.CountDownLatch(1);
-            PiperEngine.get().runOnLoader(() -> {
-                try {
-                    saved[0] = dedupSharedModels(storageContext);
-                } finally {
-                    done.countDown();
-                }
-            });
+            dedupOnLoader(storageContext, saved, done);
             try {
-                done.await();
+                // Bounded: loads queued ahead (or one that hangs in native
+                // code) must not hold the caller - and any lock it holds.
+                if (!done.await(DEDUP_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    Log.w(TAG, "Shared-model dedup still queued behind voice loads");
+                    return -1;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
+                return -1;
             }
             return saved[0];
         }
@@ -1449,11 +1473,9 @@ public final class PiperDownloads {
             });
             // Feed the shared store so the next voice with this file skips its
             // download, and fold any older duplicate copies into links.
-            try {
-                dedupSharedModels(storageContext);
-            } catch (RuntimeException e) {
-                logw("Shared-model dedup after install failed", e);
-            }
+            // Queued, not awaited: complete() holds the class lock, and the
+            // loader may be busy with loads for a long time.
+            dedupOnLoader(storageContext, null, null);
             return Result.INSTALLED;
         } catch (IOException | RuntimeException e) {
             // Runtime too: this runs on bare threads, where anything uncaught
@@ -1502,8 +1524,9 @@ public final class PiperDownloads {
         // separate caller and is not gated by this stamp.
         if (!prefs.getBoolean(PREF_DEDUP_SHARED_DONE, false)) {
             try {
-                dedupSharedModels(storageContext);
-                prefs.edit().putBoolean(PREF_DEDUP_SHARED_DONE, true).apply();
+                if (dedupSharedModels(storageContext) >= 0) {
+                    prefs.edit().putBoolean(PREF_DEDUP_SHARED_DONE, true).apply();
+                }
             } catch (RuntimeException e) {
                 logw("Shared-model dedup on reconcile failed", e);
             }
