@@ -376,8 +376,15 @@ voices" does not, so voices can still be deleted to free space.
   (`PiperAudio.alignedWordFrames` / `estimateWordFrames`).
 - **Never silent.** `TtsService` only uses a model that is already loaded
   (`PiperEngine.getLoaded`); otherwise it speaks with eSpeak and calls
-  `preload()`. Models preload on `onLoadLanguage/onLoadVoice`, on settings
-  change and at service start (system language). Voices kept loaded (LRU)
+  `preload()`. One bounded exception (2026-12-11, user reports): a request
+  may wait up to 1200 ms total (`PiperEngine.awaitLoaded`, shared deadline
+  across the planning pass) for a voice whose load is *already in flight* -
+  speaking the first seconds, or a whole first mixed-language utterance,
+  with eSpeak and switching only on the next read tested as a bug. Never
+  starts a load, never waits past the deadline or a stop. Models preload
+  on `onLoadLanguage/onLoadVoice`, on settings change and at service start
+  (system language, recent voices, then every other assigned language that
+  fits). Voices kept loaded (LRU)
   follow `PiperDevice`'s tier: 3 on flagships (Media Performance Class or
   7+ GB), 2 mid-range, 1 on low-RAM phones; `onTrimMemory` keeps only the
   current one. A failed load is not retried for 60 s. Loads (including the
@@ -474,7 +481,14 @@ voices" does not, so voices can still be deleted to free space.
   (TalkBack's "क्ष, deleted" with an English UI) stays with eSpeak too
   (`TtsService.isLoneLetter`), and a half letter is named ("क हलन्त") where
   eSpeak alone said a 0.07 s click. Verified on a Pixel 8 by logging the
-  route each request took.
+  route each request took. Capitals (2026-12-11, user report): eSpeak's
+  Capitals parameter lives in its wavegen, so a capital read by a natural
+  voice (characters pref off) got no pitch raise/beep/"capital". For a
+  single capital letter `TtsService` now applies it itself: pitch modes
+  scale the natural pitch by 1+Hz/120, beep mode writes the switch-cue
+  tone first, say mode prefixes "capital " once the voice is loaded
+  (English word, any voice). Scope "all" in running text still only gets
+  eSpeak's per-word treatment.
 - **Threading.** Phonemizing goes through `sSynthLock` like every other
   espeak_* call and switches the native voice, so it clears `sLastVoiceKey`.
   Inference holds `PiperModel`'s read lock; eviction takes the write lock.
@@ -985,8 +999,15 @@ voices" does not, so voices can still be deleted to free space.
   **Speed (2026-11-30):** ORT kept Kitten's 222 weight DequantizeLinear
   nodes and ran them every call (ALBERT's shared weights once per layer):
   61 of 139 ms of a lone word on the PC. `PiperVoiceConfig.foldsWeights`
-  (Kitten only) optimizes with `session.disable_quant_qdq`, so they fold
-  into float once (`ModelFiles.saveOptimized`, `PiperModel.open`).
+  (Kitten only) opens with `session.disable_quant_qdq`, so they fold into
+  float once at session creation (`PiperModel.open`). The optimized copy
+  saved on disk stays compact INT8 since 2026-12-11 (a folded copy made an
+  18 MB voice 67 MB; the fold now happens on the by-path open instead of
+  at save, trading ~100 ms of load time and the float weights in RAM for
+  the disk). Session sharing across Kitten voices of one model goes
+  through `PiperModel.withConfig`, which must keep the *new* voice's file:
+  its style.bin lives beside it, and keeping the first voice's file made
+  every switched-to Kitten voice speak with the first voice's style.
   S25 through the TTS framework (`scratch/voice-eval engine_bench.py`,
   the phone's 450 wpm, fresh optimized copy each): lone word first audio
   170 -> 64 ms, sentence 302 -> 186, paragraph done 1095 -> 692; +41 MB
