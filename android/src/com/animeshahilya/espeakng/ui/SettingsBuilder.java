@@ -51,6 +51,7 @@ import com.animeshahilya.espeakng.ui.preference.FavoriteVoicesDialogFragment;
 import com.animeshahilya.espeakng.ui.preference.ImportVoicePreference;
 import com.animeshahilya.espeakng.ui.preference.SeekBarPreference;
 import com.animeshahilya.espeakng.ui.preference.SpeakPunctuationPreference;
+import com.animeshahilya.espeakng.ui.preference.SwitchSetPreference;
 import com.animeshahilya.espeakng.ui.preference.SupportedLanguagesPreference;
 import com.animeshahilya.espeakng.ui.preference.VoiceVariantPreference;
 import com.animeshahilya.espeakng.util.LogExporter;
@@ -103,7 +104,9 @@ public final class SettingsBuilder {
                 TtsSettingsActivity.getPrefs());
         final String value = prefs.getString(key, null);
         int defaultVal = parameter.getDefaultValue();
-        if (VoiceSettings.PREF_PITCH.equals(key)) {
+        if (VoiceSettings.PREF_RATE.equals(key)) {
+            defaultVal = VoiceSettings.DEFAULT_RATE;
+        } else if (VoiceSettings.PREF_PITCH.equals(key)) {
             defaultVal = VoiceSettings.DEFAULT_PITCH;
         } else if (VoiceSettings.PREF_PITCH_RANGE.equals(key)) {
             defaultVal = VoiceSettings.DEFAULT_PITCH_RANGE;
@@ -289,9 +292,8 @@ public final class SettingsBuilder {
             for (String key : new String[] {
                     LanguageSettings.PREF_SUPPORTED_LANGUAGES, KEY_TEST_VOICE,
                     "action_preview_numbers", "action_preview_pauses",
-                    "action_preview_punctuation", "action_preview_reading",
+                    "action_preview_reading",
                     "action_preview_mixed_languages", "action_preview_routing",
-                    "action_preview_audio_optimizer",
                     VoiceSettings.PREF_RATE_BOOST_LEVEL,
                     VoiceSettings.PREF_USER_DICTIONARY, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
                     VoiceSettings.PREF_PHONETIC_LETTERS, VoiceSettings.PREF_SPOKEN_DIACRITICS,
@@ -337,14 +339,15 @@ public final class SettingsBuilder {
 
             onClick(screen, KEY_TEST_VOICE, () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_voice_sample), "sample_utterance"));
             onClick(screen, "action_preview_numbers", () -> SpeechPreview.previewText(context, R.string.test_numbers_title, context.getString(R.string.test_numbers_sample), "sample_numbers"));
-            onClick(screen, "action_preview_pauses", () -> SpeechPreview.previewText(context, R.string.test_pauses_title, context.getString(R.string.test_pauses_sample), "sample_pauses"));
-            onClick(screen, "action_preview_punctuation", () -> SpeechPreview.previewText(context, R.string.test_punctuation_title, context.getString(R.string.test_punctuation_sample), "sample_punctuation"));
-            onClick(screen, "action_preview_reading", () -> SpeechPreview.previewText(context, R.string.test_reading_title, context.getString(R.string.test_reading_sample), "sample_reading"));
+            // One sample per page: the sound page's covers pauses and the
+            // enhancement, the text page's punctuation and reading.
+            onClick(screen, "action_preview_pauses", () -> SpeechPreview.previewText(context, R.string.test_audio_optimizer_title, context.getString(R.string.test_pauses_sample), "sample_pauses"));
+            onClick(screen, "action_preview_reading", () -> SpeechPreview.previewText(context, R.string.test_reading_title,
+                    context.getString(R.string.test_punctuation_sample) + " " + context.getString(R.string.test_reading_sample), "sample_reading"));
             onClick(screen, "action_preview_mixed_languages", () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_mixed_languages_sample), "sample_mixed_languages"));
             onClick(screen, "action_preview_routing", () -> SpeechPreview.previewRouting(context));
-            onClick(screen, "action_preview_audio_optimizer", () -> SpeechPreview.previewText(context, R.string.setting_audio_optimizer, context.getString(R.string.test_audio_optimizer_sample), "sample_audio_optimizer"));
             onClick(screen, VoiceSettings.PREF_USER_DICTIONARY, () -> UserDictionaryScreen.show(context));
-            onClick(screen, "action_recommended_defaults", () -> applyRecommendedDefaults(context));
+            onClick(screen, "action_nvda_defaults", () -> confirmNvdaDefaults(context));
             onClick(screen, "action_backup", () -> {
                 final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -394,7 +397,14 @@ public final class SettingsBuilder {
         // Rows that only matter under another setting are hidden, not
         // greyed out, while that setting is off: a disabled row is still a
         // TalkBack stop that reads "disabled" and does nothing.
-        showWhile(screen, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, "category_optimizer_modules",
+        final SwitchSetPreference optParts = screen.findPreference(KEY_OPT_PARTS);
+        if (optParts != null) {
+            optParts.setDefaultOn(VoiceSettings.PREF_OPTIMIZER_GLOTTAL_TILT,
+                    VoiceSettings.PREF_OPTIMIZER_SIBILANT_BYPASS, VoiceSettings.PREF_OPTIMIZER_WARMTH,
+                    VoiceSettings.PREF_OPTIMIZER_PRESENCE, VoiceSettings.PREF_OPTIMIZER_LEVELER,
+                    VoiceSettings.PREF_OPTIMIZER_LIMITER, VoiceSettings.PREF_OPTIMIZER_DECLICKER);
+        }
+        showWhile(screen, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
                 value -> VoiceSettings.AUDIO_PROFILE_CUSTOM.equals(value),
                 prefs.getString(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, VoiceSettings.AUDIO_PROFILE_OFF),
                 fragment, context.getString(R.string.setting_optimizer_modules_shown));
@@ -403,6 +413,20 @@ public final class SettingsBuilder {
                         || VoiceSettings.DIGIT_GROUP_TRIPLE_PAUSE.equals(value),
                 prefs.getString(VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.DIGIT_GROUP_OFF),
                 fragment, context.getString(R.string.setting_digit_threshold_shown));
+
+        if (!prefs.getBoolean(VoiceSettings.PREF_SHOW_ADVANCED, false)) {
+            hideAdvanced(screen);
+        }
+        final Preference advanced = screen.findPreference(VoiceSettings.PREF_SHOW_ADVANCED);
+        if (advanced != null) {
+            advanced.setOnPreferenceChangeListener((p, value) -> {
+                // Rebuilt with the rows shown or hidden; the switch keeps focus.
+                if (context instanceof Activity) {
+                    new Handler(Looper.getMainLooper()).post(((Activity) context)::recreate);
+                }
+                return true;
+            });
+        }
 
         // Human-phrase summaries where the entry text alone lacks context.
         setThresholdSummary(screen, context, prefs);
@@ -693,14 +717,77 @@ public final class SettingsBuilder {
         }
     }
 
-    private static void applyRecommendedDefaults(Context context) {
-        TtsSettingsActivity.getPrefs().edit()
-                .putString(VoiceSettings.PREF_VARIANT, VoiceSettings.DEFAULT_VARIANT)
-                .putString(VoiceSettings.PREF_PITCH, Integer.toString(VoiceSettings.DEFAULT_PITCH))
+    private static final String KEY_OPT_PARTS = "espeak_opt_parts";
+
+    /**
+     * Rows beyond what NVDA's eSpeak settings offer, hidden until "Show
+     * advanced options" is on. A category left with no visible row goes too.
+     * Everything stays in effect while hidden; this is only what is shown.
+     */
+    static final String[] ADVANCED_KEYS = {
+            VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
+            VoiceSettings.PREF_PAUSE_SCALE, VoiceSettings.PREF_WORD_GAP,
+            VoiceSettings.PREF_PUNCTUATION_SOUNDS, VoiceSettings.PREF_NAME_QUOTED_SYMBOLS,
+            VoiceSettings.PREF_REPEATED_CHARS, VoiceSettings.PREF_CAPITALS_SCOPE,
+            "action_preview_reading", VoiceSettings.PREF_READING_MODE, VoiceSettings.PREF_INTONATION_STYLE,
+            VoiceSettings.PREF_EMOJI_PROCESSING, VoiceSettings.PREF_PHONETIC_LETTERS,
+            VoiceSettings.PREF_PHRASE_PAUSES, VoiceSettings.PREF_BETTER_PRONUNCIATION,
+            VoiceSettings.PREF_CLEAN_MARKDOWN, VoiceSettings.PREF_SIMPLIFY_URLS,
+            VoiceSettings.PREF_EXPAND_ABBREVIATIONS, VoiceSettings.PREF_NORMALIZE_TECH_WORDS,
+            VoiceSettings.PREF_SPLIT_CAMEL_CASE,
+            "sub_number_reading", "sub_mixed_languages", "sub_app_cards",
+            "category_preset_list", "action_save_profile", "action_load_profile",
+            "action_import_voice", "action_export_log",
+    };
+
+    private static void hideAdvanced(PreferenceScreen screen) {
+        for (String key : ADVANCED_KEYS) {
+            final Preference p = screen.findPreference(key);
+            if (p != null) p.setVisible(false);
+        }
+        hideEmptyCategories(screen);
+    }
+
+    /** True when the group still shows a row. */
+    private static boolean hideEmptyCategories(androidx.preference.PreferenceGroup group) {
+        boolean any = false;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            final Preference p = group.getPreference(i);
+            if (!p.isVisible()) continue;
+            if (p instanceof androidx.preference.PreferenceCategory) {
+                final boolean shown = hideEmptyCategories((androidx.preference.PreferenceGroup) p);
+                if (!shown) p.setVisible(false);
+                any |= shown;
+            } else {
+                if (p instanceof PreferenceScreen) hideEmptyCategories((PreferenceScreen) p);
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private static void confirmNvdaDefaults(Context context) {
+        SettingsDialogs.show(new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.setting_nvda_defaults)
+                .setMessage(R.string.nvda_defaults_confirm)
+                .setPositiveButton(R.string.nvda_defaults_reset, (d, w) -> applyNvdaDefaults(context))
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private static void applyNvdaDefaults(Context context) {
+        final SharedPreferences.Editor editor = TtsSettingsActivity.getPrefs().edit();
+        for (String key : VoiceSettings.NVDA_RESET_KEYS) {
+            editor.remove(key);
+        }
+        for (String key : TtsSettingsActivity.getPrefs().getAll().keySet()) {
+            if (key.startsWith(ScriptLanguages.PREF_PREFIX)) editor.remove(key);
+        }
+        // Stored, not just removed: the settings screen seeds these on open.
+        editor.putString(VoiceSettings.PREF_PITCH, Integer.toString(VoiceSettings.DEFAULT_PITCH))
                 .putString(VoiceSettings.PREF_PITCH_RANGE, Integer.toString(VoiceSettings.DEFAULT_PITCH_RANGE))
                 .putString(VoiceSettings.PREF_CAPITALS, Integer.toString(VoiceSettings.DEFAULT_CAPITALS))
                 .apply();
-        Toast.makeText(context, R.string.recommended_defaults_applied, Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, R.string.nvda_defaults_applied, Toast.LENGTH_SHORT).show();
         if (context instanceof Activity) {
             ((Activity) context).recreate();
         }

@@ -315,6 +315,9 @@ public class TtsService extends TextToSpeechService {
     /** Whether a capital letter read by a natural voice beeps first this request. */
     private boolean mCapitalsBeep;
 
+    /** Bound on {@link #mFindVoiceCache}: its keys come from callers. */
+    private static final int FIND_VOICE_CACHE_MAX = 256;
+
     /**
      * {@link #findVoice} results by language/country/variant, guarded by the
      * mAvailableVoices monitor and cleared in rebuildAvailableVoices (the
@@ -598,18 +601,18 @@ public class TtsService extends TextToSpeechService {
             try {
                 PiperDownloads.removeRetiredVoices(getApplicationContext(), mStorageContext);
                 PiperDownloads.mergeCompactTwins(mStorageContext);
-                // Missing models are re-downloaded BEFORE preloads: a preload
-                // racing an absent model failed its load (and throttled the
-                // voice for a minute) while restoreMissing fetched it after.
-                if (mPreferences != null && PiperVoiceStore.isEnabled(TolerantPreferences.of(mPreferences))) {
-                    PiperDownloads.restoreMissing(getApplicationContext(), mStorageContext);
-                }
                 // Natural voice for the system language first: it takes the
                 // longest, and the first utterance is usually in that language.
                 final Voice systemVoice = findVoice(Voice.iso3Language(Locale.getDefault()),
                         "", "").first;
                 preloadNaturalVoice(systemVoice);
                 preloadRecentNaturalVoices();
+                // After the preloads: restoring a missing model may fetch the
+                // catalog over the network, and only queues the download -
+                // waiting for it here delayed the system voice for nothing.
+                if (mPreferences != null && PiperVoiceStore.isEnabled(TolerantPreferences.of(mPreferences))) {
+                    PiperDownloads.restoreMissing(getApplicationContext(), mStorageContext);
+                }
             } catch (Throwable t) {
                 Log.w(TAG, "Natural voice warmup failed", t);
             }
@@ -778,7 +781,7 @@ public class TtsService extends TextToSpeechService {
                 switch (voice.match(query)) {
                     case TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE:
                         result = new Pair<>(voice, TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE);
-                        mFindVoiceCache.put(cacheKey, result);
+                        cacheFoundVoice(cacheKey, result);
                         return result;
                     case TextToSpeech.LANG_COUNTRY_AVAILABLE:
                         countryVoice = voice;
@@ -794,9 +797,21 @@ public class TtsService extends TextToSpeechService {
             } else {
                 result = new Pair<>(countryVoice, TextToSpeech.LANG_COUNTRY_AVAILABLE);
             }
-            mFindVoiceCache.put(cacheKey, result);
+            cacheFoundVoice(cacheKey, result);
             return result;
         }
+    }
+
+    /**
+     * Keys come from callers (any app's language/country/variant), so the
+     * cache is capped: past {@link #FIND_VOICE_CACHE_MAX} it starts over.
+     * Callers hold the mAvailableVoices monitor.
+     */
+    private void cacheFoundVoice(String key, Pair<Voice, Integer> result) {
+        if (mFindVoiceCache.size() >= FIND_VOICE_CACHE_MAX) {
+            mFindVoiceCache.clear();
+        }
+        mFindVoiceCache.put(key, result);
     }
 
     /**
@@ -1298,9 +1313,18 @@ public class TtsService extends TextToSpeechService {
         // eSpeak (Piper has no markup support), and so, by default, do single
         // characters: character navigation is where a screen reader user
         // notices latency most.
+        final boolean singleCapital = isSingleCharacterUtterance
+                && isSingleUpperLetter(originalText);
+        // "Say capital" on a natural voice of another language: the natural
+        // path could only prefix the English word, read with that voice's
+        // phonemes. eSpeak says "capital" in the voice's own language (as
+        // without natural voices), so it reads such a letter.
+        final boolean espeakSaysCapital = singleCapital && natural != null
+                && settings.getCapitals() == 2 && !"eng".equals(natural.languageKey());
         final boolean espeakOnly = isSsml || !PiperVoiceStore.isEnabled(prefs) || voice.isScriptVariant()
                 || settings.isAppEspeakOnly()
-                || (isSingleCharacterUtterance && PiperVoiceStore.espeakForCharacters(prefs));
+                || (isSingleCharacterUtterance && PiperVoiceStore.espeakForCharacters(prefs))
+                || espeakSaysCapital;
         // Language detection also works with eSpeak alone: "Detect the
         // language of each sentence" (Arabic, Cyrillic, Bengali, Devanagari
         // script) and "Recognise European languages" split the text and each
@@ -1314,15 +1338,19 @@ public class TtsService extends TextToSpeechService {
         // Capitals parameter (pitch raise / beep / "capital") only exists in
         // its wavegen, which the natural path never runs - a capital read by
         // a natural voice sounded exactly like a lowercase one. Mode >= 3
-        // raises pitch by that many Hz there; here it scales the natural
-        // pitch by the same Hz over a ~120 Hz base. Mode 1 beeps, mode 2
-        // says the word (prefixed below, once the voice is actually loaded).
+        // raises pitch there (3 = eSpeak's default raise of 20); here it
+        // shifts the natural pitch by as many 1/100 octaves. Mode 1 beeps, mode 2
+        // says the word (prefixed below, once the voice is actually loaded;
+        // English voices only - other languages went to eSpeak above).
         // Running text (scope = all) keeps eSpeak's per-word treatment only.
-        final boolean singleCapital = isSingleCharacterUtterance
-                && isSingleUpperLetter(originalText);
         final int capitalsMode = singleCapital && !espeakOnly ? settings.getCapitals() : 0;
         if (capitalsMode >= 3) {
-            mCapitalsPitchBoost = 1f + capitalsMode / 120f;
+            // eSpeak's own rule (translate.c): 3 means a raise of 20, larger
+            // values are the raise itself, in pitch-setting points; on a
+            // natural voice a point is the same 1/100 octave step
+            // RequestSettings.naturalPitch uses.
+            final int raise = capitalsMode == 3 ? 20 : capitalsMode;
+            mCapitalsPitchBoost = (float) Math.pow(2.0, raise / 100.0);
         } else if (capitalsMode == 1) {
             mCapitalsBeep = true;
         } else if (capitalsMode == 2 && natural != null) {

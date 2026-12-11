@@ -124,6 +124,11 @@
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_sound"
           app:iconSpaceReserved="false">
+        <!-- not on Wear -->
+        <Preference
+            android:key="action_preview_pauses"
+            android:title="@string/test_audio_optimizer_title"
+            app:iconSpaceReserved="false" />
         <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
             android:key="espeak_pitch_range"
             android:title="@string/espeak_pitch_range"
@@ -138,86 +143,25 @@
             android:summary="@string/setting_smooth_harmonics_summary"
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
-        <PreferenceScreen
-            android:key="sub_audio_optimizer"
+        <ListPreference
+            android:key="espeak_audio_optimizer_level"
             android:title="@string/setting_audio_optimizer"
-            android:summary="@string/setting_audio_optimizer_screen_summary"
-            app:iconSpaceReserved="false">
-          <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-              android:title="@string/category_optimizer_profile"
-              app:iconSpaceReserved="false">
-            <ListPreference
-                android:key="espeak_audio_optimizer_level"
-                android:title="@string/setting_audio_optimizer_profile"
-                android:entries="@array/audio_profile_entries"
-                android:entryValues="@array/audio_profile_values"
-                android:defaultValue="off"
-                app:useSimpleSummaryProvider="true"
-                app:iconSpaceReserved="false" />
-            <!-- not on Wear -->
-            <Preference
-                android:key="action_preview_audio_optimizer"
-                android:title="@string/test_audio_optimizer_title"
-                app:iconSpaceReserved="false" />
-          </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-          <!-- shown only for the Custom preset, the one that reads them -->
-          <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-              android:key="category_optimizer_modules"
-              android:title="@string/category_optimizer_modules"
-              app:iconSpaceReserved="false">
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_glottal_tilt"
-                android:title="@string/setting_opt_glottal_tilt"
-                android:summary="@string/setting_opt_glottal_tilt_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_sibilant_bypass"
-                android:title="@string/setting_opt_sibilant_bypass"
-                android:summary="@string/setting_opt_sibilant_bypass_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_warmth"
-                android:title="@string/setting_opt_warmth"
-                android:summary="@string/setting_opt_warmth_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_presence"
-                android:title="@string/setting_opt_presence"
-                android:summary="@string/setting_opt_presence_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_leveler"
-                android:title="@string/setting_opt_leveler"
-                android:summary="@string/setting_opt_leveler_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_limiter"
-                android:title="@string/setting_opt_limiter"
-                android:summary="@string/setting_opt_limiter_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-            <SwitchPreferenceCompat
-                android:key="espeak_opt_declicker"
-                android:title="@string/setting_opt_declicker"
-                android:summary="@string/setting_opt_declicker_summary"
-                android:defaultValue="true"
-                app:iconSpaceReserved="false" />
-          </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-        </PreferenceScreen>
+            android:entries="@array/audio_profile_entries"
+            android:entryValues="@array/audio_profile_values"
+            android:defaultValue="off"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- shown only for the Custom preset, the one that reads them -->
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_opt_parts"
+            android:title="@string/category_optimizer_modules"
+            android:entries="@array/optimizer_parts_entries"
+            android:entryValues="@array/optimizer_parts_values"
+            app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_pauses"
           app:iconSpaceReserved="false">
-        <!-- not on Wear -->
-        <Preference
-            android:key="action_preview_pauses"
-            android:title="@string/test_pauses_title"
-            app:iconSpaceReserved="false" />
         <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
             android:key="espeak_pause_scale"
             android:title="@string/setting_pause_scale"
@@ -268,11 +212,6 @@
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_punctuation"
           app:iconSpaceReserved="false">
-        <!-- not on Wear -->
-        <Preference
-            android:key="action_preview_punctuation"
-            android:title="@string/test_punctuation_title"
-            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="espeak_punctuation_sounds"
             android:title="@string/setting_punctuation_sounds"
@@ -302,7 +241,7 @@
             android:title="@string/setting_capitals"
             android:entries="@array/capitals_entries"
             android:entryValues="@array/capitals_values"
-            android:defaultValue="3"
+            android:defaultValue="30"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <ListPreference
@@ -356,6 +295,25 @@
             android:defaultValue="off"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="espeak_phrase_pauses"
+            android:title="@string/setting_phrase_pauses"
+            android:summary="@string/setting_phrase_pauses_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <!-- Indian languages only: each row is gated on an Indian voice -->
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:title="@string/category_indian_languages"
+          app:iconSpaceReserved="false">
+        <ListPreference
+            android:key="espeak_indian_numbering_voices"
+            android:title="@string/setting_indian_numbering"
+            android:entries="@array/indian_numbering_entries"
+            android:entryValues="@array/indian_numbering_values"
+            android:defaultValue="indian"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
         <!-- not on Wear -->
         <SwitchPreferenceCompat
             android:key="espeak_spoken_diacritics"
@@ -368,12 +326,6 @@
             android:key="espeak_hinglish"
             android:title="@string/setting_hinglish"
             android:summary="@string/setting_hinglish_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_phrase_pauses"
-            android:title="@string/setting_phrase_pauses"
-            android:summary="@string/setting_phrase_pauses_summary"
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
@@ -439,14 +391,6 @@
             android:title="@string/test_numbers_title"
             app:iconSpaceReserved="false" />
         <ListPreference
-            android:key="espeak_indian_numbering_voices"
-            android:title="@string/setting_indian_numbering"
-            android:entries="@array/indian_numbering_entries"
-            android:entryValues="@array/indian_numbering_values"
-            android:defaultValue="indian"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
             android:key="espeak_digit_grouping"
             android:title="@string/setting_digit_grouping"
             android:entries="@array/digit_grouping_entries"
@@ -462,77 +406,19 @@
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_number_everyday"
+          android:title="@string/category_number_reading"
           app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_read_money"
-            android:title="@string/setting_read_money"
-            android:summary="@string/setting_read_money_summary"
-            android:defaultValue="false"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_read_everyday"
+            android:title="@string/category_number_everyday"
+            android:entries="@array/read_everyday_entries"
+            android:entryValues="@array/read_everyday_values"
             app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_phone_numbers"
-            android:title="@string/setting_read_phone_numbers"
-            android:summary="@string/setting_read_phone_numbers_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_codes"
-            android:title="@string/setting_read_codes"
-            android:summary="@string/setting_read_codes_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_dates"
-            android:title="@string/setting_read_dates"
-            android:summary="@string/setting_read_dates_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_number_stem"
-          app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_read_math"
-            android:title="@string/setting_read_math"
-            android:summary="@string/setting_read_math_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_fractions"
-            android:title="@string/setting_read_fractions"
-            android:summary="@string/setting_read_fractions_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_sub_super"
-            android:title="@string/setting_read_sub_super"
-            android:summary="@string/setting_read_sub_super_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_dimensions"
-            android:title="@string/setting_read_dimensions"
-            android:summary="@string/setting_read_dimensions_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_temperatures"
-            android:title="@string/setting_read_temperatures"
-            android:summary="@string/setting_read_temperatures_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_roman_numerals"
-            android:title="@string/setting_read_roman_numerals"
-            android:summary="@string/setting_read_roman_numerals_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_read_ordinals"
-            android:title="@string/setting_read_ordinals"
-            android:summary="@string/setting_read_ordinals_summary"
-            android:defaultValue="false"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_read_stem"
+            android:title="@string/category_number_stem"
+            android:entries="@array/read_stem_entries"
+            android:entryValues="@array/read_stem_values"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
@@ -709,6 +595,12 @@
 
   <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
       android:title="@string/category_app">
+    <SwitchPreferenceCompat
+        android:key="show_advanced"
+        android:title="@string/setting_show_advanced"
+        android:summary="@string/setting_show_advanced_summary"
+        android:defaultValue="false"
+        android:icon="@drawable/ic_tune" />
     <!-- Per-app speech control and the backup tools: the things that
          apply to the whole engine rather than to one voice or topic. -->
     <PreferenceScreen
@@ -719,23 +611,11 @@
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_all_apps"
           app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_force_rate"
-            android:title="@string/setting_force_rate"
-            android:summary="@string/setting_force_rate_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_force_pitch"
-            android:title="@string/setting_force_pitch"
-            android:summary="@string/setting_force_pitch_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_force_volume"
-            android:title="@string/setting_force_volume"
-            android:summary="@string/setting_force_volume_summary"
-            android:defaultValue="false"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_force_set"
+            android:title="@string/setting_force_set"
+            android:entries="@array/force_entries"
+            android:entryValues="@array/force_values"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="espeak_allow_other_apps"
@@ -777,9 +657,9 @@
           android:title="@string/category_presets"
           app:iconSpaceReserved="false">
         <Preference
-            android:key="action_recommended_defaults"
-            android:title="@string/setting_recommended_defaults"
-            android:summary="@string/setting_recommended_defaults_summary"
+            android:key="action_nvda_defaults"
+            android:title="@string/setting_nvda_defaults"
+            android:summary="@string/setting_nvda_defaults_summary"
             app:iconSpaceReserved="false" />
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:key="category_preset_list"

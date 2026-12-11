@@ -110,13 +110,13 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getCapitals(), is(VoiceSettings.DEFAULT_CAPITALS));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         assertThat(settings.isUnicodeNormalizationEnabled(), is(true));
 
         try {
@@ -124,7 +124,7 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -132,8 +132,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -153,19 +153,19 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("male"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("male"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -173,8 +173,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -192,19 +192,19 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("female"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("female"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -212,8 +212,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -233,8 +233,8 @@ public class VoiceSettingsTest
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
@@ -249,8 +249,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -277,19 +277,19 @@ public class VoiceSettingsTest
 
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(settingValue));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(settingValue));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -297,8 +297,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -330,19 +330,19 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("klatt2-old"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("klatt2-old"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -350,8 +350,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -371,8 +371,8 @@ public class VoiceSettingsTest
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
@@ -387,8 +387,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -416,19 +416,19 @@ public class VoiceSettingsTest
 
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(settingValue));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(settingValue));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -436,8 +436,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -464,19 +464,19 @@ public class VoiceSettingsTest
 
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(settingValue));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -484,8 +484,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -512,19 +512,19 @@ public class VoiceSettingsTest
 
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(settingValue));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -532,8 +532,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(settingValue));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -560,7 +560,7 @@ public class VoiceSettingsTest
 
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
@@ -572,7 +572,7 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -610,11 +610,11 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
         assertThat(settings.getPunctuationCharacters(), is(".?!"));
 
         try {
@@ -622,7 +622,7 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -630,7 +630,7 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
             assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_PUNCTUATION_CHARACTERS), is(".?!"));
         } catch (JSONException e) {
@@ -653,19 +653,19 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("klatt4"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("klatt4"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(VoiceSettings.DEFAULT_PITCH));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -673,8 +673,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -697,8 +697,8 @@ public class VoiceSettingsTest
         assertThat(settings.getPitch(), is(VoiceSettings.DEFAULT_PITCH));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
@@ -713,8 +713,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }
@@ -733,19 +733,19 @@ public class VoiceSettingsTest
         SpeechSynthesis synth = new SpeechSynthesis(getContext(), mCallback);
         VoiceSettings settings = new VoiceSettings(prefs, synth);
         assertThat(settings.getVoiceVariant().toString(), is("max"));
-        assertThat(settings.getRate(), is(synth.Rate.getDefaultValue()));
+        assertThat(settings.getRate(), is(VoiceSettings.DEFAULT_RATE));
         assertThat(settings.getPitch(), is(75));
         assertThat(settings.getPitchRange(), is(VoiceSettings.DEFAULT_PITCH_RANGE));
         assertThat(settings.getVolume(), is(synth.Volume.getDefaultValue()));
-        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_NONE));
-        assertThat(settings.getPunctuationCharacters(), is(nullValue()));
+        assertThat(settings.getPunctuationLevel(), is(SpeechSynthesis.PUNCT_SOME));
+        assertThat(settings.getPunctuationCharacters(), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
 
         try {
             JSONObject json = toJSON(settings);
             assertThat(json.opt(PRESET_VARIANT), is(instanceOf(String.class)));
             assertThat((String)json.opt(PRESET_VARIANT), is("max"));
             assertThat(json.opt(PRESET_RATE), is(instanceOf(Integer.class)));
-            assertThat((Integer)json.opt(PRESET_RATE), is(synth.Rate.getDefaultValue()));
+            assertThat((Integer)json.opt(PRESET_RATE), is(VoiceSettings.DEFAULT_RATE));
             assertThat(json.opt(PRESET_PITCH), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_PITCH), is(75));
             assertThat(json.opt(PRESET_PITCH_RANGE), is(instanceOf(Integer.class)));
@@ -753,8 +753,8 @@ public class VoiceSettingsTest
             assertThat(json.opt(PRESET_VOLUME), is(instanceOf(Integer.class)));
             assertThat((Integer)json.opt(PRESET_VOLUME), is(synth.Volume.getDefaultValue()));
             assertThat(json.opt(PRESET_PUNCTUATION_LEVEL), is(instanceOf(String.class)));
-            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("none"));
-            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(nullValue()));
+            assertThat((String)json.opt(PRESET_PUNCTUATION_LEVEL), is("some"));
+            assertThat(json.opt(PRESET_PUNCTUATION_CHARACTERS), is(VoiceSettings.PUNCTUATION_CHARS_SOME));
         } catch (JSONException e) {
             assertThat(e.toString(), is(nullValue())); // This will be false; used to report exception.
         }

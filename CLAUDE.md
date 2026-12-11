@@ -28,6 +28,15 @@ suites, editor integrations, and packaging tools have been removed.
 Key invariants:
 - **NVDA parity**: every non-Indian eSpeak voice reaches eSpeak with exactly
   the text NVDA would hand it. Extras are opt-in settings that default off.
+  Defaults match NVDA's out-of-the-box eSpeak (2026-12-11): rate 191 wpm
+  (`VoiceSettings.DEFAULT_RATE`, NVDA's 30%), punctuation "some", capitals
+  raised 30 (`DEFAULT_CAPITALS`, NVDA's capPitchChange), variant max, pitch
+  40, inflection 75. Settings show only NVDA's own controls until "Show
+  advanced options" (`show_advanced`); a new extra row goes in
+  `SettingsBuilder.ADVANCED_KEYS` and, if it can be switched on, in
+  `EspeakApp.usesExtras` (the one-time migration keeps advanced on for users
+  of extras) and `VoiceSettings.NVDA_RESET_KEYS`. Groups of switches are one
+  `SwitchSetPreference` row each; the switches stay the stored prefs.
 - **Direct Boot**: all settings and engine data live in device-protected
   storage (`EspeakApp.getStorageContext()`) so TTS speaks before unlock.
 - **Concurrency**: background work goes through `EspeakApp.runAsync()`.
@@ -485,9 +494,11 @@ voices" does not, so voices can still be deleted to free space.
   Capitals parameter lives in its wavegen, so a capital read by a natural
   voice (characters pref off) got no pitch raise/beep/"capital". For a
   single capital letter `TtsService` now applies it itself: pitch modes
-  scale the natural pitch by 1+Hz/120, beep mode writes the switch-cue
+  shift the natural pitch by eSpeak's raise (3 = 20 points) in 1/100 octaves, beep mode writes the switch-cue
   tone first, say mode prefixes "capital " once the voice is loaded
-  (English word, any voice). Scope "all" in running text still only gets
+  on an English natural voice; on any other language's natural voice the
+  lone capital goes to eSpeak (`espeakSaysCapital`), which says "capital"
+  in that language, as it does without natural voices. Scope "all" in running text still only gets
   eSpeak's per-word treatment.
 - **Threading.** Phonemizing goes through `sSynthLock` like every other
   espeak_* call and switches the native voice, so it clears `sLastVoiceKey`.

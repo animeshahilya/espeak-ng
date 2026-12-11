@@ -119,7 +119,20 @@
   <string name="capitals_none">None</string>
   <string name="capitals_sound">Play a beep</string>
   <string name="capitals_pitch">Raise pitch, subtle</string>
-  <string name="capitals_pitch_moderate">Raise pitch, moderate</string>
+  <string name="capitals_pitch_nvda">Raise pitch, like NVDA</string>
+  <string name="category_indian_languages">Indian languages</string>
+  <string name="category_number_reading">Read as words</string>
+  <string name="setting_force_set">Apps can\'t change my</string>
+  <string name="setting_force_rate_short">Speech rate</string>
+  <string name="setting_force_pitch_short">Pitch</string>
+  <string name="setting_force_volume_short">Volume</string>
+  <string name="setting_nvda_defaults">Reset to NVDA defaults</string>
+  <string name="setting_nvda_defaults_summary">Speech settings as NVDA\'s eSpeak starts</string>
+  <string name="nvda_defaults_confirm">Put voice, rate, pitch, punctuation, capitals and every reading option back to how NVDA\'s eSpeak starts? Natural voices, dictionary, presets and app settings stay.</string>
+  <string name="nvda_defaults_reset">Reset</string>
+  <string name="nvda_defaults_applied">NVDA defaults restored</string>
+  <string name="setting_show_advanced">Show advanced options</string>
+  <string name="setting_show_advanced_summary">Off shows only the settings NVDA has</string>
   <string name="capitals_pitch_strong">Raise pitch, strong</string>
   <string name="capitals_say">Say \"capital\"</string>
   <string name="setting_wordgap">Pause between words</string>
@@ -151,9 +164,6 @@
   <string name="test_voice_title">Test voice</string>
   <string name="test_voice_summary">Plays a sample with your settings</string>
   <string name="test_voice_sample">This is a sample of eSpeak NG speech synthesis.</string>
-  <string name="setting_recommended_defaults">Apply recommended reading style</string>
-  <string name="setting_recommended_defaults_summary" formatted="false">Max variant, 40% pitch, 75% variation, higher pitch for capitals</string>
-  <string name="recommended_defaults_applied" formatted="false">Recommended reading style applied (Max variant, 40% pitch, 75% inflection, capital pitch raise)</string>
   <string name="setting_digit_grouping">Read digits</string>
   <string name="digit_group_off">Off</string>
   <string name="digit_group_single_pause">Digits with pause (1… 2… 3)</string>

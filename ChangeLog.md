@@ -7,6 +7,30 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased (Android and NVDA add-on)
+
+*  **Settings**:
+   *  Settings are grouped by topic, and Back or turning the phone returns you to where you were.
+   *  New installs start like NVDA's eSpeak: punctuation at "Some", NVDA's normal speed, and capitals a little higher in pitch.
+   *  Settings now show only what NVDA offers. Turn on "Show advanced options" for the rest; it is already on if you use any of them.
+   *  "Reset to NVDA defaults" replaces "Apply recommended reading style".
+   *  Fewer rows: number reading, sound enhancement parts and "Keep my rate, pitch, volume" are now one choice each, and the Indian language options sit together.
+*  **Natural voices**:
+   *  A natural voice that is still loading gets a moment to finish, so the first sentence no longer switches to eSpeak.
+   *  Switching between Kitten voices now changes the voice you hear.
+   *  Kitten voices take about a quarter of the storage they did.
+   *  Capital letters read by a natural voice now get the pitch raise, beep or "capital" you chose.
+   *  Arabic natural voices read ظ correctly again.
+*  **Languages**:
+   *  Added Coptic.
+   *  Kurdish reads amounts before the currency ("€5" is "pênc euro") and ranges with "heta".
+   *  Fixes for Russian, Hebrew, Arabic, Amharic, Tigrinya, Abkhaz, Cantonese numbers and English abbreviations such as "Mr.".
+*  **Fixes**:
+   *  Fewer cases where speech stopped or hung after an error.
+*  **NVDA add-on**:
+   *  Natural voice settings are no longer lost when two changes are saved at once.
+   *  Switching synthesizers or deleting a voice while another loads no longer stops natural voices.
+
 ### 2.16 (Android and NVDA add-on)
 
 *  **Natural voices**:

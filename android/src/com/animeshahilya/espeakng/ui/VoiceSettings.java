@@ -247,9 +247,19 @@ public class VoiceSettings {
     public static final String PUNCTUATION_CHARS_MOST = PUNCTUATION_CHARS_SOME + "()[]{}/@#$%&*+=<>_~^|\\";
 
     public static final String DEFAULT_VARIANT = "max";
+    /**
+     * NVDA's out-of-the-box eSpeak rate: its driver starts at 30%, which
+     * maps to 80 + 0.3 * (449 - 80) = 191 words a minute (eSpeak's own
+     * default is 175). Android's normal speech rate reads at this.
+     */
+    public static final int DEFAULT_RATE = 191;
     public static final int DEFAULT_PITCH = 40;
     public static final int DEFAULT_PITCH_RANGE = 75;
-    public static final int DEFAULT_CAPITALS = 3;
+    /**
+     * NVDA raises the pitch of a capital by its capPitchChange, 30 by
+     * default (points of the pitch setting); eSpeak's own "3" raises 20.
+     */
+    public static final int DEFAULT_CAPITALS = 30;
 
     /** The app this request is for (Speech by app), or null. */
     private String mCaller;
@@ -309,7 +319,9 @@ public class VoiceSettings {
 
         int rate = getPreferenceValue(PREF_RATE, Integer.MIN_VALUE);
         if (rate == Integer.MIN_VALUE) {
-            rate = (int)((float)getPreferenceValue(PREF_DEFAULT_RATE, 100) / 100 * (float)mEngine.Rate.getDefaultValue());
+            rate = mPreferences.contains(PREF_DEFAULT_RATE)
+                    ? (int)((float)getPreferenceValue(PREF_DEFAULT_RATE, 100) / 100 * (float)mEngine.Rate.getDefaultValue())
+                    : DEFAULT_RATE;
         }
 
         if (isRateBoostEnabled()) {
@@ -355,7 +367,8 @@ public class VoiceSettings {
                     : PUNCTUATION_PRESET_NONE.equals(app) ? SpeechSynthesis.PUNCT_NONE
                     : SpeechSynthesis.PUNCT_SOME;
         }
-        return clamp(mEngine.Punctuation, getPreferenceValue(PREF_PUNCTUATION_LEVEL, mEngine.Punctuation));
+        // Never chosen: NVDA's default symbol level, "some".
+        return clamp(mEngine.Punctuation, getPreferenceValue(PREF_PUNCTUATION_LEVEL, SpeechSynthesis.PUNCT_SOME));
     }
 
     public String getPunctuationCharacters() {
@@ -364,7 +377,11 @@ public class VoiceSettings {
             return PUNCTUATION_PRESET_SOME.equals(app) ? PUNCTUATION_CHARS_SOME
                     : PUNCTUATION_PRESET_MOST.equals(app) ? PUNCTUATION_CHARS_MOST : null;
         }
-        return mPreferences.getString(PREF_PUNCTUATION_CHARACTERS, null);
+        final String chars = mPreferences.getString(PREF_PUNCTUATION_CHARACTERS, null);
+        if (chars == null && parsePreference(PREF_PUNCTUATION_LEVEL) == null) {
+            return PUNCTUATION_CHARS_SOME; // never chosen: NVDA's "some"
+        }
+        return chars;
     }
 
     /** The calling app's punctuation preset (none/some/most/all), "" for the main setting. */
@@ -891,5 +908,36 @@ public class VoiceSettings {
     }
 
     // What's-new dialog: last version code the user has seen. Not a UI row.
-    public static final String PREF_WHATS_NEW_SEEN = "espeak_whats_new_seen";
+/** Shows the rows beyond NVDA's own eSpeak settings ({@code SettingsBuilder.ADVANCED_KEYS}). */
+    public static final String PREF_SHOW_ADVANCED = "show_advanced";
+
+    /**
+     * What "Reset to NVDA defaults" clears: how speech sounds and reads.
+     * Natural voices, the dictionary, presets, app and language cards, the
+     * sleep timer and app permissions are the user's setup and stay.
+     * Per-script language keys go too.
+     */
+    public static final String[] NVDA_RESET_KEYS = {
+            PREF_VARIANT, PREF_RATE, PREF_DEFAULT_RATE, PREF_RATE_BOOST_LEVEL, PREF_RATE_BOOST,
+            PREF_RATE_BOOST_MULTIPLIER, PREF_PITCH, PREF_PITCH_RANGE, PREF_VOLUME,
+            PREF_PUNCTUATION_LEVEL, PREF_PUNCTUATION_CHARACTERS, PREF_CAPITALS, PREF_CAPITALS_SCOPE,
+            PREF_WORD_GAP, PREF_PAUSE_SCALE, PREF_SMOOTH_HARMONICS, PREF_AUDIO_OPTIMIZER_LEVEL,
+            PREF_AUDIO_OPTIMIZER, PREF_AUDIO_PROFILE, PREF_OPTIMIZER_GLOTTAL_TILT,
+            PREF_OPTIMIZER_SIBILANT_BYPASS, PREF_OPTIMIZER_WARMTH, PREF_OPTIMIZER_PRESENCE,
+            PREF_OPTIMIZER_LEVELER, PREF_OPTIMIZER_LIMITER, PREF_OPTIMIZER_DECLICKER,
+            PREF_UNICODE_NORMALIZATION, PREF_EMOJI_PROCESSING, PREF_EMOJI_LANGUAGE,
+            PREF_READING_MODE, PREF_REPEATED_CHARS, PREF_INTONATION_STYLE, PREF_PHONETIC_LETTERS,
+            PREF_NATO_SPELLING, PREF_PUNCTUATION_SOUNDS, PREF_NAME_QUOTED_SYMBOLS, PREF_PHRASE_PAUSES,
+            PREF_BETTER_PRONUNCIATION, PREF_CLEAN_MARKDOWN, PREF_SIMPLIFY_URLS,
+            PREF_EXPAND_ABBREVIATIONS, PREF_NORMALIZE_TECH_WORDS, PREF_SPLIT_CAMEL_CASE,
+            PREF_INDIAN_NUMBERING_VOICES, PREF_INDIAN_NUMBERING, PREF_SPOKEN_DIACRITICS, PREF_HINGLISH,
+            PREF_DIGIT_GROUPING, PREF_DIGIT_GROUP_THRESHOLD, PREF_SPEAK_DIGITS,
+            PREF_READ_MONEY, PREF_READ_CODES, PREF_READ_DATES, PREF_READ_DIMENSIONS,
+            PREF_READ_TEMPERATURES, PREF_READ_ROMAN_NUMERALS, PREF_READ_PHONE_NUMBERS, PREF_READ_MATH,
+            PREF_READ_FRACTIONS, PREF_READ_SUB_SUPER, PREF_READ_ORDINALS,
+            PREF_NUMBERS_LANGUAGE, PREF_SWITCHING_SENSITIVITY, PREF_FOLLOW_KEYBOARD_LANGUAGE,
+            PREF_DETECT_LATIN_LANGUAGES, PREF_DETECT_SCRIPT_LANGUAGES,
+    };
+
+        public static final String PREF_WHATS_NEW_SEEN = "espeak_whats_new_seen";
 }

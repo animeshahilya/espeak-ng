@@ -15,6 +15,7 @@
  */
 
 package com.animeshahilya.espeakng;
+import java.util.Map;
 import com.animeshahilya.espeakng.text.BundledData;
 import com.animeshahilya.espeakng.text.NvdaCharacterDescriptions;
 import com.animeshahilya.espeakng.text.HinglishReader;
@@ -318,9 +319,64 @@ public class EspeakApp extends Application {
                 changed = true;
             }
         }
+        if (!settings.getBoolean(NVDA_DEFAULTS_MIGRATED, false)) {
+            // 2026-12-11, NVDA's defaults: eSpeak's capital raise "3" (20)
+            // becomes NVDA's 30, and settings now hide the extras until
+            // "Show advanced options" is on - turned on here for anyone
+            // already using one, so nothing they set disappears.
+            if ("3".equals(settings.getString(VoiceSettings.PREF_CAPITALS, null))) {
+                editor.putString(VoiceSettings.PREF_CAPITALS, Integer.toString(VoiceSettings.DEFAULT_CAPITALS));
+            }
+            if (!settings.contains(VoiceSettings.PREF_SHOW_ADVANCED) && usesExtras(settings)) {
+                editor.putBoolean(VoiceSettings.PREF_SHOW_ADVANCED, true);
+            }
+            editor.putBoolean(NVDA_DEFAULTS_MIGRATED, true);
+            changed = true;
+        }
         if (changed) {
             editor.apply();
         }
+    }
+
+    private static final String NVDA_DEFAULTS_MIGRATED = "nvda_defaults_migrated";
+
+    /** True when a setting only "Show advanced options" shows is in use. */
+    static boolean usesExtras(android.content.SharedPreferences s) {
+        for (String key : new String[] {
+                VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_PUNCTUATION_SOUNDS,
+                VoiceSettings.PREF_NAME_QUOTED_SYMBOLS, VoiceSettings.PREF_PHRASE_PAUSES,
+                VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_CLEAN_MARKDOWN,
+                VoiceSettings.PREF_SIMPLIFY_URLS, VoiceSettings.PREF_EXPAND_ABBREVIATIONS,
+                VoiceSettings.PREF_NORMALIZE_TECH_WORDS, VoiceSettings.PREF_SPLIT_CAMEL_CASE,
+                VoiceSettings.PREF_READ_MONEY, VoiceSettings.PREF_READ_CODES, VoiceSettings.PREF_READ_DATES,
+                VoiceSettings.PREF_READ_DIMENSIONS, VoiceSettings.PREF_READ_TEMPERATURES,
+                VoiceSettings.PREF_READ_ROMAN_NUMERALS, VoiceSettings.PREF_READ_PHONE_NUMBERS,
+                VoiceSettings.PREF_READ_MATH, VoiceSettings.PREF_READ_FRACTIONS,
+                VoiceSettings.PREF_READ_SUB_SUPER, VoiceSettings.PREF_READ_ORDINALS,
+                VoiceSettings.PREF_FORCE_RATE, VoiceSettings.PREF_FORCE_PITCH, VoiceSettings.PREF_FORCE_VOLUME,
+                VoiceSettings.PREF_ALLOW_OTHER_APPS, VoiceSettings.PREF_DETECT_LATIN_LANGUAGES,
+                VoiceSettings.PREF_DETECT_SCRIPT_LANGUAGES, VoiceSettings.PREF_FOLLOW_KEYBOARD_LANGUAGE}) {
+            try {
+                if (s.getBoolean(key, false)) return true;
+            } catch (ClassCastException e) {
+                return true; // set somehow: keep it in view
+            }
+        }
+        for (Map.Entry<String, ?> e : s.getAll().entrySet()) {
+            final String key = e.getKey();
+            final Object v = e.getValue();
+            final String value = v == null ? "" : v.toString();
+            if ((key.equals(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL) && !"off".equals(value))
+                    || (key.equals(VoiceSettings.PREF_READING_MODE) && !"normal".equals(value))
+                    || (key.equals(VoiceSettings.PREF_PHONETIC_LETTERS) && !"off".equals(value))
+                    || (key.equals(VoiceSettings.PREF_DIGIT_GROUPING) && !"off".equals(value))
+                    || ((key.startsWith("app_") || key.startsWith("lang_")
+                            || key.startsWith(com.animeshahilya.espeakng.text.ScriptLanguages.PREF_PREFIX))
+                            && !value.isEmpty())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -479,6 +479,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return "piper neural human natural voices download";
             case "action_recent_speech":
                 return "recent speech history repeat last said";
+            case "espeak_read_everyday":
+                return "money currency phone numbers codes otp pin dates";
+            case "espeak_read_stem":
+                return "math fractions subscript superscript dimensions temperature roman numerals ordinals";
+            case "espeak_force_set":
+                return "keep lock force rate speed pitch volume apps";
+            case "espeak_opt_parts":
+                return "warmth clarity buzz loudness limiter distortion clicks";
+            case "show_advanced":
+                return "advanced more options simple nvda";
+            case "action_nvda_defaults":
+                return "reset defaults nvda recommended restore";
             case "espeak_supported_languages":
                 return "languages list picker show favorites voices";
             default:
