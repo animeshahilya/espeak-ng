@@ -80,6 +80,31 @@ public final class SettingsDialogs {
             View title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             if (title != null) {
                 androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+                focusTitle(title);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Puts accessibility focus on a dialog's title when a screen reader is
+     * running, so the user hears which dialog opened before reaching its
+     * buttons or fields. Input focus is untouched (a text field still gets
+     * the keyboard); this only moves the accessibility cursor, and only
+     * when the system says one is on.
+     */
+    public static void focusTitle(View title) {
+        if (title == null) {
+            return;
+        }
+        try {
+            android.view.accessibility.AccessibilityManager am =
+                    (android.view.accessibility.AccessibilityManager)
+                            title.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+            if (am != null && am.isEnabled()) {
+                title.performAccessibilityAction(
+                        android.view.accessibility.AccessibilityNodeInfo
+                                .ACTION_ACCESSIBILITY_FOCUS, null);
             }
         } catch (Exception ignored) {
         }
@@ -136,6 +161,7 @@ public final class SettingsDialogs {
         }
 
         SettingsDialogs.show(dialog);
+        focusTitle(aboutTitle);
     }
 
     private static final String FEEDBACK_GROUP_URL =

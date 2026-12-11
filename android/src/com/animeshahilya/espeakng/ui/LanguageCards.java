@@ -282,7 +282,7 @@ public final class LanguageCards {
         cue.setIconSpaceReserved(false);
         cue.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
         page.addPreference(cue);
-        f.pushScreen(page);
+        f.pushScreen(page, "language_card_" + lang);
     }
 
     /** Names the stored key of one card field. */

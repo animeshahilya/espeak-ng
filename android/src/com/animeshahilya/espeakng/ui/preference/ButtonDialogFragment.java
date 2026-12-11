@@ -70,12 +70,15 @@ abstract class ButtonDialogFragment extends PreferenceDialogFragmentCompat {
         }
         // Dialog titles are swipe-down headings for TalkBack, matching the
         // preference categories. Done here (not onCreateDialog) because the
-        // title view only exists once the dialog is shown.
+        // title view only exists once the dialog is shown. With a screen
+        // reader on, accessibility focus lands on the title so the user
+        // hears which setting they are editing before its controls.
         try {
             android.view.View title =
                     dialog.findViewById(androidx.appcompat.R.id.alertTitle);
             if (title != null) {
                 androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
+                com.animeshahilya.espeakng.ui.SettingsDialogs.focusTitle(title);
             }
         } catch (Exception ignored) {
         }

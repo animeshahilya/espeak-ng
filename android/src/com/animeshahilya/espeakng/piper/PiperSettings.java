@@ -536,10 +536,10 @@ public final class PiperSettings {
         return screen;
     }
 
-    private static void open(SettingsFragment f, PreferenceScreen screen) {
+    private static void open(SettingsFragment f, PreferenceScreen screen, String openerKey) {
         releasePlayer(SAMPLE);
         onShown(screen);
-        f.pushScreen(screen);
+        f.pushScreen(screen, openerKey);
     }
 
     /** A plain row; null {@code click} makes it text only. */
@@ -574,7 +574,7 @@ public final class PiperSettings {
                         buildLanguages(f, s, prefs);
                     }
                 }, null);
-        open(f, screen);
+        open(f, screen, KEY_DOWNLOAD);
     }
 
     /** Loads the catalog into the Download page: a loading row, then the languages. */
@@ -651,7 +651,7 @@ public final class PiperSettings {
                 summary = context.getString(R.string.piper_language_have, summary, have);
             }
             screen.addPreference(row(context, "piper_lang_" + key, title, summary,
-                    () -> openLanguage(f, prefs, voices)));
+                    () -> openLanguage(f, prefs, voices, "piper_lang_" + key)));
         }
         screen.addPreference(row(context, null, context.getString(R.string.piper_refresh),
                 context.getString(R.string.piper_refresh_summary), () -> loadCatalog(f, screen, prefs, true)));
@@ -659,7 +659,8 @@ public final class PiperSettings {
 
     private static void openLanguage(final SettingsFragment f,
                                      final SharedPreferences prefs,
-                                     final List<PiperDownloads.CatalogVoice> voices) {
+                                     final List<PiperDownloads.CatalogVoice> voices,
+                                     final String openerKey) {
         final Context context = f.requireContext();
         open(f, newPage(f, context.getString(R.string.piper_choose_voice, languageName(voices.get(0).family)),
                 s -> {
@@ -705,7 +706,7 @@ public final class PiperSettings {
                             p.setSummary(voiceSummary(context, v, p.getParent() == s));
                         }
                     }
-                }));
+                }), openerKey);
     }
 
     /** "India" in the phone's language, from the voice's region code. */
@@ -824,7 +825,7 @@ public final class PiperSettings {
             } else {
                 onShown(s); // finished or failed: show what the voice is now
             }
-        }));
+        }), v.key);
     }
 
     /** Language, country, quality and size; who made a community voice and its license. */
@@ -869,7 +870,7 @@ public final class PiperSettings {
                                 speaksText(context, prefs, v)),
                         () -> openInstalled(f, prefs, v.key)));
             }
-        }, null));
+        }, null), KEY_MANAGE);
     }
 
     private static void openInstalled(final SettingsFragment f,
@@ -885,7 +886,7 @@ public final class PiperSettings {
             if (now != null) {
                 addInstalledRows(f, s, prefs, now);
             }
-        }, null));
+        }, null), key);
     }
 
     /** "Speaks Hindi" or "Not speaking any language" for an installed voice. */

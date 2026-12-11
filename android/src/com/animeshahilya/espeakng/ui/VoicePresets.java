@@ -41,7 +41,7 @@ import java.util.List;
 
 /**
  * Presets: named voice setups ("Fast navigation", "Relaxed reading") kept in
- * the app and switched in one tap - from Backup and about -> Presets, the
+ * the app and switched in one tap - from Backup and about, the
  * Voice preset Quick Settings tile ({@link VoicePresetTile}) or Tasker
  * ({@code tts.SettingsReceiver}, extra {@code preset}). Each holds what a
  * {@link VoiceProfile} file holds. A preset is "in use" when the settings
@@ -53,7 +53,6 @@ public final class VoicePresets {
     public static final String PREF_PRESETS = "espeak_presets";
     static final int MAX_NAME = 40;
     private static final String KEY_CATEGORY = "category_preset_list";
-    private static final String KEY_SCREEN = "sub_presets";
 
     private VoicePresets() {
     }
@@ -142,18 +141,11 @@ public final class VoicePresets {
     }
 
     /**
-     * Fills Backup and about -> Presets: one row per preset, then "Save
-     * current settings". Refilled when the page opens (the tile or Tasker
-     * may have switched presets meanwhile).
+     * Fills Backup and about: one row per preset, then "Save current
+     * settings". Refilled on resume (the tile or Tasker may have switched
+     * presets meanwhile); see {@link #refresh}.
      */
     public static void configure(Context context, PreferenceScreen screen, SharedPreferences prefs) {
-        final Preference page = screen.findPreference(KEY_SCREEN);
-        if (page != null) {
-            page.setOnPreferenceClickListener(p -> {
-                fill(context, screen, prefs);
-                return false; // the page still opens
-            });
-        }
         fill(context, screen, prefs);
     }
 

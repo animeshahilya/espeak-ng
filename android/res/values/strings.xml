@@ -743,6 +743,8 @@
   <string name="dict_rule_read_in">%1$s, read in %2$s</string>
   <string name="category_reading">Reading</string>
   <string name="screen_advanced_summary">Sound, pauses, languages, app control</string>
+  <string name="screen_sound_title">Sound</string>
+  <string name="screen_sound_summary">Pitch range, volume, smoother sound, pauses</string>
   <string name="screen_script_languages_title">Language for each script</string>
   <string name="screen_script_languages_summary">Like Hindi words in English text</string>
   <string name="category_sound">Sound</string>

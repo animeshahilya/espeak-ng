@@ -55,8 +55,20 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String DIALOG_FRAGMENT_TAG =
             "androidx.preference.PreferenceFragment.DIALOG";
 
+    private static final String STATE_CHAIN = "settings_screen_chain";
+    private static final String STATE_TARGET = "settings_row_key";
+
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+        // Rotation/process recreation: remember which sub-page was open so
+        // the rebuilt tree can be walked back to it (see onRootScreenReady).
+        if (savedInstanceState != null) {
+            final ArrayList<String> chain = savedInstanceState.getStringArrayList(STATE_CHAIN);
+            if (chain != null && !chain.isEmpty()) {
+                mRestoredChain = chain;
+                mRestoredTargetKey = savedInstanceState.getString(STATE_TARGET);
+            }
+        }
         // The fragment has its own PreferenceManager, separate from the
         // activity's. Everything on this screen persists through it, so it
         // must use the device-protected file that TtsService reads. A
@@ -90,10 +102,85 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     // re-roots itself instead: same manager, no tree rebuild. Back pops
     // through the activity's OnBackPressedCallback (registered in
     // TtsSettingsActivity.onCreate), which calls popToParent() before
-    // finishing. Rotation does not save this stack (no onSaveInstanceState
-    // override), dropping back to the root screen - matching the old
-    // framework dialogs, which never survived rotation either.
-    private final Deque<PreferenceScreen> mScreenStack = new ArrayDeque<>();
+    // finishing. Each stack entry remembers the row that opened the next
+    // page (and the parent's scroll position), so Back puts focus back on
+    // that row instead of the top of the parent: re-scanning a whole page
+    // to return to one row is the single biggest TalkBack friction here.
+    // The stack of screen keys is also saved across rotation
+    // (onSaveInstanceState) and walked again once the tree is rebuilt.
+    private static final class Frame {
+        final PreferenceScreen screen;
+        final String openerKey;
+        final int scrollPosition;
+
+        Frame(PreferenceScreen screen, String openerKey, int scrollPosition) {
+            this.screen = screen;
+            this.openerKey = openerKey;
+            this.scrollPosition = scrollPosition;
+        }
+    }
+
+    private final Deque<Frame> mScreenStack = new ArrayDeque<>();
+    /** The chain of PreferenceScreen keys to restore after recreation. */
+    private ArrayList<String> mRestoredChain;
+    private String mRestoredTargetKey;
+    /** Last row clicked or landed on; saved so rotation can refocus it. */
+    private String mLastRowKey;
+
+    private int currentScrollPosition() {
+        final View root = getView();
+        final View list = root != null
+                ? root.findViewById(androidx.preference.R.id.recycler_view) : null;
+        if (list instanceof androidx.recyclerview.widget.RecyclerView) {
+            final androidx.recyclerview.widget.RecyclerView.LayoutManager lm =
+                    ((androidx.recyclerview.widget.RecyclerView) list).getLayoutManager();
+            if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+                final int pos = ((androidx.recyclerview.widget.LinearLayoutManager) lm)
+                        .findFirstVisibleItemPosition();
+                return Math.max(0, pos);
+            }
+        }
+        return 0;
+    }
+
+    private void pushCurrent(String openerKey) {
+        final PreferenceScreen current = getPreferenceScreen();
+        if (current != null) {
+            mScreenStack.push(new Frame(current, openerKey, currentScrollPosition()));
+        }
+    }
+
+    @Override
+    public void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Screen keys from the root down to the showing page, oldest first.
+        // A page built in code has no key (or sits below one), so the chain
+        // simply stops at the deepest page the rebuilt tree can reach.
+        final ArrayList<String> chain = new ArrayList<>();
+        final ArrayList<Frame> frames = new ArrayList<>(mScreenStack);
+        java.util.Collections.reverse(frames);
+        boolean truncated = false;
+        for (Frame frame : frames) {
+            if (frame.screen == mRootScreen) {
+                continue;
+            }
+            final String key = frame.screen.getKey();
+            if (key == null) {
+                truncated = true; // a page built in code: nothing below it is findable from the root
+                break;
+            }
+            chain.add(key);
+        }
+        final PreferenceScreen showing = getPreferenceScreen();
+        if (!truncated && showing != null && showing != mRootScreen && mSearchResults == null) {
+            final String key = showing.getKey();
+            if (key != null) {
+                chain.add(key);
+            }
+        }
+        outState.putStringArrayList(STATE_CHAIN, chain);
+        outState.putString(STATE_TARGET, mLastRowKey);
+    }
 
     @Override
     public boolean onPreferenceTreeClick(Preference preference) {
@@ -102,11 +189,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             navigateToSearchResult(preference.getKey().substring(SEARCH_RESULT_PREFIX.length()));
             return true;
         }
+        if (preference != null && preference.getKey() != null) {
+            mLastRowKey = preference.getKey();
+        }
         if (preference instanceof PreferenceScreen) {
-            PreferenceScreen current = getPreferenceScreen();
-            if (current != null) {
-                mScreenStack.push(current);
-            }
+            pushCurrent(preference.getKey());
             setPreferenceScreen((PreferenceScreen) preference);
             updateTitle();
             focusFirstRow();
@@ -116,35 +203,89 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     /**
-     * Returns to the parent screen if navigated into a sub-screen.
+     * Returns to the parent screen if navigated into a sub-screen, putting
+     * focus and scroll back on the row that opened the child page.
      *
      * @return true if a sub-screen was showing and the parent restored.
      */
     public boolean popToParent() {
-        PreferenceScreen parent = mScreenStack.poll();
-        if (parent == null) {
+        final Frame frame = mScreenStack.poll();
+        if (frame == null) {
             return false;
         }
-        PiperSettings.onShown(parent); // a natural-voice page refreshes what changed below it
-        setPreferenceScreen(parent);
+        PiperSettings.onShown(frame.screen); // a natural-voice page refreshes what changed below it
+        setPreferenceScreen(frame.screen);
         updateTitle();
-        focusFirstRow();
+        final View view = getView();
+        if (view != null && frame.openerKey != null) {
+            final Frame returning = frame;
+            view.post(() -> {
+                if (!scrollToKey(returning.openerKey)) {
+                    // The opener row is gone (a rebuilt page): land where
+                    // the parent was scrolled, not at its top (which
+                    // focusFirstRow would force).
+                    focusRowAt(returning.scrollPosition);
+                }
+            });
+        } else {
+            focusFirstRow();
+        }
         return true;
+    }
+
+    /** Scrolls to adapter {@code position} and moves accessibility focus there. */
+    private void focusRowAt(final int position) {
+        final View root = getView();
+        if (root == null) {
+            return;
+        }
+        final View list = root.findViewById(androidx.preference.R.id.recycler_view);
+        if (!(list instanceof androidx.recyclerview.widget.RecyclerView)) {
+            focusFirstRow();
+            return;
+        }
+        final androidx.recyclerview.widget.RecyclerView recycler =
+                (androidx.recyclerview.widget.RecyclerView) list;
+        recycler.scrollToPosition(position);
+        final int[] attempts = {0};
+        final Runnable focus = new Runnable() {
+            @Override public void run() {
+                try {
+                    androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
+                            recycler.findViewHolderForAdapterPosition(position);
+                    if (holder != null) {
+                        holder.itemView.performAccessibilityAction(
+                                android.view.accessibility.AccessibilityNodeInfo
+                                        .ACTION_ACCESSIBILITY_FOCUS, null);
+                    } else if (attempts[0]++ < 5) {
+                        recycler.postDelayed(this, 60);
+                    } else {
+                        focusFirstRow();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        };
+        recycler.post(focus);
     }
 
     /**
      * Opens a page built in code (the natural-voice download and voice
      * pages) one level below the current one, so Back returns here.
+     *
+     * @param openerKey key of the row that opened it, for focus restore on
+     *                  Back; null when the caller does not know it.
      */
-    public void pushScreen(PreferenceScreen screen) {
+    public void pushScreen(PreferenceScreen screen, String openerKey) {
         SettingsBuilder.decoratePreferenceScreens(screen);
-        final PreferenceScreen current = getPreferenceScreen();
-        if (current != null) {
-            mScreenStack.push(current);
-        }
+        pushCurrent(openerKey);
         setPreferenceScreen(screen);
         updateTitle();
         focusFirstRow();
+    }
+
+    public void pushScreen(PreferenceScreen screen) {
+        pushScreen(screen, null);
     }
 
     /**
@@ -205,22 +346,25 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     /**
      * Scrolls the current screen's list to the row for {@code key} and
      * moves TalkBack focus to it. Used after search navigation so the
-     * user lands on the match, not the top of its screen.
+     * user lands on the match, and on Back so the user lands on the row
+     * that opened the child page, not the top of its screen.
+     *
+     * @return true when the row exists on the showing screen.
      */
-    private void scrollToKey(final String key) {
+    private boolean scrollToKey(final String key) {
         final View root = getView();
         if (root == null || key == null) {
-            return;
+            return false;
         }
         final View list = root.findViewById(androidx.preference.R.id.recycler_view);
         if (!(list instanceof androidx.recyclerview.widget.RecyclerView)) {
-            return;
+            return false;
         }
         final androidx.recyclerview.widget.RecyclerView recycler =
                 (androidx.recyclerview.widget.RecyclerView) list;
         final androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter = recycler.getAdapter();
         if (!(adapter instanceof androidx.preference.PreferenceGroupAdapter)) {
-            return;
+            return false;
         }
         final androidx.preference.PreferenceGroupAdapter group =
                 (androidx.preference.PreferenceGroupAdapter) adapter;
@@ -237,11 +381,20 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
         }
         if (position < 0) {
-            return;
+            return false;
         }
-        recycler.scrollToPosition(position);
+        mLastRowKey = key;
         final int target = position;
-        recycler.post(new Runnable() {
+        if (recycler.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+            ((androidx.recyclerview.widget.LinearLayoutManager) recycler.getLayoutManager())
+                    .scrollToPositionWithOffset(target, 0);
+        } else {
+            recycler.scrollToPosition(target);
+        }
+        // The target row may not be laid out yet on the first posted pass;
+        // retry a few frames before giving up (focus then stays put).
+        final int[] attempts = {0};
+        final Runnable focusTarget = new Runnable() {
             @Override public void run() {
                 try {
                     androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
@@ -250,11 +403,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                         holder.itemView.performAccessibilityAction(
                                 android.view.accessibility.AccessibilityNodeInfo
                                         .ACTION_ACCESSIBILITY_FOCUS, null);
+                    } else if (attempts[0]++ < 5) {
+                        recycler.postDelayed(this, 60);
                     }
                 } catch (Exception ignored) {
                 }
             }
-        });
+        };
+        recycler.post(focusTarget);
+        return true;
     }
 
     // Settings search: rows are tagged with this prefix so a tap can be
@@ -274,13 +431,58 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final String key;
         final String title;
         final String detail;
+        /** Extra searchable words, never shown: what users type for a row
+         *  whose title uses another word ("speed" for the rate). */
+        final String keywords;
         final List<String> chain;
 
         SearchEntry(String key, String title, String detail, List<String> chain) {
+            this(key, title, detail, "", chain);
+        }
+
+        SearchEntry(String key, String title, String detail, String keywords,
+                    List<String> chain) {
             this.key = key;
             this.title = title;
             this.detail = detail;
+            this.keywords = keywords;
             this.chain = chain;
+        }
+    }
+
+    /** Words a user might type for a row titled differently; English only,
+     *  and matched but never displayed. */
+    private static String searchKeywords(String key) {
+        if (key == null) {
+            return "";
+        }
+        switch (key) {
+            case VoiceSettings.PREF_RATE:
+                return "speed faster slower words per minute";
+            case VoiceSettings.PREF_RATE_BOOST_LEVEL:
+                return "speed boost faster maximum beyond limit";
+            case VoiceSettings.PREF_PITCH:
+                return "voice tone pitch high low";
+            case VoiceSettings.PREF_PITCH_RANGE:
+                return "pitch range expression";
+            case VoiceSettings.PREF_VOLUME:
+                return "loudness volume quiet loud";
+            case VoiceSettings.PREF_VARIANT:
+                return "character voice variant klatt type";
+            case VoiceSettings.PREF_PUNCTUATION_LEVEL:
+                return "speak punctuation symbols marks pause";
+            case VoiceSettings.PREF_USER_DICTIONARY:
+                return "dictionary pronunciation custom words replace";
+            case VoiceSettings.PREF_SLEEP_TIMER:
+                return "timer sleep stop reading apps bedtime";
+            case "sub_natural_voices":
+                return "piper neural human natural voices download";
+            case "action_recent_speech":
+                return "recent speech history repeat last said";
+            case "espeak_supported_languages":
+                return "languages list picker show favorites voices";
+            default:
+                return "";
         }
     }
 
@@ -291,6 +493,48 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         mSearchChains.clear();
         if (root != null) {
             walkSearchTree(root, new ArrayList<String>(), root.getTitle());
+        }
+        restoreAfterRecreation(root);
+    }
+
+    /**
+     * After rotation/process recreation the fragment is new but the saved
+     * chain of page keys survived: walk the rebuilt tree back down to the
+     * page that was showing and refocus the row that was last used there,
+     * instead of dumping the user at the root. Pages built in code have no
+     * key to find, so restoration stops at the deepest page that exists.
+     */
+    private void restoreAfterRecreation(PreferenceScreen root) {
+        if (mRestoredChain == null || root == null || !isAdded()) {
+            return;
+        }
+        final ArrayList<String> chain = mRestoredChain;
+        final String target = mRestoredTargetKey;
+        mRestoredChain = null;
+        mRestoredTargetKey = null;
+        PreferenceScreen current = root;
+        for (String key : chain) {
+            final Preference next = current.findPreference(key);
+            if (!(next instanceof PreferenceScreen)) {
+                break;
+            }
+            mScreenStack.push(new Frame(current, key, 0));
+            current = (PreferenceScreen) next;
+        }
+        if (current == root) {
+            return;
+        }
+        setPreferenceScreen(current);
+        updateTitle();
+        final View view = getView();
+        if (view != null && target != null) {
+            view.post(() -> {
+                if (!scrollToKey(target)) {
+                    focusFirstRow();
+                }
+            });
+        } else {
+            focusFirstRow();
         }
     }
 
@@ -313,7 +557,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 final List<String> sub = new ArrayList<String>(chain);
                 sub.add(p.getKey());
                 final String detail = crumb != null ? crumb.toString() : "";
-                mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail, sub));
+                mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail,
+                        searchKeywords(p.getKey()), sub));
                 mSearchChains.put(p.getKey(), sub);
                 walkSearchTree((PreferenceScreen) p, sub, p.getTitle());
             } else {
@@ -323,7 +568,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 CharSequence summary = p.getSummary();
                 final String detail = (summary != null ? summary.toString() + " • " : "")
                         + (crumb != null ? crumb.toString() : "");
-                mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail, chain));
+                mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail,
+                        searchKeywords(p.getKey()), chain));
                 if (!mSearchChains.containsKey(p.getKey())) {
                     mSearchChains.put(p.getKey(), chain);
                 }
@@ -331,12 +577,33 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
+    private final android.os.Handler mSearchHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable mPendingSearch;
+    private static final long SEARCH_DEBOUNCE_MS = 350;
+
     /**
      * Filters the whole tree for {@code query} and shows the matches.
      * Returns true when the query was consumed (including "not ready").
      */
     public boolean setSearchQuery(String query) {
+        return setSearchQuery(query, false);
+    }
+
+    /**
+     * @param focusResult true for an explicit submit: the results are shown
+     *                    at once and focus moves to the first one. Typing,
+     *                    by contrast, is debounced and never steals focus
+     *                    from the search field - rebuilding the page (and
+     *                    announcing its title) on every keystroke is noise
+     *                    a TalkBack user cannot type through.
+     */
+    public boolean setSearchQuery(String query, boolean focusResult) {
         final String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (mPendingSearch != null) {
+            mSearchHandler.removeCallbacks(mPendingSearch);
+            mPendingSearch = null;
+        }
         if (q.isEmpty()) {
             clearSearchQuery();
             return true;
@@ -348,6 +615,23 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
             return true;
         }
+        final Runnable show = () -> {
+            mPendingSearch = null;
+            showSearchResults(q, focusResult);
+        };
+        if (focusResult) {
+            show.run();
+        } else {
+            mPendingSearch = show;
+            mSearchHandler.postDelayed(show, SEARCH_DEBOUNCE_MS);
+        }
+        return true;
+    }
+
+    private void showSearchResults(String q, boolean focusResult) {
+        if (!isAdded()) {
+            return;
+        }
         // Reindex every query: rows reveal and hide as settings change
         // (e.g. the custom intonation group), and the index is ~60 rows.
         onRootScreenReady(mRootScreen);
@@ -356,14 +640,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (matches.size() >= SEARCH_MAX_RESULTS) {
                 break;
             }
-            final String haystack = (e.title + "\n" + e.detail).toLowerCase(Locale.ROOT);
+            final String haystack = (e.title + "\n" + e.detail + "\n" + e.keywords)
+                    .toLowerCase(Locale.ROOT);
             if (haystack.contains(q)) {
                 matches.add(e);
             }
         }
-        final PreferenceScreen current = getPreferenceScreen();
-        if (mSearchResults == null && current != null) {
-            mScreenStack.push(current);
+        if (mSearchResults == null) {
+            pushCurrent(null);
         }
         final PreferenceScreen results =
                 getPreferenceManager().createPreferenceScreen(requireContext());
@@ -386,11 +670,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         mSearchResults = results;
         setPreferenceScreen(results);
         updateTitle();
-        return true;
+        if (focusResult) {
+            focusFirstRow();
+        }
     }
 
     /** Leaves the results screen, returning to the screen search replaced. */
     public void clearSearchQuery() {
+        if (mPendingSearch != null) {
+            mSearchHandler.removeCallbacks(mPendingSearch);
+            mPendingSearch = null;
+        }
         if (mSearchResults == null) {
             return;
         }
@@ -406,9 +696,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // refocus, so following one result would chatter through every
         // screen on the way back to the root.
         PreferenceScreen current = getPreferenceScreen();
-        PreferenceScreen parent;
-        while ((parent = mScreenStack.poll()) != null) {
-            current = parent;
+        Frame frame;
+        while ((frame = mScreenStack.poll()) != null) {
+            current = frame.screen;
         }
         if (current == null || chain == null) {
             return;
@@ -418,7 +708,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (!(next instanceof PreferenceScreen)) {
                 return;
             }
-            mScreenStack.push(current);
+            mScreenStack.push(new Frame(current, screenKey, 0));
             current = (PreferenceScreen) next;
         }
         setPreferenceScreen(current);
@@ -525,9 +815,24 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     @Override
+    public void onDestroyView() {
+        if (mPendingSearch != null) {
+            mSearchHandler.removeCallbacks(mPendingSearch);
+            mPendingSearch = null;
+        }
+        super.onDestroyView();
+    }
+
+    @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setDivider(null);
+        // While the engine loads, the screen is one disabled "Loading
+        // voices" row: say so once the list exists, or a TalkBack user
+        // opening settings hears nothing (and cannot search yet either).
+        if (mRootScreen == null) {
+            view.post(() -> announce(getString(R.string.settings_loading)));
+        }
         // AndroidX hosts the list in a RecyclerView, not a ListView.
         final View listView = view.findViewById(androidx.preference.R.id.recycler_view);
         if (listView instanceof androidx.recyclerview.widget.RecyclerView) {

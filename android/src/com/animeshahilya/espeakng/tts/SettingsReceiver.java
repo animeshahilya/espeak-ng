@@ -70,7 +70,7 @@ public class SettingsReceiver extends BroadcastReceiver {
         }
         final SharedPreferences prefs = EspeakApp.prefs(context);
         if (!prefs.getBoolean(VoiceSettings.PREF_ALLOW_OTHER_APPS, false)) {
-            Log.i(TAG, "Ignored: changes from other apps are off (Settings -> Advanced)");
+            Log.i(TAG, "Ignored: changes from other apps are off (Settings -> More -> Speech by app)");
             return;
         }
         final Map<String, String> changes = new HashMap<>();

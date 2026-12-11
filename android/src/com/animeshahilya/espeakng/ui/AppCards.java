@@ -41,7 +41,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Speech by app (Settings -> Advanced -> Speech control): for each app that
+ * Speech by app (Settings -> More -> Speech by app): for each app that
  * asks this engine to speak - TalkBack, a book reader, Maps - a speed, pitch
  * and volume as 50-200% of the main settings, a punctuation level and
  * "eSpeak only", like the language cards. Stored as
@@ -262,6 +262,6 @@ public final class AppCards {
                 R.array.app_card_punctuation_entries, R.array.app_card_punctuation_values, ""));
         page.addPreference(LanguageCards.choice(context, key(name, VOICES), R.string.app_card_voices,
                 R.array.app_card_voices_entries, R.array.app_card_voices_values, ""));
-        f.pushScreen(page);
+        f.pushScreen(page, "app_card_" + name);
     }
 }

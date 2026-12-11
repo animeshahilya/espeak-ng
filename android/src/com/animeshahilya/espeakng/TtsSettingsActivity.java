@@ -288,7 +288,7 @@ public class TtsSettingsActivity extends AppCompatActivity {
                 searchView.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
                     @Override
                     public boolean onQueryTextSubmit(String query) {
-                        return setSearchQuery(query);
+                        return setSearchQuery(query, true);
                     }
 
                     @Override
@@ -314,12 +314,16 @@ public class TtsSettingsActivity extends AppCompatActivity {
         return true;
     }
 
-    private boolean setSearchQuery(String query) {
+    private boolean setSearchQuery(String query, boolean focusResult) {
         Fragment current = getSupportFragmentManager().findFragmentById(android.R.id.content);
         if (current instanceof SettingsFragment) {
-            return ((SettingsFragment) current).setSearchQuery(query);
+            return ((SettingsFragment) current).setSearchQuery(query, focusResult);
         }
         return false;
+    }
+
+    private boolean setSearchQuery(String query) {
+        return setSearchQuery(query, false);
     }
 
     private void clearSearchQuery() {
