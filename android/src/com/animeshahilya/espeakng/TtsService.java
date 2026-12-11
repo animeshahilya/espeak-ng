@@ -297,6 +297,22 @@ public class TtsService extends TextToSpeechService {
     private volatile VoiceSelection mLastSelection = null;
 
     /**
+     * How long one request may wait for a natural voice whose load is
+     * already in flight (started at bind, assignment or an earlier run)
+     * before falling back to eSpeak for that request. Speaking the first
+     * seconds - or a whole first mixed-language utterance - with eSpeak
+     * and switching only on the next read is what users report as "the
+     * natural voice does not apply"; a bounded wait once per voice load
+     * costs less confusion than the wrong voice did.
+     */
+    private static final long NATURAL_WAIT_MS = 1200;
+
+    /** Pitch multiplier for a capital letter read by a natural voice this request. */
+    private float mCapitalsPitchBoost = 1f;
+    /** Whether a capital letter read by a natural voice beeps first this request. */
+    private boolean mCapitalsBeep;
+
+    /**
      * {@link #findVoice} results by language/country/variant, guarded by the
      * mAvailableVoices monitor and cleared in rebuildAvailableVoices (the
      * only mutator of that map). Run voices re-scan all ~150 voices per
@@ -519,6 +535,31 @@ public class TtsService extends TextToSpeechService {
             final Map<java.lang.Character.UnicodeScript, String> runLanguages =
                     ScriptLanguages.runLanguages(scriptLanguages);
             for (String lang : runLanguages.values()) {
+                if (budget <= 0) {
+                    break;
+                }
+                final PiperVoiceStore.Installed v = PiperVoiceStore.assignedFor(mStorageContext, prefs, lang);
+                if (v != null && !PiperCrashGuard.isSuspended(prefs, v.key)
+                        && !mPiper.isLoading(v.key) && mPiper.getLoaded(v.key) == null) {
+                    mPiper.preloadIfRoom(v.key, v.model(), v.config);
+                    budget--;
+                }
+            }
+        }
+        // Any other language with a natural voice assigned (Telugu in
+        // English text, say): the recent list only covers voices already
+        // used, so a first mixed utterance otherwise starts that voice's
+        // load at plan time and speaks the run with eSpeak.
+        if (budget > 0) {
+            final List<String> assigned = new ArrayList<>();
+            for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+                if (e.getKey().startsWith(PiperVoiceStore.PREF_VOICE_PREFIX)
+                        && e.getValue() instanceof String && !((String) e.getValue()).isEmpty()) {
+                    assigned.add(e.getKey().substring(PiperVoiceStore.PREF_VOICE_PREFIX.length()));
+                }
+            }
+            Collections.sort(assigned);
+            for (String lang : assigned) {
                 if (budget <= 0) {
                     break;
                 }
@@ -1090,6 +1131,8 @@ public class TtsService extends TextToSpeechService {
         // clearing the flag later used to erase it - the whole first chunk
         // then rendered before the next item could speak.
         mIsStopped.set(false);
+        mCapitalsPitchBoost = 1f;
+        mCapitalsBeep = false;
         // This request has reported nothing yet, and no earlier request's
         // dispatcher may answer for it: before, an early error (no voice, no
         // text) found the last request's done flag still set and was never
@@ -1222,6 +1265,7 @@ public class TtsService extends TextToSpeechService {
 
         final PiperVoiceStore.Installed natural = isSsml ? null
                 : PiperVoiceStore.resolve(mStorageContext, prefs, voice);
+        final String originalText = text;
         TextPreprocessor.Result prep = TextPreprocessor.process(
                 text, voice, settings, isSsml, offsetMap, mStorageContext, natural != null);
         text = prep.text;
@@ -1245,6 +1289,29 @@ public class TtsService extends TextToSpeechService {
                 && !isSingleCharacterUtterance
                 && ((VoiceSettings.isDetectScriptLanguages(prefs) && hasDetectableScript(text))
                         || (VoiceSettings.isDetectLatinLanguages(prefs) && hasLatinLetter(text)));
+        // Capitals on a natural voice, character navigation: eSpeak's native
+        // Capitals parameter (pitch raise / beep / "capital") only exists in
+        // its wavegen, which the natural path never runs - a capital read by
+        // a natural voice sounded exactly like a lowercase one. Mode >= 3
+        // raises pitch by that many Hz there; here it scales the natural
+        // pitch by the same Hz over a ~120 Hz base. Mode 1 beeps, mode 2
+        // says the word (prefixed below, once the voice is actually loaded).
+        // Running text (scope = all) keeps eSpeak's per-word treatment only.
+        final boolean singleCapital = isSingleCharacterUtterance
+                && isSingleUpperLetter(originalText);
+        final int capitalsMode = singleCapital && !espeakOnly ? settings.getCapitals() : 0;
+        if (capitalsMode >= 3) {
+            mCapitalsPitchBoost = 1f + capitalsMode / 120f;
+        } else if (capitalsMode == 1) {
+            mCapitalsBeep = true;
+        } else if (capitalsMode == 2 && natural != null) {
+            if (mPiper.getLoaded(natural.key) == null && mPiper.isLoading(natural.key)) {
+                mPiper.awaitLoaded(natural.key, NATURAL_WAIT_MS, mIsStopped::get);
+            }
+            if (mPiper.getLoaded(natural.key) != null) {
+                text = "capital " + text;
+            }
+        }
         final List<SynthUnit> units = espeakOnly && !detectOnly ? buildUnits(text, voice, isSsml)
                 : planUnits(buildUnits(text, voice, false), voice, detectOnly ? null : natural, prefs, settings,
                         scriptLanguages, detectOnly);
@@ -1356,8 +1423,13 @@ public class TtsService extends TextToSpeechService {
         // applied this exact voice+variant (SpeechSynthesis memoizes it),
         // and re-applying cost a full native dictionary reload per call.
         final List<String> naturalUsed = new ArrayList<>();
+        final PiperEngine.Params naturalParams = RequestSettings.naturalParams(settings, request, prefs);
+        if (mCapitalsPitchBoost != 1f) {
+            naturalParams.pitch = Math.max(0.5f, Math.min(2.0f,
+                    naturalParams.pitch * mCapitalsPitchBoost));
+        }
         final NaturalAhead ahead = new NaturalAhead(naturalPhonemizer(engine, voice),
-                RequestSettings.naturalParams(settings, request, prefs), settings, request, prefs, naturalUsed);
+                naturalParams, settings, request, prefs, naturalUsed);
 
         // One plain unit in the request's own voice takes the direct path; a
         // whole text in another language (all Marathi, all Ukrainian) is one
@@ -1529,6 +1601,9 @@ public class TtsService extends TextToSpeechService {
 
         final int targetVolume = RequestSettings.effectiveVolume(settings, request);
         final PiperEngine.Params params = RequestSettings.naturalParams(settings, request, prefs);
+        if (mCapitalsPitchBoost != 1f) {
+            params.pitch = Math.max(0.5f, Math.min(2.0f, params.pitch * mCapitalsPitchBoost));
+        }
         final PiperEngine.Phonemizer phonemizer = naturalPhonemizer(engine, voice);
         final PiperEngine.Output output = dispatcher.asPiperOutput();
         final List<String> used = new ArrayList<>();
@@ -1541,6 +1616,9 @@ public class TtsService extends TextToSpeechService {
         }
 
         final NaturalAhead ahead = new NaturalAhead(phonemizer, params, settings, request, prefs, used);
+        if (mCapitalsBeep) {
+            dispatcher.writeAudio(Earcons.switchCue(Earcons.CUE_TONE, sampleRate, 1, targetVolume));
+        }
         try {
             String lastLanguage = null;
             for (int i = 0; i < pieces.size(); i++) {
@@ -1759,6 +1837,7 @@ public class TtsService extends TextToSpeechService {
         // would read it by itself (French words in English).
         final String[] readIn = {null};
         final Voice[] unitVoice = {null};
+        final long waitDeadlineNanos = System.nanoTime() + NATURAL_WAIT_MS * 1_000_000L;
         final RunPlan.Readers<Voice> readers = new RunPlan.Readers<Voice>() {
             @Override
             public String naturalFor(String language) {
@@ -1776,7 +1855,20 @@ public class TtsService extends TextToSpeechService {
 
             @Override
             public boolean isLoaded(String key) {
-                return mPiper.getLoaded(key) != null;
+                if (mPiper.getLoaded(key) != null) {
+                    return true;
+                }
+                // A voice whose load is already in flight (bind, assignment,
+                // an earlier run) gets a bounded chance to finish before
+                // this run falls back to eSpeak: the first mixed utterance
+                // otherwise speaks its second language with eSpeak and only
+                // the second identical read gets the natural voice. One
+                // deadline for the whole planning pass, so several loading
+                // voices cannot stack their waits.
+                final long remainingMs =
+                        (waitDeadlineNanos - System.nanoTime()) / 1_000_000L;
+                return remainingMs > 0
+                        && mPiper.awaitLoaded(key, remainingMs, mIsStopped::get) != null;
             }
 
             @Override
@@ -1858,6 +1950,26 @@ public class TtsService extends TextToSpeechService {
             }
         }
         return false;
+    }
+
+    /** Whether {@code text} is one uppercase letter (spaces aside), as typed. */
+    private static boolean isSingleUpperLetter(String text) {
+        if (text == null) {
+            return false;
+        }
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) <= ' ') {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        if (start >= end) {
+            return false;
+        }
+        final int cp = text.codePointAt(start);
+        return start + Character.charCount(cp) == end && Character.isUpperCase(cp);
     }
 
     private static boolean hasLatinLetter(String text) {

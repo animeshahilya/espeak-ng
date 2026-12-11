@@ -177,7 +177,8 @@ public final class PiperEngine {
 
     /** key -> model, least recently used first. Guarded by itself. */
     private final LinkedHashMap<String, PiperModel> mLoaded = new LinkedHashMap<>(4, 0.75f, true);
-    private final Set<String> mLoading = ConcurrentHashMap.newKeySet();
+    private final Map<String, java.util.concurrent.CountDownLatch> mLoading =
+            new ConcurrentHashMap<>();
     /** Keys that failed to load, so a broken file isn't retried per utterance. */
     private final Map<String, Long> mFailed = new ConcurrentHashMap<>();
     private final ExecutorService mLoader = Executors.newSingleThreadExecutor(r -> {
@@ -327,7 +328,50 @@ public final class PiperEngine {
     }
 
     public boolean isLoading(String key) {
-        return mLoading.contains(key);
+        return mLoading.containsKey(key);
+    }
+
+    /**
+     * Waits (bounded) for a voice whose load is already in flight, for the
+     * synth thread at the start of a request: speaking the first seconds
+     * with eSpeak and switching mid-text - or needing a second identical
+     * utterance for the natural voice to appear - reads as a bug, while a
+     * load that is nearly done costs only the wait. Never starts a load and
+     * never waits past {@code timeoutMs} or while {@code cancelled} says
+     * stop, so the never-silent rule survives: on timeout the caller speaks
+     * with eSpeak exactly as before.
+     *
+     * @return the loaded model, or null (not loaded, not loading, timed out).
+     */
+    public PiperModel awaitLoaded(String key, long timeoutMs,
+                                  java.util.function.BooleanSupplier cancelled) {
+        PiperModel model = getLoaded(key);
+        if (model != null || timeoutMs <= 0) {
+            return model;
+        }
+        final java.util.concurrent.CountDownLatch latch = mLoading.get(key);
+        if (latch == null) {
+            return null;
+        }
+        final long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
+        while (System.nanoTime() < deadline) {
+            if (cancelled != null && cancelled.getAsBoolean()) {
+                return getLoaded(key);
+            }
+            try {
+                if (latch.await(50, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    break;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            model = getLoaded(key);
+            if (model != null) {
+                return model;
+            }
+        }
+        return getLoaded(key);
     }
 
     /**
@@ -359,7 +403,9 @@ public final class PiperEngine {
         if (failedAt != null && System.currentTimeMillis() - failedAt < 60_000L) {
             return;
         }
-        if (!mLoading.add(key)) {
+        final java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(1);
+        if (mLoading.putIfAbsent(key, latch) != null) {
             return;
         }
         mLoader.execute(() -> {
@@ -383,7 +429,8 @@ public final class PiperEngine {
                     l.onLoadFailed(key, t);
                 }
             } finally {
-                mLoading.remove(key);
+                mLoading.remove(key, latch);
+                latch.countDown();
             }
         });
     }
