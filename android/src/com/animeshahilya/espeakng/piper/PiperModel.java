@@ -249,7 +249,12 @@ public final class PiperModel implements Closeable {
                 return null;
             }
         }
-        final PiperModel m = new PiperModel(newConfig, file, group);
+        // The new voice's own file, not the loaded one's: per-voice companions
+        // live beside it (a Kitten voice's style.bin, Pocket's voice state
+        // above, the Tashkeel model). Keeping the first voice's file made a
+        // switched-to Kitten voice speak with the first voice's style - the
+        // "cannot switch Kitten voices" report - until that voice was deleted.
+        final PiperModel m = new PiperModel(newConfig, voiceFile != null ? voiceFile : file, group);
         m.pocketVoice = newVoice;
         return m;
     }
@@ -324,34 +329,57 @@ public final class PiperModel implements Closeable {
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && !onnx.isFile()) {
             ModelFiles.adoptOlderOptimized(onnx, optimized, encoder, decoderFile);
         }
+        // The optimized copy stays compact (INT8 weights as downloaded): a
+        // folded-float copy is ~50 MB on disk for an 18 MB Kitten voice.
+        // Folding (disable_quant_qdq) moves to session creation instead,
+        // which opens the copy by path below - same per-run speed, the cost
+        // is the fold once at load plus the float weights in memory.
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && onnx.isFile()) {
-            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads, config.foldsWeights());
+            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads, false);
         }
         OrtSession session = null;
         ByteBuffer mapped = null;
         OrtSession decoder = null;
         ByteBuffer mappedDecoder = null;
+        boolean fromOptimized = false;
         if (encoder.isFile() && decoderFile.isFile()) {
             try {
-                mapped = ModelFiles.map(encoder);
-                session = open(null, mapped, threads);
-                mappedDecoder = ModelFiles.map(decoderFile);
-                decoder = open(null, mappedDecoder, threads);
+                if (config.foldsWeights()) {
+                    session = open(encoder, null, threads, true);
+                    decoder = open(decoderFile, null, threads, true);
+                } else {
+                    mapped = ModelFiles.map(encoder);
+                    session = open(null, mapped, threads);
+                    mappedDecoder = ModelFiles.map(decoderFile);
+                    decoder = open(null, mappedDecoder, threads);
+                }
+                fromOptimized = true;
             } catch (IOException | OrtException e) {
                 closeQuietly(session);
+                closeQuietly(decoder);
                 session = null;
+                decoder = null;
                 mapped = null;
                 mappedDecoder = null;
+                fromOptimized = false;
                 encoder.delete(); // stale or damaged: rebuilt at the next load
                 decoderFile.delete();
             }
         }
         if (session == null && optimized.isFile()) {
             try {
-                mapped = ModelFiles.map(optimized);
-                session = open(null, mapped, threads);
+                if (config.foldsWeights()) {
+                    session = open(optimized, null, threads, true);
+                } else {
+                    mapped = ModelFiles.map(optimized);
+                    session = open(null, mapped, threads);
+                }
+                fromOptimized = true;
             } catch (IOException | OrtException e) {
+                closeQuietly(session);
+                session = null;
                 mapped = null;
+                fromOptimized = false;
                 optimized.delete(); // stale or damaged: rebuilt at the next load
             }
         }
@@ -371,7 +399,7 @@ public final class PiperModel implements Closeable {
             model.close();
             throw e;
         }
-        if (mapped != null) {
+        if (mapped != null || fromOptimized) {
             ModelFiles.dropOriginal(onnx);
         }
         return model;
