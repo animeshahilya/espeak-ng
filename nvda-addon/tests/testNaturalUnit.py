@@ -114,6 +114,27 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual(packed, [t | s << 16 for t, s in zip(tokens, stress)], ipa)
 		self.assertAlmostEqual(-0.173, natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json")).pitch_offset, places=6)
 
+	def test_paradee_ids_and_config(self):
+		self.assertIs(natural.KINDS["paradee"], natural.ParadeeVoice)
+		with tempfile.TemporaryDirectory() as d:
+			path = os.path.join(d, "paradee.onnx.json")
+			with open(path, "w", encoding="utf-8") as f:
+				json.dump({
+					"audio": {"sample_rate": 24000, "quality": "medium"},
+					"espeak": {"voice": "pt-br"},
+					"phoneme_type": "paradee",
+					"hop_length": 600,
+					"language": {"code": "pt_BR", "family": "pt"},
+					"phoneme_id_map": {"_": [0], "^": [0], "$": [0], " ": [16], ",": [3],
+						"a": [43], "o": [57], "ˈ": [156], "̃": [17]},
+				}, f)
+			config = natural.Config("pt_BR-paradee_alex-medium", path)
+		voice = natural.ParadeeVoice.__new__(natural.ParadeeVoice)
+		voice.config = config
+		self.assertEqual("paradee", config.kind)
+		self.assertEqual(1.25, voice.max_model_speed)
+		self.assertEqual([0, 156, 43, 17, 16, 57, 0], voice.ids("ˈã o"))
+
 	def test_tiny_indic_ids_match_android(self):
 		"""The RL10x Indic front end gives Android's TinyIndicTest ids for its 200 cases."""
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
@@ -134,11 +155,17 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(59, len(store.languages))
-			self.assertEqual(153, len(store.voices))
+			self.assertEqual(60, len(store.languages))
+			self.assertEqual(166, len(store.voices))
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
 			self.assertEqual(["ku_TR-berfin_renas-medium"], store.languages["ku"])
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
+			self.assertEqual(["uz_UZ-cv30fd02-medium"], store.languages["uz"])
+			self.assertEqual("sw_KE-tiny_voca_f-medium", store.languages["sw"][0])
+			self.assertIn("pt_BR-paradee_alex-medium", store.languages["pt"])
+			self.assertIn("pt_PT-tiny_voca_m02-medium", store.languages["pt"])
+			self.assertIn("ta_IN-paradee_siddhant-medium", store.languages["ta"])
+			self.assertIn("tr_TR-tiny_voca_f-medium", store.languages["tr"])
 			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])

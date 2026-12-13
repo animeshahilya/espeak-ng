@@ -103,7 +103,7 @@ def build_dll(vcvarsall, arch, ort_include=None):
 PIPER_ASSETS = os.path.join(REPO, "android", "assets", "piper")
 # Beside the kept voices, as in the Android app: English tiny-voca.
 EXTRA_KEYS = {"en": ["en_US-tiny_voca_f2-medium", "en_US-tiny_voca_m2-medium"]}
-KINDS = ("espeak", "text", "kitten", "tiny_voca", "pocket")
+KINDS = ("espeak", "text", "kitten", "paradee", "tiny_voca", "pocket")
 
 
 # Android resource folders for languages whose code differs there.

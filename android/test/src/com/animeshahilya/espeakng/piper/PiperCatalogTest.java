@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(175, voices.size()); // 126 + Kitten Nano: 4 Hindi (kitten-v1), 22 en/de/pt/it (kitten-v2), 2 tiny-voca-ru, 9 community tiny-voca (tinyvc-v1), 9 RL10x Indic (tinyindic-v1), 2 Tiny Vanya (tinyvanya-v1), 1 Sorani Vekol (ckb-v1)
+        assertEquals(188, voices.size()); // 175 + uz (int8-v6) + 6 community tiny-voca (tinyvc-v2) + 6 Paradee 8M (paradee-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -158,10 +158,16 @@ public class PiperCatalogTest {
                     // RL10x Indic: one shared model for every Indian language, a config per language
                     assertEquals(v.key, "tinyindic-v1/tiny-voca-indic.onnx", v.modelPath);
                     assertEquals(v.key, "tinyindic-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyvc-v1/")) {
+                } else if (v.modelPath.startsWith("tinyvc-v")) {
                     // community tiny-voca models: one shared model per language, a config per voice
-                    assertEquals(v.key, "tinyvc-v1/tiny-voca-" + v.family + ".onnx", v.modelPath);
-                    assertEquals(v.key, "tinyvc-v1/" + v.key + ".onnx.json", v.configPath);
+                    final String rel = v.modelPath.substring(0, v.modelPath.indexOf('/') + 1);
+                    assertTrue(v.key, rel.matches("tinyvc-v[12]/"));
+                    assertEquals(v.key, rel + "tiny-voca-" + v.family + ".onnx", v.modelPath);
+                    assertEquals(v.key, rel + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("paradee-v1/")) {
+                    // Paradee 8M: single- or multi-speaker ONNX, a config per voice
+                    assertTrue(v.key, v.modelPath.matches("paradee-v1/paradee-[a-z0-9_-]+\\.onnx"));
+                    assertEquals(v.key, "paradee-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("tinyvoca-v1/")) {
                     // tiny-voca: one shared two-voice model, a config per voice
                     assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);
@@ -179,7 +185,7 @@ public class PiperCatalogTest {
                 } else {
                     // A Piper or community voice under its own key, model and
                     // config from the same release
-                    assertTrue(v.key, v.modelPath.matches("int8-v[1-5]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("int8-v[1-6]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
                     assertEquals(v.key, v.modelPath + ".json", v.configPath);
                 }
             } else {
@@ -281,6 +287,9 @@ public class PiperCatalogTest {
         assertEquals("es_ES-tiny_voca_f-medium", keptAsset().get("es").iterator().next());
         assertEquals("fr_FR-tiny_voca_f-medium", keptAsset().get("fr").iterator().next());
         assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
+        assertEquals("sw_KE-tiny_voca_f-medium", keptAsset().get("sw").iterator().next());
+        assertEquals("tr_TR-dfki-medium", keptAsset().get("tr").iterator().next());
+        assertEquals("uz_UZ-cv30fd02-medium", keptAsset().get("uz").iterator().next());
     }
 
     @Test

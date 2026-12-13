@@ -179,4 +179,30 @@ public class KittenTest {
         // Past the table: its last row (kittenml: min(tokens - 1, rows - 1))
         assertEquals(2f, s.row(99)[0], 0f);
     }
+
+    @Test
+    public void paradeeUntiedIdsOmitEndTokenAndRecognizeInputs() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("pt_BR-paradee_alex-medium",
+                "{\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},"
+                        + "\"espeak\":{\"voice\":\"pt-br\"},"
+                        + "\"phoneme_type\":\"paradee\","
+                        + "\"hop_length\":600,"
+                        + "\"language\":{\"code\":\"pt_BR\",\"family\":\"pt\"},"
+                        + "\"phoneme_id_map\":{\"_\":[0],\"^\":[0],\"$\":[0],\" \":[16],\", \":[3],"
+                        + "\"a\":[43],\"o\":[57],\"ˈ\":[156],\"̃\":[17]}}");
+        assertTrue(c.isParadee());
+        assertFalse(c.isKitten());
+        assertTrue(c.usesEspeak());
+        assertTrue(c.isSupported());
+        assertFalse(c.hasCompanions());
+        assertFalse(c.wantsTies());
+        assertFalse(c.foldsWeights());
+        assertEquals(400, c.maxChunkPhonemes());
+        assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
+        assertArrayEquals(new long[] {0, 156, 43, 17, 16, 57, 0}, Kitten.ids("ˈã o", c, null));
+
+        assertTrue(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "speed"))));
+        assertTrue(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "speed", "voice"))));
+        assertFalse(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
+    }
 }

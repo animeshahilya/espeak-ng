@@ -16,6 +16,9 @@ The espeak-ng project is a fork of the espeak project.
    *  "Reset to NVDA defaults" replaces "Apply recommended reading style".
    *  Fewer rows: number reading, sound enhancement parts and "Keep my rate, pitch, volume" are now one choice each, and the Indian language options sit together.
 *  **Natural voices**:
+   *  Uzbek now has a natural voice and appears in the natural voices language list.
+   *  European Portuguese now has two light natural voices, and Swahili now leads with two light Kenyan voices.
+   *  Added lightweight natural voices for Brazilian Portuguese, Tamil and Turkish, and updated the Turkish, Russian (Ruslan), Luxembourgish, German and Georgian voices.
    *  A natural voice that is still loading gets a moment to finish, so the first sentence no longer switches to eSpeak.
    *  Switching between Kitten voices now changes the voice you hear.
    *  Kitten voices take about a quarter of the storage they did.
@@ -24,8 +27,9 @@ The espeak-ng project is a fork of the espeak project.
 *  **Languages**:
    *  Added Coptic.
    *  Kurdish reads amounts before the currency ("€5" is "pênc euro") and ranges with "heta".
-   *  Fixes for Russian, Hebrew, Arabic, Amharic, Tigrinya, Abkhaz, Cantonese numbers and English abbreviations such as "Mr.".
+   *  Fixes for Kyrgyz, Uzbek, Russian, Hebrew, Arabic, Amharic, Tigrinya, Abkhaz, Cantonese numbers and English abbreviations such as "Mr.".
 *  **Fixes**:
+   *  Fixed rare crashes when reading Roman numerals, empty punctuation groups, long words or inline phonemes.
    *  Fewer cases where speech stopped or hung after an error.
 *  **NVDA add-on**:
    *  Natural voice settings are no longer lost when two changes are saved at once.

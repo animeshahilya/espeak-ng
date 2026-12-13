@@ -43,7 +43,8 @@ final class Kitten {
     }
 
     /**
-     * A chunk's eSpeak IPA as Kitten ids.
+     * A chunk's eSpeak IPA as Kitten or Paradee ids. Kitten closes with
+     * {@link #END} before the final blank; Paradee closes with the blank alone.
      *
      * @param wordStarts if not null, receives the id index where each word starts
      */
@@ -108,7 +109,9 @@ final class Kitten {
         if (out.size() > 1 && space != null && out.get(out.size() - 1) == space[0]) {
             out.remove(out.size() - 1);
         }
-        out.add((long) END);
+        if (!config.isParadee()) {
+            out.add((long) END);
+        }
         out.add(0L);
         final long[] ids = new long[out.size()];
         for (int j = 0; j < ids.length; j++) {

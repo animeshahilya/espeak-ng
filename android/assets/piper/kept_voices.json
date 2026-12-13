@@ -198,8 +198,12 @@
  "pt": [
   "pt_BR-kitten_juliana-medium",
   "pt_BR-kitten_larissa-medium",
+  "pt_BR-paradee_alex-medium",
   "pt_BR-kitten_caio-medium",
+  "pt_BR-paradee_dora-medium",
   "pt_BR-kitten_gustavo-medium",
+  "pt_PT-tiny_voca_m02-medium",
+  "pt_PT-tiny_voca_f07-medium",
   "pt_BR-faber-medium",
   "pt_BR-cadu-medium"
  ],
@@ -239,10 +243,16 @@
   "sv_SE-lisa-medium"
  ],
  "sw": [
+  "sw_KE-tiny_voca_f-medium",
+  "sw_KE-tiny_voca_f2-medium",
   "sw_CD-lanfrica-medium"
  ],
  "ta": [
   "ta_IN-tiny_voca_indic-medium",
+  "ta_IN-paradee_siddhant-medium",
+  "ta_IN-paradee_male-medium",
+  "ta_IN-paradee_female-medium",
+  "ta_IN-paradee_kayal-medium",
   "ta_IN-rasa_male-medium",
   "ta_IN-rasa_female-medium",
   "ta_IN-google-medium"
@@ -253,7 +263,9 @@
   "te_IN-maya-medium"
  ],
  "tr": [
-  "tr_TR-dfki-medium"
+  "tr_TR-dfki-medium",
+  "tr_TR-tiny_voca_f-medium",
+  "tr_TR-tiny_voca_m-medium"
  ],
  "uk": [
   "uk_UA-oleksa-high",
@@ -261,6 +273,9 @@
  ],
  "ur": [
   "ur_PK-tiny_urdu-medium"
+ ],
+ "uz": [
+  "uz_UZ-cv30fd02-medium"
  ],
  "vi": [
   "vi_VN-vais1000-medium"

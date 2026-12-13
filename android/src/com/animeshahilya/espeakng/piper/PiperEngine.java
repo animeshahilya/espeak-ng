@@ -77,7 +77,7 @@ public final class PiperEngine {
         return config.isPocket() ? Pocket.MAX_SPEED
                 : config.tinyIndic != null ? TinyIndic.MAX_SPEED
                 : config.isTinyVoca() ? TinyVoca.MAX_SPEED
-                : config.isKitten() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
+                : config.isKitten() || config.isParadee() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
     }
 
     /** This fork's eSpeak NG as Piper's phonemizer (piperPhonemizer.c records). */
@@ -1033,8 +1033,9 @@ public final class PiperEngine {
             clauses = PiperPhonemes.textClauses(text, numberWords(config.languageFamily), config.shortChunks);
         }
         final float asked = shortInputSpeed(text, config, Math.max(0.1f, params.speed));
-        // English tiny-voca's factors are Amy/HFC's; the Indic model and Kitten slow above normal
-        final float speed = config.tinyIndic != null || config.isKitten() ? TinyIndic.pace(asked)
+        // English tiny-voca's factors are Amy/HFC's; the Indic model, Kitten and Paradee slow above normal
+        final float speed = config.tinyIndic != null || config.isKitten() || config.isParadee()
+                ? TinyIndic.pace(asked)
                 : config.isTinyVoca() ? TinyVoca.pace(asked) : asked;
         // Pocket has no rate input: libsonic does all of it.
         final float modelSpeed = config.isPocket() ? 1f
@@ -1071,7 +1072,7 @@ public final class PiperEngine {
             final long[] ids = model.isPocket() ? model.pocketIds(chunk.ipa)
                     : config.tinyIndic != null ? TinyIndic.ids(chunk.ipa, config, wordStarts)
                     : config.isTinyVoca() ? TinyVoca.ids(chunk.ipa, config, wordStarts)
-                    : config.isKitten() ? Kitten.ids(chunk.ipa, config, wordStarts)
+                    : config.isKitten() || config.isParadee() ? Kitten.ids(chunk.ipa, config, wordStarts)
                     : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),
                     config, missing, wordStarts);
             // More than BOS PAD EOS. A Pocket chunk is {frames after its end, tokens...}: one token is enough.

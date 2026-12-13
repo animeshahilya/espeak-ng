@@ -109,6 +109,10 @@ public final class PiperModel implements Closeable {
         volatile boolean pitchOffsetInput;
         /** The model takes KittenTTS 2's inputs ({@link #hasKittenInputs}). */
         volatile boolean kittenInputs;
+        /** The model takes Paradee's inputs ({@link #hasParadeeInputs}). */
+        volatile boolean paradeeInputs;
+        /** A Paradee multi-speaker model also takes a {@code voice} id. */
+        volatile boolean hasVoiceInput;
         final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
         private int refCount = 1;
         private boolean closed;
@@ -141,11 +145,14 @@ public final class PiperModel implements Closeable {
         }
 
         private void readNames(OrtSession session) {
-            mmsInputs = hasMmsInputs(session.getInputNames());
-            tinyVocaInputs = hasTinyVocaInputs(session.getInputNames());
-            pitchOffsetInput = session.getInputNames().contains("pitch_offset");
-            kittenInputs = hasKittenInputs(session.getInputNames());
-            hasSpeakerInput = session.getInputNames().contains("sid");
+            final java.util.Set<String> names = session.getInputNames();
+            mmsInputs = hasMmsInputs(names);
+            tinyVocaInputs = hasTinyVocaInputs(names);
+            pitchOffsetInput = names.contains("pitch_offset");
+            kittenInputs = hasKittenInputs(names);
+            paradeeInputs = hasParadeeInputs(names);
+            hasVoiceInput = names.contains("voice");
+            hasSpeakerInput = names.contains("sid");
             hasDurations = session.getOutputNames().size() > (decoder != null ? boundary.length : 1);
         }
 
@@ -834,6 +841,12 @@ public final class PiperModel implements Closeable {
         return names.size() == 3 && names.containsAll(java.util.Arrays.asList("input_ids", "style", "speed"));
     }
 
+    /** Paradee: ids, a speed scalar, and optional speaker {@code voice} (no Kitten style pack). */
+    static boolean hasParadeeInputs(java.util.Set<String> names) {
+        return names.containsAll(java.util.Arrays.asList("input_ids", "speed"))
+                && !names.contains("style");
+    }
+
     private Kitten.Style kittenStyle() throws OrtException {
         Kitten.Style s = kittenStyle;
         if (s == null) {
@@ -860,6 +873,16 @@ public final class PiperModel implements Closeable {
             inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length)),
                     new long[] {1, Kitten.DIM}));
             inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
+            return;
+        }
+        if (group.paradeeInputs) {
+            inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
+            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
+            if (group.hasVoiceInput) {
+                final int vid = config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId;
+                inputs.put("voice", OnnxTensor.createTensor(env,
+                        LongBuffer.wrap(new long[] {vid}), new long[] {1}));
+            }
             return;
         }
         if (group.tinyVocaInputs) {

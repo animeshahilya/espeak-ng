@@ -247,7 +247,7 @@ class Config:
 		m = re.match(r"^(\d+)\.(\d+)", c.get("piper_version", ""))
 		old = not m or (int(m.group(1)), int(m.group(2))) < (1, 3)
 		self.spellings = _spellings(self.espeak_voice, old) if self.kind == "espeak" else []
-		extra = c.get("kitten") or c.get("tiny_voca") or {}
+		extra = c.get("kitten") or c.get("tiny_voca") or c.get("paradee") or {}
 		self.replace = sorted((extra.get("replace") or {}).items(), key=lambda kv: -len(kv[0]))
 		# A letter voice's text_fold: letters typed from another keyboard (Sorani ك ي ة)
 		self.text_fold = str.maketrans(c.get("text_fold") or {})
@@ -602,7 +602,7 @@ class KittenVoice(Voice):
 		tie = ord("^") if self.config.replace else 0
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400, tie=tie)
 
-	def ids(self, ipa):
+	def ids(self, ipa, end=True):
 		c = self.config
 		space, comma = c.ids.get(" "), c.ids.get(",")
 		s = ipa.strip()
@@ -625,7 +625,7 @@ class KittenVoice(Voice):
 			out += [p[0] for p in parts]
 		if len(out) > 1 and space and out[-1] == space[0]:
 			out.pop()
-		return out + [10, 0]
+		return out + ([10, 0] if end else [0])
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
@@ -641,6 +641,27 @@ class KittenVoice(Voice):
 			"style": Tensor.make(self.nv, FLOAT, style, [1, self.DIM]),
 			"speed": Tensor.make(self.nv, FLOAT, [model_speed], [1]),
 		}
+		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
+
+
+class ParadeeVoice(KittenVoice):
+	def open(self, path, threads, fold=False):
+		return Voice.open(self, path, threads, fold)
+
+	def chunks(self, text):
+		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
+
+	def ids(self, ipa):
+		return super().ids(ipa, end=False)
+
+	def render(self, chunk, model_speed):
+		ids = self.ids(chunk)
+		feeds = {
+			"input_ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)]),
+			"speed": Tensor.make(self.nv, FLOAT, [model_speed], [1]),
+		}
+		if "voice" in self.session.inputs:
+			feeds["voice"] = Tensor.make(self.nv, INT64, [self.config.speaker], [1])
 		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
 
 
@@ -799,7 +820,7 @@ class TinyVocaVoice(Voice):
 					continue
 			mark = len(match) == 1 and match in ",.?!;:"
 			in_word = in_word or not mark
-			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœyɵ" for x in match)
+			vowel = match == "n̩" or any(x in "aeiouæɐɑɒɔəɚɛɜɨɪʊʌᵻøœyɵɯ" for x in match)
 			tokens.append(c.ids[match][0])
 			stress.append(pending if pending and vowel else 0)
 			if pending and vowel:
@@ -1005,8 +1026,8 @@ class PocketVoice(Voice):
 		decode()
 
 
-KINDS = {"espeak": PiperVoice, "text": PiperVoice, "kitten": KittenVoice, "tiny_voca": TinyVocaVoice,
-	"pocket": PocketVoice}
+KINDS = {"espeak": PiperVoice, "text": PiperVoice, "kitten": KittenVoice, "paradee": ParadeeVoice,
+	"tiny_voca": TinyVocaVoice, "pocket": PocketVoice}
 
 
 def optimized_copy(model):

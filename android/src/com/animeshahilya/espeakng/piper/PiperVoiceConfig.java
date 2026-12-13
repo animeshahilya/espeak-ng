@@ -47,6 +47,11 @@ public final class PiperVoiceConfig {
      * per character, and a style row from its companion style.bin ({@link Kitten}).
      */
     static final String PHONEME_TYPE_KITTEN = "kitten";
+    /**
+     * Paradee (8M StyleTTS 2 student): this app's untied eSpeak IPA, one id per
+     * character wrapped in blanks, a speed scalar, and optional speaker voice id.
+     */
+    static final String PHONEME_TYPE_PARADEE = "paradee";
 
     /**
      * English language names from catalogs and configs, for languages the
@@ -298,23 +303,28 @@ public final class PiperVoiceConfig {
                 && (PHONEME_TYPE_TEXT.equals(phonemeType) || espeakVoice != null);
     }
 
-    /** Phonemes from eSpeak NG: plain, Lithuanian's accented ones built on them, tiny-voca's or Kitten's. */
+    /** Phonemes from eSpeak NG: plain, Lithuanian's accented ones built on them, tiny-voca's, Kitten's or Paradee's. */
     public boolean usesEspeak() {
-        return PHONEME_TYPE_ESPEAK.equals(phonemeType) || isLithuanian() || isTinyVoca() || isKitten();
+        return PHONEME_TYPE_ESPEAK.equals(phonemeType) || isLithuanian() || isTinyVoca()
+                || isKitten() || isParadee();
     }
 
     public boolean isKitten() {
         return PHONEME_TYPE_KITTEN.equals(phonemeType);
     }
 
+    public boolean isParadee() {
+        return PHONEME_TYPE_PARADEE.equals(phonemeType);
+    }
+
     /**
-     * The most phonemes one model run may take, 0 for no limit. Kitten's
-     * ALBERT has 512 positions (513 ids fail: "/bert/Expand: invalid expand
-     * shape") and tiny-voca takes 512 tokens; ids run a little past the
+     * The most phonemes one model run may take, 0 for no limit. Kitten and
+     * Paradee (PLBERT) have 512 positions (513 ids fail: "/bert/Expand: invalid
+     * expand shape") and tiny-voca takes 512 tokens; ids run a little past the
      * phonemes (word gaps, start/end), so 400 leaves room.
      */
     public int maxChunkPhonemes() {
-        return isKitten() || isTinyVoca() ? 400 : 0;
+        return isKitten() || isTinyVoca() || isParadee() ? 400 : 0;
     }
 
     /**
@@ -508,6 +518,10 @@ public final class PiperVoiceConfig {
         if (kitten != null) {
             putFiles(b, kitten.optJSONObject("files"));
             putReplace(b, kitten.optJSONObject("replace"));
+        }
+        final JSONObject paradee = root.optJSONObject("paradee");
+        if (paradee != null) {
+            putReplace(b, paradee.optJSONObject("replace"));
         }
         final JSONObject tv = root.optJSONObject("tiny_voca");
         if (tv != null) {
