@@ -35,7 +35,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -663,10 +662,19 @@ public final class PiperDownloads {
         return b == null ? url : b.toString();
     }
 
+    /** Parses an absolute http(s) URL without the deprecated URL constructors. */
+    private static java.net.URL httpUrl(String url) throws IOException {
+        try {
+            return java.net.URI.create(url).toURL();
+        } catch (IllegalArgumentException | java.net.MalformedURLException e) {
+            throw new IOException("Bad URL: " + url, e);
+        }
+    }
+
     private static void fetchTo(String urlString, long maxBytes, OutputStream out) throws IOException {
         String currentUrl = asciiUrl(urlString);
         for (int redirects = 0; redirects < 5; redirects++) {
-            final HttpURLConnection conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+            final HttpURLConnection conn = (HttpURLConnection) httpUrl(currentUrl).openConnection();
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
             conn.setInstanceFollowRedirects(true);
@@ -677,13 +685,18 @@ public final class PiperDownloads {
                         || code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
                     final String location = conn.getHeaderField("Location");
                     if (location != null && !location.isEmpty()) {
-                        final URL next = new URL(new URL(currentUrl), location);
+                        final java.net.URI next;
+                        try {
+                            next = java.net.URI.create(currentUrl).resolve(location);
+                        } catch (IllegalArgumentException e) {
+                            throw new IOException("Bad redirect: " + location, e);
+                        }
                         // The catalog pins every model's MD5: never let a
                         // redirect move it off TLS.
-                        if (!"https".equalsIgnoreCase(next.getProtocol())) {
+                        if (!"https".equalsIgnoreCase(next.getScheme())) {
                             throw new IOException("Insecure redirect to " + next);
                         }
-                        currentUrl = next.toExternalForm();
+                        currentUrl = next.toString();
                         continue;
                     }
                 }
@@ -823,11 +836,11 @@ public final class PiperDownloads {
                 return false;
             }
             final File dest = new File(PiperVoiceStore.voicesDir(storageContext), voice.key);
-            FileUtils.deleteRecursively(dest);
-            //noinspection ResultOfMethodCallIgnored
-            dest.getParentFile().mkdirs();
-            if (!staging.renameTo(dest)) {
+            try {
+                moveIntoPlace(staging, dest);
+            } catch (IOException e) {
                 FileUtils.deleteRecursively(staging);
+                logw("Shared install of " + voice.key + " failed", e);
                 return false;
             }
             PiperVoiceStore.invalidate();
@@ -1459,12 +1472,7 @@ public final class PiperDownloads {
             //noinspection ResultOfMethodCallIgnored
             new File(staging, "expected").delete();
             final File dest = new File(PiperVoiceStore.voicesDir(storageContext), key);
-            FileUtils.deleteRecursively(dest);
-            //noinspection ResultOfMethodCallIgnored
-            dest.getParentFile().mkdirs();
-            if (!staging.renameTo(dest)) {
-                throw new IOException("Cannot move " + staging + " to " + dest);
-            }
+            moveIntoPlace(staging, dest);
             announceInstalled(appContext, storageContext, key);
             // Files that go with some voices: companions (Pocket, Kitten), Arabic vowel marks.
             EspeakApp.runAsync(() -> {
@@ -1495,6 +1503,47 @@ public final class PiperDownloads {
                 Log.w(TAG, "Cannot remove download " + id, e);
             }
         }
+    }
+
+    /**
+     * Swaps a staged voice folder into place without ever leaving the user
+     * voiceless: the working folder is renamed aside first, the staging
+     * folder renamed in, and only then is the old one deleted. A failed
+     * rename (or a crash mid-swap, recovered at the next install) restores
+     * the old voice instead of losing it with no retry: complete() forgets
+     * the download bookkeeping either way.
+     */
+    private static void moveIntoPlace(File staging, File dest) throws IOException {
+        //noinspection ResultOfMethodCallIgnored
+        dest.getParentFile().mkdirs();
+        final File backup = new File(dest.getParentFile(), dest.getName() + PiperVoiceStore.OLD_SUFFIX);
+        if (!dest.exists() && backup.isDirectory()) {
+            // A crash between the two renames: the backup is the only copy
+            // of the working voice; put it back before swapping again.
+            //noinspection ResultOfMethodCallIgnored
+            backup.renameTo(dest);
+        }
+        if (!dest.exists()) {
+            if (!staging.renameTo(dest)) {
+                throw new IOException("Cannot move " + staging + " to " + dest);
+            }
+            return;
+        }
+        FileUtils.deleteRecursively(backup); // stale leftover of an older swap
+        //noinspection ResultOfMethodCallIgnored
+        if (!dest.renameTo(backup)) {
+            throw new IOException("Cannot set aside " + dest);
+        }
+        try {
+            if (!staging.renameTo(dest)) {
+                throw new IOException("Cannot move " + staging + " to " + dest);
+            }
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            backup.renameTo(dest); // the working voice stands
+            throw e;
+        }
+        FileUtils.deleteRecursively(backup);
     }
 
     /** Finishes downloads whose completion broadcast was missed (process death). */
@@ -1571,7 +1620,12 @@ public final class PiperDownloads {
                     final long size = Long.parseLong(e.getValue()[1]);
                     final String md5 = e.getValue()[2].toLowerCase(Locale.ROOT);
                     final File target = new File(v.dir, e.getKey());
-                    if (target.isFile() && target.length() == size) {
+                    // Size alone accepted a same-size corrupt file forever
+                    // (nothing re-checked it, and the phrase-cache key does
+                    // not cover companion bytes). Verify the MD5 the config
+                    // pins, refetch on mismatch.
+                    if (target.isFile() && target.length() == size
+                            && md5.equalsIgnoreCase(md5(target))) {
                         continue;
                     }
                     if (!isMd5(md5) || !isSafePath(path)
@@ -1581,7 +1635,8 @@ public final class PiperDownloads {
                     }
                     final String ext = e.getKey().substring(e.getKey().lastIndexOf('.'));
                     final File shared = new File(sharedDir, md5 + ext);
-                    if (!shared.isFile() || shared.length() != size) {
+                    if (!shared.isFile() || shared.length() != size
+                            || !md5.equalsIgnoreCase(md5(shared))) {
                         final byte[] data = fetch(RESPIN_SYSPIN_RELEASES + path, 64 * 1024 * 1024);
                         if (!md5.equalsIgnoreCase(md5(data))) {
                             throw new IOException("Companion file checksum mismatch: " + path);

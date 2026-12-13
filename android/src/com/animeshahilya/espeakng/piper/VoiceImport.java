@@ -223,14 +223,21 @@ public final class VoiceImport {
         }
         in.reset();
         if (n >= 3 && head[0] == 'B' && head[1] == 'Z' && head[2] == 'h') {
-            unpackTar(new com.animeshahilya.espeakng.util.Bzip2InputStream(in), staging, budget);
+            // Closed so the native decoder is freed; unclosed, every .tar.bz2
+            // import leaked one for the life of the TTS process.
+            try (com.animeshahilya.espeakng.util.Bzip2InputStream bz2 = new com.animeshahilya.espeakng.util.Bzip2InputStream(in)) {
+                unpackTar(bz2, staging, budget);
+            }
         } else if (n >= 2 && (head[0] & 0xff) == 0x1f && (head[1] & 0xff) == 0x8b) {
-            unpackTar(new GZIPInputStream(in, 64 * 1024), staging, budget);
+            try (GZIPInputStream gzip = new GZIPInputStream(in, 64 * 1024)) {
+                unpackTar(gzip, staging, budget);
+            }
         } else if (n >= 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4) {
-            final ZipInputStream zip = new ZipInputStream(in);
-            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
-                if (!e.isDirectory()) {
-                    keep(zip, e.getName(), staging, budget);
+            try (ZipInputStream zip = new ZipInputStream(in)) {
+                for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                    if (!e.isDirectory()) {
+                        keep(zip, e.getName(), staging, budget);
+                    }
                 }
             }
         } else if (n == head.length && new String(head, 257, 5, StandardCharsets.US_ASCII).equals("ustar")) {
@@ -649,7 +656,7 @@ public final class VoiceImport {
             return twoLetter(name); // MMS writes ISO 639-3: "eng"
         }
         for (String iso : Locale.getISOLanguages()) {
-            if (new Locale(iso).getDisplayLanguage(Locale.ENGLISH).equalsIgnoreCase(name)) {
+            if (Locale.forLanguageTag(iso).getDisplayLanguage(Locale.ENGLISH).equalsIgnoreCase(name)) {
                 return iso;
             }
         }
@@ -664,7 +671,7 @@ public final class VoiceImport {
         if (code.length() == 3) {
             for (String iso : Locale.getISOLanguages()) {
                 try {
-                    if (code.equals(new Locale(iso).getISO3Language())) {
+                    if (code.equals(Locale.forLanguageTag(iso).getISO3Language())) {
                         return iso;
                     }
                 } catch (java.util.MissingResourceException ignored) {
@@ -678,7 +685,7 @@ public final class VoiceImport {
     /** Whether {@code code} names a language ("en", "hin"), not a voice ("amy"). */
     static boolean isLanguage(String code) {
         return !twoLetter(code).equals(code)
-                || !new Locale(code).getDisplayLanguage(Locale.ENGLISH).equals(code);
+                || !Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).equals(code);
     }
 
     private static int intOf(Map<String, String> meta, String key, int fallback) {

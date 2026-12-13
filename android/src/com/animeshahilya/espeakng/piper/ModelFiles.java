@@ -21,6 +21,8 @@ import java.nio.channels.FileChannel;
  * A natural voice's model files on the phone: the ORT-format optimized copies built from the original, the shared copies voices with the same bytes use, what identifies the bytes, and what can be deleted.
  */
 public final class ModelFiles {
+    private static final String TAG = "PiperModelFiles";
+
     private ModelFiles() {
     }
 
@@ -38,12 +40,12 @@ public final class ModelFiles {
             return;
         }
         try {
-            final java.nio.file.Path path = onnx.toPath();
-            if (java.nio.file.Files.isSymbolicLink(path)) {
-                final java.nio.file.Path target = path.resolveSibling(java.nio.file.Files.readSymbolicLink(path));
-                java.nio.file.Files.deleteIfExists(target);
-            }
-            java.nio.file.Files.deleteIfExists(path);
+            // A symlink's target is the shared store's copy, which other
+            // voices may still link to: deleting it here left their model
+            // dangling (recoverable only by re-download). The shared store
+            // is garbage-collected reference-aware (PiperDownloads), so for
+            // a link only the link goes; a plain copy is this voice's alone.
+            java.nio.file.Files.deleteIfExists(onnx.toPath());
         } catch (IOException | RuntimeException ignored) {
             // Kept; tried again at the next load.
         }
@@ -225,8 +227,11 @@ public final class ModelFiles {
                 }
                 encoder.delete();
             }
-        } catch (IOException | RuntimeException ignored) {
-            // Not splittable: one model below.
+        } catch (IOException | RuntimeException e) {
+            // Not splittable: one model below. Logged (once per load at
+            // most): a systematic failure here otherwise re-pays full
+            // optimization on every load in silence.
+            android.util.Log.w(TAG, "Split optimization failed for " + onnx.getParent(), e);
         } finally {
             encoderSource.delete();
             decoderSource.delete();
@@ -239,8 +244,9 @@ public final class ModelFiles {
                     share(optimized, sharedOpt);
                 }
             }
-        } catch (IOException | RuntimeException ignored) {
+        } catch (IOException | RuntimeException e) {
             // No optimized copy: loads read the original.
+            android.util.Log.w(TAG, "Optimized copy failed for " + onnx.getParent(), e);
         } finally {
             aligned.delete();
         }
@@ -270,8 +276,9 @@ public final class ModelFiles {
             if (partial.renameTo(out)) {
                 return true;
             }
-        } catch (OrtException | RuntimeException ignored) {
+        } catch (OrtException | RuntimeException e) {
             // Falls through: no copy.
+            android.util.Log.w(TAG, "Saving optimized copy " + out.getName() + " failed", e);
         }
         partial.delete();
         return false;

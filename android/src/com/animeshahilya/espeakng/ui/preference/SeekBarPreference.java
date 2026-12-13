@@ -181,7 +181,8 @@ public class SeekBarPreference extends PersistingDialogPreference
         String text = format(parameter);
         String label = (mParameters.size() > 1) ? (parameter.title + ", " + text) : text;
         parameter.mValueText.setText(label);
-        parameter.mSeekBar.setContentDescription(parameter.title + ", " + text);
+        // No setContentDescription here: the dialog's accessibility delegate
+        // owns the label (title) and the state description (this text).
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             parameter.mSeekBar.setStateDescription(text);
         }

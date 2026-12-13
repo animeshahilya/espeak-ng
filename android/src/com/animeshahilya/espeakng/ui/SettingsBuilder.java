@@ -203,6 +203,7 @@ public final class SettingsBuilder {
                         Log.e(TAG, "Failed to build settings preferences", t);
                         Toast.makeText(context, R.string.settings_load_failed,
                                 Toast.LENGTH_LONG).show();
+                        ((SettingsFragment) fragment).showLoadFailed();
                     }
                 });
             } catch (Throwable t) {
@@ -217,6 +218,9 @@ public final class SettingsBuilder {
                     }
                     Toast.makeText(context, R.string.settings_load_failed,
                             Toast.LENGTH_LONG).show();
+                    if (fragment.isAdded()) {
+                        ((SettingsFragment) fragment).showLoadFailed();
+                    }
                 });
             }
         });
@@ -286,6 +290,25 @@ public final class SettingsBuilder {
 
         final PreferenceScreen screen = pm.inflateFromResource(context, R.xml.preferences, null);
         decoratePreferenceScreens(screen);
+        // The Indian-language rows only affect Indian voices: hidden unless
+        // one is among the selected languages (all selected = shown).
+        final Preference indianCategory = screen.findPreference("category_indian_languages");
+        if (indianCategory != null) {
+            final java.util.Set<String> selectedLanguages = LanguageSettings.getSelectedLanguages(prefs);
+            boolean hasIndian = selectedLanguages == null;
+            if (!hasIndian) {
+                for (Voice voice : voices) {
+                    if (selectedLanguages.contains(voice.toString())
+                            && com.animeshahilya.espeakng.text.TextPreprocessor
+                                    .isIndianLanguage(com.animeshahilya.espeakng.text.TextPreprocessor
+                                            .languageTag(voice))) {
+                        hasIndian = true;
+                        break;
+                    }
+                }
+            }
+            indianCategory.setVisible(hasIndian);
+        }
         configureScriptLanguages(context, screen, voices);
 
         if (isWatch) {
@@ -307,6 +330,8 @@ public final class SettingsBuilder {
                     PiperSettings.KEY_SCREEN, "category_natural_switching"}) {
                 screen.removePreferenceRecursively(key);
             }
+            // Categories left empty by the removals must not stay as heading stops.
+            hideEmptyCategories(screen);
         } else {
             if (!BuildConfig.NATURAL_VOICES) { // the lite APK
                 screen.removePreferenceRecursively(PiperSettings.KEY_SCREEN);
@@ -420,7 +445,10 @@ public final class SettingsBuilder {
         final Preference advanced = screen.findPreference(VoiceSettings.PREF_SHOW_ADVANCED);
         if (advanced != null) {
             advanced.setOnPreferenceChangeListener((p, value) -> {
-                // Rebuilt with the rows shown or hidden; the switch keeps focus.
+                // Rebuilt with the rows shown or hidden; remember this row so
+                // the restore lands back on the switch (and announces the
+                // change) instead of the top of the page.
+                fragment.noteFocusedRow(VoiceSettings.PREF_SHOW_ADVANCED);
                 if (context instanceof Activity) {
                     new Handler(Looper.getMainLooper()).post(((Activity) context)::recreate);
                 }
@@ -605,14 +633,24 @@ public final class SettingsBuilder {
     public static void updateSleepSummary(Context context, ListPreference pref,
                                            SharedPreferences prefs) {
         final long at = VoiceSettings.sleepStopAt(prefs, System.currentTimeMillis());
+        // The summary leads with the state (Off / the chosen duration), so a
+        // TalkBack stop answers "is it on?" without opening the dialog.
         if (at == 0) {
             pref.setValue(VoiceSettings.SLEEP_OFF); // a timer that ended by itself
-            pref.setSummary(context.getString(R.string.setting_sleep_timer_summary));
+            pref.setSummary(context.getString(R.string.setting_off) + ". "
+                    + context.getString(R.string.setting_sleep_timer_summary));
         } else if (VoiceSettings.isSleepStopped(prefs)) {
-            pref.setSummary(context.getString(R.string.sleep_stopped));
+            pref.setSummary(entryLead(pref) + context.getString(R.string.sleep_stopped));
         } else {
-            pref.setSummary(context.getString(R.string.sleep_stops_at, clock(context, at)));
+            pref.setSummary(entryLead(pref)
+                    + context.getString(R.string.sleep_stops_at, clock(context, at)));
         }
+    }
+
+    /** The chosen sleep duration's entry text plus ". ", or "" when unknown. */
+    private static String entryLead(ListPreference pref) {
+        final CharSequence entry = pref.getEntry();
+        return entry != null && entry.length() > 0 ? entry + ". " : "";
     }
 
     private static String clock(Context context, long millis) {

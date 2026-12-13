@@ -493,7 +493,14 @@ class PiperVoice(Voice):
 	def chunks(self, text, model_speed=1.0):
 		c = self.config
 		if not c.reads_letters:
-			return phoneme_chunks(self.nv, c.espeak_voice, text)
+			out = phoneme_chunks(self.nv, c.espeak_voice, text)
+			if c.final_stop:
+				# A closing "." on chunks that end a sentence only (Android's
+				# rule): tokens() used to add one to EVERY chunk, giving long
+				# sentences a falling full stop at each 60/220-phoneme cut.
+				out = [(ipa + "." if ends and ipa.rstrip()[-1:] not in ".!?,;:" else ipa, ends)
+					for ipa, ends in out]
+			return out
 		out = []
 		for sentence in text_sentences(text):
 			if c.final_stop and sentence[-1] not in ".!?,;:।":
@@ -511,9 +518,7 @@ class PiperVoice(Voice):
 			for ch in unicodedata.normalize("NFC", chunk).lower().translate(c.text_fold):
 				out += [ch] if ch in c.ids else list(unicodedata.normalize("NFD", ch))
 			return out
-		ipa = chunk
-		if c.final_stop and ipa and ipa.rstrip()[-1:] not in ".!?,;:":
-			ipa = ipa.rstrip() + "."
+		ipa = chunk  # final_stop's "." is added in chunks(), per sentence
 		if c.spellings:
 			ipa = unicodedata.normalize("NFC", ipa)
 			for pattern, repl in c.spellings:
@@ -911,6 +916,13 @@ class PocketVoice(Voice):
 
 	max_model_speed = 1.0
 	pocket = True
+
+	def model_speed(self, speed):
+		# Pocket takes no model speed input (Android: modelSpeed 1f, libsonic
+		# does the rest): the base clamp would spend a slow rate in the model
+		# (0.6 -> 0.6) and leave the sonic stretch at eff/model = 1.0, i.e.
+		# slow rates were silently ignored below normal speed.
+		return 1.0
 	FIRST_FRAMES = 2
 
 	def __init__(self, nv, config, files, threads):

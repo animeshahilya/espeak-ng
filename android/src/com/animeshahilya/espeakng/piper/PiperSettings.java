@@ -55,6 +55,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -70,6 +71,8 @@ public final class PiperSettings {
     private static final String TAG = "PiperSettings";
     public static final String KEY_SCREEN = "sub_natural_voices";
     private static final String KEY_LANGUAGES = "category_piper_languages";
+    private static final String KEY_SCREEN_READER_CATEGORY = "category_piper_screen_reader";
+    private static final String KEY_SWITCHING_CATEGORY = "category_natural_switching";
     private static final String KEY_DOWNLOAD = "action_piper_download";
     private static final String KEY_MANAGE = "action_piper_manage";
     private static final String KEY_IMPORT = "action_piper_import";
@@ -107,6 +110,17 @@ public final class PiperSettings {
     }
 
     private PiperSettings() {
+    }
+
+    /** Shows or hides everything that only matters while natural voices are on. */
+    private static void applyNaturalVisibility(PreferenceScreen screen, boolean on) {
+        for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT,
+                KEY_SCREEN_READER_CATEGORY, KEY_SWITCHING_CATEGORY}) {
+            final Preference p = screen.findPreference(key);
+            if (p != null) {
+                p.setVisible(on);
+            }
+        }
     }
 
     /** Wires the page. Called from SettingsBuilder.buildPreferences (not on Wear). */
@@ -152,6 +166,28 @@ public final class PiperSettings {
             showEnabled(context, row, PiperVoiceStore.isEnabled(prefs));
             enabled.setOnPreferenceChangeListener((p, value) -> {
                 showEnabled(context, row, Boolean.TRUE.equals(value));
+                return true;
+            });
+        }
+        // Rows that only matter while natural voices are on are hidden while
+        // off (the showWhile rule): disabled rows are still TalkBack stops
+        // that read "disabled" and do nothing. Downloaded voices stays, so
+        // space can be freed while off.
+        applyNaturalVisibility(screen, PiperVoiceStore.isEnabled(prefs));
+        if (enabled != null) {
+            final Preference.OnPreferenceChangeListener existing = enabled.getOnPreferenceChangeListener();
+            enabled.setOnPreferenceChangeListener((p, value) -> {
+                final boolean on = Boolean.TRUE.equals(value);
+                applyNaturalVisibility(screen, on);
+                if (existing != null) {
+                    existing.onPreferenceChange(p, value);
+                }
+                if (fragment instanceof com.animeshahilya.espeakng.ui.SettingsFragment
+                        && fragment.isAdded()) {
+                    ((com.animeshahilya.espeakng.ui.SettingsFragment) fragment).announce(
+                            context.getString(on ? R.string.setting_piper_enabled_summary_on
+                                    : R.string.setting_piper_enabled_summary_off));
+                }
                 return true;
             });
         }
@@ -408,12 +444,11 @@ public final class PiperSettings {
     }
 
     /** "Hindi" in the phone's language, from Piper's "hi". */
-    @SuppressWarnings("deprecation")
     public static String languageName(String family) {
         if (family == null) {
             return "";
         }
-        final Locale locale = new Locale(family);
+        final Locale locale = Locale.forLanguageTag(family);
         final String name = locale.getDisplayLanguage();
         if (name == null || name.isEmpty() || name.equals(family)) {
             final String known = PiperVoiceConfig.englishName(family);
@@ -501,6 +536,27 @@ public final class PiperSettings {
 
     private static final String KEY_PROGRESS = "piper_page_progress";
 
+    /** Last download milestone announced per voice (25/50/75%), so progress ticks announce once each. */
+    private static final Map<String, Integer> MILESTONES = new HashMap<>();
+
+    /** Announces a download crossing 25/50/75%; the percent text itself updates silently in place. */
+    private static void announceMilestone(SettingsFragment f, Context context, String key) {
+        final PiperDownloads.Progress p = PROGRESS.get(key);
+        if (p == null || f == null || !f.isAdded()) {
+            return;
+        }
+        final int pct = p.percent();
+        final int milestone = pct / 25 * 25;
+        synchronized (MILESTONES) {
+            final int last = MILESTONES.getOrDefault(key, 0);
+            if (milestone <= last || milestone >= 100) {
+                return;
+            }
+            MILESTONES.put(key, milestone);
+        }
+        f.announce(context.getString(R.string.piper_download_percent, milestone));
+    }
+
     /** {build, tick} per page: rebuilt when shown again, ticked while downloading. */
     private static final Map<PreferenceScreen, Runnable[]> PAGES = new WeakHashMap<>();
     /** The catalog the Download page loaded; null until then. */
@@ -513,6 +569,14 @@ public final class PiperSettings {
         final Runnable[] page = PAGES.get(screen);
         if (page != null) {
             page[0].run();
+        }
+    }
+
+    /** Rebuilds a page and lands focus back on {@code key}'s row (or the first row). */
+    private static void rebuildAndRefocus(SettingsFragment f, PreferenceScreen s, String key) {
+        onShown(s);
+        if (f != null && f.isAdded()) {
+            f.refocusKey(key);
         }
     }
 
@@ -612,10 +676,13 @@ public final class PiperSettings {
                     screen.addPreference(row(context, null, context.getString(R.string.piper_catalog_failed),
                             context.getString(R.string.piper_tap_to_retry),
                             () -> loadCatalog(f, screen, prefs, true)));
+                    f.announce(context.getString(R.string.piper_catalog_failed));
                     return;
                 }
                 sCatalog = result;
                 buildLanguages(f, screen, prefs);
+                f.announce(context.getResources().getQuantityString(
+                        R.plurals.piper_voice_count, result.size(), result.size()));
             });
         });
     }
@@ -683,7 +750,8 @@ public final class PiperSettings {
                         final List<PiperDownloads.CatalogVoice> list = byRegion.get(region);
                         androidx.preference.PreferenceGroup group = s;
                         if (grouped) {
-                            final PreferenceCategory heading = new PreferenceCategory(context);
+                            final PreferenceCategory heading =
+                                    new com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory(context);
                             heading.setTitle(regionName(list.get(0)));
                             heading.setIconSpaceReserved(false);
                             s.addPreference(heading);
@@ -802,7 +870,10 @@ public final class PiperSettings {
                 s.addPreference(row(context, KEY_PROGRESS, progressText(context, v.key),
                         context.getString(R.string.piper_action_cancel_download), () -> EspeakApp.runAsync(() -> {
                             PiperDownloads.cancel(context.getApplicationContext(), storage, v.key);
-                            new Handler(Looper.getMainLooper()).post(() -> onShown(s));
+                            new Handler(Looper.getMainLooper()).post(() -> {
+                                onShown(s);
+                                f.announce(context.getString(R.string.piper_download_cancelled));
+                            });
                         })));
                 return;
             }
@@ -818,7 +889,9 @@ public final class PiperSettings {
             final String progress = progressText(context, v.key);
             if (progress != null) {
                 p.setTitle(progress);
+                announceMilestone(f, context, v.key);
             } else {
+                MILESTONES.remove(v.key);
                 onShown(s); // finished or failed: show what the voice is now
             }
         }), v.key);
@@ -902,25 +975,28 @@ public final class PiperSettings {
                 context.getString(R.string.piper_manage_row, language,
                         sizeText(context, voice),
                         speaksText(context, prefs, voice)), null));
-        s.addPreference(row(context, null, context.getString(R.string.piper_action_test),
+        // Keyed rows: after a picker dismisses and this page rebuilds, focus
+        // returns to the row that opened it instead of the title.
+        s.addPreference(row(context, "piper_row_test", context.getString(R.string.piper_action_test),
                 context.getString(R.string.piper_action_test_summary), () -> testVoice(context, voice, true)));
         if (!voice.key.equals(PiperVoiceStore.assignedKey(prefs, voice.languageKey()))) {
-            s.addPreference(row(context, null, context.getString(R.string.piper_use_for, language),
+            s.addPreference(row(context, "piper_row_use", context.getString(R.string.piper_use_for, language),
                     context.getString(R.string.piper_use_for_summary), () -> {
                         PiperVoiceStore.assign(prefs, voice.languageKey(), voice.key);
                         PiperEngine.get().preload(voice.key, voice.model(), voice.config);
                         f.announce(context.getString(R.string.piper_speaks, language));
-                        onShown(s);
+                        rebuildAndRefocus(f, s, "piper_row_test");
                     }));
         }
-        s.addPreference(row(context, null, context.getString(R.string.setting_piper_speed),
-                speedLabel(context, prefs, voice.key), () -> chooseSpeed(context, prefs, voice, () -> onShown(s))));
+        s.addPreference(row(context, "piper_row_speed", context.getString(R.string.setting_piper_speed),
+                speedLabel(context, prefs, voice.key),
+                () -> chooseSpeed(context, prefs, voice, () -> rebuildAndRefocus(f, s, "piper_row_speed"))));
         if (voice.config.numSpeakers > 1) {
-            s.addPreference(row(context, null, context.getString(R.string.piper_speaker_title),
+            s.addPreference(row(context, "piper_row_speaker", context.getString(R.string.piper_speaker_title),
                     speakerLabel(context, voice.config, PiperVoiceStore.speakerId(prefs, voice.key)),
-                    () -> chooseSpeaker(context, prefs, voice, () -> onShown(s))));
+                    () -> chooseSpeaker(context, prefs, voice, () -> rebuildAndRefocus(f, s, "piper_row_speaker"))));
         }
-        s.addPreference(row(context, null, context.getString(R.string.piper_action_delete),
+        s.addPreference(row(context, "piper_row_delete", context.getString(R.string.piper_action_delete),
                 null, () -> confirmDelete(f, prefs, voice)));
     }
 
@@ -1033,27 +1109,87 @@ public final class PiperSettings {
 
     /**
      * Multi-speaker voices (VCTK, LibriTTS, Arctic...) hold up to hundreds of
-     * voices in one download; this picks one. Choosing plays it at once.
+     * voices in one download; this picks one, with a search field so finding
+     * speaker 87 by ear is not a hundred-stop swipe. Choosing plays it at once.
      */
     private static void chooseSpeaker(final Context context, final SharedPreferences prefs,
                                       final PiperVoiceStore.Installed voice, final Runnable done) {
         final PiperVoiceConfig config = voice.config;
-        final CharSequence[] rows = new CharSequence[config.numSpeakers];
-        for (int i = 0; i < rows.length; i++) {
-            rows[i] = speakerLabel(context, config, i);
+        final String[] labels = new String[config.numSpeakers];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = speakerLabel(context, config, i);
         }
-        final int current = PiperVoiceStore.speakerId(prefs, voice.key);
+        final int stored = PiperVoiceStore.speakerId(prefs, voice.key);
+        final int[] chosen = {stored >= 0 && stored < labels.length ? stored : config.defaultSpeakerId};
+
+        final android.widget.LinearLayout content = SettingsDialogs.column(context);
+        final android.widget.EditText search = SettingsDialogs.labeledInput(context, content,
+                context.getString(R.string.piper_speaker_search_hint), null, null,
+                android.text.InputType.TYPE_CLASS_TEXT);
+        search.setContentDescription(context.getString(R.string.piper_speaker_search_hint));
+        final android.widget.ListView list = new android.widget.ListView(context);
+        list.setChoiceMode(android.widget.ListView.CHOICE_MODE_SINGLE);
+        list.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        list.setMinimumHeight((int) (120 * context.getResources().getDisplayMetrics().density));
+        content.addView(list);
+        final android.widget.TextView noMatch = new android.widget.TextView(context);
+        noMatch.setText(R.string.piper_speaker_no_match);
+        noMatch.setVisibility(android.view.View.GONE);
+        content.addView(noMatch);
+
+        final List<Integer> shown = new ArrayList<>();
+        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+                context, android.R.layout.simple_list_item_single_choice);
+        list.setAdapter(adapter);
+        final Runnable refilter = () -> {
+            final String q = search.getText() != null
+                    ? search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT) : "";
+            shown.clear();
+            adapter.clear();
+            for (int i = 0; i < labels.length; i++) {
+                if (q.isEmpty() || labels[i].toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                    shown.add(i);
+                    adapter.add(labels[i]);
+                }
+            }
+            adapter.notifyDataSetChanged();
+            final int pos = shown.indexOf(chosen[0]);
+            if (pos >= 0) {
+                list.setItemChecked(pos, true);
+            }
+            noMatch.setVisibility(shown.isEmpty() ? android.view.View.VISIBLE : android.view.View.GONE);
+            list.setVisibility(shown.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                refilter.run();
+            }
+
+            @Override public void afterTextChanged(android.text.Editable s) {
+            }
+        });
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= shown.size()) {
+                return;
+            }
+            chosen[0] = shown.get(position);
+            prefs.edit().putString(PiperVoiceStore.PREF_SPEAKER_PREFIX + voice.key,
+                    String.valueOf(chosen[0])).apply();
+            testVoice(context, voice, false);
+        });
+        refilter.run();
+
         SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.piper_choose_speaker, config.displayName()))
-                .setSingleChoiceItems(rows, current >= 0 && current < rows.length
-                        ? current : config.defaultSpeakerId, (d, which) -> {
-                    prefs.edit().putString(PiperVoiceStore.PREF_SPEAKER_PREFIX + voice.key,
-                            String.valueOf(which)).apply();
-                    testVoice(context, voice, false);
-                })
-                .setPositiveButton(android.R.string.ok, null)
+                .setView(content)
+                // Choices apply on tap and play at once: the button closes, it does not confirm.
+                .setPositiveButton(R.string.dialog_close, null)
                 .setOnDismissListener(d -> done.run())
-                );
+                .create());
     }
 
     private static String speedLabel(Context context, SharedPreferences prefs, String key) {
@@ -1091,7 +1227,8 @@ public final class PiperSettings {
                     }
                     testVoice(context, voice, false);
                 })
-                .setPositiveButton(android.R.string.ok, null)
+                // Choices apply on tap and play at once: the button closes, it does not confirm.
+                .setPositiveButton(R.string.dialog_close, null)
                 .setOnDismissListener(d -> done.run())
                 );
     }
@@ -1101,6 +1238,7 @@ public final class PiperSettings {
                                       final SharedPreferences prefs, final PiperVoiceStore.Installed voice) {
         final Context context = f.requireContext();
         SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.piper_delete_title)
                 .setMessage(context.getString(R.string.piper_delete_confirm, voice.config.displayName()))
                 .setPositiveButton(R.string.piper_action_delete, (d, w) -> EspeakApp.runAsync(() -> {
                     PiperVoiceStore.delete(storage(context), prefs, voice.key);

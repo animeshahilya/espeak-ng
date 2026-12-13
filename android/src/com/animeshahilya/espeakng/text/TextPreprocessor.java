@@ -1314,14 +1314,18 @@ public final class TextPreprocessor {
         String rupeesWord = AsciiUtils.singularOrPlural(intWords,
                 devanagari ? "रुपया" : "rupee", devanagari ? "रुपये" : "rupees");
 
+        // Long fractions ("10.567") stay decimal for the engine, and the
+        // fraction belongs with the amount, before "rupees". Checked first:
+        // paise is -1 for 3+ digit fractions, so the branch below used to
+        // win and produced "10 rupees.567".
+        if (fracPart.length() > 2) {
+            return intWords + "." + fracPart + " " + rupeesWord;
+        }
         StringBuilder out = new StringBuilder(intWords).append(' ').append(rupeesWord);
         if (paise > 0) {
             out.append(' ').append(paise).append(' ').append(paiseWord(paise, devanagari));
         } else if (paise < 0 && !fracPart.isEmpty()) {
             out.append('.').append(fracPart);
-        } else if (fracPart.length() > 2) {
-            // Long fractions ("10.567") stay decimal for the engine.
-            return intWords + "." + fracPart + " " + rupeesWord;
         }
         return out.toString();
     }
@@ -1800,6 +1804,16 @@ public final class TextPreprocessor {
                 // supplementary CJK): each chunk would get a lone half.
                 if (Character.isLowSurrogate(capped.charAt(cutPoint))) {
                     cutPoint--;
+                }
+                // Nor inside a ReadIn open sequence (open + three language
+                // letters): split there, the first chunk ends with a lone
+                // open mark (no language) and the next starts with orphan
+                // letters, so the word loses its read-in language.
+                for (int k = cutPoint - 1; k >= cutPoint - 3 && k > start; k--) {
+                    if (ReadIn.isOpen(capped.charAt(k))) {
+                        cutPoint = k;
+                        break;
+                    }
                 }
             }
 

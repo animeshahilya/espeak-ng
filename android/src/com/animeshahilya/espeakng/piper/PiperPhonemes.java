@@ -642,9 +642,50 @@ public final class PiperPhonemes {
                 if (!piece.trim().isEmpty()) {
                     final String said = spell != null ? spell.apply(piece.trim()) : piece.trim();
                     if (splitOver > 0 && said.length() > splitOver) {
-                        final String[] words = said.split("\\s+");
-                        for (int w = 0; w < words.length; w++) {
-                            clauses.add(new Clause(w == words.length - 1, cpStart, cp, words[w] + " "));
+                        // One clause per word, each with its own span of the
+                        // piece: chunk() cuts between them, and a span shared
+                        // by every word made each chunk "contain" the whole
+                        // sentence (wrong word ranges, split rendering off).
+                        // Spans map by proportion, as capped() does: exact
+                        // when nothing was rewritten, near the word when the
+                        // spelling pass changed lengths (digits into words).
+                        int lead = 0;
+                        while (lead < piece.length()
+                                && Character.isWhitespace(piece.codePointAt(lead))) {
+                            lead += Character.charCount(piece.codePointAt(lead));
+                        }
+                        final int leadCp = piece.codePointCount(0, lead);
+                        final String trimmedPiece = piece.trim();
+                        final int pieceCp = trimmedPiece.codePointCount(0, trimmedPiece.length());
+                        final int saidCp = said.codePointCount(0, said.length());
+                        final List<int[]> ranges = new ArrayList<>();
+                        for (int p = 0; p < said.length(); ) {
+                            while (p < said.length()
+                                    && Character.isWhitespace(said.codePointAt(p))) {
+                                p += Character.charCount(said.codePointAt(p));
+                            }
+                            if (p >= said.length()) {
+                                break;
+                            }
+                            final int a = p;
+                            while (p < said.length()
+                                    && !Character.isWhitespace(said.codePointAt(p))) {
+                                p += Character.charCount(said.codePointAt(p));
+                            }
+                            ranges.add(new int[] {a, p});
+                        }
+                        if (ranges.isEmpty()) {
+                            ranges.add(new int[] {0, said.length()});
+                        }
+                        for (int w = 0; w < ranges.size(); w++) {
+                            final int[] r = ranges.get(w);
+                            final int s = cpStart + leadCp + (saidCp == 0 ? 0
+                                    : (int) ((long) pieceCp * said.codePointCount(0, r[0]) / saidCp));
+                            final int e = w == ranges.size() - 1 ? cp
+                                    : cpStart + leadCp + (int) ((long) pieceCp
+                                            * said.codePointCount(0, r[1]) / Math.max(1, saidCp));
+                            clauses.add(new Clause(w == ranges.size() - 1, s, Math.max(s, e),
+                                    said.substring(r[0], r[1]) + " "));
                         }
                     } else {
                         clauses.add(new Clause(true, cpStart, cp, said + " "));

@@ -297,9 +297,28 @@ public final class PiperVoiceConfig {
             return rateOk && espeakVoice != null && phonemeIdMap.containsKey(PAD)
                     && companionFiles.containsKey(Kitten.STYLE);
         }
+        if (!rateOk || !phonemeIdMap.containsKey(PAD)) {
+            return false;
+        }
+        if (isTinyVoca()) {
+            // TinyVoca.ids()/TinyIndic.ids() dereference these without a
+            // null check (a missing token NPE'd the synth thread); refuse
+            // the voice at parse instead. "<sp>"/"." always, "<unk>" only
+            // for the Indic front end.
+            return phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
+                    && phonemeIdMap.containsKey("<sp>") && phonemeIdMap.containsKey(".")
+                    && (tinyIndic == null || phonemeIdMap.containsKey("<unk>"))
+                    && espeakVoice != null;
+        }
+        if (isParadee()) {
+            // Kitten.ids(): every map lookup is null-checked there.
+            return espeakVoice != null;
+        }
+        // Plain eSpeak/text voices: toIds() drops a missing BOS/EOS silently
+        // and warm-up then skips its test run, so a malformed config loaded
+        // and garbled instead of being refused.
         return (usesEspeak() || PHONEME_TYPE_TEXT.equals(phonemeType))
-                && rateOk
-                && phonemeIdMap.containsKey(PAD)
+                && phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
                 && (PHONEME_TYPE_TEXT.equals(phonemeType) || espeakVoice != null);
     }
 

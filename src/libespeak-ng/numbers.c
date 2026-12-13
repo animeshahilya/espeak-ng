@@ -929,7 +929,7 @@ static const char *M_Variant(int value)
 	return "0M";
 }
 
-static int LookupThousands(Translator *tr, int value, int thousandplex, int thousands_exact, char *ph_out)
+static int LookupThousands(Translator *tr, int value, int thousandplex, int thousands_exact, char *ph_out, size_t ph_out_size)
 {
 	// thousands_exact:  bit 0  no hundreds,tens,or units,  bit 1  ordinal numberr
 	int found;
@@ -1010,7 +1010,7 @@ static int LookupThousands(Translator *tr, int value, int thousandplex, int thou
 			}
 		}
 	}
-	sprintf(ph_out, "%s%s", ph_of, ph_thousands);
+	snprintf(ph_out, ph_out_size, "%s%s", ph_of, ph_thousands);
 
 	if ((value == 1) && (thousandplex == 1) && (tr->langopts.numbers & NUM_OMIT_1_THOUSAND))
 		return 1;
@@ -1018,7 +1018,7 @@ static int LookupThousands(Translator *tr, int value, int thousandplex, int thou
 	return found_value;
 }
 
-static int LookupNum2(Translator *tr, int value, int thousandplex, const int control, char *ph_out)
+static int LookupNum2(Translator *tr, int value, int thousandplex, const int control, char *ph_out, size_t ph_out_size)
 {
 	// Lookup a 2 digit number
 	// control bit 0: ordinal number
@@ -1210,9 +1210,9 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 				ph_and[0] = 0;
 
 			if (tr->langopts.numbers & NUM_SWAP_TENS)
-				sprintf(ph_out, "%s%s%s%s", ph_digits, ph_and, ph_tens, ph_ordinal);
+				snprintf(ph_out, ph_out_size, "%s%s%s%s", ph_digits, ph_and, ph_tens, ph_ordinal);
 			else
-				sprintf(ph_out, "%s%s%s%s", ph_tens, ph_and, ph_digits, ph_ordinal);
+				snprintf(ph_out, ph_out_size, "%s%s%s%s", ph_tens, ph_and, ph_digits, ph_ordinal);
 			used_and = 1;
 		} else {
 			if (tr->langopts.numbers & NUM_SINGLE_VOWEL) {
@@ -1227,12 +1227,13 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 			}
 
 			if ((tr->langopts.numbers2 & NUM2_ORDINAL_DROP_VOWEL) && (ph_ordinal[0] != 0)) {
-				ix = sprintf(ph_out, "%s%s", ph_tens, ph_digits);
+				snprintf(ph_out, ph_out_size, "%s%s", ph_tens, ph_digits);
+				ix = (int)strlen(ph_out);
 				if ((ix > 0) && (phoneme_tab[(unsigned char)(ph_out[ix-1])]->type == phVOWEL))
 					ix--;
-				sprintf(&ph_out[ix], "%s", ph_ordinal);
+				snprintf(&ph_out[ix], ph_out_size - (size_t)ix, "%s", ph_ordinal);
 			} else
-				sprintf(ph_out, "%s%s%s", ph_tens, ph_digits, ph_ordinal);
+				snprintf(ph_out, ph_out_size, "%s%s%s", ph_tens, ph_digits, ph_ordinal);
 		}
 	}
 
@@ -1349,19 +1350,19 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_siz
 			if (tr->langopts.numbers2 & NUM2_MYRIADS)
 				tplex = 0;
 
-			if (LookupThousands(tr, hundreds / 10, tplex, exact | ordinal, ph_10T) == 0) {
+			if (LookupThousands(tr, hundreds / 10, tplex, exact | ordinal, ph_10T, sizeof(ph_10T)) == 0) {
 				x = 0;
 				if (tr->langopts.numbers2 & (1 << tplex) && tplex <= 3)
 					x = 8; // use variant (feminine) for before thousands and millions
 				if (tr->translator_name == L('m', 'l'))
 					x = 0x208;
-				LookupNum2(tr, hundreds/10, thousandplex, x, ph_digits);
+				LookupNum2(tr, hundreds/10, thousandplex, x, ph_digits, sizeof(ph_digits));
 			}
 
 			if (tr->langopts.numbers2 & NUM2_SWAP_THOUSANDS)
-				sprintf(ph_thousands, "%s%c%s%c", ph_10T, phonEND_WORD, ph_digits, phonEND_WORD);
+				snprintf(ph_thousands, sizeof(ph_thousands), "%s%c%s%c", ph_10T, phonEND_WORD, ph_digits, phonEND_WORD);
 			else
-				sprintf(ph_thousands, "%s%c%s%c", ph_digits, phonEND_WORD, ph_10T, phonEND_WORD);
+				snprintf(ph_thousands, sizeof(ph_thousands), "%s%c%s%c", ph_digits, phonEND_WORD, ph_10T, phonEND_WORD);
 
 			hundreds %= 10;
 			if ((hundreds == 0) && (say_zero_hundred == false))
@@ -1390,7 +1391,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_siz
 				if ((tr->langopts.numbers2 & NUM2_MULTIPLE_ORDINAL) && (tensunits > 0)) {
 					// Use ordinal form of hundreds, as well as for tens and units
 					// Add ordinal suffix to the hundreds
-					strcat(ph_digits, ph_ordinal2);
+					strncat(ph_digits, ph_ordinal2, sizeof(ph_digits) - strlen(ph_digits) - 1);
 				}
 			}
 
@@ -1422,7 +1423,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_siz
 					}
 
 					if (say_one_hundred == true)
-						LookupNum2(tr, hundreds, thousandplex, 0, ph_digits);
+						LookupNum2(tr, hundreds, thousandplex, 0, ph_digits, sizeof(ph_digits));
 				}
 			}
 		}
@@ -1470,7 +1471,7 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_siz
 			x |= 0x10;
 		}
 
-		if (LookupNum2(tr, tensunits, thousandplex, x | (control & 0x100), buf2) != 0) {
+		if (LookupNum2(tr, tensunits, thousandplex, x | (control & 0x100), buf2, sizeof(buf2)) != 0) {
 			if (tr->langopts.numbers & NUM_SINGLE_AND)
 				ph_hundred_and[0] = 0; // don't put 'and' after 'hundred' if there's 'and' between tens and units
 		}
@@ -1508,7 +1509,7 @@ static bool LookupDecimal(Translator *tr, const char *digits, int count, char *p
 		count -= group_len;
 		if ((value != 0) || ((group == 0) && (used == 0))) {
 			scale[0] = 0;
-			bool exact = group > 0 && LookupThousands(tr, value, group, 0, scale);
+			bool exact = group > 0 && LookupThousands(tr, value, group, 0, scale, sizeof(scale));
 			number[0] = 0;
 			if (!exact)
 				LookupNum3(tr, value, number, sizeof(number), false, group, control);
@@ -1732,7 +1733,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 	} else if (suppress_null == false) {
 		if (thousands_inc > 0) {
 			if (thousandplex > 0) {
-				if ((suppress_null == false) && (LookupThousands(tr, value, thousandplex, thousands_exact, ph_append))) {
+				if ((suppress_null == false) && (LookupThousands(tr, value, thousandplex, thousands_exact, ph_append, sizeof(ph_append)))) {
 					// found an exact match for N thousand
 					value = 0;
 					suppress_null = true;
@@ -1794,9 +1795,13 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 
 	LookupNum3(tr, value, ph_buf, sizeof(ph_buf), suppress_null, thousandplex, prev_thousands | ordinal | decimal_point);
 	if ((thousandplex > 0) && (tr->langopts.numbers2 & NUM2_SWAP_THOUSANDS))
-		len = sprintf(ph_out, "%s%s%c%s%s", ph_zeros, ph_append, phonEND_WORD, ph_buf2, ph_buf);
+		len = snprintf(ph_out, (size_t)(ph_out_end - ph_out), "%s%s%c%s%s", ph_zeros, ph_append, phonEND_WORD, ph_buf2, ph_buf);
 	else
-		len = sprintf(ph_out, "%s%s%s%c%s", ph_zeros, ph_buf2, ph_buf, phonEND_WORD, ph_append);
+		len = snprintf(ph_out, (size_t)(ph_out_end - ph_out), "%s%s%s%c%s", ph_zeros, ph_buf2, ph_buf, phonEND_WORD, ph_append);
+	if (len < 0)
+		len = 0;
+	else if (len >= (ph_out_end - ph_out))
+		len = (ph_out_end > ph_out) ? (int)(ph_out_end - ph_out) - 1 : 0; // truncated: ph_cur must stay in bounds
 
 	ph_cur = ph_out + len;
 
@@ -1918,7 +1923,7 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 		while (IsDigit09(c = word[n_digits]) && (strlen(ph_out) < (N_WORD_PHONEMES - 10))) {
 			// speak any remaining decimal fraction digits individually
 			value = word[n_digits++] - '0';
-			LookupNum2(tr, value, 0, 2, buf1);
+			LookupNum2(tr, value, 0, 2, buf1, sizeof(buf1));
 
 			len = strlen(buf1);
 			if (ph_cur + 1 + len + 1 > ph_out_end)

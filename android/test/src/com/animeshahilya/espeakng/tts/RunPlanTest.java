@@ -63,7 +63,6 @@ public class RunPlanTest {
         f.loaded.add("priya");
         final List<RunPlan.Segment<String>> plan = RunPlan.plan(runs("hin", "नमस्ते दुनिया"), "hin", f, true, true);
         assertEquals("N:priya@0[नमस्ते दुनिया]", describe(plan));
-        assertTrue(RunPlan.allNatural(plan));
     }
 
     @Test
@@ -72,7 +71,6 @@ public class RunPlanTest {
         f.chosen.put("hin", "priya");
         final List<RunPlan.Segment<String>> plan = RunPlan.plan(runs("hin", "नमस्ते"), "hin", f, true, true);
         assertEquals("E:espeak-hin@0[नमस्ते]", describe(plan));
-        assertFalse(RunPlan.allNatural(plan));
         // The request's own voice is preloaded by the caller, before planning.
         assertTrue(f.preloaded.isEmpty());
     }
@@ -126,7 +124,6 @@ public class RunPlanTest {
         final List<RunPlan.Segment<String>> plan = RunPlan.plan(
                 runs("hin", "एक ", "bho", "दूसरा ", "zxx", "10", "hin", " तीन"), "hin", f, true, true);
         assertEquals("N:rasa@0[एक दूसरा ] E:espeak-zxx@9[10] N:rasa@11[ तीन]", describe(plan));
-        assertFalse(RunPlan.allNatural(plan));
     }
 
     @Test

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and the user dictionary live in device-protected storage
+     (direct boot), so the backup domains must be the device_ ones: the
+     plain sharedpref/file domains are credential-encrypted and would
+     silently back up nothing. -->
 <full-backup-content>
-    <include domain="sharedpref" path="."/>
-    <include domain="file" path="user_dictionary.json"/>
+    <include domain="device_sharedpref" path="."/>
+    <include domain="device_file" path="user_dictionary.json"/>
 </full-backup-content>

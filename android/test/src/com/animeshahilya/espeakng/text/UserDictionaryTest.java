@@ -68,9 +68,12 @@ public class UserDictionaryTest {
         assertTrue(new UserDictionary("(\\w)\\1", "$1", false, true, false).isValid());
         assertTrue(new UserDictionary("\\bMrs?\\.?\\b", "Mister", false, true, false).isValid());
         for (String p : new String[] {"(?=x)\\w*\\w*#", "(?=x)(a+)+$", "\\b(\\w+\\s?)+$",
-                "(?=x)a?a?a?a?b"}) {
+                "(?=x)a?a?a?a?b", "\\b(a|aa){30}!", "\\b(a|aa)(a|aa)(a|aa)(a|aa)!",
+                "\\b(a|aa){2,3}!"}) {
             assertFalse(p, new UserDictionary(p, "b", false, true, false).isValid());
         }
+        // Few alternation groups on the fallback engine stay allowed.
+        assertTrue(new UserDictionary("\\b(cat|dog) food", "pet food", false, true, false).isValid());
     }
 
     @Test

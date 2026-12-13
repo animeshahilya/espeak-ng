@@ -143,7 +143,17 @@ public final class RequestSettings {
         }
         // Force override: lock to the saved rate regardless of caller requests.
         if (!settings.isForceRateEnabled()) {
-            rate = (int)(((long)rate * rateScale) / 100);
+            // Clamp in long before narrowing: an absurd client rate
+            // (setSpeechRate saturates the int scale at Integer.MAX_VALUE)
+            // wrapped negative here and sailed past the >450 cap below -
+            // the natural path then ran at a huge negative speed.
+            long scaled = ((long) rate * rateScale) / 100;
+            if (scaled < 0) {
+                scaled = 0;
+            } else if (scaled > 1_000_000L) {
+                scaled = 1_000_000L;
+            }
+            rate = (int) scaled;
         }
         // The calling app's card (Speech by app) applies even when locked:
         // it is the user's own choice, not the app's.
@@ -155,6 +165,29 @@ public final class RequestSettings {
             rate = 450;
         }
         return rate;
+    }
+
+    /**
+     * The request's eSpeak pitch: the saved pitch scaled by the caller's
+     * pitch unless locked, times the calling app's card. Clamped in long:
+     * an absurd client pitch saturated the scale at Integer.MAX_VALUE and
+     * the multiply below overflowed into a negative/garbage pitch.
+     */
+    public static int effectivePitch(VoiceSettings settings, SynthesisRequest request) {
+        int pitchScale = request.getPitch();
+        if (pitchScale <= 0) {
+            pitchScale = 100;
+        }
+        if (settings.isForcePitchEnabled()) {
+            pitchScale = 100;
+        }
+        pitchScale = Math.round(pitchScale * settings.appFactor(AppCards.PITCH));
+        if (pitchScale < 0) {
+            pitchScale = 0;
+        } else if (pitchScale > 1000) {
+            pitchScale = 1000;
+        }
+        return (int) Math.max(0, Math.min(100L, (long) settings.getPitch() * pitchScale / 100));
     }
 
     /**

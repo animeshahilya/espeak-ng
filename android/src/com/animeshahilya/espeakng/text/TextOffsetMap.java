@@ -119,9 +119,9 @@ public final class TextOffsetMap {
 
     /**
      * Above this many oldLength*newLength character-pairs, the exact O(n*m)
-     * diff is skipped in favour of the cheap prefix/suffix fallback, to
-     * bound worst-case cost on pathologically long input. Ordinary
-     * clause-sized TTS text stays far under this.
+     * diff is skipped in favour of an anchor-split diff (halves), to bound
+     * worst-case cost on pathologically long input. Ordinary clause-sized
+     * TTS text stays far under this.
      */
     private static final long MAX_DP_CELLS = 400_000L;
 
@@ -179,7 +179,14 @@ public final class TextOffsetMap {
         if ((long) nSlice * (long) mSlice > MAX_DP_CELLS
                 || nSlice > MAX_DIM
                 || mSlice > MAX_DIM) {
-            fillUnmatchedRun(offsets, prefix, m - suffix, prefix, n - suffix);
+            // Too big for the exact diff, but the usual shape (two small
+            // edits near opposite ends of a long request, the middle
+            // unchanged) must not collapse every interior offset to the
+            // slice end: split at an unchanged anchor and diff the halves.
+            if (!fillByAnchorSplit(offsets, before, after,
+                    prefix, n - suffix, prefix, m - suffix)) {
+                fillUnmatchedRun(offsets, prefix, m - suffix, prefix, n - suffix);
+            }
         } else if (nSlice > 0 && mSlice > 0) {
             // Suffix-based LCS length table for the changed middle slice only.
             // Suffix-first so alignment takes the earliest valid match on ties.
@@ -250,6 +257,69 @@ public final class TextOffsetMap {
                     && before.charAt(prefix + i - 1) == after.charAt(prefix + j - 1);
         }
         return true;
+    }
+
+    /**
+     * Fills {@code offsets} for {@code before[n0,n1)} -> {@code after[m0,m1)}
+     * by splitting at an unchanged 32-char anchor from the middle of the
+     * before-slice and diffing both halves (each at most about half the
+     * size, so the recursion ends). False when no anchor matches (the
+     * caller falls back to the coarse run).
+     */
+    private static boolean fillByAnchorSplit(int[] offsets, String before, String after,
+                                             int n0, int n1, int m0, int m1) {
+        final int anchorLen = 32;
+        final int nLen = n1 - n0;
+        final int mLen = m1 - m0;
+        if (nLen < anchorLen || mLen < anchorLen) {
+            return false;
+        }
+        int a0 = n0 + (nLen - anchorLen) / 2;
+        if (Character.isLowSurrogate(before.charAt(a0))) {
+            a0--; // keep a surrogate pair whole at the window start
+        }
+        if (a0 < n0 || a0 + anchorLen > n1) {
+            return false;
+        }
+        // The anchor's true occurrence sits near where the same relative
+        // position falls in the after-slice (drift = the net length change
+        // before it). The first indexOf hit is wrong for repetitive text
+        // (every period offers one), so take the occurrence nearest that
+        // expected spot, and only within a plausible drift of it.
+        final String anchor = before.substring(a0, a0 + anchorLen);
+        final int expected = m0 + (a0 - n0);
+        final int maxDrift = Math.max(anchorLen, Math.abs(mLen - nLen)) + 64;
+        int hit = -1;
+        int bestDist = Integer.MAX_VALUE;
+        for (int p = after.indexOf(anchor, m0), tried = 0;
+             p >= 0 && p + anchorLen <= m1 && tried < 4096;
+             p = after.indexOf(anchor, p + 1), tried++) {
+            final int dist = Math.abs(p - expected);
+            if (dist < bestDist) {
+                bestDist = dist;
+                hit = p;
+            }
+            if (p > expected + bestDist) {
+                break; // occurrences only get farther from here
+            }
+        }
+        if (hit < 0 || bestDist > maxDrift) {
+            return false;
+        }
+        for (int k = 0; k < anchorLen; k++) {
+            offsets[hit + k] = a0 + k;
+        }
+        spliceRange(offsets, diff(before.substring(n0, a0), after.substring(m0, hit)), n0, m0, hit - m0);
+        spliceRange(offsets, diff(before.substring(a0 + anchorLen, n1),
+                after.substring(hit + anchorLen, m1)), a0 + anchorLen, hit + anchorLen, m1 - hit - anchorLen);
+        return true;
+    }
+
+    /** Copies a sub-diff's offsets for {@code after[m0, m0+len]} into the full map. */
+    private static void spliceRange(int[] offsets, TextOffsetMap sub, int n0, int m0, int len) {
+        for (int k = 0; k <= len; k++) {
+            offsets[m0 + k] = n0 + sub.toPrevious(k);
+        }
     }
 
     private static void fillUnmatchedRun(int[] offsets, int newStart, int newEndExclusive,

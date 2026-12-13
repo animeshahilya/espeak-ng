@@ -55,6 +55,43 @@
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
+    <!-- Bulk action buttons above the list: after 154 rows they were
+         unreachable by linear TalkBack navigation. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/content_gap">
+
+        <Button
+            android:id="@+id/button_select_all"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/tight_gap"
+            android:text="@string/espeak_select_all_languages"
+            style="?attr/materialButtonTonalStyle" />
+
+        <Button
+            android:id="@+id/button_deselect_all"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/tight_gap"
+            android:text="@string/espeak_deselect_all_languages"
+            style="?attr/materialButtonOutlinedStyle" />
+
+    </LinearLayout>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="@dimen/section_gap"
+        android:background="?attr/colorOutlineVariant" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -86,40 +123,15 @@
 
     </FrameLayout>
 
-    <!-- Divider -->
-    <View
+    <!-- Filter-match announcements, kept apart from the selected-count badge
+         so both stay truthful. Visually hidden (1dp, transparent) but laid
+         out, so TalkBack announces text changes on it. -->
+    <TextView
+        android:id="@+id/languages_filter_count"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="@dimen/section_gap"
-        android:background="?attr/colorOutlineVariant" />
-
-    <!-- Bulk action buttons -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingTop="@dimen/content_gap">
-
-        <Button
-            android:id="@+id/button_select_all"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_weight="1"
-            android:layout_marginEnd="@dimen/tight_gap"
-            android:text="@string/espeak_select_all_languages"
-            style="?attr/materialButtonTonalStyle" />
-
-        <Button
-            android:id="@+id/button_deselect_all"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:layout_weight="1"
-            android:layout_marginStart="@dimen/tight_gap"
-            android:text="@string/espeak_deselect_all_languages"
-            style="?attr/materialButtonOutlinedStyle" />
-
-    </LinearLayout>
+        android:textColor="@android:color/transparent"
+        android:textSize="1sp"
+        android:accessibilityLiveRegion="polite" />
 
 </LinearLayout>

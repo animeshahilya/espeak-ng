@@ -19,7 +19,6 @@ package com.animeshahilya.espeakng.ui.preference;
 
 import android.app.Dialog;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 
@@ -38,6 +37,7 @@ import com.animeshahilya.espeakng.R;
 public class VoiceVariantDialogFragment extends ButtonDialogFragment {
     private MaterialAutoCompleteTextView mCategory;
     private MaterialAutoCompleteTextView mVariant;
+    private android.widget.TextView mAnnouncer;
 
     private int mCategoryIndex = 0;
     private int mVariantIndex = 0;
@@ -59,19 +59,22 @@ public class VoiceVariantDialogFragment extends ButtonDialogFragment {
         mCategoryIndex = selected[0];
         mVariantIndex = selected[1];
 
-        View root = LayoutInflater.from(getContext())
-                .inflate(R.layout.voice_variant_preference, null);
+        View root = getLayoutInflater()
+                .inflate(R.layout.voice_variant_preference, dialogParent(), false);
         mCategory = root.findViewById(R.id.category);
         mVariant = root.findViewById(R.id.variant);
+        mAnnouncer = root.findViewById(R.id.variant_announcer);
+        // Explicit labels: the floating hints alone are not reliably merged
+        // as field labels, and a value-only field ("Male, dropdown") tells a
+        // TalkBack user neither which field this is nor what changed.
+        mCategory.setContentDescription(getString(R.string.category));
+        mVariant.setContentDescription(getString(R.string.variant));
 
         bindDialog();
 
         return buildDialog(root);
     }
 
-    // announceForAccessibility deprecated in API 36 (live regions preferred for dynamic content);
-    // retained here for immediate one-shot spoken confirmation on user interaction.
-    @SuppressWarnings("deprecation")
     private void bindDialog() {
         final int category = mCategoryIndex;
         final int variant = mVariantIndex;
@@ -95,12 +98,16 @@ public class VoiceVariantDialogFragment extends ButtonDialogFragment {
         mCategory.setOnItemClickListener((parent, view, position, id) -> {
             mCategoryIndex = position;
             rebuildVariants(position, 0);
-            view.announceForAccessibility(categoryNames[position] + ", " + mVariant.getText());
+            // Announce through the live region, not the dismissing popup row:
+            // the variant reset to the category's first entry is part of the
+            // confirmation, and the popup item may be gone before TalkBack reads it.
+            com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(mAnnouncer,
+                    categoryNames[position] + ", " + mVariant.getText());
         });
 
         mVariant.setOnItemClickListener((parent, view, position, id) -> {
             mVariantIndex = position;
-            view.announceForAccessibility(mVariant.getText());
+            com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(mAnnouncer, mVariant.getText());
         });
 
         rebuildVariants(safeCategory, variant);

@@ -68,6 +68,7 @@ public class ImportVoiceActivity extends AppCompatActivity {
     private void start(List<Uri> uris) {
         // Not cancelable: leaving would end the grant to read the files mid-import.
         show(new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.piper_import_result_title)
                 .setMessage(R.string.piper_import_started)
                 .setCancelable(false));
         PickedFiles.importNaturalVoice(this, uris, null, this::done, this::finish);
@@ -75,6 +76,7 @@ public class ImportVoiceActivity extends AppCompatActivity {
 
     private void done(String message, boolean imported) {
         final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.piper_import_result_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (d, w) -> finish())
                 .setOnCancelListener(d -> finish());
@@ -94,6 +96,25 @@ public class ImportVoiceActivity extends AppCompatActivity {
         mDialog = SettingsDialogs.show(builder);
     }
 
+    /** Typed parcelable reads (API 33+); the untyped forms are deprecated. */
+    private static Uri parcelableExtra(Intent intent, String key) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            return intent.getParcelableExtra(key, Uri.class);
+        }
+        @SuppressWarnings("deprecation")
+        final Uri uri = intent.getParcelableExtra(key);
+        return uri;
+    }
+
+    private static ArrayList<Uri> parcelableArrayListExtra(Intent intent, String key) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            return intent.getParcelableArrayListExtra(key, Uri.class);
+        }
+        @SuppressWarnings("deprecation")
+        final ArrayList<Uri> list = intent.getParcelableArrayListExtra(key);
+        return list;
+    }
+
     /** The files in an Open with (VIEW) or Share (SEND, SEND_MULTIPLE) intent. */
     static List<Uri> urisOf(Intent intent) {
         final List<Uri> uris = new ArrayList<>();
@@ -103,12 +124,12 @@ public class ImportVoiceActivity extends AppCompatActivity {
         if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
             uris.add(intent.getData());
         } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
-            final Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            final Uri uri = parcelableExtra(intent, Intent.EXTRA_STREAM);
             if (uri != null) {
                 uris.add(uri);
             }
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
-            final ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            final ArrayList<Uri> list = parcelableArrayListExtra(intent, Intent.EXTRA_STREAM);
             if (list != null) {
                 uris.addAll(list);
             }

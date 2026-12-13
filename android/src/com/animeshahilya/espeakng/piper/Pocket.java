@@ -608,7 +608,14 @@ final class Pocket implements Closeable {
                 feeds.put("offset", off);
                 r = decoder.run(feeds, run);
             }
-            final float[] audio = floats(r.get("audio").get());
+            final float[] audio;
+            try {
+                audio = floats(r.get("audio").get());
+            } catch (RuntimeException e) {
+                // Orphaned here, close() would never see it (native leak).
+                r.close();
+                throw e;
+            }
             if (last != null) {
                 last.close(); // and with it the state it made
             } else {

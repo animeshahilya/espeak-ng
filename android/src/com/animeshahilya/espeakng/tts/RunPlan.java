@@ -137,16 +137,6 @@ public final class RunPlan {
         return out;
     }
 
-    /** True when every segment is read by a natural voice. */
-    public static <V> boolean allNatural(List<Segment<V>> segments) {
-        for (Segment<V> s : segments) {
-            if (!s.isNatural()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     /**
      * One character, ignoring the punctuation and spaces around it: what a
      * run holds when TalkBack says "क्ष, deleted" with an English UI.

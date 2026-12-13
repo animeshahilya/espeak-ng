@@ -49,15 +49,10 @@ def abi = lite ? 'armeabi-v7a' : 'arm64-v8a'
 // the app variants' own runtime classpaths by exact name, not every
 // configuration in the project.
 //
-// GATE 0 NOTE (AndroidX migration spike): androidx.appcompat is partially
-// Kotlin - AppCompatActivity crashes at class-load without stdlib
-// (ClassNotFoundException: kotlin.jvm.internal.Intrinsics, verified
-// on-device). The exclusion is lifted while the spike lives; if the
-// migration goes ahead it stays lifted, and the APK delta below must be
-// re-measured with stdlib included.
-//configurations.matching { it.name ==~ /(debug|release)RuntimeClasspath/ }.all {
-//    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib'
-//}
+// NOTE: androidx.appcompat is partially Kotlin - AppCompatActivity crashes
+// at class-load without stdlib (ClassNotFoundException:
+// kotlin.jvm.internal.Intrinsics, verified on-device), so the exclusion
+// above stays lifted (the AndroidX migration is done; stdlib ships).
 
 dependencies {
     // Gate 0 spike for the AndroidX preference migration (see
@@ -255,7 +250,10 @@ android {
     }
 
     lint {
-        abortOnError = false
+        // Errors fail the build: the tree is at zero (deliberate findings
+        // are suppressed in lint.xml, with reasons), so a new error is a
+        // real one and must not pass silently.
+        abortOnError = true
         // AGP's lint tool crashes parsing JavaDoc in the upstream-copied
         // eSpeak Android .java files under this detector (not a real
         // finding) - see BidirectionalTextDetector in the crash trace.
@@ -281,7 +279,7 @@ tasks.register('checkData') {
     }
 }
 
-// Every language espeak-ng-data ships (all 153) goes straight into the APK
+// Every language espeak-ng-data ships (all 154) goes straight into the APK
 // - there is no core/extra split and no separate downloadable pack. This
 // costs roughly 30MB versus the ~3MB a previous English/Indic/Dravidian-only
 // bundle used, traded for every language working offline immediately with
@@ -406,6 +404,25 @@ project.afterEvaluate {
      'mergeReleaseResources', 'packageReleaseResources'].each { name ->
         tasks.named(name) {
             dependsOn ':createDataVersion', ':createDataArchive'
+        }
+    }
+}
+
+// An unsigned release looks like a signed one in the build log, but will not
+// install over users' signed installs (and never matches latest.json's
+// SHA-256). CI builds unsigned on purpose (release.yml uploads it for local
+// signing), so warn loudly here and fail only when -PrequireSigning is given.
+def hasReleaseSigning = keystorePropertiesFile.exists()
+tasks.matching { it.name == 'packageRelease' }.configureEach {
+    doFirst {
+        if (!hasReleaseSigning) {
+            def msg = "WARNING: packaging an UNSIGNED release APK " +
+                    "(no android/keystore.properties): it will not install over signed installs. " +
+                    "Signed locally before publishing, per CLAUDE.md."
+            if (project.hasProperty('requireSigning')) {
+                throw new GradleException(msg)
+            }
+            logger.warn(msg)
         }
     }
 }

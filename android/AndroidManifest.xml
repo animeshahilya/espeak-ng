@@ -77,8 +77,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- configChanges (same list as ImportVoiceActivity): the screen
+             stack is plain AlertDialogs in places (user dictionary editor,
+             what's new) and rotation/process recreation would destroy typed
+             text and dismiss them. SettingsFragment still saves its chain
+             for process death. -->
         <activity
             android:name=".TtsSettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -170,12 +176,16 @@
                 <data android:mimeType="application/*" />
             </intent-filter>
         </activity>
+        <!-- configChanges like ImportVoiceActivity: onDestroy shuts the TTS
+             object down, so a rotation would kill in-flight speech and reset
+             the actions dialog. -->
         <activity
             android:name=".ui.RecentSpeechActivity"
             android:label="@string/recent_speech_title"
             android:theme="@style/AppTheme.Translucent"
             android:excludeFromRecents="true"
             android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:exported="false" />
         <provider
             android:name="androidx.core.content.FileProvider"

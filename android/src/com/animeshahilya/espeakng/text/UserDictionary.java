@@ -300,7 +300,12 @@ public class UserDictionary {
             }
         }
         try {
-            return mCompiledPattern.replaceAll(text, mPreparedReplacement);
+            final String out = mCompiledPattern.replaceAll(text, mPreparedReplacement);
+            // A replacement that re-inserts the match ($0$0...) expands the
+            // text per fire; refuse an absurd expansion rather than hand
+            // the next rule (and the speech thread) gigabytes to chew on.
+            final long cap = Math.max(4L * text.length(), 1_000_000L);
+            return out.length() > cap ? text : out;
         } catch (Throwable t) {
             return text;
         }

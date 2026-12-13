@@ -7,6 +7,7 @@ import android.util.AttributeSet;
 import androidx.preference.MultiSelectListPreference;
 
 import com.animeshahilya.espeakng.R;
+import com.animeshahilya.espeakng.util.TolerantPreferences;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,7 +41,11 @@ public class SwitchSetPreference extends MultiSelectListPreference {
 
     /** Re-reads the switches (after a restore or reset). */
     public void reload() {
-        final SharedPreferences prefs = getSharedPreferences();
+        // Tolerant: a wrong-typed stored switch (damaged backup) must read
+        // as its default, not throw while the screen is inflating.
+        final SharedPreferences raw = getSharedPreferences();
+        final SharedPreferences prefs = raw == null ? null
+                : TolerantPreferences.of(raw);
         final CharSequence[] values = getEntryValues();
         if (prefs == null || values == null) return;
         final Set<String> on = new HashSet<>();

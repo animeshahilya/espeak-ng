@@ -24,7 +24,6 @@ import com.animeshahilya.espeakng.Voice;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.ListView;
@@ -58,7 +57,23 @@ public class FavoriteVoicesDialogFragment extends DialogFragment {
     private static final String ARG_VALUES = "values";
 
     private ListView mListView;
+    private android.widget.TextView mCountView;
     private ArrayAdapter<String> mAdapter;
+
+    /** The badge's one meaning: how many favorites are ticked (a live region). */
+    private void updateCountBadge() {
+        if (mCountView == null || mListView == null || getContext() == null) {
+            return;
+        }
+        int checked = 0;
+        for (int i = 0; i < mListView.getCount(); i++) {
+            if (mListView.isItemChecked(i)) {
+                checked++;
+            }
+        }
+        mCountView.setText(getContext().getResources().getQuantityString(
+                R.plurals.favorite_voices_count, checked, checked));
+    }
     private final List<String> mValues = new ArrayList<String>();
 
     /**
@@ -105,15 +120,18 @@ public class FavoriteVoicesDialogFragment extends DialogFragment {
         final Set<String> favorites = getContext() != null
                 ? LanguageSettings.getFavoriteVoices(EspeakApp.prefs(getContext())) : new HashSet<String>();
 
-        final View root = LayoutInflater.from(getContext())
+        final View root = getLayoutInflater()
                 .inflate(R.layout.favorite_voices_dialog, null);
         mListView = root.findViewById(R.id.favorite_voices_list);
+        mCountView = root.findViewById(R.id.favorite_voices_count);
         final ArrayList<String> rows = labels != null ? labels : new ArrayList<String>();
         mAdapter = new ArrayAdapter<String>(requireContext(), R.layout.item_language, rows);
         mListView.setAdapter(mAdapter);
         for (int i = 0; i < mValues.size() && i < rows.size(); i++) {
             mListView.setItemChecked(i, favorites.contains(mValues.get(i)));
         }
+        updateCountBadge();
+        mListView.setOnItemClickListener((parent, view, position, id) -> updateCountBadge());
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.setting_favorite_voices)

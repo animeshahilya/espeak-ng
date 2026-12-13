@@ -44,6 +44,10 @@ import com.animeshahilya.espeakng.ui.preference.SeekBarPreference.Parameter;
  * parameter model, persistence, and summary stay on the preference.
  */
 public class SeekBarDialogFragment extends ButtonDialogFragment {
+    /** Fine-step TalkBar action ids (the swipe step is ~4% of the range). */
+    private static final int ACTION_SEEKBAR_INC1 = 0x5eed0001;
+    private static final int ACTION_SEEKBAR_DEC1 = 0x5eed0002;
+
     public static SeekBarDialogFragment newInstance(String key) {
         return withKey(new SeekBarDialogFragment(), key);
     }
@@ -57,7 +61,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
         Dialog stale = staleDialogUnless(SeekBarPreference.class);
         if (stale != null) return stale;
         SeekBarPreference preference = getSeekBarPreference();
-        View root = LayoutInflater.from(getContext()).inflate(R.layout.seekbar_preference, null);
+        View root = getLayoutInflater().inflate(R.layout.seekbar_preference, dialogParent(), false);
         ViewGroup container = (ViewGroup) root.findViewById(R.id.parameters);
         LayoutInflater inflater = LayoutInflater.from(getContext());
 
@@ -113,6 +117,7 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
     private void bindSection(final SeekBarPreference preference, final Parameter parameter, View section)
     {
         parameter.mSeekBar = (SeekBar) section.findViewById(R.id.seekBar);
+        final TextView announcer = section.findViewById(R.id.seekbar_announcer);
         parameter.mValueText = (TextView) section.findViewById(R.id.valueText);
         parameter.mRateBoost = (CheckBox) section.findViewById(R.id.rateBoost);
         // The layout carries a title view the old binding never filled, so
@@ -147,6 +152,38 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                                 parameter.min,
                                 parameter.max,
                                 parameter.current));
+                        // Fine steps: the swipe increment above is ~4% of the
+                        // range, so exact values are unreachable by gesture
+                        // alone (one residue class mod the step). These two
+                        // actions land on any integer.
+                        if (getContext() != null) {
+                            info.addAction(new androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                    ACTION_SEEKBAR_INC1, getContext().getString(R.string.seekbar_increase_by_one)));
+                            info.addAction(new androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                    ACTION_SEEKBAR_DEC1, getContext().getString(R.string.seekbar_decrease_by_one)));
+                        }
+                    }
+
+                    @Override
+                    public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                        if (action == ACTION_SEEKBAR_INC1 || action == ACTION_SEEKBAR_DEC1) {
+                            final SeekBar seekBar = (SeekBar) host;
+                            final int delta = action == ACTION_SEEKBAR_INC1 ? 1 : -1;
+                            final int next = Math.max(0, Math.min(seekBar.getMax(), seekBar.getProgress() + delta));
+                            if (next != seekBar.getProgress()) {
+                                seekBar.setProgress(next);
+                                // setProgress reports fromUser == false, so the
+                                // listener below does not persist: do it here,
+                                // and announce the settled value once.
+                                preference.persist(parameter);
+                                final String text = preference.format(parameter);
+                                androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
+                                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer,
+                                        parameter.title + ": " + text);
+                            }
+                            return true;
+                        }
+                        return super.performAccessibilityAction(host, action, args);
                     }
                 });
 
@@ -156,12 +193,6 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
         reset.setContentDescription(parameter.title + ", " + reset.getText());
         reset.setOnClickListener(new View.OnClickListener() {
             @Override
-            // announceForAccessibility was deprecated in Android 16 (use live regions
-            // for dynamic content instead). These one-shot polite announcements for
-            // explicit user actions are the non-disruptive case; the live-region
-            // alternative would change the announced content and needs TalkBack
-            // verification before it can replace this.
-            @SuppressWarnings("deprecation")
             public void onClick(View v)
             {
                 parameter.mSeekBar.setProgress(parameter.defaultValue - parameter.min);
@@ -170,7 +201,8 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                 preference.persist(parameter);
                 String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(parameter.mSeekBar, text);
-                v.announceForAccessibility(parameter.title + ": " + text);
+                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer,
+                        parameter.title + ": " + text);
             }
         });
 
@@ -201,7 +233,6 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
             }
 
             @Override
-            @SuppressWarnings("deprecation")
             public void onStopTrackingTouch(SeekBar seekBar)
             {
                 parameter.dragging = false;
@@ -212,7 +243,8 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                 // one-shot pattern so the final value is always spoken once.
                 String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
-                seekBar.announceForAccessibility(parameter.title + ": " + text);
+                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer,
+                        parameter.title + ": " + text);
             }
         });
 

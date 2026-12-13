@@ -10,7 +10,7 @@ import androidx.preference.PreferenceViewHolder;
 import com.animeshahilya.espeakng.R;
 
 /**
- * A PreferenceCategory that marks itself and its title view as accessibility headings
+ * A PreferenceCategory that marks itself as an accessibility heading
  * (API 28+) so TalkBack users can jump between preference sections using heading navigation.
  * Uses a Material 3 styled layout with proper visual hierarchy.
  */
@@ -60,10 +60,9 @@ public class AccessiblePreferenceCategory extends PreferenceCategory {
             }
         }
 
+        // Heading on the item view only: setting it on the title child too
+        // (and in the layout) listed the same heading twice in navigation.
         androidx.core.view.ViewCompat.setAccessibilityHeading(itemView, hasTitle);
-        if (titleView != null) {
-            androidx.core.view.ViewCompat.setAccessibilityHeading(titleView, hasTitle);
-        }
 
         if (!hasTitle && !hasSummary) {
             itemView.setPaddingRelative(0, 0, 0, 0);

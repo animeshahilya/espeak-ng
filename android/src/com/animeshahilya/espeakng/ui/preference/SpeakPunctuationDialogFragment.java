@@ -22,7 +22,6 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.RadioButton;
@@ -46,6 +45,8 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
     private RadioButton mAll;
     private RadioButton mCustom;
     private EditText mPunctuationCharacters;
+    private TextInputLayout mPunctuationLayout;
+    private TextView mAnnouncer;
     private RadioGroup mRadioGroup;
 
     public static SpeakPunctuationDialogFragment newInstance(String key) {
@@ -100,8 +101,8 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Dialog stale = staleDialogUnless(SpeakPunctuationPreference.class);
         if (stale != null) return stale;
-        View root = LayoutInflater.from(getContext())
-                .inflate(R.layout.speak_punctuation_preference, null);
+        View root = getLayoutInflater()
+                .inflate(R.layout.speak_punctuation_preference, dialogParent(), false);
 
         mRadioGroup = root.findViewById(R.id.punctuation_radio_group);
         mNone = option(R.id.none_option, R.string.punctuation_none, R.string.punctuation_none_desc);
@@ -111,7 +112,11 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
         mCustom = option(R.id.custom_option, R.string.punctuation_custom, R.string.punctuation_custom_desc);
 
         mPunctuationCharacters = root.findViewById(R.id.punctuation_characters);
+        mAnnouncer = root.findViewById(R.id.punctuation_announcer);
         final TextInputLayout punctuationLayout = root.findViewById(R.id.punctuation_characters_layout);
+        mPunctuationLayout = punctuationLayout;
+        // Explicit label beyond the floating hint (see VoiceVariantDialogFragment).
+        mPunctuationCharacters.setContentDescription(getString(R.string.punctuation_characters));
 
         final RadioButton[] buttons = new RadioButton[] { mNone, mSome, mMost, mAll, mCustom };
         final View.OnClickListener selectOption = new View.OnClickListener() {
@@ -127,10 +132,21 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
                 // a live-looking outline around a dead input reads as broken.
                 if (punctuationLayout != null) {
                     punctuationLayout.setEnabled(selectCustom);
+                    if (!selectCustom) {
+                        punctuationLayout.setError(null);
+                    }
                 }
                 mPunctuationCharacters.setEnabled(selectCustom);
                 if (selectCustom && v != mPunctuationCharacters) {
-                    mPunctuationCharacters.requestFocus();
+                    // Only steal input focus when no screen reader is driving:
+                    // a TalkBack user double-tapping Custom to hear it must not
+                    // be thrown into the edit box (the field is the next stop).
+                    android.view.accessibility.AccessibilityManager am = getContext() != null
+                            ? (android.view.accessibility.AccessibilityManager) getContext()
+                                    .getSystemService(Context.ACCESSIBILITY_SERVICE) : null;
+                    if (am == null || !am.isEnabled()) {
+                        mPunctuationCharacters.requestFocus();
+                    }
                 }
             }
         };
@@ -199,8 +215,17 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
         } else if (mCustom.isChecked()) {
             Editable text = mPunctuationCharacters.getText();
             characters = text != null ? text.toString() : null;
-            level = (characters == null || characters.isEmpty())
-                    ? SpeechSynthesis.PUNCT_NONE : SpeechSynthesis.PUNCT_SOME;
+            if (characters == null || characters.isEmpty()) {
+                // Empty Custom used to save silently as "None". Block OK with
+                // a persistent error TalkBack can re-read on the field.
+                final String error = getString(R.string.punctuation_custom_empty);
+                if (mPunctuationLayout != null) {
+                    mPunctuationLayout.setError(error);
+                }
+                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(mAnnouncer, error);
+                return;
+            }
+            level = SpeechSynthesis.PUNCT_SOME;
         } else {
             level = SpeechSynthesis.PUNCT_NONE;
             characters = null;

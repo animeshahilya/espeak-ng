@@ -103,6 +103,9 @@ public final class BackupRestoreHelper {
                 && !com.animeshahilya.espeakng.ui.AppCards.PREF_SEEN.equals(key)
                 && !com.animeshahilya.espeakng.ui.RecentSpeech.PREF_ON.equals(key)
                 && !EspeakApp.PREF_PREFERENCES_MIGRATED.equals(key)
+                // A restored migration flag would suppress this phone's own
+                // NVDA-defaults conversions (capitals 20->30, advanced-on).
+                && !EspeakApp.NVDA_DEFAULTS_MIGRATED.equals(key)
                 && !VoiceSettings.PREF_WHATS_NEW_SEEN.equals(key);
     }
 

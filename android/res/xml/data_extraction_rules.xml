@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Device-protected domains: settings and the user dictionary live there
+     (direct boot), so cloud backup and device transfer must read them there
+     (see backup_rules.xml). -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="sharedpref" path="."/>
-        <include domain="file" path="user_dictionary.json"/>
+        <include domain="device_sharedpref" path="."/>
+        <include domain="device_file" path="user_dictionary.json"/>
     </cloud-backup>
     <device-transfer>
-        <include domain="sharedpref" path="."/>
-        <include domain="file" path="user_dictionary.json"/>
+        <include domain="device_sharedpref" path="."/>
+        <include domain="device_file" path="user_dictionary.json"/>
     </device-transfer>
 </data-extraction-rules>

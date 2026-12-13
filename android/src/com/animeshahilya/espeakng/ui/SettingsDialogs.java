@@ -22,7 +22,6 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -74,6 +73,8 @@ public final class SettingsDialogs {
         if (initial != null && !initial.isEmpty()) et.setText(initial);
         if (inputType != 0) et.setInputType(inputType);
         et.setMinimumHeight(minTouch);
+        et.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        hideKeyboardOnDone(et);
         field.addView(et);
         final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -83,7 +84,11 @@ public final class SettingsDialogs {
         return et;
     }
 
-    /** Hides the keyboard and drops focus on the editor's done/enter action. */
+    /**
+     * Hides the keyboard on the editor's done/enter action. Focus stays
+     * where it is: clearing it here dropped the accessibility cursor with
+     * no replacement, stranding TalkBack users after IME Done.
+     */
     public static void hideKeyboardOnDone(final EditText et) {
         et.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
@@ -94,11 +99,35 @@ public final class SettingsDialogs {
                 if (imm != null) {
                     imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
                 }
-                v.clearFocus();
                 return true;
             }
             return false;
         });
+    }
+
+    /**
+     * A visually hidden polite live region for one-shot announcements: laid
+     * out at 1dp in transparent 1sp text, so TalkBack still announces text
+     * changes on it. Replaces the deprecated {@code announceForAccessibility}.
+     */
+    public static TextView hiddenLiveRegion(Context context) {
+        final TextView live = new TextView(context);
+        final float density = context.getResources().getDisplayMetrics().density;
+        live.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) density)));
+        live.setTextSize(1f);
+        live.setTextColor(android.graphics.Color.TRANSPARENT);
+        live.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        return live;
+    }
+
+    /** Announces through a hidden live region (cleared first, so repeats still speak). */
+    public static void announceLive(TextView live, CharSequence text) {
+        if (live == null || text == null || text.length() == 0) {
+            return;
+        }
+        live.setText(null);
+        live.post(() -> live.setText(text));
     }
 
     /** A dialog's content column, inset like Material dialogs' own text (24 dp sides). */
@@ -132,6 +161,14 @@ public final class SettingsDialogs {
             if (title != null) {
                 androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
                 focusTitle(title);
+            } else {
+                // Title-less dialog (a message-only confirm/result): focus
+                // the message itself, or entry is silent and the user swipes
+                // blindly for the text - worst on destructive confirms.
+                View message = dialog.findViewById(android.R.id.message);
+                if (message != null) {
+                    focusTitle(message);
+                }
             }
         } catch (Exception ignored) {
         }
@@ -163,13 +200,10 @@ public final class SettingsDialogs {
 
 
     public static void showAboutDialog(final Context context) {
-        String versionName;
-        try {
-            versionName = context.getPackageManager()
-                    .getPackageInfo(context.getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            versionName = BuildConfig.VERSION_NAME;
-        }
+        final android.content.pm.PackageInfo info =
+                com.animeshahilya.espeakng.EspeakApp.packageInfoOf(context, context.getPackageName());
+        final String versionName = info != null && info.versionName != null
+                ? info.versionName : BuildConfig.VERSION_NAME;
 
         View aboutView = LayoutInflater.from(context).inflate(R.layout.dialog_about, null);
         TextView tvVersion = aboutView.findViewById(R.id.about_version);
@@ -226,7 +260,9 @@ public final class SettingsDialogs {
             try {
                 context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
             } catch (ActivityNotFoundException e) {
-                // no browser or WhatsApp installed; nothing to open
+                // No browser or WhatsApp installed: say so (a Toast is spoken by TalkBack).
+                android.widget.Toast.makeText(context, R.string.no_link_app,
+                        android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -240,12 +276,12 @@ public final class SettingsDialogs {
     public static void maybeShowWhatsNew(final Context context) {
         try {
             final int current;
-            try {
-                current = (int) androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
-                        context.getPackageManager().getPackageInfo(context.getPackageName(), 0));
-            } catch (PackageManager.NameNotFoundException e) {
+            final android.content.pm.PackageInfo info =
+                    com.animeshahilya.espeakng.EspeakApp.packageInfoOf(context, context.getPackageName());
+            if (info == null) {
                 return;
             }
+            current = (int) androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info);
             final SharedPreferences prefs = TtsSettingsActivity.getPrefs();
             if (prefs.getInt(VoiceSettings.PREF_WHATS_NEW_SEEN, 0) >= current) {
                 return;

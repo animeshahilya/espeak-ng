@@ -16,6 +16,7 @@
 
 package com.animeshahilya.espeakng.ui;
 import com.animeshahilya.espeakng.Voice;
+import com.animeshahilya.espeakng.util.TolerantPreferences;
 
 import android.content.SharedPreferences;
 
@@ -37,6 +38,9 @@ public final class LanguageSettings {
     }
 
     public static Set<String> getFavoriteVoices(SharedPreferences preferences) {
+        // Tolerant: stored with the wrong type (damaged backup), the set
+        // read must yield the default, not throw out of voice rebuilds.
+        preferences = TolerantPreferences.of(preferences);
         if (!preferences.contains(PREF_FAVORITE_VOICES)) {
             return new HashSet<String>();
         }
@@ -53,6 +57,7 @@ public final class LanguageSettings {
     }
 
     public static Set<String> getSelectedLanguages(SharedPreferences preferences) {
+        preferences = TolerantPreferences.of(preferences);
         if (!preferences.contains(PREF_SUPPORTED_LANGUAGES)) {
             return null; // treat as "all"
         }

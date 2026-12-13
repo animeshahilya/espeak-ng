@@ -25,6 +25,7 @@ import android.util.AttributeSet;
 import androidx.preference.MultiSelectListPreference;
 
 import com.animeshahilya.espeakng.ui.LanguageSettings;
+import com.animeshahilya.espeakng.util.TolerantPreferences;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -86,7 +87,12 @@ public class SupportedLanguagesPreference extends MultiSelectListPreference {
     @Override
     public Set<String> getPersistedStringSet(Set<String> defaultReturnValue) {
         if (!shouldPersist()) return defaultReturnValue;
-        Set<String> stored = getSharedPreferences().getStringSet(getKey(), defaultReturnValue);
+        // Tolerant: the framework's own read throws ClassCastException on a
+        // wrong-typed stored value, which here bricked the settings screen.
+        final SharedPreferences prefs = getSharedPreferences();
+        if (prefs == null) return defaultReturnValue;
+        Set<String> stored = TolerantPreferences.of(prefs)
+                .getStringSet(getKey(), defaultReturnValue);
         return (stored == null) ? defaultReturnValue : new HashSet<String>(stored);
     }
 

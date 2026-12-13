@@ -18,14 +18,12 @@ package com.animeshahilya.espeakng.ui.preference;
 
 import com.animeshahilya.espeakng.ui.SpeechPreview;
 
-import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -72,6 +70,8 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
 
     private View mDialogView;
     private ListView mListView;
+    private TextView mCountView;
+    private TextView mFilterCountView;
     private ArrayAdapter<LangEntry> mAdapter;
     private androidx.core.view.AccessibilityDelegateCompat mItemDelegate;
     private final List<LangEntry> mAllEntries = new ArrayList<>();
@@ -84,12 +84,7 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         return (SupportedLanguagesPreference) getPreference();
     }
 
-    // announceForAccessibility was deprecated in Android 16; these one-shot
-    // polite announcements for explicit user actions are the non-disruptive
-    // case (see SeekBarPreference.onClick).
     @Override
-    @SuppressWarnings("deprecation")
-    @SuppressLint("InflateParams")
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Dialog stale = staleDialogUnless(SupportedLanguagesPreference.class);
         if (stale != null) return stale;
@@ -113,8 +108,7 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
             mAllEntries.add(new LangEntry(entries[i], mDialogEntryValues[i].toString()));
         }
 
-        LayoutInflater inflater = LayoutInflater.from(getContext());
-        mDialogView = inflater.inflate(R.layout.supported_languages_dialog, null);
+        mDialogView = getLayoutInflater().inflate(R.layout.supported_languages_dialog, dialogParent(), false);
 
         EditText searchInput = mDialogView.findViewById(R.id.languages_search);
         mListView = mDialogView.findViewById(R.id.supported_languages_list);
@@ -180,6 +174,9 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
                 } else {
                     mCurrentSelected.remove(item.value);
                 }
+                // The badge is a live region: each toggle refreshes the
+                // selected total, so TalkBack never has to recount by ear.
+                updateSelectedBadge();
             }
         });
 
@@ -207,11 +204,15 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
 
         syncListViewCheckedState();
 
-        final TextView countView = mDialogView.findViewById(R.id.languages_count);
-        final View emptyView = mDialogView.findViewById(R.id.languages_empty_view);
-        if (countView != null && getContext() != null) {
-            countView.setText(getContext().getResources().getQuantityString(R.plurals.languages_count_all, mAllEntries.size(), mAllEntries.size()));
+        // Explicit label: the floating hint alone is not guaranteed to be
+        // merged as the field's label by every TalkBack/Material pairing.
+        if (searchInput != null && getContext() != null) {
+            searchInput.setContentDescription(getContext().getString(R.string.languages_search_hint));
         }
+        mCountView = mDialogView.findViewById(R.id.languages_count);
+        mFilterCountView = mDialogView.findViewById(R.id.languages_filter_count);
+        final View emptyView = mDialogView.findViewById(R.id.languages_empty_view);
+        updateSelectedBadge();
         // The count badge is a live region: update it once typing pauses,
         // not per keystroke, so "h-i-n-d-i" does not chatter five times.
         final Handler countHandler = new Handler(Looper.getMainLooper());
@@ -226,21 +227,27 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
                         @Override
                         public void onFilterComplete(int count) {
                             syncListViewCheckedState();
-                            if (countView == null || getContext() == null) {
+                            if (mFilterCountView == null || getContext() == null) {
                                 return;
                             }
                             if (pendingCount[0] != null) {
                                 countHandler.removeCallbacks(pendingCount[0]);
                             }
                             final int matchCount = count;
+                            final boolean searching = s != null && s.length() > 0;
                             pendingCount[0] = new Runnable() {
                                 @Override public void run() {
                                     if (getContext() == null) {
                                         return;
                                     }
-                                    countView.setText(getContext().getResources().getQuantityString(
-                                            R.plurals.languages_count, mAllEntries.size(),
-                                            matchCount, mAllEntries.size()));
+                                    // Match counts go to their own hidden live
+                                    // region; the badge keeps meaning "selected"
+                                    // whatever the filter does.
+                                    mFilterCountView.setText(searching
+                                            ? getContext().getResources().getQuantityString(
+                                                    R.plurals.languages_count, mAllEntries.size(),
+                                                    matchCount, mAllEntries.size())
+                                            : "");
                                     if (emptyView != null) {
                                         emptyView.setVisibility(matchCount == 0 ? View.VISIBLE : View.GONE);
                                         mListView.setVisibility(matchCount == 0 ? View.GONE : View.VISIBLE);
@@ -264,24 +271,10 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         // left the visible count stale. Selection summary uses the same plural
         // the preference row itself shows.
         if (buttonSelectAll != null) {
-            buttonSelectAll.setOnClickListener(v -> {
-                setAll(true);
-                if (countView != null && getContext() != null) {
-                    countView.setText(getContext().getResources().getQuantityString(
-                            R.plurals.espeak_supported_languages_summary,
-                            mAllEntries.size(), mAllEntries.size(), mAllEntries.size()));
-                }
-            });
+            buttonSelectAll.setOnClickListener(v -> setAll(true));
         }
         if (buttonDeselectAll != null) {
-            buttonDeselectAll.setOnClickListener(v -> {
-                setAll(false);
-                if (countView != null && getContext() != null) {
-                    countView.setText(getContext().getResources().getQuantityString(
-                            R.plurals.espeak_supported_languages_summary,
-                            mAllEntries.size(), 0, mAllEntries.size()));
-                }
-            });
+            buttonDeselectAll.setOnClickListener(v -> setAll(false));
         }
 
         return buildDialog(mDialogView);
@@ -294,6 +287,12 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         }
         Set<String> selections = collectSelections();
         if (selections.isEmpty()) {
+            // A 2-second Toast is easy to miss by ear: the badge (a live
+            // region) also carries the guard until the next toggle, so it
+            // can be re-read. The dialog stays open either way.
+            if (mCountView != null && getContext() != null) {
+                mCountView.setText(getContext().getString(R.string.espeak_supported_languages_guard));
+            }
             Toast.makeText(getContext(), R.string.espeak_supported_languages_guard, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -340,15 +339,36 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         }
     }
 
+    /**
+     * Sets or clears the languages currently shown (the adapter's filtered
+     * list): with a search active, "Select all" must not also select the
+     * hundred hidden rows, nor "Deselect all" silently clear them. The
+     * badge then announces the true selected total.
+     */
     private void setAll(boolean checked) {
-        if (checked) {
-            for (LangEntry entry : mAllEntries) {
-                mCurrentSelected.add(entry.value);
+        for (int i = 0; i < mAdapter.getCount(); i++) {
+            LangEntry entry = mAdapter.getItem(i);
+            if (entry == null) {
+                continue;
             }
-        } else {
-            mCurrentSelected.clear();
+            if (checked) {
+                mCurrentSelected.add(entry.value);
+            } else {
+                mCurrentSelected.remove(entry.value);
+            }
         }
         syncListViewCheckedState();
+        updateSelectedBadge();
+    }
+
+    /** The badge's one meaning: how many languages are selected, of how many exist. */
+    private void updateSelectedBadge() {
+        if (mCountView != null && getContext() != null) {
+            final int total = Math.max(1, getSupportedPreference().getDistinctValueCount());
+            final int selected = mCurrentSelected.size();
+            mCountView.setText(getContext().getResources().getQuantityString(
+                    R.plurals.espeak_supported_languages_summary, selected, selected, total));
+        }
     }
 
     private Set<String> collectSelections() {

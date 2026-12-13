@@ -457,7 +457,7 @@ public class TextPipelineDeviceTest {
                 .getInstrumentation().getTargetContext();
         final SpeechSynthesis engine = new SpeechSynthesis(context, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         try {
-            final Voice voice = new Voice("en", "eng", 0, 0, new java.util.Locale("en", "US"));
+            final Voice voice = new Voice("en", "eng", 0, 0, java.util.Locale.forLanguageTag("en-US"));
             final android.content.SharedPreferences prefs =
                     androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
             final VoiceSettings settings = new VoiceSettings(prefs, engine);
@@ -529,16 +529,18 @@ public class TextPipelineDeviceTest {
                 .getInstrumentation().getTargetContext();
         final SpeechSynthesis engine = new SpeechSynthesis(context, com.animeshahilya.espeakng.test.RecordingCallback.NOOP);
         try {
-            final Voice voice = new Voice("en", "eng", 0, 0, new java.util.Locale("en", "US"));
+            final Voice voice = new Voice("en", "eng", 0, 0, java.util.Locale.forLanguageTag("en-US"));
             final android.content.SharedPreferences prefs =
                     androidx.preference.PreferenceManager.getDefaultSharedPreferences(context);
             final VoiceSettings settings = new VoiceSettings(prefs, engine);
             final String input = "Current temperature is 24°C outside.";
 
-            // Disabled by default (NVDA parity: unannounced symbols become a space)
+            // Disabled by default: at NVDA's default punctuation level ("some")
+            // the degree sign is announced by the symbol pass ("degrees"),
+            // without the temperature reading's "Celsius".
             prefs.edit().remove(VoiceSettings.PREF_READ_TEMPERATURES).commit();
             assertThat(TextPreprocessor.process(input, voice, settings, false, null, context).text,
-                    is("Current temperature is 24 C outside."));
+                    is("Current temperature is 24 degrees C outside."));
 
             // Enabled
             prefs.edit().putBoolean(VoiceSettings.PREF_READ_TEMPERATURES, true).commit();

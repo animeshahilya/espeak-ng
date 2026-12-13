@@ -61,6 +61,8 @@ import ai.onnxruntime.OrtSession;
  * </ul>
  */
 public final class PiperModel implements Closeable {
+    private static final String TAG = "PiperModel";
+
     static final String OPTIMIZED_PREFIX = "model.";
     /** One whole model, for a voice that can't be split (".opt.ort" before the split: rebuilt). */
     static final String OPTIMIZED_SUFFIX = ".whole.ort";
@@ -362,6 +364,10 @@ public final class PiperModel implements Closeable {
                 }
                 fromOptimized = true;
             } catch (IOException | OrtException e) {
+                // Logged: a systematic failure (a missing slim-runtime
+                // kernel for a new model kind) would otherwise delete and
+                // rebuild the copies on every load in silence.
+                android.util.Log.w(TAG, "Optimized split copy for " + onnx.getParent() + " failed to load", e);
                 closeQuietly(session);
                 closeQuietly(decoder);
                 session = null;
@@ -383,6 +389,7 @@ public final class PiperModel implements Closeable {
                 }
                 fromOptimized = true;
             } catch (IOException | OrtException e) {
+                android.util.Log.w(TAG, "Optimized copy for " + onnx.getParent() + " failed to load", e);
                 closeQuietly(session);
                 session = null;
                 mapped = null;
@@ -530,11 +537,18 @@ public final class PiperModel implements Closeable {
      * RunOptions throws IllegalStateException, and in the window inside
      * close() it would touch freed native memory - either one killed the
      * whole TTS service. Both are synchronized and cancel() skips a closed run.
+     * close() also defers while a run that ignored terminate is still in
+     * flight (play()/discard() wait only a bounded time), freeing the
+     * options from that run's own release instead.
      */
     static final class RunHandle {
         private final OrtSession.RunOptions options;
         private volatile boolean cancelled;
         private boolean closed;
+        /** Runs inside {@link #cancellable} with these options right now. */
+        private int active;
+        /** close() arrived while a run was still in flight: free the options when it unwinds. */
+        private boolean closePending;
 
         RunHandle() throws OrtException {
             options = runOptions();
@@ -556,7 +570,42 @@ public final class PiperModel implements Closeable {
             return cancelled;
         }
 
+        /**
+         * Marks a run starting with these options; false once closed, so the
+         * caller runs with options of its own instead of touching freed
+         * native memory. Pair with {@link #release} in a finally.
+         */
+        synchronized boolean acquire() {
+            if (closed) {
+                return false;
+            }
+            active++;
+            return true;
+        }
+
+        synchronized void release() {
+            if (--active == 0 && closePending) {
+                closePending = false;
+                closeLocked();
+            }
+        }
+
+        /**
+         * Frees the options, or defers the free to the last in-flight run's
+         * release: play()/discard() give up waiting after a bounded time,
+         * and closing under a run that ignored terminate would free the
+         * RunOptions native code is still reading (use-after-free in the
+         * TTS process). A leaked handle beats a freed one.
+         */
         synchronized void close() {
+            if (active > 0) {
+                closePending = true;
+                return;
+            }
+            closeLocked();
+        }
+
+        private void closeLocked() {
             if (!closed) {
                 closed = true;
                 options.close();
@@ -586,9 +635,13 @@ public final class PiperModel implements Closeable {
      */
     private static <T> T cancellable(RunHandle handle, Map<String, OnnxTensor> inputs, Run<T> run)
             throws OrtException {
-        final OrtSession.RunOptions own = handle == null ? runOptions() : null;
+        // With the handle's options while they live (so stop() reaches this
+        // run); once its close() has freed them (a late render queued before
+        // the stop), with options of our own rather than freed memory.
+        final boolean useHandle = handle != null && handle.acquire();
+        final OrtSession.RunOptions own = useHandle ? null : runOptions();
         try {
-            return run.with(handle != null ? handle.options : own);
+            return run.with(useHandle ? handle.options : own);
         } catch (OrtException e) {
             if (cancelled(handle)) {
                 return null; // RunOptions.setTerminate() surfaces as an exception
@@ -600,6 +653,9 @@ public final class PiperModel implements Closeable {
             }
             if (own != null) {
                 own.close();
+            }
+            if (useHandle) {
+                handle.release();
             }
         }
     }

@@ -28,6 +28,8 @@ import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Log;
 import android.widget.Toast;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
@@ -102,6 +104,12 @@ public final class PickedFiles {
     /** Writes the file the user picked off the main thread, then says whether it worked. */
     public static void writePicked(Activity activity, Uri uri, String what, WritePicked write,
                                     int doneRes, int failedRes) {
+        writePicked(activity, uri, what, write, doneRes, failedRes, null);
+    }
+
+    /** As above, with {@code after} run on the main thread after the outcome toast. */
+    public static void writePicked(Activity activity, Uri uri, String what, WritePicked write,
+                                    int doneRes, int failedRes, Runnable after) {
         runInBackground(() -> {
             try (OutputStream out = activity.getContentResolver().openOutputStream(uri)) {
                 if (out == null) {
@@ -116,6 +124,9 @@ public final class PickedFiles {
         }, ok -> {
             if (!TtsSettingsActivity.isGone(activity)) {
                 Toast.makeText(activity, ok ? doneRes : failedRes, Toast.LENGTH_SHORT).show();
+                if (after != null) {
+                    after.run();
+                }
             }
         });
     }
@@ -154,8 +165,14 @@ public final class PickedFiles {
     /** Installs the natural voice the user picked (an archive, or its files); says how it went. */
     public static void importNaturalVoice(final Activity activity, final java.util.List<Uri> uris) {
         Toast.makeText(activity, R.string.piper_import_started, Toast.LENGTH_LONG).show();
+        // A dialog, not a Toast: the outcome (often a specific refusal) must
+        // be re-readable by ear, like the share-entry path's result dialog.
         importNaturalVoice(activity, uris, null,
-                (message, imported) -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show(), null);
+                (message, imported) -> SettingsDialogs.show(new MaterialAlertDialogBuilder(activity)
+                        .setTitle(R.string.piper_import_result_title)
+                        .setMessage(message)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .create()), null);
     }
 
     /** How a natural-voice import ended: the message for the user, and whether a voice was installed. */
@@ -222,7 +239,7 @@ public final class PickedFiles {
                 java.util.Arrays.asList(java.util.Locale.getISOLanguages()));
         codes.addAll(java.util.Arrays.asList(THREE_LETTER_LANGUAGES));
         for (String code : codes) {
-            final String name = new java.util.Locale(code).getDisplayLanguage(ui);
+            final String name = java.util.Locale.forLanguageTag(code).getDisplayLanguage(ui);
             if (!name.isEmpty() && !name.equalsIgnoreCase(code)) {
                 languages.add(new String[] {code, name});
             }

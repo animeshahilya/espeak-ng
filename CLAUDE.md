@@ -38,7 +38,10 @@ Key invariants:
   of extras) and `VoiceSettings.NVDA_RESET_KEYS`. Groups of switches are one
   `SwitchSetPreference` row each; the switches stay the stored prefs.
 - **Direct Boot**: all settings and engine data live in device-protected
-  storage (`EspeakApp.getStorageContext()`) so TTS speaks before unlock.
+  storage (`EspeakApp.getStorageContext()`) so TTS speaks before unlock, and
+  the backup/transfer rules use the `device_sharedpref`/`device_file`
+  domains to match (the plain domains are credential-encrypted and backed
+  up nothing).
 - **Concurrency**: background work goes through `EspeakApp.runAsync()`.
 - **Accessibility**: TalkBack-first UI (heading semantics, live regions,
   focus moves on sub-screen navigation, predictive back).
@@ -107,7 +110,7 @@ LICENSE; identical to waywardgeek/sonic b93885dc, checked 2026-11-16) and
 `jni/CMakeLists.txt` builds `sonic.c` and pre-seeds `SONIC_LIB`/`SONIC_INC`
 for `cmake/deps.cmake`.
 
-`libttsespeak.so` exports only its JNI functions (`jni/ttsespeak.map`), so the linker drops engine code JNI never reaches (the dictionary/phoneme compilers among it). If a new `native` method is added, it is exported automatically (`Java_*`).
+`libttsespeak.so` exports only its JNI functions (`jni/ttsespeak.map`), so the linker drops engine code JNI never reaches (the dictionary/phoneme compilers among it). If a new `native` method is added, it is exported automatically (`Java_*`). The link also takes `--gc-sections` (exported symbols are GC roots; the bzip2 compressor half is built with function sections so its `abort()` path is not linked in at all - decompression only).
 
 `jni/CMakeLists.txt` also sets `-O3` gated to Release only (`$<$<CONFIG:Release>:-O3>`),
 plus Release-only thin LTO (`-flto=thin`, compile and link). Don't make either
@@ -197,8 +200,10 @@ asked for, so NVDA parity for eSpeak voices is unaffected.
 want plain eSpeak. Off means nothing natural-voice runs: `resolve()` returns
 null, TtsService's preference listener calls `PiperEngine.unloadAllUnless()` on
 the switch, and ONNX Runtime is never even loaded (see Network). The
-language, download and screen-reader rows depend on the switch; "Downloaded
-voices" does not, so voices can still be deleted to free space.
+language, download and screen-reader rows are hidden while off
+(`PiperSettings.applyNaturalVisibility`, announced on toggle, like
+`showWhile`); "Downloaded voices" does not hide, so voices can still be
+deleted to free space.
 
 - **Phonemes come from this fork.** `jni/jni/piperPhonemizer.c` mirrors
   piper-phonemize (`espeak_TextToPhonemesWithTerminator`, IPA, `(lang)` flags
@@ -1671,12 +1676,12 @@ words would replace running text). The native engine is forced to `PUNCT_NONE` o
 - **UnicodeNormalization** — NFKC normalization of synthesis input (stylized Unicode → plain text) with a normalized→original offset map for `rangeStart()` word boundaries
 - **VoiceSettings** — SharedPreferences wrapper for rate, pitch, volume, punctuation, variant; also the sleep timer's stop time (reading apps stop, the screen reader never does), what's-new seen version. Reads through **TolerantPreferences**: a setting stored with the wrong type reads as its default instead of throwing ClassCastException out of `onSynthesizeText` (which silenced every utterance). TtsService and EspeakApp's startup reads use it too
 - **LanguageSettings** — Filters available voices by user-selected languages; favorite voices pin to the top of `onGetVoices()` order
-- **UserDictionaryManager** / **UserDictionary** — `.dic` import/export follows NVDA's columns (pattern, replacement, comment, case, type 0 anywhere / 1 regex / 2 whole word); this app's extra fields (section, language, phonemes) ride in the comment as `eSpeakAndroid {json}`, so an export imports back unchanged (`DicFormatTest`). Regular expressions are compiled with resilient ICU regex error handling to ensure invalid syntax never crashes speech synthesis.
+- **UserDictionaryManager** / **UserDictionary** — `.dic` import/export follows NVDA's columns (pattern, replacement, comment, case, type 0 anywhere / 1 regex / 2 whole word); this app's extra fields (section, language, phonemes) ride in the comment as `eSpeakAndroid {json}`, so an export imports back unchanged (`DicFormatTest`). Regular expressions are compiled with resilient ICU regex error handling to ensure invalid syntax never crashes speech synthesis. The backtracking-engine fallback (`SafeRegex`, for lookarounds/`\b`) also refuses an exact `{n}` on a group and more than three alternation-containing groups - `(a|aa){30}` and `(a|aa)×4` froze speech through an imported rule - and rule application stops expanding past the request cap (`$0$0` chains). On load, one non-object element no longer fails the whole dictionary, a failed JSON import never overwrites the file, and restore clears the load-failed flag so it can actually persist.
 - Perf notes: dictionary search debounces 200ms with precomputed lowercase + lazy row labels (large imports filter per keystroke otherwise); `TtsService` chunks are one `SynthUnit` list, not parallel arrays; debug builds run StrictMode (log-only) to catch main-thread IO regressions; the settings screen shows a loading row until the engine tree lands. Cold start (2026-10-20, Pixel 8, release-like build): `EspeakApp.onCreate` starts two background tasks at process start - `warmUpText` (preprocessor patterns, the system language's NVDA symbols, user dictionary, emoji) and `SpeechSynthesis.prewarm` (native engine + voice list, both process-wide) - so `TtsService.onCreate` finds the engine ready (~16 -> ~2 ms on its main thread) and the first request no longer waits for the symbol tables behind the natural-voice housekeeping (preprocess 32 -> 4 ms). Service start to first audio ~100 -> 74 ms; what is left is mostly the framework's own `TextToSpeechService.onCreate` (~28 ms) and native synthesis (~8 ms). Measure with a non-debuggable, `-O3 -DNDEBUG` debug build (`cmd package compile -m speed -f`), `ANDROID_SERIAL` pinned, app force-stopped before each `EspeakLatencyDeviceTest#aColdStart`
 - **VoiceProfile** — Named preset files (variant, rate, pitch, punctuation) via SAF; unknown keys ignored both directions
 - **CheckVoiceData** — Intent handler that verifies voice data files exist on device
 - **DownloadVoiceData** — Extracts `espeakdata.zip` (every bundled language) to device-protected storage on a single-thread executor (~1 s on a Pixel 8 for the ~14 MB archive; runs on the caller's behalf via `CheckVoiceData.ensureVoiceData()`, which also re-verifies the tree before reporting success)
-- **TtsSettingsActivity** — the settings host: edge-to-edge window insets, predictive back, the menu's SearchView, file-picker results, and the `CONFIGURE_ENGINE` target (on Wear, the launcher entry point). The screen itself is `ui/SettingsFragment` (screen stack, sub-screen focus, the whole-tree settings search with scroll+focus to a result, the status-bar backing). `ui/SettingsBuilder` gathers engine data off the main thread, inflates `res/xml/preferences.xml` (list choices in `res/values/arrays.xml`) and wires every row (`buildPreferences()`: engine-dependent rows, Wear-hidden rows dropped, summaries, `showWhile`, sleep-timer arming). `ui/SpeechPreview` plays samples through the preview engine (per-language touch-and-hold samples retarget it per locale and restore the voice after; the routing preview). `ui/SettingsDialogs`: About, what's new, `show()` - every dialog opens through it, which makes its title a TalkBack heading (`markAlertTitleHeading`; preference dialogs do it in `ButtonDialogFragment.onStart()`) - and `column()`, the padded content layout of dialogs with text fields. Dismiss buttons: "Close" (`dialog_close`) when nothing came before, "Back" (`dialog_back`) when it returns to the previous dialog. `ui/PickedFiles`: dictionary/backup/profile/voice-data import and export off the main thread. `ui/LanguageLabels`: voice-picker labels - the system-language name first (`Locale.getDisplayName()`), the voice data's English name in parentheses. `UserDictionaryScreen` holds the user dictionary editor. Sub-screen navigation moves TalkBack focus to the first row (announcement alone leaves focus behind); conditionally revealed rows announce on reveal
+- **TtsSettingsActivity** — the settings host: edge-to-edge window insets, predictive back, the menu's SearchView, file-picker results, and the `CONFIGURE_ENGINE` target (on Wear, the launcher entry point). The screen itself is `ui/SettingsFragment` (screen stack, sub-screen focus, the whole-tree settings search with scroll+focus to a result, the status-bar backing). `ui/SettingsBuilder` gathers engine data off the main thread, inflates `res/xml/preferences.xml` (list choices in `res/values/arrays.xml`) and wires every row (`buildPreferences()`: engine-dependent rows, Wear-hidden rows dropped, summaries, `showWhile`, sleep-timer arming). `ui/SpeechPreview` plays samples through the preview engine (per-language touch-and-hold samples retarget it per locale and restore the voice after; the routing preview). `ui/SettingsDialogs`: About, what's new, `show()` - every dialog opens through it, which makes its title a TalkBack heading (`markAlertTitleHeading`; preference dialogs do it in `ButtonDialogFragment.onStart()`, built-in list/multi-choice ones in `HeadingListDialogFragment`/`HeadingMultiSelectDialogFragment`; a title-less dialog focuses its message instead) - and `column()`, the padded content layout of dialogs with text fields. Dismiss buttons: "Close" (`dialog_close`) when nothing came before, "Back" (`dialog_back`) when it returns to the previous dialog. `ui/PickedFiles`: dictionary/backup/profile/voice-data import and export off the main thread. `ui/LanguageLabels`: voice-picker labels - the system-language name first (`Locale.getDisplayName()`), the voice data's English name in parentheses. `UserDictionaryScreen` holds the user dictionary editor (sub-dialogs mirror Back/Cancel onto hardware Back, restore scroll and row focus on return, and the edit dialog is non-cancelable with a discard confirm - typed work is never lost to a stray Back). Sub-screen navigation moves TalkBack focus to the first row (announcement alone leaves focus behind); conditionally revealed rows announce on reveal. Settings search indexes hidden rows too: following a result turns advanced options on (recreate, then lands there), typing never announces the rebuilt results title, and clearing search returns to the row it started from. One-shot announcements go through hidden live regions (`SettingsDialogs.hiddenLiveRegion`/`announceLive`), not the deprecated `announceForAccessibility`; the remaining deprecated `Locale(...)` constructors are the voice-matching ones only, where canonicalization would change matching
 - **Voice / VoiceVariant** — Data models for voice metadata and variant parsing, with robust locale resolution
 - **Piper\*** — natural voices (see "Natural voices (Piper)" above): `PiperEngine` (model cache + text->audio), `PiperModel` (ORT sessions and inference), `ModelFiles` (optimized and shared model copies on disk), `PiperPhonemes` (records -> chunks -> ids), `PiperAudio` (PCM post-processing, word timing), `PiperVoiceConfig` (`.onnx.json`), `PiperVoiceStore` (installed voices + per-language prefs), `PiperDownloads`/`PiperDownloadReceiver` (catalog, DownloadManager, verify/install), `PiperSettings` (the settings page). Everything except the store/downloads/settings is Android-free and unit-tested on the JVM.
 - **NumberReading (everyday + STEM)** — besides money/digit grouping/codes, opt-in rows for phone numbers, dates, maths, fractions, sub/superscripts, dimensions and Roman numerals (`espeak_read_*`, all default false, on the Numbers page with a live preview)
@@ -1796,7 +1801,11 @@ UI behaviour changed except the new character voices.
   `thousandplex` 10) with explicit size checks; if the result cannot fit,
   eSpeak falls back to speaking single digits. Covered for Russian,
   Italian, Hungarian and Kazakh. `ESPEAK_FALLTHROUGH` replaces the comment
-  fallthrough in the same switch. Kurdish Kurmanji gains
+  fallthrough in the same switch. `LookupNum2`/`LookupThousands` take the
+  destination size like `LookupNum3` (their `sprintf` joins could write past
+  the 50/100-byte caller buffers for a dictionary with long number words),
+  and `TranslateNumber_1`'s opening join is `snprintf` bounded by
+  `ph_out_end` with the cursor clamped. Kurdish Kurmanji gains
   `NUM_DECIMAL_COMMA`; Belarusian's `vowels_be` is `unsigned char` like
   `consonants_be`, so byte-wise `SetLetterBits` reads the entries instead
   of the padding of a `wchar_t` array.
@@ -1977,7 +1986,10 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - Robustness: a natural text entry carries eSpeak's SSML for it, made on
   NVDA's thread at plan time (the fallback when the voice fails; `_ssml`
   swaps `_engine.speak`, so never call it on the speech thread); the
-  fallback holds eSpeak's done; a failed voice rests 60 s. Lone characters
+  fallback holds eSpeak's done; a failed voice rests 60 s. The
+  "Better pronunciation" setter cancels speech, then takes `_SPEAK_LOCK`
+  (held by `_speakPlan`) before `setParameter`, because changing bit 1
+  reloads dictionaries under the speech thread otherwise. Lone characters
   (`_isLoneCharacter`: an Indic syllable with vowel signs/virama counts as
   one) stay with eSpeak.
 - NVDA's built-in eSpeak NG is untouched: private module copies (not in
@@ -2086,7 +2098,8 @@ Indian features, natural voices (`PiperE2EDeviceTest` - keep `j_*` passing,
 harnesses (`EnUsProbeDeviceTest`,
 `PhraseCacheReplayDeviceTest`).
 
-Lint (`./gradlew lintDebug`) reports 0 errors (2026-10-12); deliberate
+Lint (`./gradlew lintDebug`) reports 0 errors (2026-10-12) and
+`abortOnError` is true, so a new error fails the build; deliberate
 findings (androidx.preference internals, TalkBack focus on sub-screens, the
 startup-provider manifest entry) are suppressed in `android/lint.xml` with
 the reason, so a new error is a real one.

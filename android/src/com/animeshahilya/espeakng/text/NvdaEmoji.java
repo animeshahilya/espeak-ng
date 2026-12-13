@@ -158,7 +158,12 @@ public final class NvdaEmoji {
         return names;
     }
 
-    /** NVDA's lookup order: "pt-br" tries pt_br, then pt; null means English. */
+    /**
+     * NVDA's lookup order, via {@link NvdaSymbolProcessor#localeCandidates}:
+     * full locale, base language, and NVDA's aliases (cmn -> zh_cn,
+     * yue -> zh_hk, af -> af_za, nb -> nb_no, pt -> pt_pt, ...), which the
+     * bundled emoji files are named by. Null means English.
+     */
     private static String[] namesFor(String languageTag) {
         if (languageTag == null || languageTag.isEmpty()) {
             return null;
@@ -167,11 +172,12 @@ public final class NvdaEmoji {
         if (cached != null) {
             return cached == MISSING ? null : cached;
         }
-        final String locale = AsciiUtils.normalizeLocaleTag(languageTag);
-        String[] names = namesFile(locale);
-        final int sep = locale.indexOf('_');
-        if (names == MISSING && sep > 0) {
-            names = namesFile(locale.substring(0, sep));
+        String[] names = MISSING;
+        for (String locale : NvdaSymbolProcessor.localeCandidates(languageTag)) {
+            names = namesFile(locale);
+            if (names != MISSING) {
+                break;
+            }
         }
         sNamesByLang.put(languageTag, names);
         return names == MISSING ? null : names;

@@ -15,6 +15,9 @@ The espeak-ng project is a fork of the espeak project.
    *  Settings now show only what NVDA offers. Turn on "Show advanced options" for the rest; it is already on if you use any of them.
    *  "Reset to NVDA defaults" replaces "Apply recommended reading style".
    *  Fewer rows: number reading, sound enhancement parts and "Keep my rate, pitch, volume" are now one choice each, and the Indian language options sit together.
+   *  Searching settings also finds the options hidden behind "Show advanced options", and lands on them with the switch on.
+   *  With natural voices off, their pages and rows are hidden instead of greyed out; the sleep timer row now says whether it is off.
+   *  In the language picker, Select all and Deselect all sit above the list, and the count always says how many languages are selected.
 *  **Natural voices**:
    *  Uzbek now has a natural voice and appears in the natural voices language list.
    *  European Portuguese now has two light natural voices, and Swahili now leads with two light Kenyan voices.
@@ -31,9 +34,16 @@ The espeak-ng project is a fork of the espeak project.
 *  **Fixes**:
    *  Fixed rare crashes when reading Roman numerals, empty punctuation groups, long words or inline phonemes.
    *  Fewer cases where speech stopped or hung after an error.
+   *  Errors before speech starts (no voice chosen, the sleep timer, a failed start) now reach the reading app as errors instead of leaving it waiting forever.
+   *  A natural voice that fails part-way through mixed text no longer repeats the part it already spoke.
+   *  Updated natural voices now take effect at once, and a damaged downloaded voice file is replaced instead of staying broken.
+   *  Settings and the user dictionary now really are included in Android's automatic backup and phone-to-phone transfer.
+   *  Chinese, Cantonese, Afrikaans, Norwegian and Portuguese emoji are now named in their own language.
+   *  Long decimal rupee amounts such as ₹10.567 are read in the right order, word highlights stay correct in long texts, and an imported dictionary rule can no longer freeze speech.
 *  **NVDA add-on**:
    *  Natural voice settings are no longer lost when two changes are saved at once.
    *  Switching synthesizers or deleting a voice while another loads no longer stops natural voices.
+   *  "Better pronunciation" can no longer crash speech while it is being changed, slow speeds now work with Pocket voices, and long sentences no longer pause as if they ended mid-way.
 
 ### 2.16 (Android and NVDA add-on)
 

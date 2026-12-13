@@ -42,13 +42,8 @@ public final class LogExporter {
     private LogExporter() {
     }
 
-    // versionCode was deprecated in API 28 in favor of getLongVersionCode().
-    @SuppressWarnings("deprecation")
     private static long versionCodeOf(PackageInfo pi) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            return pi.getLongVersionCode();
-        }
-        return pi.versionCode;
+        return androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi);
     }
 
     private static final String[] EXIT_REASONS = {"unknown", "exited", "signaled",
@@ -64,13 +59,12 @@ public final class LogExporter {
     public static String collect(Context context) {
         StringBuilder sb = new StringBuilder(32768);
         sb.append("=== eSpeak NG Advanced — activity log ===\n");
-        try {
-            PackageInfo pi = context.getPackageManager()
-                    .getPackageInfo(context.getPackageName(), 0);
+        final PackageInfo pi = EspeakApp.packageInfoOf(context, context.getPackageName());
+        if (pi != null) {
             sb.append("App: ").append(pi.packageName)
                     .append(" v").append(pi.versionName)
                     .append(" (").append(versionCodeOf(pi)).append(")\n");
-        } catch (PackageManager.NameNotFoundException e) {
+        } else {
             sb.append("App: unknown\n");
         }
         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
@@ -82,8 +76,14 @@ public final class LogExporter {
 
         try {
             SharedPreferences prefs = EspeakApp.prefs(context);
-            sb.append("--- Preferences ---\n");
+            sb.append("--- Preferences (device-local keys excluded) ---\n");
             for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+                // The same notion as backups (BackupRestoreHelper.isSetting):
+                // no download bookkeeping, crash state, or record of which
+                // apps used this engine leaves the phone in a shared log.
+                if (!BackupRestoreHelper.isSetting(e.getKey())) {
+                    continue;
+                }
                 sb.append(e.getKey()).append('=').append(String.valueOf(e.getValue())).append('\n');
             }
             sb.append('\n');
@@ -117,12 +117,14 @@ public final class LogExporter {
             }
         }
 
-        sb.append("--- logcat (last ~500 lines, eSpeak + AndroidRuntime) ---\n");
+        sb.append("--- logcat (last ~500 lines, this process) ---\n");
         BufferedReader br = null;
         Process p = null;
         try {
-            p = Runtime.getRuntime().exec(
-                    new String[]{"logcat", "-d", "-v", "brief", "*:W"});
+            // Scoped to this process: "*:W" alone would include other apps'
+            // warnings wherever the device lets an app read them.
+            p = Runtime.getRuntime().exec(new String[]{"logcat", "-d", "-v", "brief",
+                    "--pid=" + android.os.Process.myPid(), "*:W"});
             br = new BufferedReader(new InputStreamReader(p.getInputStream()), 8192);
             // Keep only the tail to bound size.
             java.util.ArrayDeque<String> tail = new java.util.ArrayDeque<>(512);

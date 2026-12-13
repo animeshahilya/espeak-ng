@@ -242,13 +242,21 @@ NV_API void nv_stop(void)
  */
 NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 {
-	char saved[200] = "";
+	/* The identifier is a path (install dir + voices/...): 200 chars was
+	 * truncatable, and a truncated restore silently left the phonemizer's
+	 * voice active. Generous buffer, and a truncated capture counts as no
+	 * capture (below) rather than restoring a wrong name. */
+	char saved[1024] = "";
+	int truncated = 0;
 	espeak_VOICE *v = espeak_GetCurrentVoice();
-	if (v && v->identifier) snprintf(saved, sizeof(saved), "%s", v->identifier);
-	else if (v && v->name) snprintf(saved, sizeof(saved), "%s", v->name);
+	if (v && v->identifier) truncated = snprintf(saved, sizeof(saved), "%s", v->identifier) >= (int)sizeof(saved);
+	else if (v && v->name) truncated = snprintf(saved, sizeof(saved), "%s", v->name) >= (int)sizeof(saved);
+	if (truncated) saved[0] = 0;
 	char *out = piper_phonemize(espeak_voice, text, 1, tie);
 	if (saved[0]) {
-		espeak_SetVoiceByName(saved);
+		if (espeak_SetVoiceByName(saved) != EE_OK) {
+			OutputDebugStringA("espeakAdvanced: nv_phonemize could not restore the previous voice\n");
+		}
 	} else {
 		/* No current voice to restore (none set, or its identifier/name was
 		 * truncated away): following eSpeak speech uses the phonemizer's

@@ -18,7 +18,6 @@
 
 package com.animeshahilya.espeakng.ui;
 
-import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
@@ -31,6 +30,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.TtsService;
+import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -247,7 +247,9 @@ public final class SpeechPreview {
     }
 
     private static void showRouting(final Context context, List<TtsService.PlanPart> plan) {
-        if (context instanceof Activity && ((Activity) context).isFinishing()) {
+        // isGone (finishing OR destroyed): rotation destroys the activity
+        // without isFinishing() ever being true, and showing then crashes.
+        if (TtsSettingsActivity.isGone(context)) {
             return;
         }
         final StringBuilder message = new StringBuilder();

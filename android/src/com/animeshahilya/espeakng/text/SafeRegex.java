@@ -20,7 +20,8 @@ package com.animeshahilya.espeakng.text;
  * before. What RE2/J cannot run (lookarounds, backreferences) or runs
  * differently (its \b is ASCII-only) stays on Android's engine, but only
  * when it is too simple to backtrack badly: one *, + or {n,m} at most, none
- * on a group, and up to three ?. Anything else is refused like an invalid
+ * on a group (an exact {n} on a group included), up to three ?, and up to
+ * three groups containing |. Anything else is refused like an invalid
  * pattern.
  */
 public final class SafeRegex {
@@ -139,6 +140,11 @@ public final class SafeRegex {
     static boolean backtracksSafely(String p) {
         int repeats = 0;
         int optionals = 0;
+        int altGroups = 0;
+        // Whether each open group so far contains a '|': many alternation
+        // groups partition the input between them just as badly as one
+        // quantified group ((a|aa) repeated), with no quantifier to count.
+        final java.util.ArrayDeque<Boolean> groupAlt = new java.util.ArrayDeque<>();
         boolean afterGroup = false;
         boolean afterQuantifier = false;
         boolean inClass = false;
@@ -175,7 +181,13 @@ public final class SafeRegex {
                 continue;
             }
             if (c == '{' && (end = exactEnd(p, i)) > 0) {
-                i = end; // {n}: no choice to backtrack over
+                // {n} on a single-char atom has no choice to backtrack over,
+                // but on a group it is the classic exponential shape:
+                // (a|aa){30} explores every partition into 30 parts.
+                if (afterGroup) {
+                    return false;
+                }
+                i = end;
                 afterGroup = false;
                 afterQuantifier = true;
                 continue;
@@ -190,6 +202,16 @@ public final class SafeRegex {
             }
             afterQuantifier = false;
             afterGroup = c == ')';
+            if (c == '(') {
+                groupAlt.push(Boolean.FALSE);
+            } else if (c == '|' && !groupAlt.isEmpty()) {
+                groupAlt.pop();
+                groupAlt.push(Boolean.TRUE);
+            } else if (c == ')' && !groupAlt.isEmpty()) {
+                if (groupAlt.pop() && ++altGroups > 3) {
+                    return false;
+                }
+            }
             if (c == '[') {
                 inClass = true;
                 i = copyClassStart(p, i, new StringBuilder());

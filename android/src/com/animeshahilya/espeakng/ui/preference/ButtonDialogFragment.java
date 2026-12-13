@@ -40,6 +40,15 @@ abstract class ButtonDialogFragment extends PreferenceDialogFragmentCompat {
     }
 
     /**
+     * A parent for inflating dialog content with attachToRoot=false, so the
+     * layout's root parameters resolve (a null parent drops them) while the
+     * dialog still owns placement via setView.
+     */
+    protected final android.view.ViewGroup dialogParent() {
+        return (android.view.ViewGroup) requireActivity().getWindow().getDecorView();
+    }
+
+    /**
      * OK/Cancel dialog around {@code content}. The buttons get null listeners
      * here; {@link #onStart()} wires the real ones so OK can keep the dialog
      * open (an AlertDialog button listener auto-dismisses).

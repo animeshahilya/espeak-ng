@@ -262,6 +262,26 @@ public class EspeakApp extends Application {
     }
 
     /**
+     * {@code PackageInfo} for {@code packageName} with no flags, or null when
+     * unknown. The int-flags overload is deprecated in API 33 in favour of
+     * {@code PackageInfoFlags}; this is the one guarded call site.
+     */
+    public static android.content.pm.PackageInfo packageInfoOf(Context context, String packageName) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                return context.getPackageManager().getPackageInfo(packageName,
+                        android.content.pm.PackageManager.PackageInfoFlags.of(0));
+            }
+            @SuppressWarnings("deprecation")
+            final android.content.pm.PackageInfo info =
+                    context.getPackageManager().getPackageInfo(packageName, 0);
+            return info;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return null;
+        }
+    }
+
+    /**
      * Non-null device-protected storage context, falling back to a plain
      * context when the Application hasn't run onCreate() yet (e.g. a test
      * or a provider started before it). Centralizes the fallback that used
@@ -338,7 +358,7 @@ public class EspeakApp extends Application {
         }
     }
 
-    private static final String NVDA_DEFAULTS_MIGRATED = "nvda_defaults_migrated";
+    public static final String NVDA_DEFAULTS_MIGRATED = "nvda_defaults_migrated";
 
     /** True when a setting only "Show advanced options" shows is in use. */
     static boolean usesExtras(android.content.SharedPreferences s) {

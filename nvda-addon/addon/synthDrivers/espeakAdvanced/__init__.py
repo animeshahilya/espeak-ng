@@ -81,6 +81,12 @@ _SSML_LOCK = threading.Lock()
 # Settings saves come from the panel thread and from download-finished
 # callbacks; serialize them and write atomically (see _saveNaturalSettings).
 _SETTINGS_LOCK = threading.Lock()
+# Held for a whole _speakPlan (the engine's speech thread) and by the
+# betterPronunciation setter, whose setParameter reloads the engine's
+# dictionaries: without it the settings thread can free a dictionary the
+# speech thread is inside (use-after-free). The setter cancels first, so
+# acquiring it waits at most one chunk render.
+_SPEAK_LOCK = threading.Lock()
 # Speaking styles: multipliers of a voice's noise_scale and noise_w (Android's piper_style).
 STYLES = {"steady": (0.5, 0.5), "natural": (1.0, 1.0), "lively": (1.3, 1.25)}
 # A voice's own speed, percent of the shared one (Android's piper_speed_values).
@@ -438,6 +444,10 @@ class SynthDriver(_driver.SynthDriver):
 		self._onIndex(index)
 
 	def _speakPlan(self, plan):
+		with _SPEAK_LOCK:
+			self._speakPlanLocked(plan)
+
+	def _speakPlanLocked(self, plan):
 		"""Runs on the engine's background thread, in order with other speech."""
 		if isinstance(plan, str):
 			return self._espeakSpeak(plan)
@@ -527,8 +537,13 @@ class SynthDriver(_driver.SynthDriver):
 
 	def _set_betterPronunciation(self, value: bool):
 		self._betterPronunciation = bool(value)
-		# The engine reloads the loaded dictionaries when this bit changes.
-		_engine.setParameter(_ESPEAK_OPTIONS, _BETTER_PRONUNCIATION if value else 0, 0)
+		# The engine reloads the loaded dictionaries when this bit changes:
+		# never with the speech thread inside a lookup (use-after-free).
+		# Cancel first so the lock wait is bounded by one chunk render,
+		# as Android's setValue does under its synthesis lock.
+		self.cancel()
+		with _SPEAK_LOCK:
+			_engine.setParameter(_ESPEAK_OPTIONS, _BETTER_PRONUNCIATION if value else 0, 0)
 
 	@classmethod
 	def check(cls):

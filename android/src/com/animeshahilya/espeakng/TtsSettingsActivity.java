@@ -28,6 +28,7 @@ import com.animeshahilya.espeakng.ui.SpeechPreview;
 
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.util.BackupRestoreHelper;
+import com.animeshahilya.espeakng.util.TolerantPreferences;
 import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.text.UserDictionaryManager;
 import com.animeshahilya.espeakng.ui.VoiceProfile;
@@ -71,7 +72,11 @@ public class TtsSettingsActivity extends AppCompatActivity {
             // fail with the actual reason instead.
             throw new IllegalStateException("EspeakApp storage context not initialized");
         }
-        return EspeakApp.prefs(storage);
+        // Tolerant: a hand-edited or damaged backup can store a setting
+        // with the wrong type, and one ClassCastException here (the
+        // onCreate migration reads below) used to brick the whole settings
+        // screen - "Loading voices" forever - until data was cleared.
+        return TolerantPreferences.of(EspeakApp.prefs(storage));
     }
 
     @Override
@@ -275,10 +280,20 @@ public class TtsSettingsActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
+    private MenuItem mSearchItem;
+
+    /** Collapses the expanded search field (used when a result is followed). */
+    public void collapseSettingsSearch() {
+        if (mSearchItem != null && mSearchItem.isActionViewExpanded()) {
+            mSearchItem.collapseActionView();
+        }
+    }
+
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu) {
         getMenuInflater().inflate(R.menu.settings_menu, menu);
         final MenuItem searchItem = menu.findItem(R.id.menu_search_settings);
+        mSearchItem = searchItem;
         if (searchItem != null) {
             final View actionView = searchItem.getActionView();
             if (actionView instanceof androidx.appcompat.widget.SearchView) {
@@ -379,14 +394,21 @@ public class TtsSettingsActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.dict_import_started, Toast.LENGTH_SHORT).show();
                 PickedFiles.readPicked(this, uri, "Dictionary", 0,
                         in -> UserDictionaryManager.getInstance(this).importFromStream(in),
-                        count -> Toast.makeText(this, count > 0
-                                ? getResources().getQuantityString(R.plurals.dict_import_done, count, count)
-                                : getString(R.string.dict_import_none), Toast.LENGTH_LONG).show());
+                        count -> {
+                            Toast.makeText(this, count > 0
+                                    ? getResources().getQuantityString(R.plurals.dict_import_done, count, count)
+                                    : getString(R.string.dict_import_none), Toast.LENGTH_LONG).show();
+                            // Back into the editor the flow started from.
+                            if (count > 0) {
+                                com.animeshahilya.espeakng.ui.UserDictionaryScreen.show(this);
+                            }
+                        });
                 break;
             case REQUEST_CODE_EXPORT_DICT:
                 PickedFiles.writePicked(this, uri, "Dictionary",
                         out -> UserDictionaryManager.getInstance(this).exportToStream(out),
-                        R.string.dict_export_done, R.string.dict_export_failed);
+                        R.string.dict_export_done, R.string.dict_export_failed,
+                        () -> com.animeshahilya.espeakng.ui.UserDictionaryScreen.show(this));
                 break;
             case REQUEST_CODE_IMPORT_BACKUP:
                 Toast.makeText(this, R.string.restore_started, Toast.LENGTH_SHORT).show();

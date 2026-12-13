@@ -15,6 +15,8 @@ import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -169,14 +171,26 @@ public final class LanguageCards {
         return used;
     }
 
-    /** The voices' languages (ISO 639-2) and their names, sorted by code. */
+    /**
+     * The voices' languages (ISO 639-2) and their names, sorted by the name
+     * as spoken (a code-sorted list is a worst-case hunt by ear).
+     */
     public static Map<String, String> languageNames(List<Voice> voices) {
-        final Map<String, String> all = new TreeMap<>();
+        final Map<String, String> byCode = new TreeMap<>();
         for (Voice v : voices) {
             final String lang = PiperVoiceStore.languageKey(v.locale);
             if (!lang.isEmpty()) {
-                all.put(lang, PiperSettings.languageName(lang));
+                byCode.put(lang, PiperSettings.languageName(lang));
             }
+        }
+        final List<Map.Entry<String, String>> entries = new ArrayList<>(byCode.entrySet());
+        entries.sort((a, b) -> {
+            final int byName = a.getValue().compareToIgnoreCase(b.getValue());
+            return byName != 0 ? byName : a.getKey().compareTo(b.getKey());
+        });
+        final Map<String, String> all = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : entries) {
+            all.put(e.getKey(), e.getValue());
         }
         return all;
     }
@@ -204,19 +218,66 @@ public final class LanguageCards {
         final float pitch = factor(prefs, lang, PITCH);
         final float volume = factor(prefs, lang, VOLUME);
         final boolean sameProsody = speed == 1f && pitch == 1f && volume == 1f;
-        if (sameProsody && cue.isEmpty() && !mixedSet) {
+        // Every field the page sets counts here: a summary that says "Same as
+        // main settings" while only Numbers is set lies to a TalkBack user.
+        final String switchValue = switchAt(prefs, lang);
+        final String numbersValue = numbers(prefs, lang);
+        final String emojiValue = emoji(prefs, lang);
+        final boolean anythingSet = !sameProsody || !cue.isEmpty() || mixedSet
+                || !switchValue.isEmpty()
+                || (!numbersValue.isEmpty() && !NUMBERS_AUTO.equals(numbersValue))
+                || (!emojiValue.isEmpty() && !EMOJI_VOICE.equals(emojiValue));
+        if (!anythingSet) {
             return context.getString(R.string.language_card_summary_same);
         }
-        if (mixedSet && sameProsody && cue.isEmpty()) {
-            return context.getString(R.string.language_card_summary_mixed_only);
-        }
-        final String prosody = sameProsody ? context.getString(R.string.language_card_summary_same)
+        final StringBuilder out = new StringBuilder(sameProsody
+                ? context.getString(R.string.language_card_summary_same)
                 : context.getString(R.string.language_card_summary,
                         percentText(context, speed), percentText(context, pitch),
-                        percentText(context, volume));
-        return cue.isEmpty() ? prosody : context.getString(R.string.language_card_summary_cue, prosody,
-                context.getString(com.animeshahilya.espeakng.text.Earcons.CUE_TONE.equals(cue)
-                        ? R.string.language_card_cue_tone : R.string.language_card_cue_pause));
+                        percentText(context, volume)));
+        if (!cue.isEmpty()) {
+            appendPart(out, context.getString(R.string.language_card_summary_switching,
+                    context.getString(com.animeshahilya.espeakng.text.Earcons.CUE_TONE.equals(cue)
+                            ? R.string.language_card_cue_tone : R.string.language_card_cue_pause)));
+        }
+        if (mixedSet) {
+            appendPart(out, context.getString(R.string.language_card_summary_mixed_only));
+        }
+        if (!switchValue.isEmpty()) {
+            appendPart(out, entryText(context, R.array.switching_sensitivity_entries,
+                    R.array.switching_sensitivity_values, switchValue));
+        }
+        if (!numbersValue.isEmpty() && !NUMBERS_AUTO.equals(numbersValue)) {
+            appendPart(out, entryText(context, R.array.numbers_language_entries,
+                    R.array.numbers_language_values, numbersValue));
+        }
+        if (!emojiValue.isEmpty() && !EMOJI_VOICE.equals(emojiValue)) {
+            appendPart(out, entryText(context, R.array.emoji_language_entries,
+                    R.array.emoji_language_values, emojiValue));
+        }
+        return out.toString().trim();
+    }
+
+    private static void appendPart(StringBuilder out, String part) {
+        if (part == null || part.isEmpty()) {
+            return;
+        }
+        if (out.length() > 0 && out.charAt(out.length() - 1) != ' ' && out.charAt(out.length() - 1) != ';') {
+            out.append(';');
+        }
+        out.append(' ').append(part);
+    }
+
+    /** The display entry for a stored list value, or the value itself. */
+    private static String entryText(Context context, int entriesRes, int valuesRes, String value) {
+        final String[] entries = context.getResources().getStringArray(entriesRes);
+        final String[] values = context.getResources().getStringArray(valuesRes);
+        for (int i = 0; i < values.length && i < entries.length; i++) {
+            if (values[i].equals(value)) {
+                return entries[i];
+            }
+        }
+        return value;
     }
 
     /** A prosody factor as its percent text (shared with {@link AppCards}). */

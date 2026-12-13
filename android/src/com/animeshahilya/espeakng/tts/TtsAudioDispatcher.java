@@ -198,7 +198,12 @@ public final class TtsAudioDispatcher {
     public void reportError(int errorCode) {
         mPendingRanges = null;
         if (mSink != null && mCallbackDone.compareAndSet(false, true)) {
+            // The framework dispatches error() only from done(), and its
+            // rescue for a missing done() fires only after start(); an error
+            // raised before start() without done() never reaches the client
+            // (the utterance just hangs). Terminal pair, winner-only.
             mSink.error(errorCode);
+            mSink.done();
         }
     }
 

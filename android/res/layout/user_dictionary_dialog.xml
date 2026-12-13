@@ -81,7 +81,9 @@
             android:paddingTop="@dimen/tight_gap"
             android:paddingBottom="@dimen/tight_gap" />
 
-        <!-- Improved empty state with illustration -->
+        <!-- Empty state with illustration. No live region here: the count
+             badge above already announces zero matches, and doubling it
+             interrupted typing echo on every debounced keystroke. -->
         <LinearLayout
             android:id="@+id/dict_empty_view"
             android:layout_width="match_parent"
@@ -89,8 +91,7 @@
             android:orientation="vertical"
             android:gravity="center"
             android:padding="@dimen/screen_padding"
-            android:visibility="gone"
-            android:accessibilityLiveRegion="polite">
+            android:visibility="gone">
 
             <ImageView
                 android:layout_width="80dp"

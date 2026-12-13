@@ -127,21 +127,23 @@ public final class AppUpdater {
     }
 
     private static int currentVersionCode(Context context) {
-        try {
-            return (int) androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
-                    context.getPackageManager().getPackageInfo(context.getPackageName(), 0));
-        } catch (Exception e) {
-            return BuildConfig.VERSION_CODE;
-        }
+        final android.content.pm.PackageInfo info =
+                EspeakApp.packageInfoOf(context, context.getPackageName());
+        return info != null
+                ? (int) androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
+                : BuildConfig.VERSION_CODE;
     }
 
     /** Fetches latest.json; the newer release for this build, or null. Network: call off the main thread. */
     static Release fetchNewer(Context context) throws IOException, JSONException {
-        prefs(context).edit().putLong(KEY_LAST_CHECKED, System.currentTimeMillis()).apply();
         final byte[] body = PiperDownloads.fetch(MANIFEST_URL + "?t=" + System.currentTimeMillis() / 60000,
                 64 * 1024);
         final Release r = parse(new String(body, StandardCharsets.UTF_8),
                 BuildConfig.NATURAL_VOICES ? "" : "lite");
+        // Stamp only a completed check: stamped up front, one transient
+        // network failure at first settings-open consumed the whole day's
+        // automatic prompt slot.
+        prefs(context).edit().putLong(KEY_LAST_CHECKED, System.currentTimeMillis()).apply();
         return isNewer(r, currentVersionCode(context)) ? r : null;
     }
 

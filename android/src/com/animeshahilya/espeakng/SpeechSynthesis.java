@@ -302,10 +302,15 @@ public class SpeechSynthesis {
     /** Clear cached voice list (call when voice data changes, e.g., after extraction). */
     public static void clearVoiceCache() {
         sCachedVoices = null;
-        // Voice data or the native engine was reset, so the previous
-        // setVoice() no longer describes native state - next setVoice()
-        // must re-apply even if it matches the old selection.
-        sLastVoiceKey = null;
+        synchronized (sSynthLock) {
+            // Voice data or the native engine was reset, so the previous
+            // setVoice() no longer describes native state - next setVoice()
+            // must re-apply even if it matches the old selection. The script
+            // languages memo goes too: its native state died with the engine,
+            // and a surviving memo would skip re-applying them for good.
+            sLastVoiceKey = null;
+            sScriptLanguages = Collections.emptyMap();
+        }
     }
 
     public void setVoice(Voice voice, VoiceVariant variant) {
@@ -327,16 +332,24 @@ public class SpeechSynthesis {
             if (key.equals(sLastVoiceKey)) {
                 return;
             }
+            final boolean applied;
             if (!byName) {
-                nativeSetVoiceByProperties(voice.name,
+                applied = nativeSetVoiceByProperties(voice.name,
                         (variant != null) ? variant.gender : GENDER_UNSPECIFIED,
                         (variant != null) ? variant.age : AGE_ANY);
             } else {
-                nativeSetVoiceByName(voice.identifier + "+" + variant.variant);
+                applied = nativeSetVoiceByName(voice.identifier + "+" + variant.variant);
             }
-            // Set only after the native call: if it throws, the next request
-            // must retry rather than believing the voice was applied.
-            sLastVoiceKey = key;
+            // Memoize only a voice the engine actually took: JNI failures
+            // return false (they do not throw), and believing a failed set
+            // was applied left the previous voice speaking silently, with
+            // no retry for that voice ever. On failure the next request
+            // re-applies.
+            if (applied) {
+                sLastVoiceKey = key;
+            } else {
+                Log.w(TAG, "Native voice set failed for " + key + "; will retry");
+            }
         }
     }
 
@@ -363,12 +376,17 @@ public class SpeechSynthesis {
                 return;
             }
             nativeSetScriptLanguage(null, null);
+            // Memoize only what the engine accepted, so a failed entry is
+            // retried on the next request instead of being believed applied.
+            final Map<String, String> applied = new HashMap<>();
             for (Map.Entry<String, String> e : languages.entrySet()) {
-                if (!nativeSetScriptLanguage(e.getKey(), e.getValue())) {
+                if (nativeSetScriptLanguage(e.getKey(), e.getValue())) {
+                    applied.put(e.getKey(), e.getValue());
+                } else {
                     Log.w(TAG, "No voice " + e.getValue() + " for script " + e.getKey());
                 }
             }
-            sScriptLanguages = new HashMap<>(languages);
+            sScriptLanguages = applied;
         }
     }
 
@@ -488,12 +506,16 @@ public class SpeechSynthesis {
      */
     public final Parameter Options = new Parameter(8, 0, 3, UnitType.Percentage);
 
-    public void synthesize(String text, boolean isSsml) {
+    /**
+     * @return false when the native call refused the text (no audio will
+     * follow): callers must not mistake that for a successful utterance.
+     */
+    public boolean synthesize(String text, boolean isSsml) {
         if (text == null) {
-            return;
+            return false;
         }
         synchronized (sSynthLock) {
-            nativeSynthesize(text, isSsml);
+            return nativeSynthesize(text, isSsml);
         }
     }
 

@@ -56,4 +56,13 @@
 
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Cascade confirmations announce through this hidden live region. -->
+    <TextView
+        android:id="@+id/variant_announcer"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:textColor="@android:color/transparent"
+        android:textSize="1sp"
+        android:accessibilityLiveRegion="polite" />
+
 </LinearLayout>

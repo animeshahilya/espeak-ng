@@ -86,4 +86,14 @@
 
     </LinearLayout>
 
+    <!-- One-shot value announcements (reset, finger-lift, fine steps) go
+         through this hidden live region. -->
+    <TextView
+        android:id="@+id/seekbar_announcer"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:textColor="@android:color/transparent"
+        android:textSize="1sp"
+        android:accessibilityLiveRegion="polite" />
+
 </LinearLayout>

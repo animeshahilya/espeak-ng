@@ -18,6 +18,7 @@
 
 package com.animeshahilya.espeakng.ui;
 
+import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 
 import android.app.Activity;
@@ -27,14 +28,19 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.DialogFragment;
+import androidx.preference.ListPreference;
+import androidx.preference.MultiSelectListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.piper.PiperSettings;
+import com.animeshahilya.espeakng.ui.preference.HeadingListDialogFragment;
+import com.animeshahilya.espeakng.ui.preference.HeadingMultiSelectDialogFragment;
 import com.animeshahilya.espeakng.ui.preference.SeekBarDialogFragment;
 import com.animeshahilya.espeakng.ui.preference.SeekBarPreference;
 import com.animeshahilya.espeakng.ui.preference.SpeakPunctuationDialogFragment;
@@ -57,6 +63,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private static final String STATE_CHAIN = "settings_screen_chain";
     private static final String STATE_TARGET = "settings_row_key";
+    private static final String STATE_SEARCH_TARGET = "settings_search_target";
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -68,6 +75,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 mRestoredChain = chain;
                 mRestoredTargetKey = savedInstanceState.getString(STATE_TARGET);
             }
+            mPendingSearchTarget = savedInstanceState.getString(STATE_SEARCH_TARGET);
         }
         // The fragment has its own PreferenceManager, separate from the
         // activity's. Everything on this screen persists through it, so it
@@ -85,6 +93,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         loadingRow.setSelectable(false);
         loadingRow.setEnabled(false);
         loading.addPreference(loadingRow);
+        mLoadingRow = loadingRow;
         setPreferenceScreen(loading);
         SettingsBuilder.createPreferences(this);
     }
@@ -126,6 +135,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private String mRestoredTargetKey;
     /** Last row clicked or landed on; saved so rotation can refocus it. */
     private String mLastRowKey;
+    /** The "Loading voices..." row, retitled if the load fails. */
+    private Preference mLoadingRow;
+
+    /** Load failed: say so on the row itself (a fading Toast is unreplayable by ear). */
+    public void showLoadFailed() {
+        if (mLoadingRow != null) {
+            mLoadingRow.setTitle(R.string.settings_load_failed);
+        }
+        announce(getString(R.string.settings_load_failed));
+    }
+    /** Search target waiting for the advanced-options rebuild to finish. */
+    private String mPendingSearchTarget;
 
     private int currentScrollPosition() {
         final View root = getView();
@@ -180,6 +201,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         outState.putStringArrayList(STATE_CHAIN, chain);
         outState.putString(STATE_TARGET, mLastRowKey);
+        outState.putString(STATE_SEARCH_TARGET, mPendingSearchTarget);
     }
 
     @Override
@@ -212,6 +234,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final Frame frame = mScreenStack.poll();
         if (frame == null) {
             return false;
+        }
+        // Leaving the search-results screen by Back/Up (not via
+        // clearSearchQuery) must drop the field too: a stale non-null made
+        // the next search push no parent frame, so Back skipped a level.
+        if (getPreferenceScreen() == mSearchResults) {
+            mSearchResults = null;
         }
         PiperSettings.onShown(frame.screen); // a natural-voice page refreshes what changed below it
         setPreferenceScreen(frame.screen);
@@ -414,6 +442,24 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         return true;
     }
 
+    /** Remembers a row as the last focused one (for recreate-restore). */
+    public void noteFocusedRow(String key) {
+        if (key != null) {
+            mLastRowKey = key;
+        }
+    }
+
+    /**
+     * Restores accessibility focus to a row after an in-page rebuild
+     * destroyed it (PiperSettings' speed/speaker/use rows rebuild their
+     * page on dismiss). Falls back to the first row when the row is gone.
+     */
+    public void refocusKey(String key) {
+        if (key == null || !scrollToKey(key)) {
+            focusFirstRow();
+        }
+    }
+
     // Settings search: rows are tagged with this prefix so a tap can be
     // told apart from a real preference click in onPreferenceTreeClick.
     private static final String SEARCH_RESULT_PREFIX = "search_result::";
@@ -500,6 +546,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     /** Called once the engine-backed tree exists; indexes every titled row. */
     void onRootScreenReady(PreferenceScreen root) {
+        final boolean firstReady = mRootScreen == null;
+        final boolean freshOpen = firstReady && mRestoredChain == null && mPendingSearchTarget == null;
         mRootScreen = root;
         mSearchIndex.clear();
         mSearchChains.clear();
@@ -507,6 +555,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             walkSearchTree(root, new ArrayList<String>(), root.getTitle());
         }
         restoreAfterRecreation(root);
+        if (mPendingSearchTarget != null) {
+            final String pending = mPendingSearchTarget;
+            mPendingSearchTarget = null;
+            navigateToSearchResult(pending);
+        } else if (freshOpen) {
+            // First load finished: the loading announcement is stale now, so
+            // say where we landed and put focus on the first row, instead of
+            // leaving it wherever the framework default drops it.
+            updateTitle();
+            focusFirstRow();
+        }
     }
 
     /**
@@ -534,6 +593,21 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             current = (PreferenceScreen) next;
         }
         if (current == root) {
+            // Root page (e.g. after toggling "Show advanced options", which
+            // recreates): still land back on the row that was focused.
+            final View rootView = getView();
+            if (rootView != null && target != null) {
+                if (VoiceSettings.PREF_SHOW_ADVANCED.equals(target)) {
+                    final boolean on = EspeakApp.prefs(requireContext())
+                            .getBoolean(VoiceSettings.PREF_SHOW_ADVANCED, false);
+                    announce(getString(on ? R.string.advanced_shown : R.string.advanced_hidden));
+                }
+                rootView.post(() -> {
+                    if (!scrollToKey(target)) {
+                        focusFirstRow();
+                    }
+                });
+            }
             return;
         }
         setPreferenceScreen(current);
@@ -554,7 +628,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             List<String> chain, CharSequence crumb) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             final Preference p = group.getPreference(i);
-            if (p == null || !p.isVisible()) {
+            // Invisible rows are indexed too (advanced options off): finding
+            // them turns the switch on and lands there, instead of reporting
+            // "no match" for settings that exist one toggle away.
+            if (p == null) {
                 continue;
             }
             if (!(p instanceof PreferenceScreen) && p instanceof androidx.preference.PreferenceGroup) {
@@ -572,13 +649,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail,
                         searchKeywords(p.getKey()), sub));
                 mSearchChains.put(p.getKey(), sub);
-                walkSearchTree((PreferenceScreen) p, sub, p.getTitle());
+                // Full ancestor breadcrumb, so a deep result names its page
+                // path by ear, not only its immediate parent.
+                final String subCrumb = crumb == null || crumb.length() == 0
+                        ? p.getTitle().toString() : crumb + ", " + p.getTitle();
+                walkSearchTree((PreferenceScreen) p, sub, subCrumb);
             } else {
                 if (p.getKey() == null || p.getKey().startsWith(SEARCH_RESULT_PREFIX)) {
                     continue;
                 }
                 CharSequence summary = p.getSummary();
-                final String detail = (summary != null ? summary.toString() + " • " : "")
+                final String detail = (summary != null && summary.length() > 0 ? summary.toString() + ", " : "")
                         + (crumb != null ? crumb.toString() : "");
                 mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail,
                         searchKeywords(p.getKey()), chain));
@@ -659,12 +740,15 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
         }
         if (mSearchResults == null) {
-            pushCurrent(null);
+            // Remember the row search started from: clearing it lands back
+            // there (opener restore), not at the top of the page.
+            pushCurrent(mLastRowKey);
         }
         final PreferenceScreen results =
                 getPreferenceManager().createPreferenceScreen(requireContext());
+        final boolean capped = matches.size() >= SEARCH_MAX_RESULTS && mSearchIndex.size() > matches.size();
         results.setTitle(getString(R.string.search_results_title)
-                + " (" + matches.size() + ")");
+                + (capped ? " (50+)" : " (" + matches.size() + ")"));
         if (matches.isEmpty()) {
             final Preference empty = new Preference(requireContext());
             empty.setTitle(R.string.search_no_match);
@@ -681,7 +765,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         mSearchResults = results;
         setPreferenceScreen(results);
-        updateTitle();
+        updateTitle(focusResult);
         if (focusResult) {
             focusFirstRow();
         }
@@ -704,6 +788,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void navigateToSearchResult(String targetKey) {
         final List<String> chain = mSearchChains.get(targetKey);
         mSearchResults = null;
+        // Collapse the search field first (its collapse listener calls
+        // clearSearchQuery, a no-op now that mSearchResults is null), so
+        // focus order does not start with a stale expanded field.
+        if (getActivity() instanceof TtsSettingsActivity) {
+            ((TtsSettingsActivity) getActivity()).collapseSettingsSearch();
+        }
         // Silent reset, not popToParent(): each pop would announce and
         // refocus, so following one result would chatter through every
         // screen on the way back to the root.
@@ -712,27 +802,63 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         while ((frame = mScreenStack.poll()) != null) {
             current = frame.screen;
         }
-        if (current == null || chain == null) {
+        if (current == null || chain == null || mRootScreen == null) {
             return;
         }
+        // Walk from the root (the stack reset above may have landed on a
+        // code-built page with no key path from the real root).
+        current = mRootScreen;
+        Preference target = null;
+        boolean hidden = false;
         for (String screenKey : chain) {
             final Preference next = current.findPreference(screenKey);
             if (!(next instanceof PreferenceScreen)) {
                 return;
             }
+            hidden |= !next.isVisible();
             mScreenStack.push(new Frame(current, screenKey, 0));
             current = (PreferenceScreen) next;
         }
+        target = targetKey.equals(current.getKey()) ? current : current.findPreference(targetKey);
+        if (target != null && !target.isVisible()) {
+            hidden = true;
+        }
+        if (hidden) {
+            // Advanced options are off: turn them on, rebuild, and finish
+            // this navigation once the new tree is ready (pending target
+            // survives the recreation in saved state).
+            mPendingSearchTarget = targetKey;
+            EspeakApp.prefs(requireContext()).edit()
+                    .putBoolean(VoiceSettings.PREF_SHOW_ADVANCED, true).apply();
+            if (getActivity() != null) {
+                getActivity().recreate();
+            }
+            return;
+        }
+        finishSearchNavigation(current, targetKey);
+    }
+
+    /** Lands on {@code current} after a search navigation: focus the row, or the page itself. */
+    private void finishSearchNavigation(PreferenceScreen current, String targetKey) {
         setPreferenceScreen(current);
         updateTitle();
+        final boolean isScreenTarget = targetKey.equals(current.getKey());
         // The list binds the new screen on a posted message; scroll after it.
         final View view = getView();
         if (view != null) {
-            view.post(() -> scrollToKey(targetKey));
+            view.post(() -> {
+                if (isScreenTarget || !scrollToKey(targetKey)) {
+                    focusFirstRow();
+                }
+            });
         }
     }
 
     private void updateTitle() {
+        updateTitle(true);
+    }
+
+    private void updateTitle(boolean announceTitle) {
         Activity activity = getActivity();
         if (activity instanceof AppCompatActivity) {
             androidx.appcompat.app.ActionBar actionBar =
@@ -757,31 +883,26 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 // Re-rooting the fragment swaps the whole list silently;
                 // announce the new screen name so TalkBack users hear
                 // where they landed instead of only seeing the title bar
-                // change under them.
-                announceScreenTitle(title);
+                // change under them. Search typing passes false: announcing
+                // on every debounced rebuild talked over the input echo.
+                if (announceTitle) {
+                    announceScreenTitle(title);
+                }
             }
         }
     }
 
-    /**
-     * announceForAccessibility was deprecated in Android 16; these one-shot
-     * polite announcements for explicit navigation are the non-disruptive
-     * case (same rationale as SupportedLanguagesDialogFragment).
-     */
-    @SuppressWarnings("deprecation")
+    /** One-shot polite announcement of a navigation landing (via the live region). */
     private void announceScreenTitle(CharSequence title) {
         announce(title);
     }
 
-    /** One-shot polite announcement through the preference list view. */
-    @SuppressWarnings("deprecation")
+    /** The hidden live region one-shot announcements go through. */
+    private TextView mAnnouncer;
+
+    /** One-shot polite announcement through a hidden live region. */
     public void announce(CharSequence text) {
-        View list = getView() != null
-                ? getView().findViewById(androidx.preference.R.id.recycler_view)
-                : null;
-        if (list != null && text != null) {
-            list.announceForAccessibility(text);
-        }
+        SettingsDialogs.announceLive(mAnnouncer, text);
     }
 
     @Override
@@ -813,6 +934,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             showDialogTargeted(SupportedLanguagesDialogFragment.newInstance(preference.getKey()));
             return;
         }
+        // Built-in list/multi-choice dialogs (rate boost, capitals, script
+        // languages, switch sets): the framework's own fragments, plus the
+        // title heading + focus treatment the custom dialogs get.
+        if (preference instanceof MultiSelectListPreference) {
+            showDialogTargeted(HeadingMultiSelectDialogFragment.newInstance(preference.getKey()));
+            return;
+        }
+        if (preference instanceof ListPreference) {
+            showDialogTargeted(HeadingListDialogFragment.newInstance(preference.getKey()));
+            return;
+        }
         super.onDisplayPreferenceDialog(preference);
     }
 
@@ -839,6 +971,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setDivider(null);
+        if (view instanceof ViewGroup) {
+            mAnnouncer = SettingsDialogs.hiddenLiveRegion(requireContext());
+            ((ViewGroup) view).addView(mAnnouncer);
+        }
         // While the engine loads, the screen is one disabled "Loading
         // voices" row: say so once the list exists, or a TalkBack user
         // opening settings hears nothing (and cannot search yet either).

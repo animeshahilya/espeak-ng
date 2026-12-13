@@ -1,5 +1,5 @@
 # jni/jni/eSpeakService.c binds to com.animeshahilya.espeakng.SpeechSynthesis by exact
-# class and member name: the 15 `native` methods via JNI's Java_com_animeshahilya_espeakng_
+# class and member name: the 17 `native` methods via JNI's Java_com_animeshahilya_espeakng_
 # SpeechSynthesis_* symbol naming, plus nativeSynthCallback(byte[])/nativeSynthWordCallback
 # (int,int,int) via explicit GetMethodID() lookups in nativeClassInit() - those two are
 # private Java methods invoked FROM native code, with no Java-side call site for R8 to see,

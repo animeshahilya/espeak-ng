@@ -681,7 +681,7 @@ public final class LanguageRuns {
             tags = new HashMap<>();
             for (String code : java.util.Locale.getISOLanguages()) {
                 try {
-                    tags.put(new java.util.Locale(code).getISO3Language(), code);
+                    tags.put(java.util.Locale.forLanguageTag(code).getISO3Language(), code);
                 } catch (java.util.MissingResourceException ignored) {
                     // no three-letter code
                 }

@@ -118,6 +118,16 @@ public final class UserDictionaryScreen {
     }
 
     private static void showDialog(final Context context, final String searchQuery, final String categoryFilter) {
+        showDialog(context, searchQuery, categoryFilter, -1, -1);
+    }
+
+    /**
+     * @param focusPos display position to land accessibility focus on when
+     *                 reopening after a sub-dialog (-1: the title, as usual)
+     * @param scrollPos first-visible row to restore (-1: top)
+     */
+    private static void showDialog(final Context context, final String searchQuery, final String categoryFilter,
+                                   final int focusPos, final int scrollPos) {
         final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
         final List<UserDictionary> rules = mgr.getRules();
 
@@ -235,6 +245,9 @@ public final class UserDictionaryScreen {
                 if (r.hasPhonemeOverride()) {
                     a11y = context.getString(R.string.dict_a11y_rule_phonemes, a11y, r.getPhonemes());
                 }
+                // Say what activation does: the row opens Preview/Edit/Delete,
+                // which "double-tap to activate" alone never reveals by ear.
+                a11y += context.getString(R.string.dict_a11y_rule_hint);
                 convertView.setContentDescription(a11y);
 
                 return convertView;
@@ -312,14 +325,16 @@ public final class UserDictionaryScreen {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         showAddRuleDialog(context, etSearch.getText().toString(),
-                                filterValueFor(filterValues, filterPos[0]));
+                                filterValueFor(filterValues, filterPos[0]),
+                                lvRules.getFirstVisiblePosition());
                     }
                 })
                 .setNeutralButton(R.string.dict_import_export, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         showDictionaryImportExportDialog(context, etSearch.getText().toString(),
-                                filterValueFor(filterValues, filterPos[0]));
+                                filterValueFor(filterValues, filterPos[0]),
+                                lvRules.getFirstVisiblePosition());
                     }
                 })
                 .setNegativeButton(R.string.dialog_close, null)
@@ -329,11 +344,13 @@ public final class UserDictionaryScreen {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 if (position >= 0 && position < viewToReal.size()) {
+                    final int scroll = lvRules.getFirstVisiblePosition();
                     dialog.dismiss();
                     showRuleActionsDialog(context, etSearch.getText().toString(),
                             filterValueFor(filterValues, filterPos[0]),
                             viewToReal.get(position),
-                            ruleLabel(context, rules.get(viewToReal.get(position)), position));
+                            ruleLabel(context, rules.get(viewToReal.get(position)), position),
+                            position, scroll);
                 }
             }
         });
@@ -342,6 +359,30 @@ public final class UserDictionaryScreen {
         // run against detached views.
         dialog.setOnDismissListener(d -> filterHandler.removeCallbacks(updateList));
         SettingsDialogs.show(dialog);
+        if (scrollPos >= 0) {
+            lvRules.setSelection(scrollPos);
+        }
+        if (focusPos >= 0) {
+            focusListRow(lvRules, focusPos);
+        }
+    }
+
+    /**
+     * Lands accessibility focus on a list row after the list is rebuilt
+     * (returning from a sub-dialog), instead of stranding the user on the
+     * dialog title to re-swipe search, filter and count every time.
+     */
+    private static void focusListRow(final ListView lv, final int position) {
+        lv.post(() -> lv.post(() -> {
+            if (position < 0 || position >= lv.getCount()) {
+                return;
+            }
+            final int first = lv.getFirstVisiblePosition();
+            final View row = lv.getChildAt(position - first);
+            if (row != null) {
+                SettingsDialogs.focusTitle(row);
+            }
+        }));
     }
 
     /**
@@ -372,11 +413,11 @@ public final class UserDictionaryScreen {
     /** TalkBack-friendly rule actions as a list (Preview / Edit / Delete) + Cancel. */
     private static void showRuleActionsDialog(final Context context, final String searchQuery,
                                               final String categoryFilter, final int realIdx,
-                                              final String label) {
+                                              final String label, final int displayPos, final int scrollPos) {
         final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
         final List<UserDictionary> current = mgr.getRules();
         if (realIdx < 0 || realIdx >= current.size()) {
-            showDialog(context, searchQuery, categoryFilter);
+            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
             return;
         }
         final UserDictionary r = current.get(realIdx);
@@ -393,9 +434,9 @@ public final class UserDictionaryScreen {
                         if (which == 0) {
                             previewText(context, r.getReplacement().isEmpty()
                                     ? r.getPattern() : r.getReplacement());
-                            showDialog(context, searchQuery, categoryFilter);
+                            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
                         } else if (which == 1) {
-                            showEditRuleDialog(context, searchQuery, categoryFilter, realIdx);
+                            showEditRuleDialog(context, searchQuery, categoryFilter, realIdx, displayPos, scrollPos);
                         } else {
                             final AlertDialog confirmDialog = new MaterialAlertDialogBuilder(context)
                                     .setTitle(R.string.dict_delete_confirm_title)
@@ -406,30 +447,39 @@ public final class UserDictionaryScreen {
                                             mgr.removeRule(realIdx);
                                             Toast.makeText(context, R.string.dict_rule_deleted,
                                                     Toast.LENGTH_SHORT).show();
-                                            showDialog(context, searchQuery, categoryFilter);
+                                            // The successor row shifts into this place.
+                                            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
                                         }
                                     })
                                     .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
                                         @Override
                                         public void onClick(DialogInterface dialog, int w) {
-                                            showDialog(context, searchQuery, categoryFilter);
+                                            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
                                         }
                                     })
                                     .create();
+                            // Hardware Back / outside tap means the same Cancel.
+                            confirmDialog.setOnCancelListener(dlg ->
+                                    showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos));
                             SettingsDialogs.show(confirmDialog);
                         }
                     }
                 })
                 .setNegativeButton(R.string.dialog_back, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
-                        showDialog(context, searchQuery, categoryFilter);
+                        showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
                     }
                 })
                 .create();
+        // Hardware Back / outside tap means the same Back (without this it
+        // dismissed silently to the settings root, losing the editor place).
+        actionsDialog.setOnCancelListener(dlg ->
+                showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos));
         SettingsDialogs.show(actionsDialog);
     }
 
-    private static void showDictionaryImportExportDialog(final Context context, final String searchQuery, final String categoryFilter) {
+    private static void showDictionaryImportExportDialog(final Context context, final String searchQuery, final String categoryFilter,
+                                                         final int scrollPos) {
         final CharSequence[] options = new CharSequence[] {
                 context.getString(R.string.dict_share),
                 context.getString(R.string.dict_export_file),
@@ -440,7 +490,7 @@ public final class UserDictionaryScreen {
                 .setItems(options, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
                         if (which == 0) {
-                            shareDictionary(context);
+                            shareDictionary(context, searchQuery, categoryFilter, scrollPos);
                         } else if (which == 1) {
                             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                             i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -459,14 +509,17 @@ public final class UserDictionaryScreen {
                 })
                 .setNegativeButton(R.string.dialog_back, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
-                        showDialog(context, searchQuery, categoryFilter);
+                        showDialog(context, searchQuery, categoryFilter, -1, scrollPos);
                     }
                 })
                 .create();
+        toolsDialog.setOnCancelListener(dlg ->
+                showDialog(context, searchQuery, categoryFilter, -1, scrollPos));
         SettingsDialogs.show(toolsDialog);
     }
 
-    private static void shareDictionary(final Context context) {
+    private static void shareDictionary(final Context context, final String searchQuery,
+                                        final String categoryFilter, final int scrollPos) {
         final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
         final List<UserDictionary> rules = mgr.getRules();
         if (rules == null || rules.isEmpty()) {
@@ -509,6 +562,9 @@ public final class UserDictionaryScreen {
                     try {
                         context.startActivity(Intent.createChooser(shareIntent,
                                 context.getString(R.string.dict_share)));
+                        // Reopen under the chooser: returning from it lands
+                        // back in the editor, not on the settings root.
+                        showDialog(context, searchQuery, categoryFilter, -1, scrollPos);
                     } catch (RuntimeException e) {
                         Log.w(TtsSettingsActivity.TAG, "No share sheet for the dictionary", e);
                         Toast.makeText(context, R.string.dict_share_failed, Toast.LENGTH_SHORT).show();
@@ -547,12 +603,14 @@ public final class UserDictionaryScreen {
         SpeechPreview.speakPreview(context, text, "dict_preview");
     }
 
-    private static void showAddRuleDialog(final Context context, final String searchQuery, final String categoryFilter) {
-        showEditRuleDialog(context, searchQuery, categoryFilter, -1);
+    private static void showAddRuleDialog(final Context context, final String searchQuery, final String categoryFilter,
+                                          final int scrollPos) {
+        showEditRuleDialog(context, searchQuery, categoryFilter, -1, -1, scrollPos);
     }
 
     private static void showEditRuleDialog(final Context context, final String searchQuery,
-                                           final String categoryFilter, final int editIndex) {
+                                           final String categoryFilter, final int editIndex,
+                                           final int displayPos, final int scrollPos) {
         final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
         final UserDictionary existing = (editIndex >= 0 && editIndex < mgr.getRules().size())
                 ? mgr.getRules().get(editIndex) : null;
@@ -561,6 +619,8 @@ public final class UserDictionaryScreen {
         int minTouch = (int) (48 * density + 0.5f);
 
         final LinearLayout layout = SettingsDialogs.column(context);
+        final TextView announcer = SettingsDialogs.hiddenLiveRegion(context);
+        layout.addView(announcer);
 
         final EditText etPattern = labeledInput(context, layout,
                 context.getString(R.string.dict_label_pattern),
@@ -603,6 +663,7 @@ public final class UserDictionaryScreen {
                         context.getString(R.string.dict_filter_character)});
         spCategory.setAdapter(catAdapter);
         spCategory.setText(catAdapter.getItem(preCatIndex), false);
+        spCategory.setContentDescription(context.getString(R.string.dict_label_category));
         LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         spLp.bottomMargin = (int) (8 * density + 0.5f);
@@ -675,6 +736,7 @@ public final class UserDictionaryScreen {
         spReadIn.setAdapter(new android.widget.ArrayAdapter<>(context,
                 android.R.layout.simple_dropdown_item_1line, readInLabels));
         spReadIn.setText(readInText, false);
+        spReadIn.setContentDescription(context.getString(R.string.dict_label_read_in));
         spReadIn.setOnItemClickListener((parent, view, pos, id) ->
                 chosenReadIn[0] = pos > 0 ? readInLanguages.get(pos - 1).getKey() : "");
         readInField.setLayoutParams(new LinearLayout.LayoutParams(spLp));
@@ -684,24 +746,52 @@ public final class UserDictionaryScreen {
         spCategory.setOnItemClickListener((parent, view, pos, id) -> {
             chosenCategory[0] = (pos >= 0 && pos < editCategoryValues.length)
                     ? editCategoryValues[pos] : UserDictionary.CATEGORY_MAIN;
-            if (pos == 1) cbWholeWord.setChecked(false);
+            if (pos == 1 && cbWholeWord.isChecked()) {
+                // Root rules match whole words only: say the side-effect out
+                // loud instead of silently flipping a checkbox elsewhere.
+                cbWholeWord.setChecked(false);
+                SettingsDialogs.announceLive(announcer, context.getString(R.string.dict_whole_word)
+                        + ": " + context.getString(R.string.setting_off));
+            }
         });
 
         final ScrollView scrollView = new ScrollView(context);
         scrollView.addView(layout);
+
+        // Snapshot of every field as opened: Cancel (or a hardware Back,
+        // which cancelable=false turns into a no-op for this dialog) asks
+        // before discarding typed work instead of losing it silently.
+        final String initialState = editState(etPattern, etReplacement, etPhonemes, etLanguage,
+                chosenCategory, cbWholeWord, cbCaseSensitive, cbRegex, chosenReadIn);
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                 .setTitle(existing != null ? R.string.dict_edit_title : R.string.dict_add_title)
                 .setView(scrollView)
                 .setPositiveButton(R.string.dict_save, null)
                 .setNeutralButton(R.string.dict_preview, null)
-                .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        showDialog(context, searchQuery, categoryFilter);
-                    }
-                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setCancelable(false)
                 .create();
+
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+            final boolean dirty = !editState(etPattern, etReplacement, etPhonemes, etLanguage,
+                    chosenCategory, cbWholeWord, cbCaseSensitive, cbRegex, chosenReadIn)
+                    .equals(initialState);
+            if (!dirty) {
+                dialog.dismiss();
+                showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
+                return;
+            }
+            SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
+                    .setTitle(R.string.dict_discard_title)
+                    .setMessage(R.string.dict_discard_message)
+                    .setPositiveButton(R.string.dict_discard_action, (d, w) -> {
+                        dialog.dismiss();
+                        showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .create());
+        });
 
         SettingsDialogs.show(dialog);
 
@@ -773,14 +863,14 @@ public final class UserDictionaryScreen {
 
                 if (existing != null) {
                     UserDictionaryManager.getInstance(context).setRule(editIndex, rule);
-                    Toast.makeText(context, R.string.dict_rule_saved, Toast.LENGTH_SHORT).show();
                 } else {
                     UserDictionaryManager.getInstance(context).addRule(rule);
                 }
+                Toast.makeText(context, R.string.dict_rule_saved, Toast.LENGTH_SHORT).show();
 
                 // Live audio preview: hear the new pronunciation immediately.
                 previewText(context, replacement.isEmpty() ? pattern : replacement);
-                showDialog(context, searchQuery, categoryFilter);
+                showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
             }
         });
 
@@ -793,6 +883,22 @@ public final class UserDictionaryScreen {
             }
         });
     }
+
+    /** Everything the edit dialog can change, as one comparable string. */
+    private static String editState(EditText pattern, EditText replacement, EditText phonemes,
+                                    EditText language, String[] category,
+                                    android.widget.CompoundButton wholeWord,
+                                    android.widget.CompoundButton caseSensitive,
+                                    android.widget.CompoundButton regex, String[] readIn) {
+        return textOf(pattern) + '\n' + textOf(replacement) + '\n' + textOf(phonemes) + '\n'
+                + textOf(language) + '\n' + category[0] + '\n' + readIn[0] + '\n'
+                + wholeWord.isChecked() + caseSensitive.isChecked() + regex.isChecked();
+    }
+
+    private static String textOf(EditText et) {
+        return et != null && et.getText() != null ? et.getText().toString() : "";
+    }
+
 }
 
 

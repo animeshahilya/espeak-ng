@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.IllformedLocaleException;
 import java.util.Locale;
 import java.util.Map;
 import com.animeshahilya.espeakng.util.FileUtils;
@@ -72,6 +73,9 @@ public final class PiperVoiceStore {
     /** Recently used voice keys, newest first, comma-separated (device state). */
     public static final String PREF_RECENT = "piper_recent";
     public static final int RECENT_MAX = 3;
+
+    /** Suffix of an install swap's set-aside copy ("<key>.old"): never a voice. */
+    public static final String OLD_SUFFIX = ".old";
 
     public static final String MODEL_FILE = "model.onnx";
     public static final String CONFIG_FILE = "model.onnx.json";
@@ -288,6 +292,12 @@ public final class PiperVoiceStore {
             final File[] dirs = voicesDir(storageContext).listFiles();
             if (dirs != null) {
                 for (File dir : dirs) {
+                    // A "<key>.old" is an install swap's set-aside copy
+                    // (PiperDownloads.moveIntoPlace): its config still
+                    // parses, so without this it listed as a phantom voice.
+                    if (dir.getName().endsWith(OLD_SUFFIX)) {
+                        continue;
+                    }
                     final Installed voice = load(dir);
                     if (voice != null) {
                         out.add(voice);
@@ -319,6 +329,12 @@ public final class PiperVoiceStore {
     public static void invalidate() {
         synchronized (LOCK) {
             sList = null;
+            // Parsed configs too: an update swaps the voice folder in place
+            // (same path), and load() keys its cache on the directory, so a
+            // surviving entry would pair the new model bytes with the old
+            // config (phoneme map, scales, speaker defaults) until the
+            // process dies.
+            sCache.clear();
         }
     }
 
@@ -407,13 +423,12 @@ public final class PiperVoiceStore {
         return code;
     }
 
-    @SuppressWarnings("deprecation")
     public static String languageKey(String family) {
         if (family == null) {
             return "";
         }
         // Piper spells Chinese "zh" but eSpeak's voice is "cmn": both are zho.
-        return languageKey(new Locale(family.toLowerCase(Locale.ROOT)));
+        return languageKey(Locale.forLanguageTag(family.toLowerCase(Locale.ROOT)));
     }
 
     /** Never in the lite APK, which has no ONNX Runtime to run them. */
@@ -568,8 +583,12 @@ public final class PiperVoiceStore {
                 }
             }
             if (!espeakHasIt && standIn != null) {
-                @SuppressWarnings("deprecation")
-                final Locale locale = new Locale(m.group(1), m.group(2));
+                Locale locale;
+                try {
+                    locale = new Locale.Builder().setLanguage(m.group(1)).setRegion(m.group(2)).build();
+                } catch (IllformedLocaleException illformed) {
+                    locale = Locale.forLanguageTag(m.group(1) + "-" + m.group(2));
+                }
                 out.add(Voice.naturalOnly(m.group(1), locale, standIn));
             }
         }

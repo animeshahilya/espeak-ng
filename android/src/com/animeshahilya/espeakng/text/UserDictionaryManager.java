@@ -184,6 +184,13 @@ public class UserDictionaryManager {
         String result = text;
         for (UserDictionary rule : matching) {
             result = rule.apply(result);
+            // Expansion brake: replacements that re-insert the match ($0$0)
+            // double the text per rule and chain into gigabytes across a
+            // dozen imported rules. Legitimate expansions stay far under
+            // the request cap the watchdog enforces downstream anyway.
+            if (result.length() > TextPreprocessor.MAX_REQUEST_CHARS) {
+                break;
+            }
         }
         return result;
     }
@@ -255,8 +262,10 @@ public class UserDictionaryManager {
             }
             JSONArray arr = new JSONArray(sb.toString());
             for (int i = 0; i < arr.length(); i++) {
-                JSONObject obj = arr.getJSONObject(i);
-                UserDictionary rule = UserDictionary.fromJson(obj);
+                // optJSONObject + skip, as the import path does: one
+                // non-object element (a trailing null from a damaged write)
+                // must not fail the whole load and mark the file unreadable.
+                UserDictionary rule = UserDictionary.fromJson(arr.optJSONObject(i));
                 if (rule != null && rule.isValid()) {
                     parsed.add(rule);
                 }
@@ -361,6 +370,7 @@ public class UserDictionaryManager {
                         break;
                     }
                 }
+                boolean parsedOk = false;
                 try {
                     JSONArray arr = new JSONArray(sb.toString());
                     sb = null; // release raw text before allocating rules
@@ -374,12 +384,19 @@ public class UserDictionaryManager {
                             }
                         }
                     }
+                    parsedOk = true;
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to parse JSON dictionary", e);
                 }
                 invalidateCache();
-                mLoadFailed = false; // explicit edit/import: persist the in-memory rules
-                save();
+                // Only a parsed import may clear the load-failed flag and
+                // persist: on failure this must not overwrite the on-disk
+                // dictionary with the in-memory rules (empty when this
+                // process started with an unreadable file).
+                if (parsedOk) {
+                    mLoadFailed = false; // explicit edit/import: persist the in-memory rules
+                    save();
+                }
                 return added;
             }
 
@@ -541,6 +558,11 @@ public class UserDictionaryManager {
         mRules.clear();
         mRules.addAll(valid);
         invalidateCache();
+        // Restore is the recovery path for an unreadable file: like every
+        // other explicit edit/import, it may persist over it - without this
+        // save() refused and the corrupt file (and the "successful" restore
+        // loss) survived every restart.
+        mLoadFailed = false;
         save();
     }
 

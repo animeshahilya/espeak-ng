@@ -328,7 +328,14 @@ class Store:
 		os.makedirs(self.shared_dir, exist_ok=True)
 		dest = os.path.join(self.shared_dir, md5)
 		if os.path.isfile(dest):
-			return dest
+			# Re-verify on reuse: the name is the checksum, but a file
+			# truncated or corrupted on disk (bit rot, antivirus) otherwise
+			# failed every load of every voice sharing it, forever.
+			try:
+				if _digest(dest, "md5") == md5 and (not size or os.path.getsize(dest) == size):
+					return dest
+			except OSError:
+				pass  # fall through and fetch it again
 		part = dest + ".part"
 		done = 0
 		digest = hashlib.md5()
@@ -360,7 +367,14 @@ class Store:
 
 	def ensure_runtime(self, progress=None, cancel=None):
 		if os.path.isfile(self.runtime):
-			return self.runtime
+			# As with shared models: verify the pinned SHA-256 on reuse, and
+			# refetch a damaged copy instead of failing every voice load.
+			try:
+				if _digest(self.runtime, "sha256") == ORT_SHA256:
+					return self.runtime
+			except OSError:
+				pass
+			os.remove(self.runtime)
 		os.makedirs(self.root, exist_ok=True)
 		part = fetch_zip_member(ORT_PACKAGE, ORT_MEMBER, self.runtime, progress, cancel, ORT_AT)
 		if _digest(part, "sha256") != ORT_SHA256:

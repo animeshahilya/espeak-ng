@@ -447,6 +447,24 @@ public class TtsService extends TextToSpeechService {
      * loser re-checks the flag after the winner finishes.
      */
     private final AtomicBoolean mVoiceReloadRunning = new AtomicBoolean(false);
+    /** A broadcast arrived while a reload was running: re-run once after it. */
+    private final AtomicBoolean mVoiceReloadPending = new AtomicBoolean(false);
+
+    private void runVoiceReload() {
+        try {
+            initializeTtsEngine();
+        } finally {
+            mVoiceReloadRunning.set(false);
+            // A broadcast that lost the CAS while we ran set pending rather
+            // than being dropped: voice data that landed mid-reload (bulk
+            // import, restore) must not snapshot the pre-import state and
+            // stay invisible until the next broadcast or process restart.
+            if (mVoiceReloadPending.compareAndSet(true, false)
+                    && mVoiceReloadRunning.compareAndSet(false, true)) {
+                EspeakApp.runAsync(this::runVoiceReload);
+            }
+        }
+    }
 
     private final BroadcastReceiver mLanguagesUpdatedReceiver = new BroadcastReceiver() {
         @Override
@@ -456,15 +474,10 @@ public class TtsService extends TextToSpeechService {
                 return;
             }
             if (!mVoiceReloadRunning.compareAndSet(false, true)) {
+                mVoiceReloadPending.set(true); // coalesced into one more reload
                 return;
             }
-            EspeakApp.runAsync(() -> {
-                try {
-                    initializeTtsEngine();
-                } finally {
-                    mVoiceReloadRunning.set(false);
-                }
-            });
+            EspeakApp.runAsync(TtsService.this::runVoiceReload);
         }
     };
 
@@ -693,6 +706,7 @@ public class TtsService extends TextToSpeechService {
         // so a native restart between two of its units would read the rest at
         // the defaults. Speech waits no longer for it - the restart holds the
         // native lock anyway; only the restart waits for the utterance.
+        final SpeechSynthesis engine;
         synchronized (mSynthLock) {
             if (mEngine != null) {
                 mEngine.reload(); // reads the new voice data; never leaves the engine down
@@ -701,8 +715,12 @@ public class TtsService extends TextToSpeechService {
                 // at process start): every change to the voice data clears it.
                 mEngine = new SpeechSynthesis(mStorageContext, mSynthCallback);
             }
+            engine = mEngine;
         }
-        List<Voice> voices = mEngine.getAvailableVoices();
+        if (engine == null) {
+            return; // onDestroy nulled it mid-reload; nothing left to list
+        }
+        List<Voice> voices = engine.getAvailableVoices();
         synchronized (mAvailableVoices) {
             mMatchingVoice = null;
             mAllVoices = new ArrayList<Voice>(voices);
@@ -905,8 +923,9 @@ public class TtsService extends TextToSpeechService {
                 if (mMatchingVoice != null) {
                     return TextToSpeech.LANG_AVAILABLE;
                 }
-                if (!mAvailableVoices.isEmpty()) {
-                    mMatchingVoice = mAvailableVoices.values().iterator().next();
+                final Voice fallback = fallbackVoiceLocked();
+                if (fallback != null) {
+                    mMatchingVoice = fallback;
                     return TextToSpeech.LANG_AVAILABLE;
                 }
             }
@@ -1004,6 +1023,12 @@ public class TtsService extends TextToSpeechService {
     protected void onStop() {
         Log.i(TAG, "Received stop request.");
         mIsStopped.set(true);
+        // Flush the dispatcher's trailing fade now (it shares the stopped
+        // flag) instead of leaving it to finish() at the request's tail.
+        final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
+        if (dispatcher != null) {
+            dispatcher.setStopped(true);
+        }
         mEngineRegistry.stopAll();
     }
 
@@ -1017,6 +1042,29 @@ public class TtsService extends TextToSpeechService {
             cs = request.getText();
         }
         return cs != null ? cs.toString() : null;
+    }
+
+    /**
+     * The voice to speak with when the requested language has none (its
+     * language was filtered out of the user's selection): the system-locale
+     * voice if there is one, else the first by name. Deterministic - the map
+     * is a HashMap, whose iteration order made this fallback arbitrary (and
+     * different between runs). Caller holds the {@code mAvailableVoices} monitor.
+     */
+    private Voice fallbackVoiceLocked() {
+        final Locale system = Locale.getDefault();
+        Voice best = null;
+        for (Voice voice : mAvailableVoices.values()) {
+            if (voice.locale != null && system != null
+                    && voice.locale.getLanguage().equals(system.getLanguage())
+                    && voice.locale.getCountry().equals(system.getCountry())) {
+                return voice;
+            }
+            if (best == null || voice.name.compareTo(best.name) < 0) {
+                best = voice;
+            }
+        }
+        return best;
     }
 
     protected int selectLanguageWithFallback(String language, String country, String variant) {
@@ -1033,9 +1081,10 @@ public class TtsService extends TextToSpeechService {
                     if (mMatchingVoice != null) {
                         return TextToSpeech.SUCCESS;
                     }
-                    // Otherwise, pick an arbitrary available voice if any exist.
-                    if (!mAvailableVoices.isEmpty()) {
-                        mMatchingVoice = mAvailableVoices.values().iterator().next();
+                    // Otherwise, any available voice (deterministically chosen).
+                    final Voice fallback = fallbackVoiceLocked();
+                    if (fallback != null) {
+                        mMatchingVoice = fallback;
                         return TextToSpeech.SUCCESS;
                     }
                 }
@@ -1053,9 +1102,19 @@ public class TtsService extends TextToSpeechService {
         final VoiceSelection memo = mLastSelection;
         if (memo != null && memo.key.equals(key)) {
             synchronized (mAvailableVoices) {
-                mMatchingVoice = memo.voice;
+                // Re-validate under the monitor: a voice-list rebuild (or
+                // onLoadVoice/Language) may have invalidated the memo
+                // between our read and taking the lock. Installing it
+                // unchecked would resurrect a voice that is no longer in
+                // the map, or overwrite the fresh selection with the stale
+                // one. Identity on the memo plus identity on the voice:
+                // a rebuilt set holds different Voice objects.
+                if (memo == mLastSelection && memo.voice != null
+                        && mAvailableVoices.get(memo.voice.name) == memo.voice) {
+                    mMatchingVoice = memo.voice;
+                    return memo.result;
+                }
             }
-            return memo.result;
         }
         final int result = selectVoiceUncached(request, prefs);
         final Voice selected;
@@ -1097,7 +1156,10 @@ public class TtsService extends TextToSpeechService {
      *
      * <p>The framework only dispatches an error once {@code done()} follows, and
      * treats a request that returns without calling either as a successful empty
-     * utterance, which hides failures from screen readers.
+     * utterance, which hides failures from screen readers. So the CAS winner
+     * delivers {@code done()} too: errors raised before {@code start()} (no
+     * voice, sleep timer, start() itself failing) would otherwise never
+     * terminate the client's utterance at all.
      */
     private void reportError(SynthesisCallback callback, int errorCode) {
         final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
@@ -1105,6 +1167,7 @@ public class TtsService extends TextToSpeechService {
             dispatcher.reportError(errorCode);
         } else if (callback != null && mCallbackDone.compareAndSet(false, true)) {
             callback.error(errorCode);
+            callback.done();
         }
     }
 
@@ -1415,15 +1478,7 @@ public class TtsService extends TextToSpeechService {
         final VoiceVariant voiceVariant = settings.getVoiceVariant();
         engine.setVoice(voice, voiceVariant);
 
-        int pitchScale = request.getPitch();
-        if (pitchScale <= 0) {
-            pitchScale = 100;
-        }
-        if (settings.isForcePitchEnabled()) {
-            pitchScale = 100;
-        }
-        pitchScale = Math.round(pitchScale * settings.appFactor(AppCards.PITCH));
-        final int pitch = settings.getPitch() * pitchScale / 100;
+        final int pitch = RequestSettings.effectivePitch(settings, request);
 
         // Optional accessibility aid (espeak-ng community issue #1658): widen
         // the pitch rise on questions/exclamations for hard-of-hearing
@@ -1503,58 +1558,72 @@ public class TtsService extends TextToSpeechService {
                 || units.get(0).voice != voice || units.get(0).base != 0) {
             mSegmentsRemaining.set(units.size());
             String lastLanguage = null;
-            for (int ui = 0; ui < units.size(); ui++) {
-                if (mIsStopped.get()) {
-                    break;
-                }
-                final SynthUnit unit = units.get(ui);
-                if (!unit.isEarcon()) {
-                    RequestSettings.writeSwitchCue(dispatcher, prefs, lastLanguage, unit.language, sampleRate,
-                            engine.getChannelCount(), targetVolume);
-                    lastLanguage = unit.language;
-                }
-                dispatcher.setChunkContext(unit.base, dispatcher.getRequestFrames());
-                if (unit.isEarcon()) {
-                    dispatcher.writeAudio(Earcons.pcm(unit.text.charAt(0),
-                            sampleRate, engine.getChannelCount(), targetVolume));
-                    segmentFinished();
-                    continue;
-                }
-                if (unit.model != null) {
-                    final int next = ui + 1;
-                    int produced;
-                    try {
-                        final PiperEngine.Prepared prepared = ahead.take(units, ui);
-                        produced = prepared == null ? -1 : playAt(prepared,
-                                dispatcher.asPiperOutput(), sampleRate,
-                                () -> ahead.prepare(units, next));
-                    } catch (Throwable t) {
-                        Log.e(TAG, "Natural voice " + unit.modelKey + " failed; eSpeak reads it", t);
-                        produced = -1;
+            try {
+                for (int ui = 0; ui < units.size(); ui++) {
+                    if (mIsStopped.get()) {
+                        break;
                     }
-                    if (produced >= 0 || mIsStopped.get()) {
+                    final SynthUnit unit = units.get(ui);
+                    if (!unit.isEarcon()) {
+                        RequestSettings.writeSwitchCue(dispatcher, prefs, lastLanguage, unit.language, sampleRate,
+                                engine.getChannelCount(), targetVolume);
+                        lastLanguage = unit.language;
+                    }
+                    dispatcher.setChunkContext(unit.base, dispatcher.getRequestFrames());
+                    if (unit.isEarcon()) {
+                        dispatcher.writeAudio(Earcons.pcm(unit.text.charAt(0),
+                                sampleRate, engine.getChannelCount(), targetVolume));
                         segmentFinished();
                         continue;
                     }
+                    if (unit.model != null) {
+                        final int next = ui + 1;
+                        final long framesBefore = dispatcher.getRequestFrames();
+                        try {
+                            final PiperEngine.Prepared prepared = ahead.take(units, ui);
+                            if (prepared != null) {
+                                playAt(prepared, dispatcher.asPiperOutput(), sampleRate,
+                                        () -> ahead.prepare(units, next));
+                            }
+                        } catch (Throwable t) {
+                            Log.e(TAG, "Natural voice " + unit.modelKey + " failed; eSpeak reads it", t);
+                        }
+                        if (dispatcher.getRequestFrames() > framesBefore || mIsStopped.get()) {
+                            // The natural voice spoke (some of) this unit: what
+                            // was spoken stands. Falling through would re-read
+                            // the whole unit with eSpeak, repeating the chunks
+                            // already heard. A run that produced nothing (null
+                            // prepare, zero frames) does fall through.
+                            segmentFinished();
+                            continue;
+                        }
+                    }
+                    // A natural voice speaking next renders while eSpeak speaks.
+                    ahead.prepare(units, ui + 1);
+                    try {
+                        if (!speakUnitWithEspeak(engine, unit, voiceVariant, rate, pitch, targetVolume,
+                                settings.isRateBoostEnabled(), prefs)) {
+                            // Native refusal: no completion callback will come,
+                            // so end the segment here (the frames check before
+                            // finishUnits reports it if nothing was spoken).
+                            Log.w(TAG, "Native synthesis refused a chunk in " + unit.language);
+                            segmentFinished();
+                        }
+                    } catch (Throwable t) {
+                        // One bad chunk (mixed-script edge case) must never kill
+                        // the whole request or hang the service — skip and continue.
+                        // Logged unconditionally: a dead engine must be visible
+                        // in release logs, not only in debug builds.
+                        Log.w(TAG, "Chunk synth failed, skipping", t);
+                        segmentFinished();
+                    }
                 }
-                // A natural voice speaking next renders while eSpeak speaks.
-                ahead.prepare(units, ui + 1);
-                try {
-                    engine.setVoice(unit.voice, voiceVariant);
-                    // eSpeak works out speed only when the rate is set: a voice
-                    // file's own "speed" (Ukrainian 80) sticks if the voice is
-                    // loaded after it, and the next voice keeps it too. Set
-                    // after the voice, as a request in that voice is, with
-                    // the unit's language card.
-                    RequestSettings.setProsody(engine, prefs, unit.language, rate, pitch, targetVolume,
-                            settings.isRateBoostEnabled());
-                    engine.synthesize(unit.text, false);
-                } catch (Throwable t) {
-                    // One bad chunk (mixed-script edge case) must never kill
-                    // the whole request or hang the service — skip and continue.
-                    if (DEBUG) Log.w(TAG, "Chunk synth failed, skipping", t);
-                    segmentFinished();
-                }
+            } finally {
+                // An exception escaping the loop (switch cue, earcon) must
+                // not strand a render-ahead piece: its RunOptions would
+                // never close. discard() is idempotent; finishUnits calls
+                // it again on the normal path.
+                ahead.discard();
             }
         } else {
             mSegmentsRemaining.set(1);
@@ -1562,10 +1631,12 @@ public class TtsService extends TextToSpeechService {
             try {
                 if (!mIsStopped.get()) {
                     // Marks left only after the text (an empty match) shift no word.
-                    engine.synthesize(com.animeshahilya.espeakng.text.ReadIn.strip(text), isSsml);
+                    if (!engine.synthesize(com.animeshahilya.espeakng.text.ReadIn.strip(text), isSsml)) {
+                        reportError(callback, TextToSpeech.ERROR_SERVICE);
+                    }
                 }
             } catch (Throwable t) {
-                if (DEBUG) Log.w(TAG, "Synth failed", t);
+                Log.w(TAG, "Synth failed", t);
                 reportError(callback, TextToSpeech.ERROR_SERVICE);
             }
         }
@@ -1575,6 +1646,17 @@ public class TtsService extends TextToSpeechService {
         // error, empty string, or early stop), finalize here so the framework
         // is never hung waiting for the request to end.
         //
+        // But total silence over real text is a failure, not an empty
+        // utterance: a native refusal produces no callback and no audio, and
+        // finishUnits alone would report it to the client as success.
+        if (!mIsStopped.get() && dispatcher.getRequestFrames() == 0) {
+            for (SynthUnit unit : units) {
+                if (!unit.isEarcon() && !VoiceSettings.isBlank(unit.text)) {
+                    reportError(callback, TextToSpeech.ERROR_SERVICE);
+                    break;
+                }
+            }
+        }
         finishUnits(prefs, naturalUsed, ahead);
     }
 
@@ -1700,13 +1782,24 @@ public class TtsService extends TextToSpeechService {
                     dispatcher.writeAudio(tone);
                     continue;
                 }
+                final long framesBefore = dispatcher.getRequestFrames();
                 final PiperEngine.Prepared prepared = ahead.take(pieces, i);
                 if (prepared == null) {
-                    Log.w(TAG, "Natural voice " + piece.modelKey + " could not phonemize; skipped");
+                    // Could not phonemize: eSpeak reads the piece (never
+                    // silent), as the mixed path does for the same condition.
+                    Log.w(TAG, "Natural voice " + piece.modelKey + " could not phonemize; eSpeak reads it");
+                    speakWithEspeakIfRateMatches(engine, settings, request, prefs, piece,
+                            sampleRate, targetVolume);
                     continue;
                 }
                 final int next = i + 1;
                 playAt(prepared, output, sampleRate, () -> ahead.prepare(pieces, next));
+                if (!mIsStopped.get() && dispatcher.getRequestFrames() == framesBefore) {
+                    // Produced nothing: eSpeak reads the piece instead of a
+                    // silent gap (the mixed path's zero-frame rule).
+                    speakWithEspeakIfRateMatches(engine, settings, request, prefs, piece,
+                            sampleRate, targetVolume);
+                }
             }
         } catch (Throwable t) {
             // A model failure mid-request: whatever was spoken stands, the
@@ -1718,7 +1811,55 @@ public class TtsService extends TextToSpeechService {
                 return;
             }
         }
+        if (!mIsStopped.get() && dispatcher.getRequestFrames() == 0 && !pieces.isEmpty()) {
+            // Every piece fell through (unphonemizable at a mismatched
+            // rate): silence here is a failure, not an empty utterance.
+            ahead.discard();
+            reportError(callback, TextToSpeech.ERROR_SYNTHESIS);
+            return;
+        }
         finishUnits(prefs, used, ahead);
+    }
+
+    /**
+     * Speaks one unit with eSpeak: its voice, then prosody (the rate must be
+     * set after the voice - eSpeak works out speed only then, so a voice
+     * file's own "speed", Ukrainian 80, would otherwise stick for this and
+     * the next voice), with the unit's language card.
+     *
+     * @return false when the native engine refused the text (no audio follows)
+     */
+    private boolean speakUnitWithEspeak(SpeechSynthesis engine, SynthUnit unit, VoiceVariant variant,
+                                        int rate, int pitch, int volume, boolean rateBoost,
+                                        SharedPreferences prefs) {
+        engine.setVoice(unit.voice, variant);
+        RequestSettings.setProsody(engine, prefs, unit.language, rate, pitch, volume, rateBoost);
+        return engine.synthesize(unit.text, false);
+    }
+
+    /**
+     * Speaks one unit with eSpeak into the current dispatcher, for a natural
+     * piece that could not be phonemized or produced nothing. Only when the
+     * engine's rate is the request's (the dispatcher takes bytes at the
+     * request rate, so eSpeak at another rate would play at the wrong
+     * speed); the caller reports an error if a whole request stays silent.
+     */
+    private void speakWithEspeakIfRateMatches(SpeechSynthesis engine, VoiceSettings settings,
+                                              SynthesisRequest request, SharedPreferences prefs,
+                                              SynthUnit unit, int requestRate, int targetVolume) {
+        if (engine.getSampleRate() != requestRate) {
+            return;
+        }
+        try {
+            if (!speakUnitWithEspeak(engine, unit, settings.getVoiceVariant(),
+                    RequestSettings.effectiveRate(settings, request),
+                    RequestSettings.effectivePitch(settings, request),
+                    targetVolume, settings.isRateBoostEnabled(), prefs)) {
+                Log.w(TAG, "Native synthesis refused a natural piece in " + unit.language);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "eSpeak fallback for a natural piece failed", t);
+        }
     }
 
     /** {@link PiperEngine#play} into a request at {@code rate}, resampled where the voice's differs. */

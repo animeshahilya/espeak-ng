@@ -129,10 +129,7 @@ public final class KeyboardLanguage {
                 return null;
             }
 
-            String tag = resolved.getLanguageTag();
-            if (tag == null || tag.isEmpty()) {
-                tag = resolved.getLocale();
-            }
+            final String tag = resolved.getLanguageTag();
             if (tag == null || tag.isEmpty()) {
                 return null;
             }
@@ -165,7 +162,7 @@ public final class KeyboardLanguage {
         }
 
         try {
-            return new Locale(lang).getISO3Language();
+            return Locale.forLanguageTag(lang).getISO3Language();
         } catch (MissingResourceException ignored) {
             return lang.length() == 3 ? lang : null;
         }

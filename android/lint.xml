@@ -10,9 +10,12 @@
         <ignore path="src/com/animeshahilya/espeakng/ui/SettingsBuilder.java" />
     </issue>
     <!-- Sub-screen navigation moves TalkBack focus to the first row on
-         purpose: an announcement alone leaves focus on the previous screen. -->
+         purpose: an announcement alone leaves focus on the previous screen.
+         Dialog titles get the same deliberate treatment in SettingsDialogs
+         (only when a screen reader is running; input focus untouched). -->
     <issue id="AccessibilityFocus">
         <ignore path="src/com/animeshahilya/espeakng/ui/SettingsFragment.java" />
+        <ignore path="src/com/animeshahilya/espeakng/ui/SettingsDialogs.java" />
     </issue>
     <!-- The androidx.startup provider comes from a library (not exported);
          the manifest entry only removes its EmojiCompat initializer. -->

@@ -151,4 +151,24 @@ public class TextOffsetMapTest {
         assertEquals(step1.indexOf("mid"), map2.toPrevious(step2.indexOf("mid")));
         assertEquals(step1.indexOf("end"), map2.toPrevious(step2.indexOf("end")));
     }
+
+    @Test
+    public void testLargeSliceKeepsInteriorOffsetsViaAnchorSplit() {
+        // Two small edits at opposite ends of a long request: the slice
+        // spans the whole unchanged middle and exceeds the DP budget, so
+        // the coarse fallback used to map every interior offset to the end.
+        String middle = "The quick brown fox jumps over the lazy dog. ".repeat(20);
+        String before = "Hello, friend. " + middle + "Finalword here.";
+        String after = "Hello; good friend. " + middle + "Finalword here!";
+        assertTrue(before.length() > 633 && after.length() > 633);
+        TextOffsetMap map = TextOffsetMap.diff(before, after);
+        // A word deep in the unchanged middle maps to itself, not the end.
+        int foxAfter = after.indexOf("fox jumps", 300);
+        int foxBefore = before.indexOf("fox jumps", 300);
+        assertEquals(foxBefore, map.toPrevious(foxAfter));
+        assertEquals(foxBefore + 4, map.toPrevious(foxAfter + 4));
+        // The last word still maps through the end edit.
+        assertEquals(before.indexOf("Finalword"), map.toPrevious(after.indexOf("Finalword")));
+        assertEquals(before.length(), map.toPrevious(after.length()));
+    }
 }

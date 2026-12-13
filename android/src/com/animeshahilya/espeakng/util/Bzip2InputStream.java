@@ -61,8 +61,13 @@ public final class Bzip2InputStream extends InputStream {
                 sourceDone = inLen == 0;
             }
             final int n = nativeDecode(handle, in, inOff, inLen, out, off, len, used);
-            inOff += used[0];
-            inLen -= used[0];
+            // Only a consuming call writes used[0]: the clean-EOF return (-1)
+            // leaves it stale, and advancing by that would drive inLen
+            // negative and turn the next read into a spurious "damaged" error.
+            if (n >= 0) {
+                inOff += used[0];
+                inLen -= used[0];
+            }
             if (n > 0) {
                 return n;
             }

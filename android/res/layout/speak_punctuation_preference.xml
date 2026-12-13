@@ -35,6 +35,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/content_gap"
+                    android:accessibilityHeading="true"
                     android:text="@string/category_punctuation"
                     android:textAppearance="?attr/textAppearanceLabelLarge"
                     android:textColor="?attr/colorOnSurfaceVariant"
@@ -89,6 +90,15 @@
                 android:importantForAutofill="no" />
 
         </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- The empty-custom error announces through this hidden live region. -->
+        <TextView
+            android:id="@+id/punctuation_announcer"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:textColor="@android:color/transparent"
+            android:textSize="1sp"
+            android:accessibilityLiveRegion="polite" />
 
     </LinearLayout>
 

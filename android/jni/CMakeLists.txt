@@ -72,7 +72,11 @@ add_library(bz2dec OBJECT
         "${BZIP2_DIR}/blocksort.c")
 set_property(TARGET bz2dec PROPERTY POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(bz2dec PRIVATE BZ_NO_STDIO)
-target_compile_options(bz2dec PRIVATE -O2)
+# Per-function sections + the link's --gc-sections below: the compressor half
+# (compress.c, blocksort.c, HB_CreateEncodeTables in huffman.c) is unreachable
+# from decompression, and its AssertH failure path calls abort() - in the TTS
+# process. Unreferenced, it must not be linked in at all, not merely hidden.
+target_compile_options(bz2dec PRIVATE -O2 -ffunction-sections -fdata-sections)
 
 add_library(ttsespeak SHARED
         jni/eSpeakService.c
@@ -94,9 +98,12 @@ target_include_directories(ttsespeak PRIVATE
 target_link_libraries(ttsespeak PRIVATE
         espeak-ng ${A_LOG} ${A_ANDROID}
 )
-# Export only the JNI entry points; see ttsespeak.map.
+# Export only the JNI entry points; see ttsespeak.map. --gc-sections drops
+# what no JNI entry reaches (the bzip2 compressor above depends on it);
+# exported dynamic symbols are GC roots, verified in the built .so.
 target_link_options(ttsespeak PRIVATE
         "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/ttsespeak.map"
+        "-Wl,--gc-sections"
 )
 set_property(TARGET ttsespeak APPEND PROPERTY LINK_DEPENDS
         ${CMAKE_CURRENT_SOURCE_DIR}/ttsespeak.map

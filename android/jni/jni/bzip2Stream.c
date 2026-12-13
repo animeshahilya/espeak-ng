@@ -65,6 +65,16 @@ Java_com_animeshahilya_espeakng_util_Bzip2InputStream_nativeDecode(
   if (inOff > (*env)->GetArrayLength(env, in) || inLen > (*env)->GetArrayLength(env, in) - inOff) return -2;
   if (outOff > (*env)->GetArrayLength(env, out) || outLen > (*env)->GetArrayLength(env, out) - outOff) return -2;
   if ((*env)->GetArrayLength(env, used) < 1) return -2;
+  /* Every early return below leaves used[0] untouched; zero it so the
+   * Java side can never advance by a stale count from a previous call. */
+  {
+    const jint zero = 0;
+    (*env)->SetIntArrayRegion(env, used, 0, 1, &zero);
+    if ((*env)->ExceptionCheck(env)) {
+      (*env)->ExceptionClear(env);
+      return -2;
+    }
+  }
   if (d->ended) {
     if (inLen == 0) return -1;
     /* Another stream follows: start it. */

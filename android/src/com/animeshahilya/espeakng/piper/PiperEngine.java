@@ -1536,8 +1536,14 @@ public final class PiperEngine {
             }
             final float[] headRaw = head.clone(); // finish() may alter head; the cache needs it as made
             final Effects fx = new Effects(); // one filter and stretch across both pieces
-            final Rendered first = finish(head, Arrays.copyOfRange(e.durations, 0, splitId),
-                    job.wordStarts.subList(0, cut), 0, cut, true, false, 0, passage, fx);
+            final Rendered first;
+            try {
+                first = finish(head, Arrays.copyOfRange(e.durations, 0, splitId),
+                        job.wordStarts.subList(0, cut), 0, cut, true, false, 0, passage, fx);
+            } catch (Throwable t) {
+                fx.close(); // the rest task below never gets queued
+                throw t;
+            }
             timed(false, started);
             final List<Integer> restStarts = new ArrayList<>();
             for (int w = cut; w < words; w++) {
@@ -1601,7 +1607,13 @@ public final class PiperEngine {
             final Effects fx = new Effects(); // one filter and stretch across all pieces
             final List<float[]> raws = new ArrayList<>();
             raws.add(head.clone()); // finish() may alter head; the cache needs it as made
-            final Rendered first = piece(job, e, wordAt, idAt, 0, head, level, passage, fx);
+            final Rendered first;
+            try {
+                first = piece(job, e, wordAt, idAt, 0, head, level, passage, fx);
+            } catch (Throwable t) {
+                fx.close(); // the rest task below never gets queued
+                throw t;
+            }
             timed(false, started);
             final List<java.util.concurrent.CompletableFuture<Rendered>> next = new ArrayList<>();
             for (int i = 1; i < n; i++) {
@@ -1668,30 +1680,36 @@ public final class PiperEngine {
             final CompletableFuture<Rendered> first = new CompletableFuture<>();
             final Stream stream = new Stream(job, level, passage, new Effects(), first,
                     mSamplesPerChar.getOrDefault(key, rate * STREAM_S_PER_CHAR));
-            final Future<?> task = mStreamer.submit(() -> {
-                try {
-                    if (!model.streamFrames(job.ids, handle, stream::frame)) {
-                        stream.slot.complete(null); // stopped: nothing more to play
-                        return null;
+            final Future<?> task;
+            try {
+                task = mStreamer.submit(() -> {
+                    try {
+                        if (!model.streamFrames(job.ids, handle, stream::frame)) {
+                            stream.slot.complete(null); // stopped: nothing more to play
+                            return null;
+                        }
+                        stream.emit(stream.length, true);
+                    } catch (Throwable t) {
+                        stream.slot.completeExceptionally(t);
+                        throw t;
+                    } finally {
+                        stream.fx.close(); // stopped before the last piece
                     }
-                    stream.emit(stream.length, true);
-                } catch (Throwable t) {
-                    stream.slot.completeExceptionally(t);
-                    throw t;
-                } finally {
-                    stream.fx.close(); // stopped before the last piece
-                }
-                final float[] whole = PiperAudio.concat(stream.raws);
-                mCache.offer(cacheKey, whole, null);
-                noteLevel(key, whole, rate);
-                final int[] span = PiperAudio.speechSpan(whole, whole.length, rate, level);
-                if (span != null) {
-                    final double perChar = (span[1] - span[0])
-                            / (double) Math.max(1, job.chunkEnd - job.chunkStart);
-                    mSamplesPerChar.merge(key, perChar, (old, now) -> 0.7 * old + 0.3 * now);
-                }
-                return null;
-            });
+                    final float[] whole = PiperAudio.concat(stream.raws);
+                    mCache.offer(cacheKey, whole, null);
+                    noteLevel(key, whole, rate);
+                    final int[] span = PiperAudio.speechSpan(whole, whole.length, rate, level);
+                    if (span != null) {
+                        final double perChar = (span[1] - span[0])
+                                / (double) Math.max(1, job.chunkEnd - job.chunkStart);
+                        mSamplesPerChar.merge(key, perChar, (old, now) -> 0.7 * old + 0.3 * now);
+                    }
+                    return null;
+                });
+            } catch (RuntimeException e) {
+                stream.fx.close(); // never queued: the task's finally cannot run
+                throw e;
+            }
             final Rendered r;
             try {
                 r = await(first, handle::isCancelled);
@@ -1835,27 +1853,36 @@ public final class PiperEngine {
         private Rendered finish(float[] audio, float[] durations, List<Integer> wordStarts,
                                 int wordFrom, int wordTo, boolean lead, boolean tail, double level,
                                 double passage, Effects fx) {
-            final int rate = model.config.sampleRate;
-            if (fx.treble != null) {
-                audio = fx.treble.apply(audio);
-            }
-            level = PiperAudio.passageLevel(passage, level > 0 ? level : PiperAudio.speechPower(audio, rate));
-            if (tail && level > 0) {
-                passageLevel = level;
-            }
-            final PiperAudio.Pcm pcm = PiperAudio.process(audio, params.volume, rate,
-                    params.trimSilence && lead, params.trimSilence && tail, maxPauseMs, level,
-                    model.config.hissy);
-            short[] samples = pcm.samples;
-            if (fx.stretch != null) {
-                final short[] stretched = fx.stretch.write(samples, tail);
-                if (stretched != null) {
-                    samples = stretched;
+            try {
+                final int rate = model.config.sampleRate;
+                if (fx.treble != null) {
+                    audio = fx.treble.apply(audio);
+                }
+                level = PiperAudio.passageLevel(passage, level > 0 ? level : PiperAudio.speechPower(audio, rate));
+                if (tail && level > 0) {
+                    passageLevel = level;
+                }
+                final PiperAudio.Pcm pcm = PiperAudio.process(audio, params.volume, rate,
+                        params.trimSilence && lead, params.trimSilence && tail, maxPauseMs, level,
+                        model.config.hissy);
+                short[] samples = pcm.samples;
+                if (fx.stretch != null) {
+                    final short[] stretched = fx.stretch.write(samples, tail);
+                    if (stretched != null) {
+                        samples = stretched;
+                    }
+                }
+                return new Rendered(PiperAudio.toBytes(samples, samples.length), samples.length,
+                        pcm.trimmedLead, pcm.cuts, pcm.speechSamples, durations, wordStarts, wordFrom,
+                        wordTo);
+            } finally {
+                // The last piece owns the stream: a successful write(..., true)
+                // already closed it (idempotent), an exception before the
+                // write would leak the native libsonic stream.
+                if (tail) {
+                    fx.close();
                 }
             }
-            return new Rendered(PiperAudio.toBytes(samples, samples.length), samples.length,
-                    pcm.trimmedLead, pcm.cuts, pcm.speechSamples, durations, wordStarts, wordFrom,
-                    wordTo);
         }
     }
 

@@ -253,6 +253,28 @@ public class TtsAudioDispatcherTest {
     }
 
     @Test
+    public void reportErrorDeliversDoneSoTheClientUtteranceTerminates() {
+        // The framework dispatches error() only from done(), and rescues a
+        // missing done() only after start(): an error with no done() (the
+        // pre-start paths) left the client's utterance hanging forever.
+        RecordingSink sink = new RecordingSink(512);
+        TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
+                sink, null, null, "Test", 0, 4,
+                null, null, null
+        );
+
+        dispatcher.reportError(-7);
+        assertEquals(-7, sink.errorCode);
+        assertTrue(sink.doneCalled);
+        assertTrue(dispatcher.isDone());
+
+        // And finish() afterwards must not deliver a second done().
+        sink.doneCalled = false;
+        dispatcher.finish();
+        assertFalse(sink.doneCalled);
+    }
+
+    @Test
     public void writeAudioClampsOutOfRangeSliceInsteadOfThrowing() {
         RecordingSink sink = new RecordingSink(512);
         TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(

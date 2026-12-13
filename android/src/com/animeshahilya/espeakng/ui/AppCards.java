@@ -211,15 +211,23 @@ public final class AppCards {
             category.addPreference(none);
             return;
         }
+        // Duplicate labels ("Camera" twice) are indistinguishable by ear:
+        // those rows carry their package name in the summary as well.
+        final Map<String, Integer> labelCounts = new java.util.HashMap<>();
+        for (String key : apps.keySet()) {
+            final String label = key.substring(0, key.indexOf('\u0000'));
+            labelCounts.merge(label, 1, Integer::sum);
+        }
         for (Map.Entry<String, String> e : apps.entrySet()) {
             final String label = e.getKey().substring(0, e.getKey().indexOf('\u0000'));
             final String name = e.getValue();
+            final boolean duplicateLabel = labelCounts.getOrDefault(label, 0) > 1;
             final Preference row = new Preference(context);
             row.setKey("app_card_" + name);
             row.setPersistent(false);
             row.setTitle(label);
             row.setIconSpaceReserved(false);
-            row.setSummaryProvider(p -> summary(context, prefs, name));
+            row.setSummaryProvider(p -> summary(context, prefs, name, duplicateLabel));
             row.setOnPreferenceClickListener(p -> {
                 open(context, f, name, label);
                 return true;
@@ -230,6 +238,11 @@ public final class AppCards {
 
     /** What the card changes, or "Same as main settings". */
     static CharSequence summary(Context context, SharedPreferences prefs, String name) {
+        return summary(context, prefs, name, false);
+    }
+
+    static CharSequence summary(Context context, SharedPreferences prefs, String name,
+                                boolean includePackage) {
         final List<String> parts = new ArrayList<>();
         final int[] titles = {R.string.language_card_speed, R.string.language_card_pitch,
                 R.string.language_card_volume};
@@ -253,8 +266,13 @@ public final class AppCards {
         if (VOICES_ESPEAK.equals(voices(prefs, name))) {
             parts.add(context.getString(R.string.app_card_espeak_only));
         }
-        return parts.isEmpty() ? context.getString(R.string.language_card_summary_same)
-                : String.join(", ", parts);
+        if (parts.isEmpty()) {
+            parts.add(context.getString(R.string.language_card_summary_same));
+        }
+        if (includePackage) {
+            parts.add(name);
+        }
+        return String.join(", ", parts);
     }
 
     /** The app's page: speed, pitch, volume, punctuation, voices. */

@@ -46,7 +46,8 @@
         android:icon="@drawable/ic_graphic_eq">
       <!-- Off means off: nothing natural-voice is loaded (TtsService frees
            loaded models on the switch) and the rows that only matter while
-           on are disabled. Voices stay manageable, to free the space. -->
+           on are hidden (PiperSettings.configure), not disabled stops.
+           Voices stay manageable, to free the space. -->
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:key="category_piper_master"
           android:title="@string/category_piper_master"
@@ -59,10 +60,10 @@
             android:summaryOff="@string/setting_piper_enabled_summary_off"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <!-- Hidden (not disabled) while off: see PiperSettings.configure. -->
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:key="category_piper_languages"
           android:title="@string/category_piper_languages"
-          android:dependency="piper_enabled"
           app:iconSpaceReserved="false">
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
@@ -73,13 +74,11 @@
             android:key="action_piper_download"
             android:title="@string/setting_piper_download"
             android:summary="@string/setting_piper_download_summary"
-            android:dependency="piper_enabled"
             app:iconSpaceReserved="false" />
         <Preference
             android:key="action_piper_import"
             android:title="@string/setting_piper_import"
             android:summary="@string/setting_piper_import_summary"
-            android:dependency="piper_enabled"
             app:iconSpaceReserved="false" />
         <Preference
             android:key="action_piper_manage"
@@ -87,8 +86,8 @@
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:key="category_piper_screen_reader"
           android:title="@string/category_piper_screen_reader"
-          android:dependency="piper_enabled"
           app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             android:key="piper_espeak_for_characters"
@@ -121,8 +120,9 @@
         android:title="@string/screen_sound_title"
         android:summary="@string/screen_sound_summary"
         android:icon="@drawable/ic_tune">
+      <!-- No title: the screen itself is "Sound"; a same-named inner heading
+           only repeated it in heading navigation. -->
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_sound"
           app:iconSpaceReserved="false">
         <!-- not on Wear -->
         <Preference
@@ -302,8 +302,10 @@
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <!-- Indian languages only: each row is gated on an Indian voice -->
+      <!-- Indian languages only: hidden unless an Indian voice is selected
+           (SettingsBuilder). -->
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:key="category_indian_languages"
           android:title="@string/category_indian_languages"
           app:iconSpaceReserved="false">
         <ListPreference
