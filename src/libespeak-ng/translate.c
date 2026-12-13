@@ -91,6 +91,7 @@ int clause_start_word;
 static bool new_sentence;
 static int word_emphasis = 0; // set if emphasis level 3 or 4
 static int embedded_flag = 0; // there are embedded commands to be applied to the next phoneme, used in TranslateWord2()
+static bool phoneme_input_switched = false;
 
 static int max_clause_pause = 0;
 static bool any_stressed_words;
@@ -325,11 +326,15 @@ static int TranslateWordWithBounds(Translator *tr, char *word_start, WORD_TAB *w
 		// so that emoji and other characters are pronounced correctly.
 		// The buffer allows for a space inserted after every character of
 		// the replacement by SegmentReplacement().
-		char word[2+N_WORD_BYTES*2];
+		// The word is padded with the same three bytes as sbuf and Lookup():
+		// TranslateWord3() steps back over one of them to prefix a tts:key
+		// name with '_', and TranslateRoman() then reads two more.
+		char word[3+N_WORD_BYTES*2];
 		word[0] = 0;
 		word[1] = ' ';
-		SegmentReplacement(tr, word_out, word+2, sizeof(word)-2);
-		word_out = word+2;
+		word[2] = ' ';
+		SegmentReplacement(tr, word_out, word+3, sizeof(word)-3);
+		word_out = word+3;
 
 			bool first_word = true;
 			int available = N_WORD_PHONEMES;
@@ -551,6 +556,27 @@ int SetTranslator4(const char *new_language)
 	return SetAlternateTranslator(new_language, &translator4, translator4_language);
 }
 
+static void RestoreVoicePhonemeTable(void)
+{
+	phoneme_input_switched = false;
+	SelectPhonemeTable(voice->phoneme_tab_ix);
+}
+
+static void StartClauseInVoicePhonemeTable(void)
+{
+	if (phoneme_input_switched)
+		RestoreVoicePhonemeTable();
+}
+
+static void EndPhonemeInputSwitch(void)
+{
+	if (!phoneme_input_switched)
+		return;
+	RestoreVoicePhonemeTable();
+	SetPlist2(&ph_list2[n_ph_list2], phonSWITCH);
+	ph_list2[n_ph_list2++].tone_ph = (unsigned char)voice->phoneme_tab_ix;
+}
+
 static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_remaining, int pre_pause)
 {
 	int flags = 0;
@@ -605,6 +631,9 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 		word_phonemes[0] = 0;
 		return 0;
 	}
+
+	if (!(word_flags & FLAG_PHONEMES))
+		EndPhonemeInputSwitch();
 
 	if (n_ph_list2 >= N_PHONEME_LIST-7-2) {
 		// We may require up to 7 phonemes, plus the 2 phonemes from the caller, can't translate safely
@@ -1397,6 +1426,7 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 	embedded_read = 0;
 	pre_pause = 0;
 	any_stressed_words = false;
+	StartClauseInVoicePhonemeTable();
 
 	if ((clause_start_char = count_characters) < 0)
 		clause_start_char = 0;
@@ -2308,6 +2338,7 @@ static void EncodeTableSwitch(char *out, const char *name, size_t len)
 	out[0] = 0;
 	if (table > 0) {
 		SelectPhonemeTable(table);
+		phoneme_input_switched = (table != voice->phoneme_tab_ix);
 		out[0] = phonSWITCH;
 		out[1] = table;
 		out[2] = 0;
@@ -2345,6 +2376,7 @@ void InitText(int control)
 	option_emphasis = 0;
 	word_emphasis = 0;
 	embedded_flag = 0;
+	phoneme_input_switched = false;
 
 	InitText2();
 
