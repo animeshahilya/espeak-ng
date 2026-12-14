@@ -7,7 +7,7 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### 2.17 (Android and NVDA add-on)
 
 *  **Settings**:
    *  Settings are grouped by topic, and Back or turning the phone returns you to where you were.
@@ -43,6 +43,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Chinese, Cantonese, Afrikaans, Norwegian and Portuguese emoji are now named in their own language.
    *  Long decimal rupee amounts such as ₹10.567 are read in the right order, word highlights stay correct in long texts, and an imported dictionary rule can no longer freeze speech.
 *  **NVDA add-on**:
+   *  Includes this release's language fixes and new natural voices.
    *  Natural voice settings are no longer lost when two changes are saved at once.
    *  Switching synthesizers or deleting a voice while another loads no longer stops natural voices.
    *  "Better pronunciation" can no longer crash speech while it is being changed, slow speeds now work with Pocket voices, and long sentences no longer pause as if they ended mid-way.

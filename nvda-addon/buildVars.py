@@ -23,11 +23,13 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.0.0",
+	addon_version="1.1.0",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""First release: eSpeak NG Advanced as an NVDA voice, with the app's pronunciation fixes. It sits beside NVDA's own eSpeak NG, which stays unchanged.
-On 64-bit NVDA it can read the languages you choose with the app's natural voices, downloaded from its settings."""),
+	addon_changelog=_("""Includes this release's language fixes and new natural voices.
+Natural voice settings are no longer lost when two changes are saved at once.
+Switching synthesizers or deleting a voice while another loads no longer stops natural voices.
+"Better pronunciation" can no longer crash speech while it is being changed, slow speeds now work with Pocket voices, and long sentences no longer pause as if they ended mid-way."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support
