@@ -324,7 +324,7 @@ public final class SettingsBuilder {
                     "action_favorite_voices", VoiceSettings.PREF_SLEEP_TIMER,
                     "action_save_profile", "action_load_profile",
                     "category_app_cards", "action_recent_speech", "sub_voice_list",
-                    "category_presets", "category_data",
+                    "sub_presets", "category_data",
                     // Neural voices need more memory and CPU than a watch
                     // should spend on a screen reader voice.
                     PiperSettings.KEY_SCREEN, "category_natural_switching"}) {
@@ -763,7 +763,7 @@ public final class SettingsBuilder {
      * Everything stays in effect while hidden; this is only what is shown.
      */
     static final String[] ADVANCED_KEYS = {
-            VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
+            "sub_sound", "action_preview_pauses", VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
             VoiceSettings.PREF_PAUSE_SCALE, VoiceSettings.PREF_WORD_GAP,
             VoiceSettings.PREF_PUNCTUATION_SOUNDS, VoiceSettings.PREF_NAME_QUOTED_SYMBOLS,
             VoiceSettings.PREF_REPEATED_CHARS, VoiceSettings.PREF_CAPITALS_SCOPE,

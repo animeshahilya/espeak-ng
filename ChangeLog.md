@@ -11,6 +11,7 @@ The espeak-ng project is a fork of the espeak project.
 
 *  **Settings**:
    *  Settings are grouped by topic, and Back or turning the phone returns you to where you were.
+   *  Volume and pitch variation now sit with speed and pitch. Pronunciation and Presets have their own pages, and all pause settings are together.
    *  New installs start like NVDA's eSpeak: punctuation at "Some", NVDA's normal speed, and capitals a little higher in pitch.
    *  Settings now show only what NVDA offers. Turn on "Show advanced options" for the rest; it is already on if you use any of them.
    *  "Reset to NVDA defaults" replaces "Apply recommended reading style".

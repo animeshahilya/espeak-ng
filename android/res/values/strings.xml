@@ -166,7 +166,7 @@
   <string name="phonetic_letters_always">Always</string>
   <string name="setting_spoken_diacritics">Name Devanagari matras</string>
   <string name="setting_spoken_diacritics_summary">When moving by character, says signs like halant and anusvara</string>
-  <string name="test_voice_title">Test voice</string>
+  <string name="test_voice_title">Hear the voice</string>
   <string name="test_voice_summary">Plays a sample with your settings</string>
   <string name="test_voice_sample">This is a sample of eSpeak NG speech synthesis.</string>
   <string name="setting_digit_grouping">Read digits</string>
@@ -321,7 +321,7 @@
   <string name="setting_script_zh">Chinese characters</string>
   <string name="setting_script_ja">Japanese kana</string>
   <string name="setting_script_eth">Ethiopic script</string>
-  <string name="category_natural_switching">Natural voices</string>
+  <string name="category_natural_switching">Mixed languages</string>
   <string name="setting_natural_switching">Switch natural voices</string>
   <string name="setting_natural_switching_summary">Words in another language use its natural voice</string>
   <string name="category_number_formats">Format</string>
@@ -355,12 +355,11 @@
   <string name="setting_expand_abbreviations">Expand abbreviations</string>
   <string name="setting_expand_abbreviations_summary">Prof, govt, km, Jan in full. English.</string>
   <string name="screen_text_processing_title">Text and symbols</string>
-  <string name="screen_text_processing_summary">Capitals, emoji, letters, cleanup</string>
-  <string name="category_reading_modes">Reading</string>
+  <string name="screen_text_processing_summary">Symbols, emoji, capitals, cleanup</string>
+  <string name="category_reading_modes">Reading style</string>
   <string name="category_smart_text">Cleanup</string>
   <string name="screen_tools_title">Backup and about</string>
-  <string name="screen_tools_summary">Presets, backup, updates</string>
-  <string name="category_presets">Reading style</string>
+  <string name="screen_tools_summary">Backup, restore, updates</string>
   <string name="category_data_management">Backup and data</string>
 
   <!-- Customization: Repeated characters -->
@@ -429,10 +428,6 @@
   <plurals name="languages_count">
     <item quantity="one">Showing %1$d of %2$d language</item>
     <item quantity="other">Showing %1$d of %2$d languages</item>
-  </plurals>
-  <plurals name="languages_count_all">
-    <item quantity="one">%1$d language</item>
-    <item quantity="other">%1$d languages</item>
   </plurals>
   <string name="about_developer">Developed and built by Animesh Ahilya</string>
   <string name="about_version_format">Version %1$s • 100%% Offline</string>
@@ -741,10 +736,9 @@
   <string name="dict_rule_read_in">%1$s, read in %2$s</string>
   <string name="category_reading">Reading</string>
   <string name="screen_sound_title">Sound</string>
-  <string name="screen_sound_summary">Pitch range, volume, smoother sound, pauses</string>
+  <string name="screen_sound_summary">Smoother sound, sound enhancement</string>
   <string name="screen_script_languages_title">Language for each script</string>
   <string name="screen_script_languages_summary">Like Hindi words in English text</string>
-  <string name="category_sound">Sound</string>
   <string name="setting_optimizer_modules_shown">Parts are now shown.</string>
   <string name="category_pauses">Pauses</string>
   <string name="category_speech_control">Speech control</string>
@@ -752,8 +746,8 @@
   <string name="setting_name_quoted_symbols_summary">“Press \'_\' to” as “press \'line\' to”</string>
   <string name="setting_allow_other_apps">Let other apps change settings</string>
   <string name="setting_allow_other_apps_summary">Tasker and similar apps can set speed, pitch, volume and punctuation</string>
-  <string name="screen_app_cards_title">Speech by app</string>
-  <string name="screen_app_cards_summary">Own speed, pitch and punctuation for each app, or keep apps from changing yours</string>
+  <string name="screen_app_cards_title">Apps and speech control</string>
+  <string name="screen_app_cards_summary">Each app\'s speed and punctuation, sleep timer, recent speech</string>
   <string name="category_all_apps">All apps</string>
   <string name="category_app_cards">Apps that have spoken</string>
   <string name="app_card_none">Apps show here once they have spoken with this engine.</string>
@@ -771,6 +765,13 @@
   <string name="recent_speech_spell">Spell</string>
   <string name="recent_speech_copy">Copy</string>
   <string name="recent_speech_copied">Copied</string>
+  <string name="category_symbols">Symbols and emoji</string>
+  <string name="screen_pronunciation_title">Pronunciation</string>
+  <string name="screen_pronunciation_summary">Dictionary, reading style, pauses</string>
+  <string name="category_dictionaries">Dictionaries</string>
+  <string name="category_switching">Switching</string>
+  <string name="screen_presets_summary">NVDA defaults and saved voice setups</string>
+  <string name="category_saved_presets">Saved presets</string>
   <string name="screen_presets_title">Presets</string>
   <string name="category_preset_files">Files</string>
   <string name="preset_save">Save current settings as a preset</string>

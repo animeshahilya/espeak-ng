@@ -65,22 +65,27 @@ Settings are grouped the way they appear in the app. The search button in the to
 
 - **Voice variant:** male 1–8, female 1–6, Klatt 1–6, about 250 character voices (such as Max and Edward), and young, old, croak and whisper. Variant files shared by NVDA users can be imported too.
 - **Speech rate**, with an optional **rate boost** (2× to 5×) for very fast listening.
-- **Pitch.**
+- **Pitch**, **volume** (up to 200%) and **pitch variation.**
+- **Hear the voice:** hear your current settings.
 - **Natural voices:** see [Natural voices](#natural-voices).
-- **Sound:** pitch variation, volume up to 200%, **Smoother sound** (a softer, less buzzy eSpeak), **Sound enhancement** (warmth, clarity, even loudness and more, each part on its own, with a preview), and how long pauses last.
+- **Sound:** **Smoother sound** (a softer, less buzzy eSpeak) and **Sound enhancement** (warmth, clarity, even loudness and more, each part on its own, with a preview).
 - **Voice list:** which languages show in Android's voice list, and favorite voices shown first.
-- **Test voice:** hear your current settings.
+- **Presets:** **Reset to NVDA defaults**, and named voice setups you switch from here, from a Quick Settings tile or from Tasker. Save and load them as files to share.
 
 ### Reading
 
 - **Speak punctuation:** None, Some, Most, All, or your own set of characters.
 - **Text and symbols**
-  - **Punctuation:** short tones for brackets and quotes, a symbol in quotes named by its meaning ("Press '_' to" as "press 'line' to"), and repeated characters read as "20 dashes" or shortened to three.
+  - **Symbols and emoji:** short tones for brackets and quotes, a symbol in quotes named by its meaning ("Press '_' to" as "press 'line' to"), repeated characters read as "20 dashes" or shortened to three, and emoji named or skipped.
   - **Capital letters:** say nothing, play a sound, raise the pitch, or say "capital", always or only when reading by character.
-  - **Reading:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions), emoji (named or skipped), phonetic letters (Alfa, Bravo), named Devanagari vowel signs, short pauses in long sentences without commas (English and Hindi), and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
-  - **Cleanup:** **Better pronunciation** (newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole), Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
+  - **Cleanup:** Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
+- **Pronunciation**
+  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole).
+  - **Reading style:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions) and phonetic letters (Alfa, Bravo).
+  - **Pauses:** how long pauses last, a gap between words, and short pauses in long sentences without commas (English and Hindi), with a preview.
+  - **Indian languages:** lakh, crore and rupees (₹1,00,000, 5L, 2cr), named Devanagari vowel signs, and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
 - **Numbers**
-  - **Format:** lakh, crore and rupees (₹1,00,000, 5L, 2cr) for Indian voices, and digit grouping: long numbers read whole, digit by digit, or in pairs or threes, with or without pauses, from a length you choose.
+  - **Format:** digit grouping: long numbers read whole, digit by digit, or in pairs or threes, with or without pauses, from a length you choose.
   - **Everyday:** money ($5.50 as "5 dollars 50 cents"), phone numbers, codes digit by digit (OTPs, PINs) and dates.
   - **Maths and notation:** maths, fractions, superscripts and subscripts, dimensions, temperatures, Roman numerals and ordinals.
   - Everything here is off by default except Indian numbering for Indian voices, and the page has a live preview.
@@ -90,14 +95,11 @@ Settings are grouped the way they appear in the app. The search button in the to
   - **Numbers and times** and **Language of emoji names:** which language reads them.
   - **Speech by language:** a speed, pitch and volume for each language, a pause or tone where the language changes, and which voice reads it inside other text.
   - **Try your own text:** speaks your text and shows which language and voice read each part.
-- **User dictionary:** see [User dictionary](#user-dictionary).
 
 ### More
 
-- **Speech by app:** a speed, pitch and punctuation for each app, or stop apps from changing your rate, pitch and volume; **Recent speech** (hear what was just said again, slowly or spelled, or copy it; nothing is kept unless you add its Quick Settings tile, and only for 5 minutes); **Let other apps change settings** (Tasker and similar apps); and a **Sleep timer** that stops reading apps after a set time while the screen reader keeps talking.
+- **Apps and speech control:** a speed, pitch and punctuation for each app, or stop apps from changing your rate, pitch and volume; **Recent speech** (hear what was just said again, slowly or spelled, or copy it; nothing is kept unless you add its Quick Settings tile, and only for 5 minutes); **Let other apps change settings** (Tasker and similar apps); and a **Sleep timer** that stops reading apps after a set time while the screen reader keeps talking.
 - **Backup and about**
-  - **Recommended reading style** in one tap.
-  - **Presets:** named voice setups you switch from here, from a Quick Settings tile or from Tasker. Save and load them as files to share.
   - **Backup and restore** of all settings and your dictionary in one file, **Import voice or dictionary**, and **Export activity log** for troubleshooting.
   - **About** and **Check for updates.**
 

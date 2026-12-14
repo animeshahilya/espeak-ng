@@ -36,6 +36,20 @@
         android:key="espeak_pitch"
         android:title="@string/setting_default_pitch"
         android:icon="@drawable/ic_tune" />
+    <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
+        android:key="espeak_volume"
+        android:title="@string/espeak_volume"
+        android:icon="@drawable/ic_volume_up" />
+    <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
+        android:key="espeak_pitch_range"
+        android:title="@string/espeak_pitch_range"
+        android:icon="@drawable/ic_show_chart" />
+    <!-- not on Wear -->
+    <Preference
+        android:key="action_test_voice"
+        android:title="@string/test_voice_title"
+        android:summary="@string/test_voice_summary"
+        android:icon="@drawable/ic_play_circle" />
     <!-- not on Wear. Natural (Piper) voices: per-language choice between
          eSpeak and a downloaded neural voice. PiperSettings fills in the
          per-language rows and the download/manage actions. -->
@@ -112,67 +126,47 @@
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <!-- not on Wear -->
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:key="category_natural_switching"
+          android:title="@string/category_natural_switching"
+          app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            android:key="piper_switch_languages"
+            android:title="@string/setting_natural_switching"
+            android:summary="@string/setting_natural_switching_summary"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
-    <!-- Sound: pitch range and volume, the smoother-sound switch and
-         the audio optimizer, with the pause lengths. -->
+    <!-- Sound: changes to how eSpeak itself sounds. Every row is an extra, so the page is hidden until advanced options are on. -->
     <PreferenceScreen
         android:key="sub_sound"
         android:title="@string/screen_sound_title"
         android:summary="@string/screen_sound_summary"
         android:icon="@drawable/ic_tune">
-      <!-- No title: the screen itself is "Sound"; a same-named inner heading
-           only repeated it in heading navigation. -->
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          app:iconSpaceReserved="false">
-        <!-- not on Wear -->
-        <Preference
-            android:key="action_preview_pauses"
-            android:title="@string/test_audio_optimizer_title"
-            app:iconSpaceReserved="false" />
-        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
-            android:key="espeak_pitch_range"
-            android:title="@string/espeak_pitch_range"
-            app:iconSpaceReserved="false" />
-        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
-            android:key="espeak_volume"
-            android:title="@string/espeak_volume"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_smooth_harmonics"
-            android:title="@string/setting_smooth_harmonics"
-            android:summary="@string/setting_smooth_harmonics_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            android:key="espeak_audio_optimizer_level"
-            android:title="@string/setting_audio_optimizer"
-            android:entries="@array/audio_profile_entries"
-            android:entryValues="@array/audio_profile_values"
-            android:defaultValue="off"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <!-- shown only for the Custom preset, the one that reads them -->
-        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
-            android:key="espeak_opt_parts"
-            android:title="@string/category_optimizer_modules"
-            android:entries="@array/optimizer_parts_entries"
-            android:entryValues="@array/optimizer_parts_values"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_pauses"
-          app:iconSpaceReserved="false">
-        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
-            android:key="espeak_pause_scale"
-            android:title="@string/setting_pause_scale"
-            app:iconSpaceReserved="false" />
-        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
-            android:key="espeak_wordgap"
-            android:title="@string/setting_wordgap"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <SwitchPreferenceCompat
+          android:key="espeak_smooth_harmonics"
+          android:title="@string/setting_smooth_harmonics"
+          android:summary="@string/setting_smooth_harmonics_summary"
+          android:defaultValue="false"
+          app:iconSpaceReserved="false" />
+      <ListPreference
+          android:key="espeak_audio_optimizer_level"
+          android:title="@string/setting_audio_optimizer"
+          android:entries="@array/audio_profile_entries"
+          android:entryValues="@array/audio_profile_values"
+          android:defaultValue="off"
+          app:useSimpleSummaryProvider="true"
+          app:iconSpaceReserved="false" />
+      <!-- shown only for the Custom preset, the one that reads them -->
+      <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+          android:key="espeak_opt_parts"
+          android:title="@string/category_optimizer_modules"
+          android:entries="@array/optimizer_parts_entries"
+          android:entryValues="@array/optimizer_parts_values"
+          app:iconSpaceReserved="false" />
     </PreferenceScreen>
-
     <!-- not on Wear -->
     <PreferenceScreen
         android:key="sub_voice_list"
@@ -189,13 +183,36 @@
           android:summary="@string/setting_favorite_voices_summary"
           app:iconSpaceReserved="false" />
     </PreferenceScreen>
-
-    <!-- not on Wear -->
-    <Preference
-        android:key="action_test_voice"
-        android:title="@string/test_voice_title"
-        android:summary="@string/test_voice_summary"
-        android:icon="@drawable/ic_play_circle" />
+    <!-- not on Wear. Presets: whole voice setups, and the way back to NVDA's. -->
+    <PreferenceScreen
+        android:key="sub_presets"
+        android:title="@string/screen_presets_title"
+        android:summary="@string/screen_presets_summary"
+        android:icon="@drawable/ic_bookmark">
+      <Preference
+          android:key="action_nvda_defaults"
+          android:title="@string/setting_nvda_defaults"
+          android:summary="@string/setting_nvda_defaults_summary"
+          app:iconSpaceReserved="false" />
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:key="category_preset_list"
+          android:title="@string/category_saved_presets"
+          app:iconSpaceReserved="false" />
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:title="@string/category_preset_files"
+          app:iconSpaceReserved="false">
+        <Preference
+            android:key="action_save_profile"
+            android:title="@string/setting_save_profile"
+            android:summary="@string/setting_save_profile_summary"
+            app:iconSpaceReserved="false" />
+        <Preference
+            android:key="action_load_profile"
+            android:title="@string/setting_load_profile"
+            android:summary="@string/setting_load_profile_summary"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+    </PreferenceScreen>
   </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
 
   <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
@@ -210,7 +227,7 @@
         android:summary="@string/screen_text_processing_summary"
         android:icon="@drawable/ic_article">
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_punctuation"
+          android:title="@string/category_symbols"
           app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             android:key="espeak_punctuation_sounds"
@@ -230,6 +247,15 @@
             android:entries="@array/repeated_chars_entries"
             android:entryValues="@array/repeated_chars_values"
             android:defaultValue="off"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- not on Wear -->
+        <ListPreference
+            android:key="espeak_emoji_processing"
+            android:title="@string/setting_emoji_processing"
+            android:entries="@array/emoji_processing_entries"
+            android:entryValues="@array/emoji_processing_values"
+            android:defaultValue="announce"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
@@ -254,92 +280,8 @@
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_reading_modes"
-          app:iconSpaceReserved="false">
-        <!-- not on Wear -->
-        <Preference
-            android:key="action_preview_reading"
-            android:title="@string/test_reading_title"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            android:key="espeak_reading_mode"
-            android:title="@string/setting_reading_mode"
-            android:entries="@array/reading_mode_entries"
-            android:entryValues="@array/reading_mode_values"
-            android:defaultValue="normal"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            android:key="espeak_intonation_style"
-            android:title="@string/setting_intonation_style"
-            android:entries="@array/intonation_style_entries"
-            android:entryValues="@array/intonation_style_values"
-            android:defaultValue="natural"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <!-- not on Wear -->
-        <ListPreference
-            android:key="espeak_emoji_processing"
-            android:title="@string/setting_emoji_processing"
-            android:entries="@array/emoji_processing_entries"
-            android:entryValues="@array/emoji_processing_values"
-            android:defaultValue="announce"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <!-- not on Wear -->
-        <ListPreference
-            android:key="espeak_phonetic_letters"
-            android:title="@string/setting_nato_spelling"
-            android:entries="@array/phonetic_letters_entries"
-            android:entryValues="@array/phonetic_letters_values"
-            android:defaultValue="off"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_phrase_pauses"
-            android:title="@string/setting_phrase_pauses"
-            android:summary="@string/setting_phrase_pauses_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <!-- Indian languages only: hidden unless an Indian voice is selected
-           (SettingsBuilder). -->
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:key="category_indian_languages"
-          android:title="@string/category_indian_languages"
-          app:iconSpaceReserved="false">
-        <ListPreference
-            android:key="espeak_indian_numbering_voices"
-            android:title="@string/setting_indian_numbering"
-            android:entries="@array/indian_numbering_entries"
-            android:entryValues="@array/indian_numbering_values"
-            android:defaultValue="indian"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <!-- not on Wear -->
-        <SwitchPreferenceCompat
-            android:key="espeak_spoken_diacritics"
-            android:title="@string/setting_spoken_diacritics"
-            android:summary="@string/setting_spoken_diacritics_summary"
-            android:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <!-- not on Wear -->
-        <SwitchPreferenceCompat
-            android:key="espeak_hinglish"
-            android:title="@string/setting_hinglish"
-            android:summary="@string/setting_hinglish_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_smart_text"
           app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_better_pronunciation"
-            android:title="@string/setting_better_pronunciation"
-            android:summary="@string/setting_better_pronunciation_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="espeak_clean_markdown"
             android:title="@string/setting_clean_markdown"
@@ -376,6 +318,114 @@
             android:title="@string/setting_unicode_normalization"
             android:summary="@string/setting_unicode_normalization_summary"
             android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+    </PreferenceScreen>
+    <!-- Pronunciation: the user dictionary, reading style, pauses and the Indian-language rows. -->
+    <PreferenceScreen
+        android:key="sub_pronunciation"
+        android:title="@string/screen_pronunciation_title"
+        android:summary="@string/screen_pronunciation_summary"
+        android:icon="@drawable/ic_dictionary">
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:title="@string/category_dictionaries"
+          app:iconSpaceReserved="false">
+        <Preference
+            android:key="espeak_user_dictionary"
+            android:title="@string/setting_user_dictionary"
+            android:summary="@string/setting_user_dictionary_summary"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="espeak_better_pronunciation"
+            android:title="@string/setting_better_pronunciation"
+            android:summary="@string/setting_better_pronunciation_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:title="@string/category_reading_modes"
+          app:iconSpaceReserved="false">
+        <!-- not on Wear -->
+        <Preference
+            android:key="action_preview_reading"
+            android:title="@string/test_reading_title"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="espeak_reading_mode"
+            android:title="@string/setting_reading_mode"
+            android:entries="@array/reading_mode_entries"
+            android:entryValues="@array/reading_mode_values"
+            android:defaultValue="normal"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="espeak_intonation_style"
+            android:title="@string/setting_intonation_style"
+            android:entries="@array/intonation_style_entries"
+            android:entryValues="@array/intonation_style_values"
+            android:defaultValue="natural"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- not on Wear -->
+        <ListPreference
+            android:key="espeak_phonetic_letters"
+            android:title="@string/setting_nato_spelling"
+            android:entries="@array/phonetic_letters_entries"
+            android:entryValues="@array/phonetic_letters_values"
+            android:defaultValue="off"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:title="@string/category_pauses"
+          app:iconSpaceReserved="false">
+        <!-- not on Wear -->
+        <Preference
+            android:key="action_preview_pauses"
+            android:title="@string/test_audio_optimizer_title"
+            app:iconSpaceReserved="false" />
+        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
+            android:key="espeak_pause_scale"
+            android:title="@string/setting_pause_scale"
+            app:iconSpaceReserved="false" />
+        <com.animeshahilya.espeakng.ui.preference.SeekBarPreference
+            android:key="espeak_wordgap"
+            android:title="@string/setting_wordgap"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="espeak_phrase_pauses"
+            android:title="@string/setting_phrase_pauses"
+            android:summary="@string/setting_phrase_pauses_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
+      <!-- Indian languages only: hidden unless an Indian voice is selected
+           (SettingsBuilder). -->
+      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
+          android:key="category_indian_languages"
+          android:title="@string/category_indian_languages"
+          app:iconSpaceReserved="false">
+        <ListPreference
+            android:key="espeak_indian_numbering_voices"
+            android:title="@string/setting_indian_numbering"
+            android:entries="@array/indian_numbering_entries"
+            android:entryValues="@array/indian_numbering_values"
+            android:defaultValue="indian"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <!-- not on Wear -->
+        <SwitchPreferenceCompat
+            android:key="espeak_spoken_diacritics"
+            android:title="@string/setting_spoken_diacritics"
+            android:summary="@string/setting_spoken_diacritics_summary"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <!-- not on Wear -->
+        <SwitchPreferenceCompat
+            android:key="espeak_hinglish"
+            android:title="@string/setting_hinglish"
+            android:summary="@string/setting_hinglish_summary"
+            android:defaultValue="false"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
@@ -445,7 +495,7 @@
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_reading"
+          android:title="@string/category_switching"
           app:iconSpaceReserved="false">
         <ListPreference
             android:key="espeak_numbers_language"
@@ -568,18 +618,6 @@
               app:iconSpaceReserved="false" />
         </PreferenceScreen>
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <!-- not on Wear -->
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:key="category_natural_switching"
-          android:title="@string/category_natural_switching"
-          app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="piper_switch_languages"
-            android:title="@string/setting_natural_switching"
-            android:summary="@string/setting_natural_switching_summary"
-            android:defaultValue="true"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <!-- LanguageCards fills this in -->
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:key="category_language_cards"
@@ -588,11 +626,6 @@
           app:iconSpaceReserved="false">
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
-    <Preference
-        android:key="espeak_user_dictionary"
-        android:title="@string/setting_user_dictionary"
-        android:summary="@string/setting_user_dictionary_summary"
-        android:icon="@drawable/ic_dictionary" />
   </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
 
   <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
@@ -648,41 +681,11 @@
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
-
     <PreferenceScreen
         android:key="sub_tools_backup"
         android:title="@string/screen_tools_title"
         android:summary="@string/screen_tools_summary"
         android:icon="@drawable/ic_backup">
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:key="category_presets"
-          android:title="@string/category_presets"
-          app:iconSpaceReserved="false">
-        <Preference
-            android:key="action_nvda_defaults"
-            android:title="@string/setting_nvda_defaults"
-            android:summary="@string/setting_nvda_defaults_summary"
-            app:iconSpaceReserved="false" />
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:key="category_preset_list"
-          android:title="@string/screen_presets_title"
-          app:iconSpaceReserved="false" />
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_preset_files"
-          app:iconSpaceReserved="false">
-        <Preference
-            android:key="action_save_profile"
-            android:title="@string/setting_save_profile"
-            android:summary="@string/setting_save_profile_summary"
-            app:iconSpaceReserved="false" />
-        <Preference
-            android:key="action_load_profile"
-            android:title="@string/setting_load_profile"
-            android:summary="@string/setting_load_profile_summary"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:key="category_data"
           android:title="@string/category_data_management"
