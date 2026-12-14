@@ -1016,7 +1016,8 @@ public final class PiperEngine {
             final Tashkeel.Result vowelled = config.tashkeel
                     ? Tashkeel.apply(model.file.getParentFile(), text) : null;
             final String said = vowelled != null ? vowelled.text : text;
-            final String raw = phonemizer.phonemize(config.espeakVoice, said, config.wantsTies());
+            final String raw = PiperPhonemes.doubledStops(config.espeakVoice,
+                    phonemizer.phonemize(config.espeakVoice, said, config.wantsTies()));
             if (raw == null) {
                 return null;
             }

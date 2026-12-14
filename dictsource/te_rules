@@ -26,6 +26,10 @@
 .group క
 	క	ka
 	క (B	k
+	క్క	k:a	// long stop, not two releases
+	క్క (B	k:
+	క్ఖ	k#:a
+	క్ఖ (B	k#:
 
 .group ఖ
 	ఖ	k#a
@@ -34,6 +38,10 @@
 .group గ
 	గ	ga
 	గ (B	g
+	గ్గ	g:a	// long stop, not two releases
+	గ్గ (B	g:
+	గ్ఘ	g#:a
+	గ్ఘ (B	g#:
 
 .group ఘ
 	ఘ	g#a
@@ -46,6 +54,10 @@
 .group చ
 	చ	ca
 	చ (B	c
+	చ్చ	c:a	// long stop, not two releases
+	చ్చ (B	c:
+	చ్ఛ	c#:a
+	చ్ఛ (B	c#:
 
 .group ఛ
 	ఛ	c#a
@@ -54,6 +66,10 @@
 .group జ
 	జ	Ja
 	జ (B	J
+	జ్జ	J:a	// long stop, not two releases
+	జ్జ (B	J:
+	జ్ఝ	J#:a
+	జ్ఝ (B	J#:
 	జ్ఞ 	gna
 	జ్ఞ (B	gn
 
@@ -69,6 +85,10 @@
 .group ట
 	ట	t.a
 	ట (B	t.
+	ట్ట	t.:a	// long stop, not two releases
+	ట్ట (B	t.:
+	ట్ఠ	t.#:a
+	ట్ఠ (B	t.#:
 
 .group ఠ
 	ఠ	t.#a
@@ -77,6 +97,10 @@
 .group డ
 	డ	d.a
 	డ (B	d.
+	డ్డ	d.:a	// long stop, not two releases
+	డ్డ (B	d.:
+	డ్ఢ	d.#:a
+	డ్ఢ (B	d.#:
 
 .group ఢ
 	ఢ	d.#a
@@ -89,6 +113,10 @@
 .group త
 	త	ta
 	త (B	t
+	త్త	t:a	// long stop, not two releases
+	త్త (B	t:
+	త్థ	t#:a
+	త్థ (B	t#:
 
 .group థ
 	థ	t#a
@@ -97,6 +125,10 @@
 .group ద
 	ద	da
 	ద (B	d
+	ద్ద	d:a	// long stop, not two releases
+	ద్ద (B	d:
+	ద్ధ	d#:a
+	ద్ధ (B	d#:
 
 .group ధ
 	ధ	d#a
@@ -109,6 +141,10 @@
 .group ప
 	ప	pa
 	ప (B	p
+	ప్ప	p:a	// long stop, not two releases
+	ప్ప (B	p:
+	ప్ఫ	p#:a
+	ప్ఫ (B	p#:
 
 .group ఫ
 	ఫ	p#a
@@ -117,6 +153,10 @@
 .group బ
 	బ	ba
 	బ (B	b
+	బ్బ	b:a	// long stop, not two releases
+	బ్బ (B	b:
+	బ్భ	b#:a
+	బ్భ (B	b#:
 
 .group భ
 	భ	b#a

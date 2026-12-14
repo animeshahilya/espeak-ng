@@ -42,6 +42,21 @@ class LanguageScriptTests(unittest.TestCase):
 		self.assertEqual([("th", "สวัสดี "), ("en", "OK")], natural.script_runs("สวัสดี OK", "th"))
 
 
+class DoubledStopsTests(unittest.TestCase):
+	# Same cases as PiperPhonemesTest.teluguTamilLongStopsReachVoicesDoubled.
+	NEW = "S\x1f0\x1f4\x1f\u02c8ik\u02d0a\u0256a b\u02c8ud\u02b0\u02d0i p\u02c8a\u02d0d\u0289\u0261a\u02d0p\u02d0\u0289"
+	OLD = "S\x1f0\x1f4\x1f\u02c8ikka\u0256a b\u02c8udd\u02b0i p\u02c8a\u02d0d\u0289\u0261a\u02d0pp\u0289"
+
+	def test_telugu_tamil_doubled(self):
+		self.assertEqual(natural.doubled_stops("te", self.NEW), self.OLD)
+		self.assertEqual(natural.doubled_stops("ta", self.NEW), self.OLD)
+
+	def test_other_languages_unchanged(self):
+		self.assertEqual(natural.doubled_stops("kn", self.NEW), self.NEW)
+		self.assertEqual(natural.doubled_stops("hi", self.NEW), self.NEW)
+		self.assertIsNone(natural.doubled_stops("te", None))
+
+
 class SentenceChunksTests(unittest.TestCase):
 	def test_abbreviations_and_decimals_not_split(self):
 		sentences = natural.text_sentences("Dr. Smith paid Rs. 3.5 million in U.S. dollars! Next?")

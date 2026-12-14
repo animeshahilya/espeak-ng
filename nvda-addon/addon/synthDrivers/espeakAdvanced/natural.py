@@ -421,6 +421,17 @@ def sentence_chunks(text, model_speed=1.0):
 	return out
 
 
+# A stop with the length mark (Telugu/Tamil since upstream PRs 2834/2823).
+_LONG_STOP = re.compile("([kgcɟʈɖtdpb])([ʰʱ]?)ː")
+
+
+def doubled_stops(voice, raw):
+	"""Telugu/Tamil long stops ("kː") spelled doubled again, as every natural voice of theirs was trained (PiperPhonemes.doubledStops)."""
+	if not raw or not voice or "ː" not in raw or voice.lower().split("-")[0] not in ("te", "ta"):
+		return raw
+	return _LONG_STOP.sub(r"\1\1\2", raw)
+
+
 def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
 	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
 	ptr = nv.nv_phonemize((voice or "en").encode(), text.encode("utf-8", "ignore"), tie)
@@ -430,6 +441,7 @@ def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
 		raw = ctypes.string_at(ptr).decode("utf-8", "replace")
 	finally:
 		nv.nv_free(ptr)
+	raw = doubled_stops(voice, raw)
 	chunks, ipa = [], ""
 	for record in raw.split(RECORD_SEP):
 		fields = record.split(FIELD_SEP)

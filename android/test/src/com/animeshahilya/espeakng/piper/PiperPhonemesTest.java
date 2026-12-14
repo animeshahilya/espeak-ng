@@ -23,6 +23,23 @@ import static org.junit.Assert.*;
 public class PiperPhonemesTest {
 
     /**
+     * Telugu/Tamil eSpeak now writes a doubled stop as a long one (upstream
+     * PRs 2834/2823); their natural voices were trained on the doubled
+     * spelling and get it back - IPA taken from the host build before/after.
+     */
+    @Test
+    public void teluguTamilLongStopsReachVoicesDoubled() {
+        final String rec = "S\u001f0\u001f4\u001f\u02c8ik\u02d0a\u0256a b\u02c8ud\u02b0\u02d0i p\u02c8a\u02d0d\u0289\u0261a\u02d0p\u02d0\u0289";
+        final String old = "S\u001f0\u001f4\u001f\u02c8ikka\u0256a b\u02c8udd\u02b0i p\u02c8a\u02d0d\u0289\u0261a\u02d0pp\u0289";
+        assertEquals(old, PiperPhonemes.doubledStops("te", rec));
+        assertEquals(old, PiperPhonemes.doubledStops("ta", rec));
+        // Long vowels stay, and other languages keep their long consonants.
+        assertEquals(rec, PiperPhonemes.doubledStops("kn", rec));
+        assertEquals(rec, PiperPhonemes.doubledStops("hi", rec));
+        assertNull(PiperPhonemes.doubledStops("te", null));
+    }
+
+    /**
      * Vekol (Central Kurdish) reads letters and knows only Sorani ones: text
      * typed from an Arabic keyboard (ك ي ة, FLEURS has "پێشبڕكێ") is folded by
      * its config's text_fold instead of losing those letters, one for one.

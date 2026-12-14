@@ -31,6 +31,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Added Coptic.
    *  Kurdish reads amounts before the currency ("€5" is "pênc euro") and ranges with "heta".
    *  Fixes for Kyrgyz, Uzbek, Russian, Hebrew, Arabic, Amharic, Tigrinya, Abkhaz, Cantonese numbers and English abbreviations such as "Mr.".
+   *  Telugu and Tamil say a doubled consonant such as క్క or க்க as one long sound, not two.
 *  **Fixes**:
    *  Fixed rare crashes when reading Roman numerals, empty punctuation groups, long words or inline phonemes.
    *  Fewer cases where speech stopped or hung after an error.

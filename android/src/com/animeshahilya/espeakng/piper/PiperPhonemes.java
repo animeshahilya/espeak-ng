@@ -392,6 +392,27 @@ public final class PiperPhonemes {
      * @param oldEspeak the voice was trained with piper 1.0-1.2 (or does not
      *                  say), i.e. on rhasspy's 2023 eSpeak NG
      */
+    /** A stop with the length mark: "kː", "dʰː" (Telugu/Tamil since upstream PRs 2834/2823). */
+    private static final Pattern LONG_STOP = Pattern.compile("([kgcɟʈɖtdpb])([ʰʱ]?)ː");
+
+    /**
+     * Telugu and Tamil eSpeak write a doubled stop as one long stop ("kː");
+     * every natural voice that reads their IPA (Piper, Paradee, RL10x Indic)
+     * was trained on the earlier "kk" / "ddʰ", so the phonemizer's records
+     * are spelled that way again for all of them. Byte-identical to the
+     * previous IPA over the voice-eval te/ta corpora (Tamil differs only in
+     * where a secondary stress falls, which is kept).
+     */
+    static String doubledStops(String espeakVoice, String records) {
+        if (records == null || espeakVoice == null || records.indexOf('ː') < 0) {
+            return records;
+        }
+        final String voice = espeakVoice.toLowerCase(Locale.ROOT);
+        final String lang = voice.indexOf('-') > 0 ? voice.substring(0, voice.indexOf('-')) : voice;
+        return lang.equals("te") || lang.equals("ta")
+                ? LONG_STOP.matcher(records).replaceAll("$1$1$2") : records;
+    }
+
     static Spelling[] trainedSpellings(String espeakVoice, boolean oldEspeak) {
         if (espeakVoice == null) {
             return NO_SPELLINGS;

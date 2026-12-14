@@ -82,6 +82,8 @@ test_phon en "d'0l3 f'aIv" "\$5" "en keeps the currency word first"
 # Indian style (lakh, crore)
 
 echo "... kn (Kannada)"
+test_phon ta ";'et.:U p'at:U m'up:VdU" "8 10 30" "doubled stops in tens"
+test_phon ta ";'en.bVt:,U;et.:U" "88" "doubled stops in 88"
 test_phon kn "'en.t.u 'ombat:u h'at:u hat:'ombat:u" "8 9 10 19" "units and teens"
 test_phon kn "'ip:at:u ,ip:at:'aIdu m'u:vat:u n'alav,at:e:l.u t'ombat:u t'ombat:,ombat:u" "20 25 30 47 90 99" "tens"
 test_phon kn "n'a:nu:*u 'ondu s'a:vi*,ada ,omba,inu:*a: n'alav,at:e:l.u" "400 1947" "hundreds and thousands"
