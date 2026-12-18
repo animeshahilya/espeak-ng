@@ -471,8 +471,10 @@ def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
 class Voice:
 	"""One installed voice; subclasses build model inputs."""
 
+	min_model_speed = 0.5
 	max_model_speed = 1.8
 	pocket = False
+	_NON_SPEECH_KEYS = ("^", "$", "<sp>", "_", " ", ",", ".", "?", "!", ";", ":", "—", "…", '"', "“", "”", "(", ")")
 
 	def __init__(self, nv, config, files, threads):
 		self.nv, self.config, self.files = nv, config, files
@@ -488,8 +490,20 @@ class Voice:
 	def close(self):
 		self.session.close()
 
+	def target_speed(self, speed):
+		"""Effective speech rate after per-voice pacing (Android TinyVoca.pace / TinyIndic.pace)."""
+		return speed
+
+	def clamp_model_speed(self, target):
+		return max(self.min_model_speed, min(self.max_model_speed, target))
+
 	def model_speed(self, speed):
-		return max(0.5, min(self.max_model_speed, speed))
+		return self.clamp_model_speed(self.target_speed(speed))
+
+	def _has_speech(self, ids, extra=()):
+		c_ids = self.config.ids
+		non_speech = {c_ids[k][0] for k in self._NON_SPEECH_KEYS if k in c_ids and c_ids[k]} | set(extra)
+		return any(t not in non_speech for t in ids)
 
 	def chunks(self, text):
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text)
@@ -612,8 +626,8 @@ class KittenVoice(Voice):
 	def open(self, path, threads, fold=False):
 		return Session(self.nv, path, threads, optimized_copy(path), True)
 
-	def model_speed(self, speed):
-		return super().model_speed(slow_above_normal(speed))
+	def target_speed(self, speed):
+		return slow_above_normal(speed)
 
 	def chunks(self, text):
 		tie = ord("^") if self.config.replace else 0
@@ -646,6 +660,8 @@ class KittenVoice(Voice):
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
+		if not self._has_speech(ids, extra=(0, 10)):
+			return None
 		if self.styles is None:
 			# The voice's style pack (510 x 256 floats, 0.5 MB), read once instead of per chunk.
 			with open(self.files("style.bin"), "rb") as f:
@@ -673,6 +689,8 @@ class ParadeeVoice(KittenVoice):
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
+		if not self._has_speech(ids, extra=(0, 10)):
+			return None
 		feeds = {
 			"input_ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)]),
 			"speed": Tensor.make(self.nv, FLOAT, [model_speed], [1]),
@@ -782,17 +800,17 @@ class TinyVocaVoice(Voice):
 				pass
 			raise
 
-	def model_speed(self, speed):
+	def target_speed(self, speed):
 		"""Pace like the Piper voices at the same setting (TinyVoca.pace, TinyIndic.pace)."""
 		if self.config.indic:
-			return super().model_speed(slow_above_normal(speed))
+			return slow_above_normal(speed)
 		at, pace = self._PACE_AT, self._PACE
 		m = max(at[0], min(at[-1], speed))
 		i = 1
 		while i < len(at) - 1 and m > at[i]:
 			i += 1
 		t = (m - at[i - 1]) / (at[i] - at[i - 1])
-		return super().model_speed(speed * (pace[i - 1] + t * (pace[i] - pace[i - 1])))
+		return speed * (pace[i - 1] + t * (pace[i] - pace[i - 1]))
 
 	def chunks(self, text):
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
@@ -854,6 +872,8 @@ class TinyVocaVoice(Voice):
 	def render(self, chunk, model_speed):
 		indic = self.config.indic
 		tokens, stress = tiny_indic_ids(chunk, indic, self.config.ids) if indic else self.ids(chunk)
+		if not self._has_speech(tokens):
+			return None
 		n = len(tokens)
 		one = [] if indic else [1]  # the Indic export takes true scalars
 		feeds = {
@@ -926,15 +946,12 @@ class _SentencePiece:
 class PocketVoice(Voice):
 	"""Kyutai Pocket TTS 18M: a flow LM stepped frame by frame, Mimi decoding as it goes."""
 
+	# Pocket takes no model speed input (Android: modelSpeed 1f, libsonic
+	# does the rest): clamping to 1.0 leaves sonic to handle all rate scaling
+	# including slow speeds below 1.0.
+	min_model_speed = 1.0
 	max_model_speed = 1.0
 	pocket = True
-
-	def model_speed(self, speed):
-		# Pocket takes no model speed input (Android: modelSpeed 1f, libsonic
-		# does the rest): the base clamp would spend a slow rate in the model
-		# (0.6 -> 0.6) and leave the sonic stretch at eff/model = 1.0, i.e.
-		# slow rates were silently ignored below normal speed.
-		return 1.0
 	FIRST_FRAMES = 2
 
 	def __init__(self, nv, config, files, threads):
@@ -1255,8 +1272,9 @@ class Engine:
 
 	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped):
 		rate = voice.config.sample_rate
-		eff_speed = 1.0 if (voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4) else speed
-		model_speed = voice.model_speed(eff_speed)
+		asked_speed = 1.0 if (voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4) else speed
+		eff_speed = voice.target_speed(asked_speed)
+		model_speed = voice.clamp_model_speed(eff_speed)
 		nv = self.nv
 		sonic = nv.nv_sonic_open(rate, eff_speed / model_speed, pitch, rate / out_rate, volume)
 		if not sonic:

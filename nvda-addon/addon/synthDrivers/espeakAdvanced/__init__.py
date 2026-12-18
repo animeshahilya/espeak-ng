@@ -378,8 +378,11 @@ class SynthDriver(_driver.SynthDriver):
 		def toEspeak(lang, item):
 			if espeak and espeakLang[0] != lang:
 				flushEspeak()
-			if not espeak and prosody:
-				espeak.extend(prosody.values())
+			if not espeak:
+				if prosody:
+					espeak.extend(prosody.values())
+				if characters and not isinstance(item, CharacterModeCommand):
+					espeak.append(CharacterModeCommand(True))
 			espeakLang[0] = lang
 			espeak.append(item)
 

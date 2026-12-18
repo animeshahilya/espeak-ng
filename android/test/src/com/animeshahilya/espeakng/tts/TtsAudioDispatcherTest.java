@@ -486,4 +486,38 @@ public class TtsAudioDispatcherTest {
         dispatcher.finish();
         assertEquals(3, written.size());
     }
+
+    @Test
+    public void sinkRejectionAfterAudioStartedSkipsTrailingFade() {
+        final java.util.concurrent.atomic.AtomicInteger audioCalls = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger abortCalls = new java.util.concurrent.atomic.AtomicInteger();
+
+        TtsAudioDispatcher.AudioSink rejectingSink = new TtsAudioDispatcher.AudioSink() {
+            @Override public int getMaxBufferSize() { return 64; }
+            @Override public int audioAvailable(byte[] buffer, int offset, int length) {
+                return audioCalls.incrementAndGet() == 1 ? 0 : -1;
+            }
+            @Override public void rangeStart(int markerInFrames, int start, int end) {}
+            @Override public void done() {}
+            @Override public void error(int errorCode) {}
+        };
+
+        AudioOptimizer optimizer = new AudioOptimizer(22050, "custom",
+                false, false, false, false, true, false, false, 175, false);
+        TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
+                rejectingSink, optimizer, null, "Hello", 0, 5, null, null, abortCalls::incrementAndGet);
+
+        byte[] pcm = new byte[256];
+        for (int i = 0; i < pcm.length; i += 2) {
+            short val = 10000;
+            pcm[i] = (byte) (val & 0xFF);
+            pcm[i + 1] = (byte) ((val >> 8) & 0xFF);
+        }
+
+        assertFalse(dispatcher.writeAudio(pcm));
+        assertTrue(dispatcher.isStopped());
+        assertEquals(1, abortCalls.get());
+        // Chunk 0 succeeded, chunk 1 was rejected; finally must not flush trailing fade back to rejecting sink.
+        assertEquals(2, audioCalls.get());
+    }
 }

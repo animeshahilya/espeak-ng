@@ -465,6 +465,8 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 							out.append(f'<prosody pitch="{int(round(it.multiplier * 100))}%">')
 						elif isinstance(it, RateCommand) and it.multiplier != 1:
 							out.append(f'<prosody rate="{int(round(it.multiplier * 100))}%">')
+						elif isinstance(it, CharacterModeCommand):
+							out.append(f'<char state="{int(bool(it.state))}">')
 						elif isinstance(it, str):
 							out.append(it)
 					mod._espeak.speak("".join(out))
@@ -586,6 +588,138 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		})()
 		_, _, np_mod = self._load_package_modules(with_panel=True)
 		self.assertEqual(1700, np_mod._totalInstalledBytes(fake_store, ["v1", "v2"]))
+
+	def test_voice_target_speed_and_engine_sonic_ratio(self):
+		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
+		tv = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
+		tv.config = natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json"))
+		self.assertAlmostEqual(0.876, tv.target_speed(1.0), places=6)
+		self.assertAlmostEqual(0.876, tv.clamp_model_speed(tv.target_speed(1.0)), places=6)
+		self.assertAlmostEqual(0.876, tv.model_speed(1.0), places=6)
+		self.assertAlmostEqual(1.6 * 0.796, tv.target_speed(1.6), places=6)
+		self.assertAlmostEqual(1.25, tv.model_speed(1.6), places=6)
+
+		kv = natural.KittenVoice.__new__(natural.KittenVoice)
+		kv.config = type("Cfg", (), {"sample_rate": 24000, "normal_speed_short_input": False})()
+		self.assertAlmostEqual(1.0, kv.target_speed(1.0), places=6)
+		self.assertAlmostEqual(natural.slow_above_normal(1.5), kv.target_speed(1.5), places=6)
+		self.assertAlmostEqual(1.25, kv.model_speed(1.5), places=6)
+
+		pv = natural.PocketVoice.__new__(natural.PocketVoice)
+		self.assertAlmostEqual(0.6, pv.target_speed(0.6), places=6)
+		self.assertAlmostEqual(1.0, pv.model_speed(0.6), places=6)
+
+		sonic_calls = []
+		fake_nv = type("FakeNv", (), {
+			"nv_sonic_open": staticmethod(lambda rate, speed, pitch, ratio, vol: sonic_calls.append((rate, speed, pitch, ratio, vol)) or 1),
+			"nv_sonic_close": staticmethod(lambda handle: None),
+		})()
+		eng = natural.Engine.__new__(natural.Engine)
+		eng.nv = fake_nv
+		tv.nv = fake_nv
+		tv.chunks = lambda text: []
+		kv.nv = fake_nv
+		kv.chunks = lambda text: []
+
+		eng._speak(tv, "hello", 22050, 1.0, 1.0, 1.0, lambda b: None, lambda: False)
+		eng._speak(kv, "hello", 22050, 1.5, 1.0, 1.0, lambda b: None, lambda: False)
+		self.assertAlmostEqual(1.0, sonic_calls[0][1], places=6)
+		self.assertAlmostEqual(natural.slow_above_normal(1.5) / 1.25, sonic_calls[1][1], places=6)
+
+	def test_render_skips_empty_and_punctuation_only_chunks(self):
+		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
+		tv_cfg = natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json"))
+		indic_cfg = natural.Config("hi_IN-tiny_voca_indic-medium", os.path.join(res, "tiny_voca_indic_hi.onnx.json"))
+
+		with tempfile.TemporaryDirectory() as d:
+			kpath = os.path.join(d, "kitten.onnx.json")
+			with open(kpath, "w", encoding="utf-8") as f:
+				json.dump({
+					"audio": {"sample_rate": 24000, "quality": "medium"},
+					"espeak": {"voice": "en-us"},
+					"phoneme_type": "kitten",
+					"language": {"code": "en_US", "family": "en"},
+					"phoneme_id_map": {" ": [16], ",": [3], ".": [4], "a": [43], "o": [57]},
+				}, f)
+			k_cfg = natural.Config("en_US-kitten_eleanor-medium", kpath)
+			p_cfg = natural.Config("pt_BR-paradee_alex-medium", kpath)
+			p_cfg.kind = "paradee"
+
+		run_calls = []
+
+		class FakeSession:
+			inputs = ("tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range")
+			outputs = ("audio",)
+			def run(self, feeds, want):
+				run_calls.append(feeds)
+				return {"audio": "ok"}
+
+		tv = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
+		tv.config, tv.session, tv.nv = tv_cfg, FakeSession(), None
+		tv.keys = sorted((k for k in tv_cfg.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
+
+		tv_in = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
+		tv_in.config, tv_in.session, tv_in.nv = indic_cfg, FakeSession(), None
+
+		kv = natural.KittenVoice.__new__(natural.KittenVoice)
+		kv.config, kv.session, kv.nv, kv.styles = k_cfg, FakeSession(), None, b"\x00" * (256 * 4 * 4)
+
+		pv = natural.ParadeeVoice.__new__(natural.ParadeeVoice)
+		pv.config, pv.session, pv.nv = p_cfg, FakeSession(), None
+
+		from unittest import mock
+		with mock.patch.object(natural.Tensor, "make", staticmethod(lambda *a, **k: "T")):
+			for voice in (tv, tv_in, kv, pv):
+				for empty in ("", ".", "...", ", . ! ?"):
+					self.assertIsNone(voice.render(empty, 1.0), f"{type(voice).__name__} {empty!r}")
+			self.assertEqual(0, len(run_calls))
+
+			# Real phonemes (including ID 10 when TinyVoca assigns a phoneme to 10) must still synthesize.
+			first_phone_key = next(k for k in tv_cfg.ids if not k.startswith("<") and k not in tv._NON_SPEECH_KEYS)
+			self.assertTrue(tv._has_speech([tv_cfg.ids["^"][0], tv_cfg.ids[first_phone_key][0], tv_cfg.ids["$"][0]]))
+			self.assertEqual("ok", kv.render("a", 1.0))
+			self.assertEqual("ok", pv.render("a", 1.0))
+			self.assertEqual("ok", tv.render(first_phone_key, 1.0))
+			self.assertEqual("ok", tv_in.render("kə", 1.0))
+			self.assertEqual(4, len(run_calls))
+
+		# Verify ID 10 is only treated as non-speech for Kitten/Paradee, not TinyVoca.
+		tv_10 = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
+		tv_10.config = type("Cfg", (), {"ids": {"^": [0], "$": [1], ".": [2], "a": [10]}})()
+		self.assertTrue(tv_10._has_speech([0, 10, 2, 1]))
+
+	def test_plan_preserves_character_mode_across_lang_change(self):
+		import types
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "en_US-emma_f2-medium" if fam in ("en", "fr") else None
+		drv._readsLetters = lambda k: False
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
+		drv._onIndex = lambda i: None
+
+		plan1 = drv._plan([cmds.CharacterModeCommand(True), cmds.LangChangeCommand("fr"), "ab"])
+		self.assertEqual(1, len(plan1.parts))
+		self.assertIn('<char state="1">ab', plan1.parts[0])
+
+		plan2 = drv._plan([cmds.CharacterModeCommand(True), "a", cmds.LangChangeCommand("fr"), "b"])
+		self.assertEqual(2, len(plan2.parts))
+		self.assertIn('<char state="1">a', plan2.parts[0])
+		self.assertIn('<char state="1">b', plan2.parts[1])
+
+		plan3 = drv._plan([cmds.CharacterModeCommand(True), cmds.CharacterModeCommand(False), cmds.LangChangeCommand("fr"), "hi"])
+		self.assertEqual(1, len(plan3.parts))
+		self.assertIsInstance(plan3.parts[0], list)
+		self.assertEqual("hi", plan3.parts[0][1][0][1])
 
 
 if __name__ == "__main__":

@@ -262,6 +262,7 @@ public final class TtsAudioDispatcher {
             }
             mActiveWriters++;
         }
+        boolean sinkRejected = false;
         try {
             if (mOptimizer != null) {
                 synchronized (mOptimizer) {
@@ -287,6 +288,7 @@ public final class TtsAudioDispatcher {
                     break;
                 }
                 if (mSink.audioAvailable(audioData, currentOffset, bytesToWrite) != TextToSpeech.SUCCESS) {
+                    sinkRejected = true;
                     mIsStopped.set(true);
                     if (mOnAbort != null) {
                         try {
@@ -310,7 +312,7 @@ public final class TtsAudioDispatcher {
             }
             return true;
         } finally {
-            if (mIsStopped.get()) {
+            if (!sinkRejected && mIsStopped.get()) {
                 flushTrailingFadeIfActive();
             }
             synchronized (this) {
