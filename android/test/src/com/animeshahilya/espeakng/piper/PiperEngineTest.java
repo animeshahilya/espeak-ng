@@ -107,4 +107,37 @@ public class PiperEngineTest {
     public void numberWordsNullLanguageReturnsNull() {
         org.junit.Assert.assertNull(PiperEngine.numberWords(null));
     }
+
+    @Test
+    public void punctuationOnlyChunksLackSpeechAcrossVoiceKinds() throws Exception {
+        final PiperVoiceConfig tinyVoca = PiperVoiceConfig.parse("ru_RU-emma-medium",
+                "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"tiny_voca\","
+                        + "\"phoneme_id_map\":{\"_\":[0],\"^\":[1],\"$\":[2],\"<sp>\":[3],\",\": [5],\".\":[6],\"a\":[10]}}");
+        final java.util.Set<Long> tvNonSpeech = PiperEngine.nonSpeechIds(tinyVoca);
+        assertFalse(PiperEngine.hasSpeechIds(TinyVoca.ids("...", tinyVoca, null), tinyVoca, tvNonSpeech));
+        assertTrue(PiperEngine.hasSpeechIds(TinyVoca.ids("a", tinyVoca, null), tinyVoca, tvNonSpeech));
+
+        final PiperVoiceConfig kitten = PiperVoiceConfig.parse("en_US-kitten_eleanor-medium",
+                "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"kitten\","
+                        + "\"phoneme_id_map\":{\" \":[16],\",\": [3],\".\":[4],\"a\":[43]}}");
+        final java.util.Set<Long> kNonSpeech = PiperEngine.nonSpeechIds(kitten);
+        assertFalse(PiperEngine.hasSpeechIds(Kitten.ids("...", kitten, null), kitten, kNonSpeech));
+        assertTrue(PiperEngine.hasSpeechIds(Kitten.ids("a", kitten, null), kitten, kNonSpeech));
+
+        final PiperVoiceConfig paradee = PiperVoiceConfig.parse("pt_BR-paradee_alex-medium",
+                "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"paradee\","
+                        + "\"phoneme_id_map\":{\" \":[16],\",\": [3],\".\":[4],\"a\":[43]}}");
+        final java.util.Set<Long> pNonSpeech = PiperEngine.nonSpeechIds(paradee);
+        assertFalse(PiperEngine.hasSpeechIds(Kitten.ids("...", paradee, null), paradee, pNonSpeech));
+        assertTrue(PiperEngine.hasSpeechIds(Kitten.ids("a", paradee, null), paradee, pNonSpeech));
+
+        final PiperVoiceConfig piper = PiperVoiceConfig.parse("en_US-test-medium",
+                "{\"audio\":{\"sample_rate\":22050},\"phoneme_type\":\"espeak\","
+                        + "\"phoneme_id_map\":{\"_\":[0],\"^\":[1],\"$\":[2],\",\": [3],\".\":[4],\"a\":[10]}}");
+        final java.util.Set<Long> vitsNonSpeech = PiperEngine.nonSpeechIds(piper);
+        assertFalse(PiperEngine.hasSpeechIds(
+                PiperPhonemes.toIds(java.util.Arrays.asList(".", ",", "."), piper, null, null), piper, vitsNonSpeech));
+        assertTrue(PiperEngine.hasSpeechIds(
+                PiperPhonemes.toIds(java.util.Collections.singletonList("a"), piper, null, null), piper, vitsNonSpeech));
+    }
 }

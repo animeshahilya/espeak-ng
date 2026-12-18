@@ -1064,6 +1064,7 @@ public final class PiperEngine {
         // Ids for every chunk up front (microseconds); the model runs are
         // what the renderer overlaps with delivery.
         final int[] cpToIndex = codePointIndex(text);
+        final Set<Long> nonSpeech = model.isPocket() ? null : nonSpeechIds(config);
         final List<String> missing = new ArrayList<>();
         final List<Job> jobs = new ArrayList<>(chunks.size());
         for (PiperPhonemes.Chunk chunk : chunks) {
@@ -1076,8 +1077,9 @@ public final class PiperEngine {
                     : config.isKitten() || config.isParadee() ? Kitten.ids(chunk.ipa, config, wordStarts)
                     : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),
                     config, missing, wordStarts);
-            // More than BOS PAD EOS. A Pocket chunk is {frames after its end, tokens...}: one token is enough.
-            if (model.isPocket() ? ids.length > 1 : ids.length > 3) {
+            // More than BOS PAD EOS, and at least one non-punctuation speech token.
+            // A Pocket chunk is {frames after its end, tokens...}: one token is enough.
+            if (model.isPocket() ? ids.length > 1 : hasSpeechIds(ids, config, nonSpeech)) {
                 final int lead = needsLeadIn(model) ? LEAD_IN : 0;
                 jobs.add(new Job(chunk, withLeadIn(ids, config, lead, wordStarts), wordStarts, lead,
                         text, cpToIndex));
@@ -1948,6 +1950,43 @@ public final class PiperEngine {
     static boolean needsLeadIn(PiperModel model) {
         return model.hasDurations() && !model.config.usesEspeak() && model.config.sampleRate == 22050
                 && model.config.leadIn;
+    }
+
+    private static final String[] NON_SPEECH_SYMBOLS = {
+            PiperVoiceConfig.BOS, PiperVoiceConfig.EOS, "<sp>", PiperVoiceConfig.PAD,
+            " ", ",", ".", "?", "!", ";", ":", "—", "…", "\"", "“", "”", "(", ")"
+    };
+
+    static Set<Long> nonSpeechIds(PiperVoiceConfig config) {
+        final Set<Long> out = new java.util.HashSet<>();
+        for (String sym : NON_SPEECH_SYMBOLS) {
+            final int[] ids = config.phonemeIdMap.get(sym);
+            if (ids != null) {
+                for (int id : ids) {
+                    out.add((long) id);
+                }
+            }
+        }
+        if (config.isKitten() || config.isParadee()) {
+            out.add(0L);
+            out.add((long) Kitten.END);
+        }
+        return out;
+    }
+
+    static boolean hasSpeechIds(long[] ids, PiperVoiceConfig config, Set<Long> nonSpeech) {
+        if (ids == null || ids.length == 0) {
+            return false;
+        }
+        final boolean packedBits = config.isTinyVoca() || config.tinyIndic != null;
+        final long mask = (1L << TinyVoca.STRESS_SHIFT) - 1;
+        for (long raw : ids) {
+            final long id = packedBits ? (raw & mask) : raw;
+            if (!nonSpeech.contains(id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** {@code ids} with {@code lead} blanks after BOS; word starts shift with them. */

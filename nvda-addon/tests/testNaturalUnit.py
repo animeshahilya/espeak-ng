@@ -721,6 +721,138 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertIsInstance(plan3.parts[0], list)
 		self.assertEqual("hi", plan3.parts[0][1][0][1])
 
+	def test_plan_keeps_whitespace_and_merges_adjacent_natural_entries(self):
+		import types
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "en_US-emma_f2-medium" if fam == "en" else None
+		drv._readsLetters = lambda k: False
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
+		drv._onIndex = lambda i: None
+
+		merged_plan = drv._plan(["Hello", " ", "world"])
+		self.assertEqual(1, len(merged_plan.parts))
+		self.assertEqual(1, len(merged_plan.parts[0][1]))
+		self.assertEqual("Hello world", merged_plan.parts[0][1][0][1])
+
+		break_plan = drv._plan(["Hello", cmds.BreakCommand(150), " ", "world"])
+		self.assertEqual(1, len(break_plan.parts))
+		self.assertEqual([("text", "Hello"), ("break", 150), ("text", " world")],
+			[(e[0], e[1]) for e in break_plan.parts[0][1]])
+
+		space_char_plan = drv._plan([cmds.CharacterModeCommand(True), " ", cmds.CharacterModeCommand(False)])
+		self.assertEqual(1, len(space_char_plan.parts))
+		self.assertIsInstance(space_char_plan.parts[0], str)
+
+	def test_per_speaker_levels_edge_fades_soft_limiter_and_prefetch(self):
+		import ctypes, threading
+		v = natural.Voice.__new__(natural.Voice)
+		v.config = type("Cfg", (), {"speaker": 0})()
+		self.assertIsNone(v.level)
+		v.level = 0.08
+		v.config.speaker = 1
+		self.assertIsNone(v.level)
+		v.level = 0.22
+		v.config.speaker = 0
+		self.assertAlmostEqual(0.08, v.level, places=6)
+		v.config.speaker = 1
+		self.assertAlmostEqual(0.22, v.level, places=6)
+
+		# _soft_limit keeps values below knee / gain untouched and bends spikes cleanly < 1.0 / gain.
+		samples = (ctypes.c_float * 4)(0.1, 0.5, -0.5, 0.05)
+		natural._soft_limit(ctypes.addressof(samples), 4, 4.0)
+		self.assertAlmostEqual(0.1, samples[0], places=6)
+		self.assertTrue(0.7 < samples[1] * 4.0 < 1.0)
+		self.assertTrue(0.7 < -samples[2] * 4.0 < 1.0)
+
+		# _fade_edges ramps trimmed ends cleanly to 0 while preserving interior amplitude.
+		edge = (ctypes.c_float * 400)(*([1.0] * 400))
+		natural._fade_edges(ctypes.addressof(edge), 10, 390, 20000, fade_in=True, fade_out=True)
+		self.assertAlmostEqual(0.0, edge[10], places=6)
+		self.assertAlmostEqual(1.0, edge[200], places=6)
+		self.assertAlmostEqual(0.0, edge[389], places=6)
+
+		# Engine._speak skips trailing pause after final chunk and overlaps chunk rendering via prefetch.
+		buf_storage = []
+		fed_chunks = []
+
+		class FakeTensor:
+			lead_samples = 0
+			def __init__(self, vals):
+				self.arr = (ctypes.c_float * len(vals))(*vals)
+				buf_storage.append(self.arr)
+			def info(self):
+				return [len(self.arr)], natural.FLOAT, ctypes.addressof(self.arr), len(self.arr)
+
+		rendered_on = []
+
+		def sonic_process(handle, ptr, count, flush, out_buf, max_out):
+			if ptr:
+				out_buf[0] = 100
+				return 1
+			return 0
+
+		def fake_trim(ptr, count, thresh, margin, start, end):
+			start._obj.value = 0
+			end._obj.value = count
+
+		def fake_level(ptr, count, rms, peak):
+			rms._obj.value = 0.15
+			peak._obj.value = 0.3
+
+		fake_nv = type("FakeNv", (), {
+			"nv_sonic_open": staticmethod(lambda rate, spd, pit, ratio, vol: 1),
+			"nv_sonic_close": staticmethod(lambda h: None),
+			"nv_sonic_volume": staticmethod(lambda h, v: None),
+			"nv_trim": staticmethod(fake_trim),
+			"nv_level": staticmethod(fake_level),
+			"nv_sonic_process": staticmethod(sonic_process),
+			"nv_stop": staticmethod(lambda: None),
+		})()
+
+		eng = natural.Engine.__new__(natural.Engine)
+		eng.nv = fake_nv
+		eng.lock = threading.RLock()
+		eng.cache = natural.PhraseCache()
+		eng.voices = {}
+		eng._pending_close = set()
+		eng.busy = None
+		eng._pool = None
+
+		voice = natural.PiperVoice.__new__(natural.PiperVoice)
+		voice.config = type("Cfg", (), {
+			"key": "en_US-emma_f2-medium", "sample_rate": 22050, "speaker": 0,
+			"hissy": False, "normal_speed_short_input": False,
+		})()
+		voice.noise = (1.0, 1.0)
+		voice.chunks = lambda text: [("first", True), ("second", True)]
+		voice.render = lambda chunk, spd: (rendered_on.append((chunk, threading.get_ident())) or FakeTensor([0.1] * 200))
+
+		eng._speak(voice, "hello", 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False)
+		# Expect: first PCM (2 bytes), inter-chunk pause (2 * int(22050 * 0.12)), second PCM (2 bytes). No trailing pause!
+		expected_pause = bytes(2 * int(22050 * 0.12))
+		self.assertEqual([b"\x64\x00", expected_pause, b"\x64\x00"], fed_chunks)
+		self.assertEqual(["first", "second"], [c for c, _t in rendered_on])
+		self.assertNotEqual(threading.get_ident(), rendered_on[1][1])
+
+		# Single-chunk utterance must emit zero pause bytes.
+		fed_chunks.clear()
+		voice.chunks = lambda text: [("solo", True)]
+		eng._speak(voice, "solo", 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False)
+		self.assertEqual([b"\x64\x00"], fed_chunks)
+		eng.unload(terminating=True)
+		self.assertIsNone(eng._pool)
+
 
 if __name__ == "__main__":
 	unittest.main()

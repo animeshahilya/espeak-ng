@@ -116,7 +116,7 @@ def _isLoneCharacter(text):
 			if letters > 1:
 				return False
 		joined = False
-	return True
+	return letters == 1
 
 
 class _Player:
@@ -365,6 +365,9 @@ class SynthDriver(_driver.SynthDriver):
 		espeakLang = [None]
 		# natural parts: [key, [("text", s, eSpeak's SSML for s, mods) | ("index", n) | ("break", ms)]]
 		spoken = []
+		lastNaturalLang = [None]
+		lastNaturalMods = [None]
+		lastNaturalText = [None]
 		language = None
 		characters = False
 		prosody = {}
@@ -389,12 +392,22 @@ class SynthDriver(_driver.SynthDriver):
 		def toNatural(key, lang, text):
 			flushEspeak()
 			mods = tuple(prosody[k].multiplier if k in prosody else 1.0 for k in ("pitch", "rate", "volume"))
+			samePart = bool(spoken and plan.parts and plan.parts[-1] is spoken[-1] and spoken[-1][0] == key)
+			if (samePart and spoken[-1][1] and spoken[-1][1][-1][0] == "text"
+					and lastNaturalLang[0] == lang and lastNaturalMods[0] == mods):
+				merged = lastNaturalText[0] + text
+				spoken[-1][1][-1] = ("text", merged, self._ssml(lang, list(prosody.values()) + [merged]), mods)
+				lastNaturalText[0] = merged
+				return
 			# eSpeak reads it instead if the voice fails; made here, on NVDA's thread.
 			entry = ("text", text, self._ssml(lang, list(prosody.values()) + [text]), mods)
-			if not (spoken and plan.parts and plan.parts[-1] is spoken[-1] and spoken[-1][0] == key):
+			if not samePart:
 				spoken.append([key, []])
 				plan.parts.append(spoken[-1])
 			spoken[-1][1].append(entry)
+			lastNaturalLang[0] = lang
+			lastNaturalMods[0] = mods
+			lastNaturalText[0] = text
 
 		def current():
 			"""Who the next command goes with: the part being built."""
@@ -415,7 +428,16 @@ class SynthDriver(_driver.SynthDriver):
 					toEspeak(espeakLang[0], item)
 			elif isinstance(item, str):
 				base = language or self._language
-				if characters or _isLoneCharacter(item):
+				if characters:
+					toEspeak(language, item)
+					continue
+				if not item.strip():
+					if current() == "natural" and spoken:
+						toNatural(spoken[-1][0], lastNaturalLang[0], item)
+					else:
+						toEspeak(espeakLang[0] if espeak else language, item)
+					continue
+				if _isLoneCharacter(item):
 					toEspeak(language, item)
 					continue
 				for runLang, text in natural.script_runs(item, base):
@@ -520,6 +542,8 @@ class SynthDriver(_driver.SynthDriver):
 			elif kind == "break":
 				player.feed(bytes(2 * int(outRate * value / 1000)))
 			else:
+				if not str(value).strip():
+					continue
 				fallback = rest[0]
 				p_mult, r_mult, v_mult = rest[1] if len(rest) > 1 else (1.0, 1.0, 1.0)
 				entrySpeed = max(0.25, voiceSpeed * r_mult)

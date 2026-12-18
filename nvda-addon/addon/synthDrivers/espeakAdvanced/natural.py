@@ -16,6 +16,7 @@ No NVDA imports, so it runs from a plain 64-bit Python too (tests).
 
 import ctypes
 import json
+import math
 import os
 import random
 import re
@@ -24,6 +25,7 @@ import threading
 import unicodedata
 import zlib
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from ctypes import POINTER, byref, c_char_p, c_float, c_int, c_int64, c_longlong, c_short, c_void_p, c_wchar_p
 
 FLOAT, INT64 = 1, 7
@@ -468,6 +470,39 @@ def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
 # Voice kinds
 
 
+def _fade_edges(ptr, start, end, sample_rate, fade_in, fade_out, hissy_start=False):
+	"""Ramp cut boundaries over ~5-10 ms so trimming or lead-in slicing never clicks."""
+	if end <= start or sample_rate <= 0:
+		return
+	n_span = end - start
+	buf = (c_float * end).from_address(ptr)
+	if fade_in:
+		n = min(n_span // 2, sample_rate // (100 if hissy_start else 200))
+		for i in range(n):
+			buf[start + i] *= i / n
+	if fade_out:
+		n = min(n_span // 2, sample_rate // 200)
+		for i in range(n):
+			buf[end - 1 - i] *= i / n
+
+
+def _soft_limit(ptr, count, gain, knee=0.7):
+	"""PiperAudio.limit: bend spikes above knee smoothly toward 1.0 instead of ducking a whole chunk."""
+	if count <= 0 or gain <= 0:
+		return
+	room = 1.0 - knee
+	inv_room = 1.0 / room
+	inv_gain = 1.0 / gain
+	thresh = knee * inv_gain
+	buf = (c_float * count).from_address(ptr)
+	for i in range(count):
+		x = buf[i]
+		ax = x if x >= 0.0 else -x
+		if ax > thresh:
+			limited = knee + room * math.tanh((ax * gain - knee) * inv_room)
+			buf[i] = (limited if x >= 0.0 else -limited) * inv_gain
+
+
 class Voice:
 	"""One installed voice; subclasses build model inputs."""
 
@@ -479,10 +514,24 @@ class Voice:
 	def __init__(self, nv, config, files, threads):
 		self.nv, self.config, self.files = nv, config, files
 		self.session = self.open(files("model.onnx"), threads)
-		self.level = None  # running RMS of this voice's speech
+		self.levels = {}  # speaker id -> running RMS of that speaker's speech
 		# Speaking style: multipliers of the voice's noise_scale and noise_w (Android's
 		# piper_style: steady 0.5/0.5, natural 1/1, lively 1.3/1.25); VITS voices only.
 		self.noise = (1.0, 1.0)
+
+	@property
+	def level(self):
+		levels = getattr(self, "levels", None)
+		if levels is not None:
+			return levels.get(getattr(self.config, "speaker", 0))
+		return getattr(self, "_level", None)
+
+	@level.setter
+	def level(self, value):
+		levels = getattr(self, "levels", None)
+		if levels is None:
+			levels = self.levels = {}
+		levels[getattr(self.config, "speaker", 0)] = value
 
 	def open(self, path, threads, fold=False):
 		return Session(self.nv, path, threads, optimized_copy(path), fold)
@@ -1110,6 +1159,10 @@ class PhraseCache:
 		self.lock = threading.Lock()
 		self.hits = self.misses = 0
 
+	def has(self, key):
+		with self.lock:
+			return key in self.entries
+
 	def get(self, key):
 		with self.lock:
 			hit = self.entries.get(key)
@@ -1159,6 +1212,15 @@ class Engine:
 		self._terminated = False
 		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 		self.cache = PhraseCache()
+		self._pool = None
+
+	def _executor(self):
+		with self.lock:
+			pool = getattr(self, "_pool", None)
+			if pool is None:
+				pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="espeakAdvanced.render")
+				self._pool = pool
+			return pool
 
 	def load_runtime(self):
 		if self.runtime_loaded:
@@ -1234,6 +1296,9 @@ class Engine:
 					v.close()
 				self.cache.forget(k)
 			self._close_pending_locked()
+			if terminating and getattr(self, "_pool", None) is not None:
+				self._pool.shutdown(wait=False)
+				self._pool = None
 			return closed
 		finally:
 			self.lock.release()
@@ -1285,16 +1350,20 @@ class Engine:
 		def audio_span(tensor):
 			_shape, _type, ptr, count = tensor.info()
 			lead = min(getattr(tensor, "lead_samples", 0), count)
-			return ptr + 4 * lead, count - lead
+			return ptr + 4 * lead, count - lead, lead
 
 		def push(tensor, flush, trim):
 			"""Float audio through libsonic to the player; None just flushes."""
 			ptr, start, end = None, c_int(0), c_int(0)
 			if tensor is not None:
-				ptr, count = audio_span(tensor)
+				ptr, count, lead = audio_span(tensor)
 				end.value = count
 				if trim:
 					nv.nv_trim(ptr, count, 0.004, rate // 100, byref(start), byref(end))
+				s, e = start.value, end.value
+				if e > s and (s > 0 or lead > 0 or e < count):
+					_fade_edges(ptr, s, e, rate, fade_in=(s > 0 or lead > 0), fade_out=(e < count),
+						hissy_start=(s > 0 and voice.config.hissy))
 			n = end.value - start.value
 			got = nv.nv_sonic_process(sonic, ptr + 4 * start.value if n > 0 else None, max(n, 0), int(flush),
 				buf, len(buf))
@@ -1307,22 +1376,38 @@ class Engine:
 				got = nv.nv_sonic_process(sonic, None, 0, 0, buf, len(buf))
 
 		def gain(tensor):
-			"""The voice's speech brought to one level, never clipping."""
-			ptr, count = audio_span(tensor)
+			"""The voice's speech brought to one level, gently soft-limiting peaks."""
+			ptr, count, _lead = audio_span(tensor)
 			rms, peak = c_float(), c_float()
 			nv.nv_level(ptr, count, byref(rms), byref(peak))
 			if rms.value > 1e-4:
-				voice.level = rms.value if voice.level is None else 0.7 * voice.level + 0.3 * rms.value
+				cur = voice.level
+				voice.level = rms.value if cur is None else 0.7 * cur + 0.3 * rms.value
 			g = max(0.3, min(12.0, self.TARGET_RMS / (voice.level or self.TARGET_RMS)))
-			return min(g, 0.97 / peak.value) if peak.value > 0 else g
+			if peak.value > 0 and g * peak.value > 0.97:
+				_soft_limit(ptr, count, g)
+			return g
 
+		speaker = getattr(voice.config, "speaker", 0)
+
+		def render_cached(chunk):
+			cache_key = (voice.config.key, speaker, round(model_speed, 3), voice.noise, chunk)
+			audio = self.cache.get(cache_key)
+			if audio is None:
+				audio = voice.render(chunk, model_speed)
+				if audio is not None:
+					self.cache.put(cache_key, audio, rate)
+			return audio
+
+		pending = None
 		try:
 			# Inside the try: a cancel during learning must still close the
 			# sonic stream opened above.
 			if voice.pocket and voice.level is None:
 				self._learn_pocket_level(voice, stopped)
 			chunks = voice.chunks(text, model_speed) if voice.pocket else voice.chunks(text)
-			for chunk, ends in chunks:
+			n_chunks = len(chunks)
+			for idx, (chunk, ends) in enumerate(chunks):
 				if stopped():
 					raise Stopped()
 				if voice.pocket:
@@ -1330,21 +1415,33 @@ class Engine:
 					voice.render_stream(chunk, lambda tensor, first: push(tensor, False, False), stopped)
 					push(None, True, False)
 				else:
-					cache_key = (voice.config.key, voice.config.speaker, round(model_speed, 3), voice.noise, chunk)
-					audio = self.cache.get(cache_key)
+					if pending is not None:
+						audio = pending.result()
+						pending = None
+					else:
+						audio = render_cached(chunk)
+					if idx + 1 < n_chunks and not stopped():
+						nxt = chunks[idx + 1][0]
+						nxt_key = (voice.config.key, speaker, round(model_speed, 3), voice.noise, nxt)
+						if not self.cache.has(nxt_key):
+							pending = self._executor().submit(render_cached, nxt)
 					if audio is None:
-						audio = voice.render(chunk, model_speed)
-						if audio is None:
-							continue
-						self.cache.put(cache_key, audio, rate)
+						continue
 					if voice.config.hissy:
-						ptr, count = audio_span(audio)
+						ptr, count, _lead = audio_span(audio)
 						nv.nv_treble_cut(ptr, count, rate)
 					nv.nv_sonic_volume(sonic, volume * gain(audio))
 					push(audio, True, True)
-				if ends and not stopped():
+				if ends and idx < n_chunks - 1 and not stopped():
 					feed(pause)
 		finally:
+			if pending is not None:
+				if stopped() and not pending.done():
+					self.stop()
+				try:
+					pending.result()
+				except Exception:
+					pass
 			nv.nv_sonic_close(sonic)
 
 	def _learn_pocket_level(self, voice, stopped=lambda: False):
