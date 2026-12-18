@@ -117,7 +117,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Voice for each language:** pick eSpeak or one of the language's natural voices. The first voice you download for a language is chosen for it.
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample.
-- **Import a voice file:** add a Piper, sherpa-onnx or MMS voice you downloaded elsewhere, from a file or shared from another app.
+- **Import a voice file:** add a Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voice you downloaded elsewhere, from a file or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
 
 **The voices**
@@ -204,7 +204,7 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Device tests
 
-209 tests in 36 classes in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
+214 tests in 39 classes in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
 
 ```bash
 ./gradlew connectedAndroidTest

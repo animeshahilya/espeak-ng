@@ -7,19 +7,31 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### 2.18 (Android and NVDA add-on)
 
 *  **Natural voices**:
-   *  Added Emma English (female and male) and Russian natural voices.
+   *  Added Emma, natural voices for English (female and male) and Russian.
+   *  Added a Telugu voice, Google, with 39 speakers.
+   *  "Import a voice file" now also takes tiny-voca and Kitten TTS 2 voices. If a file holds several voices, choose one under Speaker.
+   *  When an imported voice does not say its language, the list to choose from is much shorter and names each language once.
+   *  The Welsh BU TTS and Serbian voices are clearer; installed copies update by themselves.
 *  **Fixes**:
-   *  Natural voices no longer stay silent when falling back to eSpeak on text they cannot speak directly, skip punctuation-only clicks across all voice types, remember cached phrases across speaking style changes, adjust Pocket sentence splitting with speed, and stop colliding with ongoing audio delivery or writing extra audio after playback rejects data.
-   *  Android voice import now supports additional portable voice formats.
+   *  When a natural voice cannot read something, eSpeak now reads it instead of leaving silence.
+   *  Punctuation on its own no longer makes a click with some natural voices.
+   *  Natural voices no longer add a bit of sound after speech is stopped.
+   *  Pocket voices pause in better places at fast speeds.
+   *  An imported voice is no longer put under the wrong language because its file name looks like a language code.
 *  **NVDA add-on**:
-   *  Added the full natural voice catalog matching Android (including all Pocket English, Hindi Kitten, Emma, Swiss German, and regional Indian voices), with recommended voices listed first.
-   *  Added local voice file and archive import, Arabic automatic vowel marks, native Lithuanian pronunciation rules, and in-voice number reading for Indian and English character voices so numbers no longer switch back to eSpeak.
-   *  Added reading pace control, smoother harmonics, audio enhancer profiles, phrase pauses, Romanized Hindi (Hinglish) reading, a global natural voices speed control, an option to read single letters with natural voices, and mixed-language switching sensitivity and script language options.
-   *  Natural voices now pre-render the next phrase while speaking, warm up voices on load, stream long sentences piece by piece for faster first sound, keep more loaded voices ready for language switches, use lower-memory session settings, share model memory across voices using the same model file, keep common phrases cached between restarts, trim breath noise and match Android pause timing, balance loudness across clauses and speakers without sudden volume dips, keep smoother intonation across inline pitch or rate changes, and land straight on the chosen voice when switching languages in settings.
-   *  Preview recordings stop cleanly when settings close or voices are deleted, and "Delete all voices" now reports the actual disk space used by installed voices.
+   *  Every natural voice of the Android app is now in the add-on, with the recommended voice of each language first.
+   *  Import voices you downloaded elsewhere, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2. It asks for the language when the files do not say it.
+   *  New voice settings: reading pace (how long pauses are), smoother harmonics, audio enhancer, pauses before phrases, and reading Hindi written in English letters.
+   *  New natural voice settings: one speed for all natural voices, single letters read by the natural voice or by eSpeak, and options for text that mixes languages.
+   *  Natural voices start speaking sooner, leave shorter gaps between sentences, and switch language without waiting.
+   *  Loudness is more even between sentences and between voices, and voices take less memory.
+   *  Indian language voices that read their own script now speak; before, eSpeak read the text instead. They and the Indian English ones also read numbers themselves.
+   *  Arabic voices that need vowel marks now get them, and Lithuanian voices put the stress in the right place.
+   *  In the settings, choosing a language lands on the voice you use for it.
+   *  Samples stop when you close the settings or delete the voice, and "Delete all voices" shows the space really used.
 
 ### 2.17 (Android and NVDA add-on)
 

@@ -17,17 +17,21 @@ NVDA's built-in eSpeak NG stays available, so you can switch between the two at 
 
 Its settings are kept apart from the built-in eSpeak NG's, so changing one does not change the other.
 
+## Voice settings
+
+Beside NVDA's own eSpeak settings there are these, all off or neutral until you change them: **Reading pace** (how long pauses are), **Smoother harmonics**, **Audio enhancer**, **Pause before phrases** and **Read Romanized Hindi (Hinglish)**.
+
 ## Better pronunciation
 
 Voice settings has a **Better pronunciation** checkbox, off by default. When it is on, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole use newer word fixes from eSpeak NG contributors. When it is off, every voice reads exactly as NVDA's built-in eSpeak NG.
 
 ## Natural voices (64-bit NVDA)
 
-eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 169 voices in 60 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
+eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 211 voices in 66 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
 
 1. Choose eSpeak NG Advanced as your synthesizer, open NVDA settings and go to **Natural voices (eSpeak NG Advanced)**.
 2. Pick a language and a voice. The first voice listed reads that language best, and each voice shows its download size. Press **Listen** to hear it first.
-3. Press **Download**. The first download also fetches the speech runtime (about 21 MB). You can close the settings while it downloads; NVDA tells you when the voice is ready.
+3. Press **Download**. The first download also fetches the speech runtime (about 7 MB). You can close the settings while it downloads; NVDA tells you when the voice is ready.
 
 **Listen** works at any time: before you download a voice it plays a short recording of it, as the Android app does, and after you download it the voice itself reads a sample.
 
@@ -39,12 +43,17 @@ The same page has the Android app's other natural voice settings:
 * **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
 * **Voice speed**, for the selected voice: slower or faster than eSpeak NG at the same rate.
 * **Speaker**, for voices with several speakers.
+* **Natural voices speed**: one speed for all natural voices that have none of their own.
+* **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
+* **Mixed-language options**: how readily speech switches voice for words in another language.
+
+**Import** adds a voice you downloaded elsewhere, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 
 Voices run on your computer; the internet is used only to download them. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
 
-Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one), spelling, and numbers for voices that read letters stay with eSpeak NG Advanced. If a voice cannot load, eSpeak NG Advanced reads instead and tries the voice again a minute later.
+Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. If a voice cannot load, eSpeak NG Advanced reads instead and tries the voice again a minute later.
 
 ## Requirements
 
