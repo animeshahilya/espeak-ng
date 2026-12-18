@@ -26,7 +26,15 @@ import unicodedata
 import addonHandler
 from autoSettingsUtils.driverSetting import BooleanDriverSetting
 from logHandler import log
-from speech.commands import BreakCommand, CharacterModeCommand, IndexCommand, LangChangeCommand
+from speech.commands import (
+	BreakCommand,
+	CharacterModeCommand,
+	IndexCommand,
+	LangChangeCommand,
+	PitchCommand,
+	RateCommand,
+	VolumeCommand,
+)
 from synthDrivers import _espeak as _nvdaEngine
 from synthDrivers import espeak as _nvdaDriver
 
@@ -355,10 +363,11 @@ class SynthDriver(_driver.SynthDriver):
 		plan = _Plan(self._generation)
 		espeak = []  # the eSpeak part being built: NVDA speech items
 		espeakLang = [None]
-		# natural parts: [key, [("text", s, eSpeak's SSML for s) | ("index", n) | ("break", ms)]]
+		# natural parts: [key, [("text", s, eSpeak's SSML for s, mods) | ("index", n) | ("break", ms)]]
 		spoken = []
 		language = None
 		characters = False
+		prosody = {}
 
 		def flushEspeak():
 			if any(isinstance(x, (str, IndexCommand, BreakCommand))
@@ -369,13 +378,16 @@ class SynthDriver(_driver.SynthDriver):
 		def toEspeak(lang, item):
 			if espeak and espeakLang[0] != lang:
 				flushEspeak()
+			if not espeak and prosody:
+				espeak.extend(prosody.values())
 			espeakLang[0] = lang
 			espeak.append(item)
 
 		def toNatural(key, lang, text):
 			flushEspeak()
+			mods = tuple(prosody[k].multiplier if k in prosody else 1.0 for k in ("pitch", "rate", "volume"))
 			# eSpeak reads it instead if the voice fails; made here, on NVDA's thread.
-			entry = ("text", text, self._ssml(lang, [text]))
+			entry = ("text", text, self._ssml(lang, list(prosody.values()) + [text]), mods)
 			if not (spoken and plan.parts and plan.parts[-1] is spoken[-1] and spoken[-1][0] == key):
 				spoken.append([key, []])
 				plan.parts.append(spoken[-1])
@@ -391,6 +403,13 @@ class SynthDriver(_driver.SynthDriver):
 			elif isinstance(item, CharacterModeCommand):
 				characters = item.state
 				toEspeak(language, item)
+			elif isinstance(item, (PitchCommand, RateCommand, VolumeCommand)):
+				if item.multiplier == 1:
+					prosody.pop(item.settingName, None)
+				else:
+					prosody[item.settingName] = item
+				if espeak:
+					toEspeak(espeakLang[0], item)
 			elif isinstance(item, str):
 				base = language or self._language
 				if characters or _isLoneCharacter(item):
@@ -490,7 +509,7 @@ class SynthDriver(_driver.SynthDriver):
 		voiceSpeed = speed * self._voiceSpeed.get(key, 100) / 100
 		player = self._player.real
 		outRate = player.samplesPerSec
-		for kind, value, *fallback in entries:
+		for kind, value, *rest in entries:
 			if stopped():
 				return
 			if kind == "index":
@@ -498,8 +517,13 @@ class SynthDriver(_driver.SynthDriver):
 			elif kind == "break":
 				player.feed(bytes(2 * int(outRate * value / 1000)))
 			else:
+				fallback = rest[0]
+				p_mult, r_mult, v_mult = rest[1] if len(rest) > 1 else (1.0, 1.0, 1.0)
+				entrySpeed = max(0.25, voiceSpeed * r_mult)
+				entryPitch = max(0.25, min(4.0, pitchFactor * p_mult))
+				entryVolume = max(0.0, volume * v_mult)
 				try:
-					self._natural.speak(key, value, outRate, voiceSpeed, pitchFactor, volume, player.feed, stopped,
+					self._natural.speak(key, value, outRate, entrySpeed, entryPitch, entryVolume, player.feed, stopped,
 						STYLES[self._style], self._speaker.get(key))
 				except self._naturalModule.Stopped:
 					return
@@ -511,7 +535,7 @@ class SynthDriver(_driver.SynthDriver):
 					# eSpeak's own "done" would end the sequence here: hold it.
 					hold, self._player.hold = self._player.hold, True
 					try:
-						self._espeakSpeak(fallback[0])
+						self._espeakSpeak(fallback)
 					finally:
 						self._player.hold = hold
 					_engine.isSpeaking = True

@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(188, voices.size()); // 175 + uz (int8-v6) + 6 community tiny-voca (tinyvc-v2) + 6 Paradee 8M (paradee-v1)
+        assertEquals(191, voices.size()); // 188 + 3 Emma tiny-voca voices (emma-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -168,6 +168,10 @@ public class PiperCatalogTest {
                     // Paradee 8M: single- or multi-speaker ONNX, a config per voice
                     assertTrue(v.key, v.modelPath.matches("paradee-v1/paradee-[a-z0-9_-]+\\.onnx"));
                     assertEquals(v.key, "paradee-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("emma-v1/")) {
+                    // Emma tiny-voca: shared model per language, a config per voice
+                    assertTrue(v.key, v.modelPath.matches("emma-v1/emma-(en|ru)\\.onnx"));
+                    assertEquals(v.key, "emma-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("tinyvoca-v1/")) {
                     // tiny-voca: one shared two-voice model, a config per voice
                     assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);

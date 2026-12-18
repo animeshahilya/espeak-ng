@@ -117,10 +117,15 @@ class ConfigAndStoreTests(unittest.TestCase):
 					[1, 35, 82 | 1 << 16, 34, 21, 70, 3, 83, 3, 17, 51, 76, 54, 71 | 1 << 16, 34, 70, 5, 3, 70, 23, 19, 85, 30, 85, 41, 76 | 1 << 16, 52, 6, 2]),
 				("maˈjak ɪ tsˈɛntr, dʒˈɑs",
 					[1, 30, 70, 86 | 1 << 16, 21, 3, 77, 3, 36, 74 | 1 << 16, 31, 19, 32, 5, 3, 38, 71 | 1 << 16, 25, 6, 2])],
+			("ru_RU-emma-medium", "emma_ru.onnx.json"): [
+				("tˈy prˈɑvda", [1, 21, 58 | 1 << 16, 3, 17, 50, 53 | 1 << 16, 31, 23, 53, 6, 2])],
+			("en_US-emma_f2-medium", "emma_en_f2.onnx.json"): [
+				("həlˈoʊ!", [1, 31, 74, 62 | 1 << 16, 8, 2])],
 		}
 		for (key, name), items in cases.items():
 			config = natural.Config(key, os.path.join(res, name))
-			self.assertEqual({}, config.fallback)
+			if not key.startswith("en_"):
+				self.assertEqual({}, config.fallback)
 			voice = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
 			voice.config = config
 			voice.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
@@ -171,7 +176,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(60, len(store.languages))
-			self.assertEqual(166, len(store.voices))
+			self.assertEqual(169, len(store.voices))
+			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
+			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
+			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
 			self.assertEqual(["ku_TR-berfin_renas-medium"], store.languages["ku"])
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
@@ -350,6 +358,234 @@ class PhraseCacheTests(unittest.TestCase):
 			config = natural.Config("xx_XX-test-medium", path)
 		self.assertEqual(2, config.default_speaker)
 		self.assertEqual({0: "anna", 1: "ben", 2: "cleo"}, config.speaker_names)
+
+
+class DriverPlanAndPanelTests(unittest.TestCase):
+	def _load_package_modules(self, with_panel=False):
+		import importlib.util
+		import types
+		import builtins
+		addon_pkg = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced")
+		builtins.__dict__.setdefault("_", lambda s: s)
+
+		class BaseProsody:
+			settingName = ""
+
+			def __init__(self, offset=0, multiplier=1):
+				self._offset = offset
+				self._multiplier = multiplier
+
+			@property
+			def multiplier(self):
+				if self._offset:
+					return (50 + self._offset) / 50
+				return self._multiplier
+
+		class PitchCommand(BaseProsody):
+			settingName = "pitch"
+
+		class RateCommand(BaseProsody):
+			settingName = "rate"
+
+		class VolumeCommand(BaseProsody):
+			settingName = "volume"
+
+		class BreakCommand:
+			def __init__(self, time=0):
+				self.time = time
+
+		class CharacterModeCommand:
+			def __init__(self, state=False):
+				self.state = state
+
+		class IndexCommand:
+			def __init__(self, index=0):
+				self.index = index
+
+		class LangChangeCommand:
+			def __init__(self, lang=None):
+				self.lang = lang
+
+		commands = types.ModuleType("speech.commands")
+		commands.BreakCommand = BreakCommand
+		commands.CharacterModeCommand = CharacterModeCommand
+		commands.IndexCommand = IndexCommand
+		commands.LangChangeCommand = LangChangeCommand
+		commands.PitchCommand = PitchCommand
+		commands.RateCommand = RateCommand
+		commands.VolumeCommand = VolumeCommand
+		speech_mod = types.ModuleType("speech")
+		speech_mod.commands = commands
+
+		addonHandler = types.ModuleType("addonHandler")
+		addonHandler.initTranslation = lambda: None
+		logHandler = types.ModuleType("logHandler")
+		logHandler.log = types.SimpleNamespace(error=lambda *a, **k: None, warning=lambda *a, **k: None, info=lambda *a, **k: None)
+		driverSetting = types.ModuleType("autoSettingsUtils.driverSetting")
+		driverSetting.BooleanDriverSetting = lambda *a, **k: object()
+		autoSettings = types.ModuleType("autoSettingsUtils")
+		autoSettings.driverSetting = driverSetting
+
+		class DictLoader:
+			def __init__(self, attrs):
+				self.attrs = attrs
+
+			def create_module(self, spec):
+				return None
+
+			def exec_module(self, mod):
+				mod.__dict__.update(self.attrs)
+
+		nvda_engine = types.ModuleType("synthDrivers._espeak")
+		nvda_engine.__spec__ = importlib.util.spec_from_loader(
+			"synthDrivers._espeak",
+			DictLoader({
+				"espeakRATE": 1, "espeakOPTIONS": 8, "isSpeaking": False,
+				"getParameter": lambda p, c=1: 175, "setParameter": lambda p, v, r=0: None,
+				"speak": lambda s: None,
+			}),
+			origin="<fake_engine>",
+		)
+
+		def _fake_driver_exec(mod):
+			mod._espeak = None
+
+			class FakeNvdaDriver:
+				supportedSettings = ()
+				pitch = 50
+				volume = 100
+				def __init__(self): pass
+				def cancel(self): pass
+				def terminate(self): pass
+				def _onIndexReached(self, i): pass
+				def speak(self, seq):
+					out = []
+					for it in seq:
+						if isinstance(it, PitchCommand) and it.multiplier != 1:
+							out.append(f'<prosody pitch="{int(round(it.multiplier * 100))}%">')
+						elif isinstance(it, RateCommand) and it.multiplier != 1:
+							out.append(f'<prosody rate="{int(round(it.multiplier * 100))}%">')
+						elif isinstance(it, str):
+							out.append(it)
+					mod._espeak.speak("".join(out))
+
+			mod.SynthDriver = FakeNvdaDriver
+
+		nvda_driver = types.ModuleType("synthDrivers.espeak")
+		nvda_driver.__spec__ = importlib.util.spec_from_loader(
+			"synthDrivers.espeak",
+			type("L", (), {"create_module": lambda s, sp: None, "exec_module": lambda s, m: _fake_driver_exec(m)})(),
+			origin="<fake_driver>",
+		)
+		synthDrivers = types.ModuleType("synthDrivers")
+		synthDrivers._espeak = nvda_engine
+		synthDrivers.espeak = nvda_driver
+
+		wx_mod = types.ModuleType("wx")
+		wx_mod.Panel = object
+		gui_mod = types.ModuleType("gui")
+		gui_mod.guiHelper = types.SimpleNamespace()
+		gui_mod.settingsDialogs = types.SimpleNamespace(SettingsPanel=object, NVDASettingsDialog=object)
+		ui_mod = types.ModuleType("ui")
+		lang_mod = types.ModuleType("languageHandler")
+
+		fake_mods = {
+			"addonHandler": addonHandler,
+			"logHandler": logHandler,
+			"speech": speech_mod,
+			"speech.commands": commands,
+			"autoSettingsUtils": autoSettings,
+			"autoSettingsUtils.driverSetting": driverSetting,
+			"synthDrivers": synthDrivers,
+			"synthDrivers._espeak": nvda_engine,
+			"synthDrivers.espeak": nvda_driver,
+			"wx": wx_mod,
+			"gui": gui_mod,
+			"gui.guiHelper": gui_mod.guiHelper,
+			"gui.settingsDialogs": gui_mod.settingsDialogs,
+			"ui": ui_mod,
+			"languageHandler": lang_mod,
+		}
+		np_mod = None
+		with mock.patch.dict(sys.modules, fake_mods):
+			spec = importlib.util.spec_from_file_location(
+				"espeakAdvanced_test", os.path.join(addon_pkg, "__init__.py"),
+				submodule_search_locations=[addon_pkg],
+			)
+			mod = importlib.util.module_from_spec(spec)
+			sys.modules["espeakAdvanced_test"] = mod
+			try:
+				spec.loader.exec_module(mod)
+				if with_panel:
+					np_spec = importlib.util.spec_from_file_location(
+						"espeakAdvanced_test.naturalPanel", os.path.join(addon_pkg, "naturalPanel.py"),
+					)
+					np_mod = importlib.util.module_from_spec(np_spec)
+					sys.modules["espeakAdvanced_test.naturalPanel"] = np_mod
+					np_spec.loader.exec_module(np_mod)
+			finally:
+				sys.modules.pop("espeakAdvanced_test.naturalPanel", None)
+				sys.modules.pop("espeakAdvanced_test", None)
+		return mod, commands, np_mod
+
+	def test_plan_preserves_prosody_across_natural_and_espeak(self):
+		import types
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "en_US-emma_f2-medium" if fam == "en" else None
+		drv._readsLetters = lambda k: False
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False)
+		calls = []
+		drv._natural = types.SimpleNamespace(speak=lambda key, val, outRate, spd, pit, vol, *a: calls.append((key, val, spd, pit, vol)))
+		drv._onIndex = lambda i: None
+
+		plan = drv._plan([
+			cmds.PitchCommand(offset=30),
+			cmds.RateCommand(multiplier=1.25),
+			"Hello",
+			"A",
+			cmds.PitchCommand(),
+			cmds.RateCommand(),
+			" world",
+		])
+		self.assertEqual(3, len(plan.parts))
+		self.assertEqual((1.6, 1.25, 1.0), plan.parts[0][1][0][3])
+		self.assertIn('<prosody pitch="160%">', plan.parts[1])
+		self.assertEqual((1.0, 1.0, 1.0), plan.parts[2][1][0][3])
+
+		mod._engine.getParameter = lambda p, c=1: 175
+		drv._speakNatural("en_US-emma_f2-medium", plan.parts[0][1] + plan.parts[2][1], lambda: False)
+		self.assertEqual(2, len(calls))
+		self.assertAlmostEqual(1.25, calls[0][2], places=4)
+		self.assertAlmostEqual(1.6, calls[0][3], places=4)
+		self.assertAlmostEqual(1.0, calls[1][2], places=4)
+		self.assertAlmostEqual(1.0, calls[1][3], places=4)
+
+	def test_total_installed_bytes_dedups_and_includes_extras(self):
+		fake_store = type("Store", (), {
+			"voices": {
+				"v1": {
+					"files": {"m.onnx": {"md5_digest": "aaa", "size_bytes": 1000}},
+					"extra_files": {"dec.onnx": {"md5_digest": "bbb", "size_bytes": 500}},
+				},
+				"v2": {
+					"files": {"m.onnx": {"md5_digest": "aaa", "size_bytes": 1000}},
+					"extra_files": {"tok.json": {"md5_digest": "ccc", "size_bytes": 200}},
+				},
+			}
+		})()
+		_, _, np_mod = self._load_package_modules(with_panel=True)
+		self.assertEqual(1700, np_mod._totalInstalledBytes(fake_store, ["v1", "v2"]))
 
 
 if __name__ == "__main__":

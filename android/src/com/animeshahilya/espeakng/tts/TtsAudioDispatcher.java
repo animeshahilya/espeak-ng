@@ -98,15 +98,17 @@ public final class TtsAudioDispatcher {
 
     private int mChunkBase = 0;
     private long mUnitFrameBase = 0;
-    private long mRequestFrames = 0;
+    private volatile long mRequestFrames = 0;
     private int mAnchorCodePoint = 0;
     private int mAnchorOffset = 0;
-    // Synth thread only (like the fields above): whether any audio reached
-    // the sink yet. Ranges that arrive before the first audio chunk are
-    // stashed and flushed in order then: the framework drops pre-audio
-    // ranges (the first word's highlight never arrives on Android 17).
-    private boolean mAudioStarted = false;
+    // Synth thread + stop/error visibility: whether any audio reached the sink yet.
+    // Ranges that arrive before the first audio chunk are stashed and flushed in
+    // order then: the framework drops pre-audio ranges (the first word's
+    // highlight never arrives on Android 17).
+    private volatile boolean mAudioStarted = false;
     private java.util.ArrayList<int[]> mPendingRanges;
+    private final AtomicBoolean mTrailingFlushed = new AtomicBoolean(false);
+    private int mActiveWriters = 0;
 
     public TtsAudioDispatcher(AudioSink sink,
                               AudioOptimizer optimizer,
@@ -165,21 +167,26 @@ public final class TtsAudioDispatcher {
     }
 
     private void flushTrailingFadeLocked() {
-        if (mSink != null && mOptimizer != null) {
-            byte[] tail = mOptimizer.generateTrailingFade();
-            if (tail != null && tail.length > 0) {
-                try {
-                    int maxBytes = getSafeChunkSize();
-                    int offset = 0;
-                    while (offset < tail.length) {
-                        int chunk = Math.min(maxBytes, tail.length - offset);
-                        if (mSink.audioAvailable(tail, offset, chunk) != TextToSpeech.SUCCESS) {
-                            break;
-                        }
-                        offset += chunk;
+        if (!mAudioStarted || mSink == null || mOptimizer == null
+                || !mTrailingFlushed.compareAndSet(false, true)) {
+            return;
+        }
+        final byte[] tail;
+        synchronized (mOptimizer) {
+            tail = mOptimizer.generateTrailingFade();
+        }
+        if (tail != null && tail.length > 0) {
+            try {
+                int maxBytes = getSafeChunkSize();
+                int offset = 0;
+                while (offset < tail.length) {
+                    int chunk = Math.min(maxBytes, tail.length - offset);
+                    if (mSink.audioAvailable(tail, offset, chunk) != TextToSpeech.SUCCESS) {
+                        break;
                     }
-                } catch (Throwable ignored) {
+                    offset += chunk;
                 }
+            } catch (Throwable ignored) {
             }
         }
     }
@@ -188,7 +195,7 @@ public final class TtsAudioDispatcher {
         boolean wasStopped = mIsStopped.getAndSet(stopped);
         if (stopped && !wasStopped) {
             synchronized (this) {
-                if (!mCallbackDone.get()) {
+                if (mActiveWriters == 0 && mAudioStarted && !mCallbackDone.get()) {
                     flushTrailingFadeLocked();
                 }
             }
@@ -196,7 +203,9 @@ public final class TtsAudioDispatcher {
     }
 
     public void reportError(int errorCode) {
-        mPendingRanges = null;
+        synchronized (this) {
+            mPendingRanges = null;
+        }
         if (mSink != null && mCallbackDone.compareAndSet(false, true)) {
             // The framework dispatches error() only from done(), and its
             // rescue for a missing done() fires only after start(); an error
@@ -208,8 +217,8 @@ public final class TtsAudioDispatcher {
     }
 
     public void finish() {
-        mPendingRanges = null;
         synchronized (this) {
+            mPendingRanges = null;
             if (mSink != null && mCallbackDone.compareAndSet(false, true)) {
                 flushTrailingFadeLocked();
                 mSink.done();
@@ -247,44 +256,73 @@ public final class TtsAudioDispatcher {
             return !isStopped() && !mCallbackDone.get();
         }
 
-        if (mOptimizer != null) {
-            mOptimizer.process(audioData, safeOffset, safeEnd - safeOffset);
-        }
-
-        int maxBytesToCopy = getSafeChunkSize();
-        int currentOffset = safeOffset;
-        int endOffset = safeEnd;
-
-        while (currentOffset < endOffset) {
-            if (mIsStopped.get() || mCallbackDone.get()) {
+        synchronized (this) {
+            if (mSink == null || mCallbackDone.get() || mIsStopped.get()) {
                 return false;
             }
-            int bytesToWrite = Math.min(maxBytesToCopy, endOffset - currentOffset);
-            // Never split a sample across audioAvailable() calls.
-            if ((bytesToWrite & 1) != 0) {
-                bytesToWrite--;
-            }
-            if (bytesToWrite <= 0) {
-                break;
-            }
-            if (mSink.audioAvailable(audioData, currentOffset, bytesToWrite) != TextToSpeech.SUCCESS) {
-                mIsStopped.set(true);
-                if (mOnAbort != null) {
-                    try {
-                        mOnAbort.run();
-                    } catch (Throwable ignored) {
-                    }
+            mActiveWriters++;
+        }
+        try {
+            if (mOptimizer != null) {
+                synchronized (mOptimizer) {
+                    mOptimizer.process(audioData, safeOffset, safeEnd - safeOffset);
                 }
-                return false;
             }
-            if (!mAudioStarted) {
-                mAudioStarted = true;
-                flushPendingRanges();
+
+            int maxBytesToCopy = getSafeChunkSize();
+            int currentOffset = safeOffset;
+            int endOffset = safeEnd;
+
+            while (currentOffset < endOffset) {
+                if (mIsStopped.get() || mCallbackDone.get()) {
+                    flushTrailingFadeIfActive();
+                    return false;
+                }
+                int bytesToWrite = Math.min(maxBytesToCopy, endOffset - currentOffset);
+                // Never split a sample across audioAvailable() calls.
+                if ((bytesToWrite & 1) != 0) {
+                    bytesToWrite--;
+                }
+                if (bytesToWrite <= 0) {
+                    break;
+                }
+                if (mSink.audioAvailable(audioData, currentOffset, bytesToWrite) != TextToSpeech.SUCCESS) {
+                    mIsStopped.set(true);
+                    if (mOnAbort != null) {
+                        try {
+                            mOnAbort.run();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return false;
+                }
+                if (!mAudioStarted) {
+                    final java.util.ArrayList<int[]> pending;
+                    synchronized (this) {
+                        mAudioStarted = true;
+                        pending = mPendingRanges;
+                        mPendingRanges = null;
+                    }
+                    emitPendingRanges(pending);
+                }
+                currentOffset += bytesToWrite;
+                mRequestFrames += bytesToWrite / 2; // 16-bit mono
             }
-            currentOffset += bytesToWrite;
-            mRequestFrames += bytesToWrite / 2; // 16-bit mono
+            return true;
+        } finally {
+            if (mIsStopped.get()) {
+                flushTrailingFadeIfActive();
+            }
+            synchronized (this) {
+                mActiveWriters--;
+            }
         }
-        return true;
+    }
+
+    private void flushTrailingFadeIfActive() {
+        if (mAudioStarted && !mCallbackDone.get()) {
+            flushTrailingFadeLocked();
+        }
     }
 
     public void dispatchWordBoundary(int textPosition, int textLength, int markerInFrames) {
@@ -318,19 +356,21 @@ public final class TtsAudioDispatcher {
         final int clampedMarker = marker > Integer.MAX_VALUE ? Integer.MAX_VALUE
                 : (marker < 0 ? 0 : (int) marker);
         if (!mAudioStarted) {
-            if (mPendingRanges == null) {
-                mPendingRanges = new java.util.ArrayList<>();
+            synchronized (this) {
+                if (!mAudioStarted) {
+                    if (mPendingRanges == null) {
+                        mPendingRanges = new java.util.ArrayList<>();
+                    }
+                    mPendingRanges.add(new int[] {clampedMarker, finalStart, finalEnd});
+                    return;
+                }
             }
-            mPendingRanges.add(new int[] {clampedMarker, finalStart, finalEnd});
-            return;
         }
         sink.rangeStart(clampedMarker, finalStart, finalEnd);
     }
 
     /** Emits stashed pre-audio ranges in order, once audio is flowing. */
-    private void flushPendingRanges() {
-        final java.util.ArrayList<int[]> pending = mPendingRanges;
-        mPendingRanges = null;
+    private void emitPendingRanges(java.util.ArrayList<int[]> pending) {
         if (pending == null || pending.isEmpty() || mSink == null) {
             return;
         }

@@ -5338,5 +5338,86 @@
         "md5_digest": "f75861fcd2264aef065ec3da642a68bb"
       }
     }
+  },
+  "en_US-emma_f2-medium": {
+    "key": "en_US-emma_f2-medium",
+    "name": "emma_f2",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-en-20000 (tiny-voca architecture)",
+    "license": "See model source",
+    "files": {
+      "emma-v1/emma-en.onnx": {
+        "size_bytes": 7973095,
+        "md5_digest": "88708d7c41e1608e0ab4495854395ff7"
+      },
+      "emma-v1/en_US-emma_f2-medium.onnx.json": {
+        "size_bytes": 2564,
+        "md5_digest": "39e4c3a5404758eae38f0a4aa608533b"
+      }
+    }
+  },
+  "en_US-emma_m2-medium": {
+    "key": "en_US-emma_m2-medium",
+    "name": "emma_m2",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-en-20000 (tiny-voca architecture)",
+    "license": "See model source",
+    "files": {
+      "emma-v1/emma-en.onnx": {
+        "size_bytes": 7973095,
+        "md5_digest": "88708d7c41e1608e0ab4495854395ff7"
+      },
+      "emma-v1/en_US-emma_m2-medium.onnx.json": {
+        "size_bytes": 2564,
+        "md5_digest": "85de1db13493be117e6fd12103dbd686"
+      }
+    }
+  },
+  "ru_RU-emma-medium": {
+    "key": "ru_RU-emma-medium",
+    "name": "emma",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-ru (tiny-voca architecture)",
+    "license": "See model source",
+    "files": {
+      "emma-v1/emma-ru.onnx": {
+        "size_bytes": 8020178,
+        "md5_digest": "eac52e937cc435eb65db6875e2dba295"
+      },
+      "emma-v1/ru_RU-emma-medium.onnx.json": {
+        "size_bytes": 2534,
+        "md5_digest": "905c673f34f34d07b59b6e0c3442522d"
+      }
+    }
   }
 }

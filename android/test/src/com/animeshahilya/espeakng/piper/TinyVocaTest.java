@@ -224,4 +224,27 @@ public class TinyVocaTest {
         assertTrue(PiperModel.hasTinyVocaInputs(new java.util.HashSet<>(Arrays.asList(
                 "tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"))));
     }
+
+    @Test
+    public void emmaConfigsAreSupportedAndMatchIds() throws Exception {
+        final PiperVoiceConfig enF2 = config("en_US-emma_f2-medium", "emma_en_f2.onnx.json");
+        assertTrue(enF2.isTinyVoca());
+        assertEquals("en-us", enF2.espeakVoice);
+        assertEquals(24000, enF2.sampleRate);
+        assertEquals(0, enF2.defaultSpeakerId);
+        assertEquals("Emma F2", enF2.displayName());
+        assertArrayEquals(
+                new long[] {1, 31, 74, 62 | 1L << 16, 8, 2},
+                TinyVoca.ids("həlˈoʊ!", enF2, null));
+
+        final PiperVoiceConfig ru = config("ru_RU-emma-medium", "emma_ru.onnx.json");
+        assertTrue(ru.isTinyVoca());
+        assertEquals("ru", ru.espeakVoice);
+        assertEquals(24000, ru.sampleRate);
+        assertEquals(0, ru.defaultSpeakerId);
+        assertEquals("Emma", ru.displayName());
+        assertArrayEquals(
+                new long[] {1, 21, 58 | 1L << 16, 3, 17, 50, 53 | 1L << 16, 31, 23, 53, 6, 2},
+                TinyVoca.ids("tˈy prˈɑvda", ru, null));
+    }
 }

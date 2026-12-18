@@ -398,4 +398,92 @@ public class TtsAudioDispatcherTest {
             assertEquals("Chunk length must be 16-bit aligned", 0, chunk.length % 2);
         }
     }
+
+    @Test
+    public void setStoppedBeforeAnyAudioDoesNotFlushSpuriousTail() {
+        RecordingSink sink = new RecordingSink(512);
+        AudioOptimizer optimizer = new AudioOptimizer(22050, "custom",
+                false, false, false, false, true, false, false, 175, false);
+
+        TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
+                sink, optimizer, null, "Hello", 0, 5,
+                null, null, null
+        );
+
+        dispatcher.setStopped(true);
+        assertEquals(0, sink.writtenChunks.size());
+
+        dispatcher.finish();
+        assertTrue(sink.doneCalled);
+        assertEquals(0, sink.writtenChunks.size());
+    }
+
+    @Test
+    public void concurrentSetStoppedDuringWriteAudioNeverRacesOrDuplicatesTail() throws Exception {
+        final java.util.concurrent.CountDownLatch inAudio = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.CountDownLatch allowProceed = new java.util.concurrent.CountDownLatch(1);
+        final java.util.concurrent.atomic.AtomicInteger concurrentCalls = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger active = new java.util.concurrent.atomic.AtomicInteger();
+        final List<byte[]> written = java.util.Collections.synchronizedList(new ArrayList<>());
+
+        TtsAudioDispatcher.AudioSink blockingSink = new TtsAudioDispatcher.AudioSink() {
+            @Override public int getMaxBufferSize() { return 64; }
+            @Override public int audioAvailable(byte[] buffer, int offset, int length) {
+                if (active.incrementAndGet() > 1) {
+                    concurrentCalls.incrementAndGet();
+                }
+                try {
+                    byte[] copy = new byte[length];
+                    System.arraycopy(buffer, offset, copy, 0, length);
+                    written.add(copy);
+                    if (written.size() == 1) {
+                        inAudio.countDown();
+                        try {
+                            allowProceed.await(2, java.util.concurrent.TimeUnit.SECONDS);
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+                    return 0;
+                } finally {
+                    active.decrementAndGet();
+                }
+            }
+            @Override public void rangeStart(int markerInFrames, int start, int end) {}
+            @Override public void done() {}
+            @Override public void error(int errorCode) {}
+        };
+
+        AudioOptimizer optimizer = new AudioOptimizer(22050, "custom",
+                false, false, false, false, true, false, false, 175, false);
+        TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
+                blockingSink, optimizer, null, "Hello", 0, 5, null, null, null);
+
+        byte[] pcm = new byte[256];
+        for (int i = 0; i < pcm.length; i += 2) {
+            short val = 10000;
+            pcm[i] = (byte) (val & 0xFF);
+            pcm[i + 1] = (byte) ((val >> 8) & 0xFF);
+        }
+
+        final AtomicBoolean writeResult = new AtomicBoolean(true);
+        Thread synth = new Thread(() -> writeResult.set(dispatcher.writeAudio(pcm)));
+        synth.start();
+        assertTrue(inAudio.await(2, java.util.concurrent.TimeUnit.SECONDS));
+
+        // Binder stop arrives while writeAudio is inside audioAvailable: must return immediately
+        // without blocking or calling audioAvailable/optimizer concurrently.
+        long t0 = System.nanoTime();
+        dispatcher.setStopped(true);
+        long stopElapsedMs = (System.nanoTime() - t0) / 1_000_000L;
+        assertTrue("setStopped must not block waiting for audioAvailable", stopElapsedMs < 500);
+
+        allowProceed.countDown();
+        synth.join(2000);
+        assertFalse(writeResult.get());
+        assertEquals("audioAvailable must never execute concurrently", 0, concurrentCalls.get());
+        // First chunk (64 bytes) + one trailing fade (128 bytes across 64-byte chunks -> 3 chunks total)
+        assertEquals(3, written.size());
+        dispatcher.finish();
+        assertEquals(3, written.size());
+    }
 }

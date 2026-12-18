@@ -72,6 +72,8 @@
   "en_US-pocket_azelma-medium",
   "en_US-tiny_voca_assistant_m-medium",
   "en_US-tiny_voca_story_f-medium",
+  "en_US-emma_f2-medium",
+  "en_US-emma_m2-medium",
   "en_US-hfc_female-medium",
   "en_US-amy-medium",
   "en_IN-rahul-medium"
@@ -216,6 +218,7 @@
   "ru_RU-ruslan-medium",
   "ru_RU-tiny_voca_f-medium",
   "ru_RU-tiny_voca_m-medium",
+  "ru_RU-emma-medium",
   "ru_RU-tiny_vanya_m-medium"
  ],
  "sa": [

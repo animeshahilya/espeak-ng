@@ -134,6 +134,10 @@ public class TtsService extends TextToSpeechService {
 
     /** Active audio and word boundary dispatcher for the ongoing synthesis. */
     private volatile TtsAudioDispatcher mCurrentDispatcher;
+    /** Transient resampling sink when eSpeak reads a fallback piece inside a 24 kHz / 16 kHz natural request. */
+    private volatile PiperEngine.Output mEspeakFallbackOutput;
+    private volatile double mEspeakFallbackScale = 1.0;
+    private volatile boolean mEspeakFallbackActive = false;
 
     /** Central registry for pluggable voice synthesis engines (eSpeak NG, Piper, etc.). */
     private final VoiceEngineRegistry mEngineRegistry = VoiceEngineRegistry.getInstance();
@@ -1783,22 +1787,23 @@ public class TtsService extends TextToSpeechService {
                     continue;
                 }
                 final long framesBefore = dispatcher.getRequestFrames();
-                final PiperEngine.Prepared prepared = ahead.take(pieces, i);
-                if (prepared == null) {
-                    // Could not phonemize: eSpeak reads the piece (never
-                    // silent), as the mixed path does for the same condition.
-                    Log.w(TAG, "Natural voice " + piece.modelKey + " could not phonemize; eSpeak reads it");
-                    speakWithEspeakIfRateMatches(engine, settings, request, prefs, piece,
-                            sampleRate, targetVolume);
-                    continue;
+                PiperEngine.Prepared prepared = null;
+                try {
+                    prepared = ahead.take(pieces, i);
+                    if (prepared != null) {
+                        final int next = i + 1;
+                        playAt(prepared, output, sampleRate, () -> ahead.prepare(pieces, next));
+                    } else {
+                        Log.w(TAG, "Natural voice " + piece.modelKey + " could not phonemize; eSpeak reads it");
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "Natural voice " + piece.modelKey + " failed; eSpeak reads it", t);
                 }
-                final int next = i + 1;
-                playAt(prepared, output, sampleRate, () -> ahead.prepare(pieces, next));
-                if (!mIsStopped.get() && dispatcher.getRequestFrames() == framesBefore) {
-                    // Produced nothing: eSpeak reads the piece instead of a
-                    // silent gap (the mixed path's zero-frame rule).
-                    speakWithEspeakIfRateMatches(engine, settings, request, prefs, piece,
-                            sampleRate, targetVolume);
+                if (!mIsStopped.get() && (prepared == null || dispatcher.getRequestFrames() == framesBefore)) {
+                    // Could not phonemize, failed, or produced nothing: eSpeak
+                    // reads the piece (resampled if needed) instead of silence.
+                    speakWithEspeakFallback(engine, settings, request, prefs, piece,
+                            sampleRate, targetVolume, dispatcher);
                 }
             }
         } catch (Throwable t) {
@@ -1839,17 +1844,20 @@ public class TtsService extends TextToSpeechService {
 
     /**
      * Speaks one unit with eSpeak into the current dispatcher, for a natural
-     * piece that could not be phonemized or produced nothing. Only when the
-     * engine's rate is the request's (the dispatcher takes bytes at the
-     * request rate, so eSpeak at another rate would play at the wrong
-     * speed); the caller reports an error if a whole request stays silent.
+     * piece that could not be phonemized, failed, or produced nothing. Resamples
+     * eSpeak's 22050 Hz PCM when the natural request runs at another rate (24 kHz
+     * or 16 kHz) and suppresses segment-completion so remaining pieces continue.
      */
-    private void speakWithEspeakIfRateMatches(SpeechSynthesis engine, VoiceSettings settings,
-                                              SynthesisRequest request, SharedPreferences prefs,
-                                              SynthUnit unit, int requestRate, int targetVolume) {
-        if (engine.getSampleRate() != requestRate) {
-            return;
-        }
+    private void speakWithEspeakFallback(SpeechSynthesis engine, VoiceSettings settings,
+                                         SynthesisRequest request, SharedPreferences prefs,
+                                         SynthUnit unit, int requestRate, int targetVolume,
+                                         TtsAudioDispatcher dispatcher) {
+        final int engineRate = engine.getSampleRate();
+        final PcmResampler.Output resampler = engineRate != requestRate
+                ? new PcmResampler.Output(dispatcher.asPiperOutput(), engineRate, requestRate) : null;
+        mEspeakFallbackScale = engineRate > 0 ? (double) requestRate / engineRate : 1.0;
+        mEspeakFallbackOutput = resampler;
+        mEspeakFallbackActive = true;
         try {
             if (!speakUnitWithEspeak(engine, unit, settings.getVoiceVariant(),
                     RequestSettings.effectiveRate(settings, request),
@@ -1857,8 +1865,15 @@ public class TtsService extends TextToSpeechService {
                     targetVolume, settings.isRateBoostEnabled(), prefs)) {
                 Log.w(TAG, "Native synthesis refused a natural piece in " + unit.language);
             }
+            if (resampler != null) {
+                resampler.finish();
+            }
         } catch (Throwable t) {
             Log.w(TAG, "eSpeak fallback for a natural piece failed", t);
+        } finally {
+            mEspeakFallbackActive = false;
+            mEspeakFallbackOutput = null;
+            mEspeakFallbackScale = 1.0;
         }
     }
 
@@ -2341,6 +2356,11 @@ public class TtsService extends TextToSpeechService {
                 return;
             }
 
+            final PiperEngine.Output fallback = mEspeakFallbackOutput;
+            if (fallback != null) {
+                fallback.audio(audioData);
+                return;
+            }
             final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
             if (dispatcher != null) {
                 dispatcher.writeAudio(audioData);
@@ -2349,6 +2369,9 @@ public class TtsService extends TextToSpeechService {
 
         @Override
         public void onSynthDataComplete() {
+            if (mEspeakFallbackActive) {
+                return;
+            }
             segmentFinished();
         }
 
@@ -2356,7 +2379,9 @@ public class TtsService extends TextToSpeechService {
         public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {
             final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
             if (dispatcher != null) {
-                dispatcher.dispatchWordBoundary(textPosition, textLength, markerInFrames);
+                final int scaledMarker = mEspeakFallbackOutput != null
+                        ? (int) Math.round(markerInFrames * mEspeakFallbackScale) : markerInFrames;
+                dispatcher.dispatchWordBoundary(textPosition, textLength, scaledMarker);
             }
         }
     };

@@ -266,8 +266,16 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.deleteAll.Bind(wx.EVT_BUTTON, self._onDeleteAll)
 		self.status = helper.addItem(wx.StaticText(self, label=""))
 		self.keys = []
+		self._listenGen = 0
+		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
 		self._refresh()
 		_showProgress()
+
+	def _onDestroy(self, event):
+		if event.GetEventObject() is self:
+			self._listenGen += 1
+			_stopRecording()
+		event.Skip()
 
 	def _languageLabel(self, code):
 		key = _driver.assigned().get(code)
@@ -320,7 +328,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.download.Enable(bool(key) and (ours or (not installed and not _download)))
 		# Translators: the Download button while that voice downloads.
 		self.download.SetLabel(_("Cancel &download") if ours else _("&Download"))
-		self.listen.Enable(bool(key))
+		has_sample = bool(key) and bool(_driver._store.voices[key].get("sample_url"))
+		self.listen.Enable(installed or has_sample)
 		self.use.Enable(installed and _driver.assigned().get(self._code()) != key)
 		# The store is busy while a download runs.
 		self.delete.Enable(installed and not _download)
@@ -391,6 +400,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		"""A downloaded voice reads a sample now; any other plays its recording, as on Android."""
 		key, code = self._key(), self._code()
 		store = _driver._store
+		self._listenGen += 1
+		gen = self._listenGen
 		_stopRecording()
 		if store.is_installed(key):
 			_driver.preview(key, code, store.samples.get(code) or _languageName(code))
@@ -399,14 +410,20 @@ class NaturalVoicesPanel(SettingsPanel):
 
 		speech.cancelSpeech()
 
+		def deliver(cb):
+			if not self or self.IsBeingDeleted() or self._listenGen != gen:
+				return
+			cb()
+
 		def fetch():
 			try:
 				path = store.sample(key)
-				wx.CallAfter(_playRecording, path)
+				if path:
+					wx.CallAfter(deliver, lambda: _playRecording(path))
 			except Exception as e:
 				log.error(f"Sample of {key} failed", exc_info=True)
 				# Translators: reported when a natural voice's sample cannot be played.
-				wx.CallAfter(ui.message, _("Could not play the sample: {error}").format(error=e))
+				wx.CallAfter(deliver, lambda: ui.message(_("Could not play the sample: {error}").format(error=e)))
 
 		threading.Thread(target=fetch, name="espeakAdvanced.sample", daemon=True).start()
 
@@ -434,6 +451,8 @@ class NaturalVoicesPanel(SettingsPanel):
 
 	@_needsDriver
 	def _onDelete(self, event):
+		self._listenGen += 1
+		_stopRecording()
 		key = self._key()
 		if _driver._natural is not None and _driver._natural.busy == key:
 			gui.messageBox(
@@ -483,7 +502,7 @@ class NaturalVoicesPanel(SettingsPanel):
 			return
 		store = _driver._store
 		installed = store.installed()
-		mb = round(sum(_installedBytes(store, k) for k in installed) / 1e6)
+		mb = round(_totalInstalledBytes(store, installed) / 1e6)
 		if gui.messageBox(
 			# Translators: asked before deleting every natural voice.
 			_("Delete all {count} natural voices ({size} MB)? eSpeak NG Advanced reads every language again.").format(
@@ -509,6 +528,8 @@ class NaturalVoicesPanel(SettingsPanel):
 				self,
 			)
 			return
+		self._listenGen += 1
+		_stopRecording()
 		store.remove_all()
 		self._refresh()
 		# Translators: reported when every natural voice was deleted.
@@ -546,3 +567,17 @@ def _stopRecording():
 
 def _installedBytes(store, key):
 	return sum(size for _url, _md5, size, _name in store.files_of(key))
+
+
+def _totalInstalledBytes(store, keys):
+	"""Unique byte footprint across keys (deduplicating shared files and including companions)."""
+	seen = {}
+	for key in keys:
+		entry = store.voices.get(key)
+		if not entry:
+			continue
+		for info in list(entry.get("files", {}).values()) + list(entry.get("extra_files", {}).values()):
+			md5 = info.get("md5_digest")
+			if md5:
+				seen.setdefault(md5, info.get("size_bytes", 0))
+	return sum(seen.values())
