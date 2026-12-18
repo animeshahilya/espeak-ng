@@ -1,9 +1,9 @@
 {
-  "versionCode": 42,
-  "versionName": "2.17",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.17/espeak-ng-2.17.apk",
-  "sha256": "eeed8e5aacdf8b0550db2a5fd2683e1f22a8aceae7fdc9336239cb37c9bb2bf1",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.17/espeak-ng-2.17.apk",
-  "snapdragonSha256": "eeed8e5aacdf8b0550db2a5fd2683e1f22a8aceae7fdc9336239cb37c9bb2bf1",
-  "notes": "Tidier settings with new Pronunciation and Presets pages, new natural voices for Uzbek, Portuguese, Swahili, Tamil and Turkish, Coptic, many language fixes, and fewer cases where speech stops after an error."
+  "versionCode": 43,
+  "versionName": "2.18",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.18/espeak-ng-2.18.apk",
+  "sha256": "49e94850a82ccde473147512b09e858783e75ad5bcdee59046341c1ca2ec855d",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.18/espeak-ng-2.18.apk",
+  "snapdragonSha256": "49e94850a82ccde473147512b09e858783e75ad5bcdee59046341c1ca2ec855d",
+  "notes": "New natural voices for English, Russian and Telugu, clearer Welsh and Serbian voices, import of tiny-voca and Kitten TTS 2 voices, and no more silence or clicks when a natural voice cannot read something."
 }
