@@ -12,7 +12,6 @@ model never needs an AST copy in memory.
 
 import mmap
 import os
-import shutil
 
 _WIRE_VARINT = 0
 _WIRE_64BIT = 1

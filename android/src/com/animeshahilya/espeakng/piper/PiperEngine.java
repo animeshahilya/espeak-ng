@@ -1956,7 +1956,9 @@ public final class PiperEngine {
 
     private static final String[] NON_SPEECH_SYMBOLS = {
             PiperVoiceConfig.BOS, PiperVoiceConfig.EOS, "<sp>", PiperVoiceConfig.PAD,
-            " ", ",", ".", "?", "!", ";", ":", "—", "…", "\"", "“", "”", "(", ")"
+            " ", ",", ".", "?", "!", ";", ":", "—", "…", "\"", "“", "”", "(", ")",
+            // Letter voices' own marks (Indic, Arabic, CJK) and quotes.
+            "'", "‘", "’", "-", "–", "।", "॥", "،", "؛", "؟", "۔", "。", "¿", "¡"
     };
 
     static Set<Long> nonSpeechIds(PiperVoiceConfig config) {

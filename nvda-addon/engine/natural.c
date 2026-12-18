@@ -38,14 +38,21 @@ static const OrtApi *ort;
 static OrtEnv *env;
 static OrtAllocator *allocator;
 static CRITICAL_SECTION run_lock;
-static OrtRunOptions *running; /* the run nv_stop() terminates */
+static CRITICAL_SECTION open_lock;
+static int locks_ready; /* run_lock/open_lock initialised (before ort is published) */
+#define MAX_RUNNING 16
+static OrtRunOptions *running_list[MAX_RUNNING]; /* the runs nv_stop() terminates */
+static int running_count;
+static int speaking;          /* between nv_speaking(1) and nv_speaking(0) */
+static int terminate_pending; /* a stop during that speech: its later runs stop at once too */
 
 static void set_error(OrtStatus *status, char *err, int errlen)
 {
 	if (err != NULL && errlen > 0) {
-		snprintf(err, (size_t)errlen, "%s", status ? ort->GetErrorMessage(status) : "unknown error");
+		snprintf(err, (size_t)errlen, "%s",
+			status && ort ? ort->GetErrorMessage(status) : "ONNX Runtime error");
 	}
-	if (status) ort->ReleaseStatus(status);
+	if (status && ort) ort->ReleaseStatus(status);
 }
 
 #define TRY(call) do { OrtStatus *s_ = (call); if (s_) { set_error(s_, err, errlen); goto fail; } } while (0)
@@ -67,28 +74,48 @@ NV_API int nv_ort_load(const wchar_t *path, char *err, int errlen)
 
 static int nv_ort_load_locked(const wchar_t *path, char *err, int errlen)
 {
+	if (err != NULL && errlen > 0) err[0] = 0;
 	if (ort != NULL) return 0;
 	HMODULE dll = LoadLibraryExW(path, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (dll == NULL) {
-		snprintf(err, (size_t)errlen, "cannot load ONNX Runtime (error %lu)", GetLastError());
+		if (err != NULL && errlen > 0)
+			snprintf(err, (size_t)errlen, "cannot load ONNX Runtime (error %lu)", GetLastError());
 		return -1;
 	}
 	typedef const OrtApiBase *(ORT_API_CALL *GetBase)(void);
 	GetBase get = (GetBase)(void *)GetProcAddress(dll, "OrtGetApiBase");
-	const OrtApi *api = get ? get()->GetApi(ORT_API_VERSION) : NULL;
+	const OrtApiBase *base = get ? get() : NULL;
+	const OrtApi *api = base ? base->GetApi(ORT_API_VERSION) : NULL;
 	if (api == NULL) {
-		snprintf(err, (size_t)errlen, "this ONNX Runtime is too old (needs API %d)", ORT_API_VERSION);
+		if (err != NULL && errlen > 0)
+			snprintf(err, (size_t)errlen, "this ONNX Runtime is too old (needs API %d)", ORT_API_VERSION);
 		FreeLibrary(dll);
 		return -1;
 	}
+	/* Build into locals and publish only on full success: publishing ort
+	 * first let a concurrent caller enter nv_run with env still NULL (and
+	 * run_lock uninitialised), and a failure path leaked the DLL and env. */
+	OrtEnv *new_env = NULL;
+	OrtAllocator *new_allocator = NULL;
+	if (!locks_ready) {
+		InitializeCriticalSection(&run_lock);
+		InitializeCriticalSection(&open_lock);
+		locks_ready = 1;
+	}
+	OrtStatus *s = api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "espeakAdvanced", &new_env);
+	if (s == NULL) s = api->GetAllocatorWithDefaultOptions(&new_allocator);
+	if (s != NULL) {
+		if (err != NULL && errlen > 0)
+			snprintf(err, (size_t)errlen, "%s", api->GetErrorMessage(s));
+		api->ReleaseStatus(s);
+		if (new_env) api->ReleaseEnv(new_env);
+		FreeLibrary(dll);
+		return -1;
+	}
+	env = new_env;
+	allocator = new_allocator;
 	ort = api;
-	TRY(ort->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "espeakAdvanced", &env));
-	TRY(ort->GetAllocatorWithDefaultOptions(&allocator));
-	InitializeCriticalSection(&run_lock);
 	return 0;
-fail:
-	ort = NULL;
-	return -1;
 }
 
 /*
@@ -97,7 +124,7 @@ fail:
  * loads are several times faster. fold_qdq folds INT8 weights into floats once
  * (Kitten; see PiperVoiceConfig.foldsWeights on Android).
  */
-NV_API void *nv_open(const wchar_t *model, int threads, const wchar_t *optimized, int fold_qdq,
+static void *nv_open_impl(const wchar_t *model, int threads, const wchar_t *optimized, int fold_qdq,
                      char *err, int errlen)
 {
 	OrtSessionOptions *o = NULL;
@@ -135,6 +162,22 @@ fail:
 	return NULL;
 }
 
+/* Serialised: two threads opening one voice could both write its optimised
+ * file at once (torn file), or one could delete the file the other just
+ * saved. Loads are already effectively serial from the driver. */
+NV_API void *nv_open(const wchar_t *model, int threads, const wchar_t *optimized, int fold_qdq,
+                     char *err, int errlen)
+{
+	if (ort == NULL || !locks_ready) {
+		if (err != NULL && errlen > 0) snprintf(err, (size_t)errlen, "ONNX Runtime is not loaded");
+		return NULL;
+	}
+	EnterCriticalSection(&open_lock);
+	void *session = nv_open_impl(model, threads, optimized, fold_qdq, err, errlen);
+	LeaveCriticalSection(&open_lock);
+	return session;
+}
+
 NV_API void nv_close(void *session)
 {
 	if (ort && session) ort->ReleaseSession((OrtSession *)session);
@@ -143,6 +186,7 @@ NV_API void nv_close(void *session)
 /* Name of input (output != 0: output) index into buf; returns how many there are. */
 NV_API int nv_io_name(void *session, int output, int index, char *buf, int len)
 {
+	if (ort == NULL || session == NULL) return 0;
 	size_t count = 0;
 	OrtSession *s = (OrtSession *)session;
 	OrtStatus *st = output ? ort->SessionGetOutputCount(s, &count) : ort->SessionGetInputCount(s, &count);
@@ -163,11 +207,29 @@ NV_API void *nv_tensor(int type, const int64_t *shape, int rank, const void *dat
 	OrtValue *value = NULL;
 	void *dst = NULL;
 	size_t count = 1;
-	for (int i = 0; i < rank; i++) count *= (size_t)shape[i];
+	const size_t elem_size = type == 7 ? 8 : 4;
+	if (ort == NULL || (type != 1 && type != 7) || rank < 0 || rank > 8 || (rank > 0 && shape == NULL)) {
+		if (err != NULL && errlen > 0)
+			snprintf(err, (size_t)errlen, "bad tensor type or shape");
+		return NULL;
+	}
+	for (int i = 0; i < rank; i++) {
+		if (shape[i] < 0 || (shape[i] > 0 && count > ((size_t)-1) / (size_t)shape[i])) {
+			if (err != NULL && errlen > 0)
+				snprintf(err, (size_t)errlen, "bad tensor shape");
+			return NULL;
+		}
+		count *= (size_t)shape[i];
+	}
+	if (count > 0 && data == NULL) {
+		if (err != NULL && errlen > 0)
+			snprintf(err, (size_t)errlen, "tensor data is missing");
+		return NULL;
+	}
 	TRY(ort->CreateTensorAsOrtValue(allocator, shape, (size_t)rank, (ONNXTensorElementDataType)type, &value));
 	if (count > 0) {
 		TRY(ort->GetTensorMutableData(value, &dst));
-		memcpy(dst, data, count * (type == 7 ? 8 : 4));
+		memcpy(dst, data, count * elem_size);
 	}
 	return value;
 fail:
@@ -178,6 +240,8 @@ fail:
 /* Shape (up to 8 dimensions), rank and data of a tensor; returns its element count, -1 on error. */
 NV_API long long nv_tensor_data(void *value, int64_t *shape, int *rank, int *type, void **data)
 {
+	if (ort == NULL || value == NULL || shape == NULL || rank == NULL || type == NULL || data == NULL)
+		return -1;
 	OrtTensorTypeAndShapeInfo *info = NULL;
 	size_t dims = 0, count = 0;
 	ONNXTensorElementDataType t;
@@ -206,6 +270,10 @@ NV_API void nv_release(void *value)
 NV_API int nv_run(void *session, int n_in, const char **in_names, void **inputs,
                   int n_out, const char **out_names, void **outputs, char *err, int errlen)
 {
+	if (ort == NULL || session == NULL || !locks_ready) {
+		if (err != NULL && errlen > 0) snprintf(err, (size_t)errlen, "ONNX Runtime is not loaded");
+		return -1;
+	}
 	OrtRunOptions *run = NULL;
 	OrtStatus *s = ort->CreateRunOptions(&run);
 	if (s) { set_error(s, err, errlen); return -1; }
@@ -214,13 +282,22 @@ NV_API int nv_run(void *session, int n_in, const char **in_names, void **inputs,
 		if (sr) ort->ReleaseStatus(sr);
 	}
 	EnterCriticalSection(&run_lock);
-	running = run;
+	if (running_count < MAX_RUNNING) running_list[running_count++] = run;
+	if (terminate_pending) {
+		/* The speech was stopped between two of its runs. */
+		ort->RunOptionsSetTerminate(run);
+	}
 	LeaveCriticalSection(&run_lock);
 	for (int i = 0; i < n_out; i++) outputs[i] = NULL;
 	s = ort->Run((OrtSession *)session, run, in_names, (const OrtValue *const *)inputs, (size_t)n_in,
 	             out_names, (size_t)n_out, (OrtValue **)outputs);
 	EnterCriticalSection(&run_lock);
-	running = NULL;
+	for (int i = 0; i < running_count; i++) {
+		if (running_list[i] == run) {
+			running_list[i] = running_list[--running_count];
+			break;
+		}
+	}
 	LeaveCriticalSection(&run_lock);
 	ort->ReleaseRunOptions(run);
 	if (s) {
@@ -231,12 +308,27 @@ NV_API int nv_run(void *session, int n_in, const char **in_names, void **inputs,
 	return 0;
 }
 
-/* Stop the run in progress (any thread). */
+/* Speech starts (on != 0) or has ended. Only a stop in between is remembered:
+ * a screen reader also stops before almost everything it says, and a stop
+ * remembered while idle would silence the phrase that follows it. */
+NV_API void nv_speaking(int on)
+{
+	if (ort == NULL || !locks_ready) return;
+	EnterCriticalSection(&run_lock);
+	speaking = on != 0;
+	terminate_pending = 0;
+	LeaveCriticalSection(&run_lock);
+}
+
+/* Stop every run in progress (any thread). While speaking, the stop also holds
+ * for the runs that speech would still start, so one landing between two runs
+ * is not lost. */
 NV_API void nv_stop(void)
 {
-	if (ort == NULL) return;
+	if (ort == NULL || !locks_ready) return;
 	EnterCriticalSection(&run_lock);
-	if (running) ort->RunOptionsSetTerminate(running);
+	terminate_pending = speaking;
+	for (int i = 0; i < running_count; i++) ort->RunOptionsSetTerminate(running_list[i]);
 	LeaveCriticalSection(&run_lock);
 }
 
@@ -247,6 +339,11 @@ NV_API void nv_stop(void)
  */
 NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 {
+	/* Serialised with other phonemizations: the capture, the voice switch
+	 * inside piper_phonemize and the restore must not interleave with a
+	 * second phonemizer call on another thread. (eSpeak speech itself is
+	 * serialised by the driver, on this same thread in practice.) */
+	if (locks_ready) EnterCriticalSection(&run_lock);
 	/* The identifier is a path (install dir + voices/...): 200 chars was
 	 * truncatable, and a truncated restore silently left the phonemizer's
 	 * voice active. Generous buffer, and a truncated capture counts as no
@@ -259,7 +356,7 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 	if (truncated) saved[0] = 0;
 	char *out = piper_phonemize(espeak_voice, text, 1, tie);
 	if (saved[0]) {
-		if (espeak_SetVoiceByName(saved) != EE_OK) {
+		if (espeak_SetVoiceByName(saved) != EE_OK && espeak_SetVoiceByName(saved) != EE_OK) {
 			OutputDebugStringA("espeakAdvanced: nv_phonemize could not restore the previous voice\n");
 		}
 	} else {
@@ -269,6 +366,7 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 		 * instead of silently leaving the wrong voice active. */
 		OutputDebugStringA("espeakAdvanced: nv_phonemize could not capture the current voice; not restored\n");
 	}
+	if (locks_ready) LeaveCriticalSection(&run_lock);
 	return out;
 }
 
@@ -284,6 +382,9 @@ NV_API void nv_free(void *p)
  */
 NV_API void nv_level(const float *a, int n, float *rms, float *peak)
 {
+	if (rms) *rms = 0;
+	if (peak) *peak = 0;
+	if (!a || n <= 0 || !rms || !peak) return;
 	enum { FRAME = 256 };
 	float top = 0;
 	for (int i = 0; i < n; i++) {
@@ -309,6 +410,14 @@ NV_API void nv_level(const float *a, int n, float *rms, float *peak)
 /* First and end sample of speech: leading and trailing silence below threshold dropped, margin kept. */
 NV_API void nv_trim(const float *a, int n, float threshold, int margin, int *start, int *end)
 {
+	if (!start || !end) return;
+	if (!a || n <= 0) {
+		*start = 0;
+		*end = 0;
+		return;
+	}
+	if (margin < 0) margin = 0;
+	if (margin > n) margin = n;
 	int s = 0, e = n;
 	while (s < n && fabsf(a[s]) < threshold) s++;
 	while (e > s && fabsf(a[e - 1]) < threshold) e--;
@@ -397,6 +506,10 @@ NV_API void nv_trim_speech(const float *a, int n, int sample_rate, int hissy, in
 	}
 	int frame = sample_rate > 0 ? sample_rate / 100 : 220;
 	if (frame < 1) frame = 1;
+	if (n > (1 << 28)) {
+		nv_trim(a, n, 0.004f, frame, start, end);
+		return;
+	}
 	const int frames = (n + frame - 1) / frame;
 	double *power = (double *)malloc((size_t)frames * sizeof(double));
 	if (!power) {
@@ -444,6 +557,8 @@ NV_API int nv_cut_pauses(float *a, int n, int sample_rate, int max_pause_ms)
 {
 	if (!a || n <= 0 || max_pause_ms <= 0) return n;
 	if (max_pause_ms < 120) max_pause_ms = 120;
+	if (max_pause_ms > 60000) max_pause_ms = 60000;
+	if (n > (1 << 28)) return n;
 	int frame = sample_rate > 0 ? sample_rate / 100 : 220;
 	if (frame < 1) frame = 1;
 	const int frames = (n + frame - 1) / frame;
@@ -463,7 +578,10 @@ NV_API int nv_cut_pauses(float *a, int n, int sample_rate, int max_pause_ms)
 		free(power);
 		return n;
 	}
-	const int keep = (int)((long long)(sample_rate > 0 ? sample_rate : 22050) * max_pause_ms / 1000);
+	long long keep_ll = (long long)(sample_rate > 0 ? sample_rate : 22050) * max_pause_ms / 1000;
+	if (keep_ll > n) keep_ll = n;
+	if (keep_ll < 0) keep_ll = 0;
+	const int keep = (int)keep_ll;
 	int read_pos = 0, write_pos = 0;
 	int f = first;
 	while (f <= last) {
@@ -743,10 +861,15 @@ NV_API void nv_audio_opt_process(void *handle, short *samples, int count)
 NV_API int nv_audio_opt_finish(void *handle, short *out_tail, int max_samples)
 {
 	nv_audio_opt_t *o = (nv_audio_opt_t *)handle;
-	if (!o || !out_tail || max_samples < AO_DECLICK_SAMPLES || fabsf(o->prev_output) < 16.0f) {
-		if (o) o->prev_output = 0.0f;
+	if (!o || !out_tail) return 0;
+	if (fabsf(o->prev_output) < 16.0f) {
+		o->prev_output = 0.0f;
 		return 0;
 	}
+	/* A buffer too small for the tail returns 0 and keeps the state, so a
+	 * later call with room can still emit it (discarding it here would
+	 * bring the boundary click back). */
+	if (max_samples < AO_DECLICK_SAMPLES) return 0;
 	const float last = o->prev_output;
 	for (int i = 0; i < AO_DECLICK_SAMPLES; i++) {
 		int v = (int)lroundf(last * o->fade_out[i]);

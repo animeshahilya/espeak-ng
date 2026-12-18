@@ -25,11 +25,17 @@ import re
 import shutil
 import socket
 import struct
+import tempfile
 import threading
 import time
 import urllib.request
 import zipfile
 import zlib
+
+try:
+	from . import naturalImport
+except ImportError:  # run outside NVDA (tests)
+	import naturalImport
 
 ORT_VERSION = "1.32.0"
 ORT_PACKAGE = (
@@ -38,7 +44,6 @@ ORT_PACKAGE = (
 )
 ORT_MEMBER = "runtimes/win-x64/native/onnxruntime.dll"
 # SHA-256 of ORT_MEMBER in that package (checked 2026-12-04).
-ORT_SIZE = 20602168
 ORT_SHA256 = "348c3d29d6995eee37e3451825eaddb7ea7400be3afda6ca2286b12bc775f042"
 # Where ORT_MEMBER's deflated bytes sit in that package (start, length, method): read
 # straight away instead of the zip index, which took four ~1.2 s requests to nuget.org.
@@ -46,6 +51,7 @@ ORT_AT = (171375657, 7192376, zipfile.ZIP_DEFLATED)
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 CATALOG = os.path.join(_HERE, "naturalVoices.json")
+_IMPORT_MAPS = os.path.join(_HERE, "naturalImportMaps.json")
 _USER_AGENT = "eSpeakNGAdvanced-NVDA"
 
 _TASHKEEL_VOICES = frozenset({"ar_JO-kareem-medium", "ar_JO-clartts-medium"})
@@ -54,7 +60,15 @@ _TASHKEEL_URL = (
 	"ba3cc06c5248215928821f1393b2b854a936991a/etc/libtashkeel_model.ort"
 )
 _TASHKEEL_MD5 = "f0f21a44d226cd86430ddeaecea13125"
+# The tashkeel model's size is not in the catalog (it is one fetched file):
+# cap its download at a generous bound so a broken endpoint cannot fill the
+# disk (its MD5 is only checked at an EOF that may never come).
+_TASHKEEL_MAX_BYTES = 32 * 1024 * 1024
 SUPPORTED_KINDS = frozenset({"espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "pocket"})
+# A voice key is one path component under voices/: it must never be a dot
+# segment or carry a separator (imported file names are user-controlled).
+_VOICE_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_SHARED_NAME_RE = re.compile(r"^[0-9a-f]{32}(\.[0-9][0-9A-Za-z._-]*)?$")
 
 
 class Cancelled(Exception):
@@ -96,7 +110,9 @@ def _resolve(host, port):
 		deadline = time.monotonic() + _IPV6_GRACE
 		while socket.AF_INET6 not in found and time.monotonic() < deadline:
 			time.sleep(0.01)
-	addresses = list(found.get(socket.AF_INET6) or ()) + list(found.get(socket.AF_INET) or ())
+	# IPv4 first, as the comment above promises: a blackholed IPv6 route
+	# must not delay every connect.
+	addresses = list(found.get(socket.AF_INET) or ()) + list(found.get(socket.AF_INET6) or ())
 	if not addresses and not got_any.is_set():
 		# Both lookups are still stuck (broken DNS): fail here rather than
 		# re-asking synchronously with no timeout, which no cancel can stop.
@@ -165,7 +181,11 @@ class _RangeFile(io.RawIOBase):
 	def __init__(self, url):
 		self.url = url
 		with _open(url, 0, 0) as r:
-			self.size = int(r.headers["Content-Range"].rsplit("/", 1)[1])
+			status = getattr(r, "status", 206)
+			rng = r.headers.get("Content-Range") if hasattr(r, "headers") else None
+			if status != 206 or not rng or "/" not in rng:
+				raise IOError(f"{url}: the server does not honour Range requests")
+			self.size = int(rng.rsplit("/", 1)[1])
 		self.pos = 0
 
 	def seekable(self):
@@ -186,7 +206,9 @@ class _RangeFile(io.RawIOBase):
 		if n <= 0:
 			return 0
 		with _open(self.url, self.pos, self.pos + n - 1) as r:
-			data = r.read()
+			data = r.read(n)
+		if len(data) > n:
+			data = data[:n]
 		b[: len(data)] = data
 		self.pos += len(data)
 		return len(data)
@@ -204,6 +226,21 @@ def _fetch_range(url, start, length, progress=None, cancel=None, parts=4):
 		lo, hi = i * step, min(length, (i + 1) * step)
 		try:
 			with _open(url, start + lo, start + hi - 1) as r:
+				status = getattr(r, "status", 206)
+				headers = getattr(r, "headers", None)
+				rng = headers.get("Content-Range") if headers is not None else None
+				if rng:
+					# "bytes <lo>-<hi>/<total>": the bytes must be the slice asked for.
+					try:
+						range_start = int(rng.split()[1].split("-")[0])
+					except (IndexError, ValueError):
+						range_start = -1
+					if range_start != start + lo:
+						raise IOError(f"{url}: the server sent the wrong byte range")
+				elif status == 200:
+					total = headers.get("Content-Length") if headers is not None else None
+					if total is not None and int(total) > start + hi:
+						raise IOError(f"{url}: the server ignored the Range request")
 				pos = lo
 				while pos < hi:
 					if cancel is not None and cancel.is_set() or errors:
@@ -239,11 +276,14 @@ def fetch_zip_member(url, member, dest, progress=None, cancel=None, at=None):
 	"""Extract one member of a remote zip to dest, fetching only its bytes.
 
 	at = (start, length, method) of its data when already known; otherwise the
-	zip's index is read first."""
+	zip's index is read first. When the zip index was read, the member's CRC32
+	is checked against it, so a wrong-bytes response cannot pass silently."""
+	expected_crc = None
 	if at is None:
 		raw = _RangeFile(url)
 		with zipfile.ZipFile(io.BufferedReader(raw, 1 << 16)) as z:
 			info = z.getinfo(member)
+		expected_crc = info.CRC
 		# The member's own bytes: local header, then compressed data.
 		with _open(url, info.header_offset, info.header_offset + 29) as r:
 			head = r.read()
@@ -251,10 +291,13 @@ def fetch_zip_member(url, member, dest, progress=None, cancel=None, at=None):
 		at = (info.header_offset + 30 + name_len + extra_len, info.compress_size, info.compress_type)
 	start, length, method = at
 	data = _fetch_range(url, start, length, progress, cancel)
-	part = dest + ".part"
+	part = dest + f".{os.getpid()}.{threading.get_ident()}.part"
 	try:
+		raw_data = zlib.decompress(bytes(data), -15) if method == zipfile.ZIP_DEFLATED else bytes(data)
+		if expected_crc is not None and zlib.crc32(raw_data) & 0xFFFFFFFF != expected_crc:
+			raise IOError(f"{url}: {member} failed its zip CRC check")
 		with open(part, "wb") as out:
-			out.write(zlib.decompress(bytes(data), -15) if method == zipfile.ZIP_DEFLATED else data)
+			out.write(raw_data)
 	except BaseException:
 		try:
 			os.remove(part)
@@ -272,8 +315,35 @@ def _digest(path, algo):
 	return h.hexdigest()
 
 
+def _write_json_atomic(path, obj):
+	tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+	try:
+		with open(tmp, "w", encoding="utf-8") as f:
+			json.dump(obj, f)
+		os.replace(tmp, path)
+	except BaseException:
+		try:
+			os.remove(tmp)
+		except OSError:
+			pass
+		raise
+
+
 class Store:
 	"""Downloaded voices and the runtime under one folder."""
+
+	# One lock per root, shared by every Store instance for it: a synth
+	# switch creates a new Store while the old driver's download thread may
+	# still be running, and per-instance locks would let the two interleave
+	# writes to the same shared files.
+	_root_locks = {}
+	_root_locks_guard = threading.Lock()
+
+	@classmethod
+	def _lock_for_root(cls, root):
+		key = os.path.abspath(root)
+		with cls._root_locks_guard:
+			return cls._root_locks.setdefault(key, threading.RLock())
 
 	def __init__(self, root):
 		self.root = root
@@ -287,8 +357,18 @@ class Store:
 		self.samples = data.get("samples", {})  # language code -> a sentence for Listen
 		self._recommended = data.get("recommended", {})
 		self._catalog_keys = frozenset(self.voices)
-		self._lock = threading.Lock()
+		self._catalog_languages = {k: list(v) for k, v in self.languages.items()}
+		self._lock = self._lock_for_root(root)
 		self._load_imported()
+
+	def language_codes(self):
+		"""A snapshot of the language codes, for sorting on another thread."""
+		with self._lock:
+			return list(self.languages)
+
+	def voice_keys(self, code):
+		with self._lock:
+			return list(self.languages.get(code, ()))
 
 	def _load_imported(self):
 		if not os.path.isdir(self.voices_dir):
@@ -304,21 +384,34 @@ class Store:
 					cfg = json.load(f)
 			except (OSError, ValueError):
 				continue
+			if not isinstance(cfg, dict):
+				continue
 			self._register_imported(key, cfg)
 
 	def _register_imported(self, key, cfg):
-		lang_info = cfg.get("language") or {}
-		code = str(lang_info.get("code") or key.split("-")[0] or "en")
-		fam = str(lang_info.get("family") or code.replace("-", "_").split("_")[0].lower())
-		name = str(cfg.get("dataset") or (key.split("-")[1] if "-" in key else key))
+		if not isinstance(cfg, dict):
+			cfg = {}
+		lang_info = cfg.get("language") if isinstance(cfg.get("language"), dict) else {}
+
+		def text_field(*names, fallback=""):
+			for field_name in names:
+				value = lang_info.get(field_name)
+				if isinstance(value, str) and value:
+					return value
+			return fallback
+
+		code = text_field("code", fallback=key.split("-")[0] or "en")
+		fam = text_field("family", fallback=code.replace("-", "_").split("_")[0].lower())
+		name = cfg.get("dataset") if isinstance(cfg.get("dataset"), str) and cfg.get("dataset") else (
+			key.split("-")[1] if "-" in key else key)
 		entry = {
 			"language": {
 				"code": code,
 				"family": fam,
-				"region": lang_info.get("region", ""),
-				"name_english": lang_info.get("name_english") or fam,
-				"name_native": lang_info.get("name_native") or lang_info.get("name_english") or fam,
-				"country_english": lang_info.get("country_english", ""),
+				"region": text_field("region"),
+				"name_english": text_field("name_english", fallback=fam),
+				"name_native": text_field("name_native", "name_english", fallback=fam),
+				"country_english": text_field("country_english"),
 			},
 			"source": name,
 			"license": "Local",
@@ -376,13 +469,16 @@ class Store:
 			if not os.path.isfile(os.path.join(self.shared_dir, info["md5_digest"])):
 				total += info["size_bytes"]
 		if not os.path.isfile(self.runtime):
-			total += ORT_SIZE
+			total += ORT_AT[1]
 		return total
 
 	# Downloads
 
-	def _fetch(self, url, md5, size, progress, cancel):
-		"""A file into the shared store by its MD5; returns its path."""
+	def _fetch(self, url, md5, size, progress, cancel, max_bytes=None, deadline=None):
+		"""A file into the shared store by its MD5; returns its path.
+
+		max_bytes bounds a size-unknown download, deadline (seconds) bounds a
+		trickling one: the socket timeout alone renews on every block."""
 		os.makedirs(self.shared_dir, exist_ok=True)
 		dest = os.path.join(self.shared_dir, md5)
 		if os.path.isfile(dest):
@@ -394,7 +490,11 @@ class Store:
 					return dest
 			except OSError:
 				pass  # fall through and fetch it again
-		part = dest + ".part"
+			if progress:
+				progress(0, size)
+		part = dest + f".{os.getpid()}.{threading.get_ident()}.part"
+		cap = max_bytes if max_bytes is not None else (size or 512 * 1024 * 1024)
+		started = time.monotonic()
 		done = 0
 		digest = hashlib.md5()
 		try:
@@ -402,13 +502,15 @@ class Store:
 				while True:
 					if cancel is not None and cancel.is_set():
 						raise Cancelled()
+					if deadline is not None and time.monotonic() - started > deadline:
+						raise IOError(f"{url}: download timed out")
 					block = r.read(1 << 16)
 					if not block:
 						break
 					out.write(block)
 					digest.update(block)
 					done += len(block)
-					if size and done > size:
+					if done > cap:
 						raise IOError(f"{url}: download larger than its catalog size")
 					if progress:
 						progress(done, size)
@@ -432,70 +534,113 @@ class Store:
 					return self.runtime
 			except OSError:
 				pass
-			os.remove(self.runtime)
+			try:
+				os.remove(self.runtime)
+			except OSError as e:
+				raise IOError(
+					f"the downloaded speech runtime is damaged and cannot be replaced ({e}); "
+					"restart NVDA and try again") from e
 		os.makedirs(self.root, exist_ok=True)
 		part = fetch_zip_member(ORT_PACKAGE, ORT_MEMBER, self.runtime, progress, cancel, ORT_AT)
-		if _digest(part, "sha256") != ORT_SHA256:
-			os.remove(part)
-			raise IOError("ONNX Runtime download is damaged (checksum differs)")
-		os.replace(part, self.runtime)
+		try:
+			if _digest(part, "sha256") != ORT_SHA256:
+				raise IOError("ONNX Runtime download is damaged (checksum differs)")
+			os.replace(part, self.runtime)
+		except BaseException:
+			try:
+				os.remove(part)
+			except OSError:
+				pass
+			raise
 		return self.runtime
 
 	def install(self, key, progress=None, cancel=None):
 		"""Download a voice (and ONNX Runtime with the first one).
 
-		progress(label, done, total) is called from this thread.
-		"""
+		progress(label, done, total) is called from this thread. Catalog
+		files come first, then the config's companions, deduplicated by MD5;
+		every byte actually transferred counts (a repaired shared file
+		included)."""
 		with self._lock:
 			self.ensure_runtime(lambda d, t: progress and progress("ONNX Runtime", d, t), cancel)
 			entry = self.voices[key]
 			folder = self.voice_dir(key)
 			os.makedirs(folder, exist_ok=True)
-			files = self.files_of(key)
-			extra = entry.get("extra_files") or {}
-			total = (
-				sum(s for _u, _m, s, _n in files if not os.path.isfile(os.path.join(self.shared_dir, _m)))
-				+ sum(i.get("size_bytes", 0) for i in extra.values() if not os.path.isfile(os.path.join(self.shared_dir, i["md5_digest"])))
-			)
-			finished_bytes = [0]
+			# (url, md5, size, link name) for everything this voice needs.
+			plan = []
+			seen_md5 = set()
 
-			def track(name, sz):
+			def add_plan(url, md5, size, name):
+				if md5 not in seen_md5:
+					seen_md5.add(md5)
+					plan.append((url, md5, size or 0, name))
+
+			for url, md5, size, name in self.files_of(key):
+				link = "model.onnx.json" if name.endswith(".onnx.json") else name
+				if not name.endswith(".onnx.json"):
+					link = "model.onnx"
+				add_plan(url, md5, size, link)
+			# extra_files only gives the companions' names and sizes; where they
+			# are hosted is in the voice's config, read below.
+			extra = {i["md5_digest"]: i.get("size_bytes", 0) for i in (entry.get("extra_files") or {}).values()}
+			total = [0]
+			finished = [0]
+			current = [0]
+
+			def track(name):
 				def cb(d, t):
+					current[0] = d
 					if progress:
-						known = max(total, finished_bytes[0] + max(t, d))
-						progress(name, finished_bytes[0] + d, known)
+						progress(name, finished[0] + d, max(total[0], finished[0] + d, 1))
 				return cb
 
+			def fetch_one(url, md5, size, name, max_bytes=None):
+				# _fetch reports this file's transferred bytes (0 on a verified
+				# reuse), so finished grows by what actually moved, repairs
+				# included.
+				current[0] = 0
+				path = self._fetch(url, md5, size, track(name), cancel, max_bytes=max_bytes)
+				finished[0] += current[0]
+				return path
+
 			try:
-				model = config = None
-				for url, md5, size, name in files:
-					missing = not os.path.isfile(os.path.join(self.shared_dir, md5))
-					path = self._fetch(url, md5, size, track(name, size), cancel)
-					if missing:
-						finished_bytes[0] += size
+				# Sizes of files already in the shared store do not count.
+				total[0] = sum(s for m, s in {**{m: s for _u, m, s, _n in plan}, **extra}.items()
+					if not os.path.isfile(os.path.join(self.shared_dir, m)))
+				links = {}
+				config_path = None
+				for url, md5, size, name in plan:
+					links[name] = fetch_one(url, md5, size, name)
 					if name.endswith(".onnx.json"):
-						config = path
-					else:
-						model = path
-				shutil.copyfile(config, self.config_path(key))
+						config_path = links[name]
+				if config_path is None:
+					raise IOError(f"{key}: the catalog lists no config file")
+				shutil.copyfile(config_path, self.config_path(key))
 				with open(self.config_path(key), encoding="utf-8") as f:
 					cfg = json.load(f)
 				# Companion files (Pocket's decoder, tokenizer and voice; Kitten's style) come from the config.
 				companions = (cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {})
-				links = {"model.onnx": model}
 				for name, info in companions.items():
-					missing = not os.path.isfile(os.path.join(self.shared_dir, info["md5_digest"]))
-					links[name] = self._fetch(
-						entry["base_url"] + info["path"], info["md5_digest"], info["size_bytes"],
-						track(name, info["size_bytes"]), cancel,
-					)
-					if missing:
-						finished_bytes[0] += info["size_bytes"]
-				if key in _TASHKEEL_VOICES:
-					links["tashkeel.ort"] = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, track("tashkeel.ort", 0), cancel)
-				with open(os.path.join(folder, "files.json"), "w", encoding="utf-8") as f:
-					json.dump({n: os.path.basename(p) for n, p in links.items()}, f)
+					if info["md5_digest"] in seen_md5:
+						links[name] = os.path.join(self.shared_dir, info["md5_digest"])
+						continue
+					seen_md5.add(info["md5_digest"])
+					if info["md5_digest"] not in extra and not os.path.isfile(
+							os.path.join(self.shared_dir, info["md5_digest"])):
+						total[0] += info.get("size_bytes", 0)
+					links[name] = fetch_one(
+						entry["base_url"] + info["path"], info["md5_digest"], info.get("size_bytes", 0), name)
+				if key in _TASHKEEL_VOICES and _TASHKEEL_MD5 not in seen_md5:
+					seen_md5.add(_TASHKEEL_MD5)
+					links["tashkeel.ort"] = self._fetch(
+						_TASHKEEL_URL, _TASHKEEL_MD5, 0, track("tashkeel.ort"), cancel,
+						max_bytes=_TASHKEEL_MAX_BYTES)
+					finished[0] += current[0]
+				_write_json_atomic(os.path.join(folder, "files.json"),
+					{n: os.path.basename(p) for n, p in links.items()})
 				open(os.path.join(folder, "installed"), "w").close()
+				if progress:
+					progress("done", max(total[0], finished[0]), max(total[0], finished[0], 1))
 			except BaseException:
 				shutil.rmtree(folder, ignore_errors=True)
 				raise
@@ -508,28 +653,38 @@ class Store:
 		if existing and os.path.isfile(existing):
 			return existing
 		with self._lock:
-			path = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, None, None)
+			if not self.is_installed(key):
+				return None
 			files_json = os.path.join(self.voice_dir(key), "files.json")
 			try:
 				with open(files_json, encoding="utf-8") as f:
 					mapping = json.load(f)
 			except (OSError, ValueError):
-				mapping = {}
+				return self.optional_path(key, "tashkeel.ort")
+			if not isinstance(mapping, dict) or "model.onnx" not in mapping:
+				# The index is unreadable or torn: never rewrite it to only
+				# tashkeel.ort, which would strand the voice's model.
+				return self.optional_path(key, "tashkeel.ort")
+			path = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, None, None,
+				max_bytes=_TASHKEEL_MAX_BYTES)
 			mapping["tashkeel.ort"] = os.path.basename(path)
-			with open(files_json, "w", encoding="utf-8") as f:
-				json.dump(mapping, f)
+			_write_json_atomic(files_json, mapping)
 			return path
 
 	def path(self, key, name):
 		"""The file a voice calls name (model.onnx, decoder.onnx, style.bin...)."""
 		with open(os.path.join(self.voice_dir(key), "files.json"), encoding="utf-8") as f:
-			return os.path.join(self.shared_dir, json.load(f)[name])
+			mapping = json.load(f)
+		if not isinstance(mapping, dict) or name not in mapping:
+			raise IOError(f"{key}: its file index is damaged (missing {name})")
+		return os.path.join(self.shared_dir, mapping[name])
 
 	def optional_path(self, key, name):
 		"""Like path(), or a file inside the voice directory, or None if absent."""
 		try:
 			with open(os.path.join(self.voice_dir(key), "files.json"), encoding="utf-8") as f:
-				mapped = json.load(f).get(name)
+				index = json.load(f)
+			mapped = index.get(name) if isinstance(index, dict) else None
 			if mapped:
 				candidate = os.path.join(self.shared_dir, mapped)
 				if os.path.isfile(candidate):
@@ -543,88 +698,90 @@ class Store:
 		os.makedirs(self.shared_dir, exist_ok=True)
 		md5 = _digest(src_path, "md5")
 		dest = os.path.join(self.shared_dir, md5)
-		if not os.path.isfile(dest):
-			part = dest + ".part"
+		if os.path.isfile(dest):
 			try:
-				shutil.copyfile(src_path, part)
-				os.replace(part, dest)
-			except BaseException:
-				try:
-					os.remove(part)
-				except OSError:
-					pass
-				raise
+				if _digest(dest, "md5") == md5:
+					return dest
+			except OSError:
+				pass  # damaged on disk: copy it again below
+		part = dest + f".{os.getpid()}.{threading.get_ident()}.part"
+		try:
+			shutil.copyfile(src_path, part)
+			os.replace(part, dest)
+		except BaseException:
+			try:
+				os.remove(part)
+			except OSError:
+				pass
+			raise
 		return dest
 
-	def import_voice(self, paths):
-		"""Import a local voice from file paths (.onnx + .onnx.json + companions) or a .zip archive.
+	def import_languages(self):
+		"""Languages an imported voice may speak: code -> English name."""
+		with open(_IMPORT_MAPS, encoding="utf-8") as f:
+			names = json.load(f)["languages"]
+		return {**names, **{code: self.language_name(code) for code in self.language_codes()}}
 
-		Mirrors Android's VoiceImport: validates config, stores files content-addressed
-		under shared/, registers the voice locally, and returns (key, cfg).
+	def import_voice(self, paths, language=None):
+		"""Import a voice the user has as files or an archive (naturalImport: which kinds).
+
+		Files are stored content-addressed under shared/ and the voice is registered
+		locally. language: what the user said it speaks, used only where its files do
+		not say (naturalImport.LanguageNeeded is raised without it). Returns (key, cfg).
 		"""
-		if isinstance(paths, (str, os.PathLike)):
-			paths = [os.fspath(paths)]
-		else:
-			paths = [os.fspath(p) for p in paths]
+		paths = [os.fspath(p) for p in ([paths] if isinstance(paths, (str, os.PathLike)) else paths)]
 		if not paths:
 			raise ValueError("No files selected")
-		extracted_dir = None
+		work = tempfile.mkdtemp(prefix="espeak_import_")
 		try:
-			if len(paths) == 1 and paths[0].lower().endswith(".zip"):
-				import tempfile
-				extracted_dir = tempfile.mkdtemp(prefix="espeak_import_")
-				extracted = []
-				with zipfile.ZipFile(paths[0], "r") as zf:
-					for info in zf.infolist():
-						if info.is_dir():
-							continue
-						base = os.path.basename(info.filename.replace("\\", "/"))
-						if not base:
-							continue
-						out_p = os.path.join(extracted_dir, base)
-						with zf.open(info) as src, open(out_p, "wb") as dst:
-							shutil.copyfileobj(src, dst)
-						extracted.append(out_p)
-				paths = extracted
-			by_name = {os.path.basename(p).lower(): p for p in paths}
-			cfg_src = by_name.get("model.onnx.json") or next(
-				(p for p in paths if p.lower().endswith(".onnx.json")), None
-			)
-			onnx_src = by_name.get("model.onnx") or next(
-				(p for p in paths if p.lower().endswith(".onnx") and os.path.basename(p).lower() != "decoder.onnx"),
-				None,
-			)
-			if not cfg_src or not onnx_src:
-				raise ValueError("Need both a .onnx model file and its .onnx.json config")
-			with open(cfg_src, encoding="utf-8") as f:
-				cfg = json.load(f)
+			found = naturalImport.find(naturalImport.unpack(paths, work), paths, work,
+				self.import_languages(), language)
+			onnx_src, cfg, by_name = found.model, found.config, found.files
 			kind = cfg.get("phoneme_type", "espeak")
 			if kind not in SUPPORTED_KINDS:
 				raise ValueError(f"Unsupported phoneme_type: {kind}")
+			if kind in ("espeak", "text", "lithuanian", "tiny_voca", "paradee") \
+					and not isinstance(cfg.get("phoneme_id_map"), dict):
+				raise ValueError("the config has no phoneme_id_map; it is not a Piper-style voice config")
+			if kind == "pocket" and not isinstance(cfg.get("pocket"), dict):
+				raise ValueError("the config has no pocket block; it is not a Pocket voice config")
+			if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
+				raise ValueError("the config has no kitten block; it is not a Kitten voice config")
 			stem = os.path.basename(onnx_src)[:-5]
-			raw_key = stem if "-" in stem else f"{(cfg.get('language') or {}).get('code', 'local')}-{stem}-medium"
+			lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
+			raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")
 			key = re.sub(r"[^A-Za-z0-9._-]", "_", raw_key) or "local_voice"
+			if not _VOICE_KEY_RE.match(key):
+				raise ValueError(f"the file name {os.path.basename(onnx_src)} cannot be used as a voice name")
 			with self._lock:
 				base_key = key
 				n = 2
+				# Never overwrite an installed voice in place: a failed
+				# re-import would destroy the working copy. Always take a
+				# fresh key; cleanup below only ever removes the new folder.
 				while key in self._catalog_keys or self.is_installed(key):
-					if key not in self._catalog_keys and os.path.isfile(os.path.join(self.voice_dir(key), "imported")):
-						break
 					key = f"{base_key}_{n}"
 					n += 1
 				folder = self.voice_dir(key)
 				os.makedirs(folder, exist_ok=True)
 				try:
 					links = {"model.onnx": self._store_shared(onnx_src)}
+					config_companions = (cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {})
+					if not isinstance(config_companions, dict):
+						config_companions = {}
 					comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "tashkeel.ort"}
-					comp_names.update((cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {}).keys())
+					comp_names.update(config_companions.keys())
 					for comp in sorted(comp_names):
 						src_comp = by_name.get(comp.lower())
 						if src_comp:
 							links[comp] = self._store_shared(src_comp)
-					shutil.copyfile(cfg_src, self.config_path(key))
-					with open(os.path.join(folder, "files.json"), "w", encoding="utf-8") as f:
-						json.dump({n: os.path.basename(p) for n, p in links.items()}, f)
+					# Kind-mandatory companions must be there, not silently omitted.
+					for comp in config_companions:
+						if comp not in links:
+							raise ValueError(f"the voice needs {comp} beside its model file")
+					_write_json_atomic(self.config_path(key), cfg)
+					_write_json_atomic(os.path.join(folder, "files.json"),
+						{n: os.path.basename(p) for n, p in links.items()})
 					with open(os.path.join(folder, "imported"), "w", encoding="utf-8") as f:
 						f.write(os.path.basename(onnx_src))
 					open(os.path.join(folder, "installed"), "w").close()
@@ -634,13 +791,25 @@ class Store:
 					raise
 			return key, cfg
 		finally:
-			if extracted_dir:
-				shutil.rmtree(extracted_dir, ignore_errors=True)
+			shutil.rmtree(work, ignore_errors=True)
 
 	def remove(self, key):
 		"""Delete a voice, and shared files no other installed voice uses."""
+		if not _VOICE_KEY_RE.match(key or ""):
+			raise ValueError(f"bad voice key: {key}")
 		with self._lock:
-			shutil.rmtree(self.voice_dir(key), ignore_errors=True)
+			folder = self.voice_dir(key)
+			# Delete first, and only unregister once the folder is really
+			# gone: a failed rmtree (antivirus, a still-mapped model) must
+			# not leave a "deleted" voice that resurrects at next start.
+			if os.path.exists(folder):
+				shutil.rmtree(folder)
+				if os.path.exists(folder):
+					raise IOError(f"{key}: its folder could not be deleted")
+			try:
+				os.remove(os.path.join(self.root, "samples", key + ".mp3"))
+			except OSError:
+				pass
 			if key not in self._catalog_keys:
 				entry = self.voices.pop(key, None)
 				if entry:
@@ -654,7 +823,10 @@ class Store:
 			for other in self.installed():
 				try:
 					with open(os.path.join(self.voice_dir(other), "files.json"), encoding="utf-8") as f:
-						used.update(json.load(f).values())
+						index = json.load(f)
+					if not isinstance(index, dict):
+						raise ValueError("voice index is not an object")
+					used.update(index.values())
 				except (OSError, ValueError):
 					# Unreadable references: deleting shared files now could
 					# take a file this voice still uses. Leave them; the
@@ -662,6 +834,11 @@ class Store:
 					return
 			if os.path.isdir(self.shared_dir):
 				for name in os.listdir(self.shared_dir):
+					# Only content-addressed files (and their optimized
+					# copies) are collected; a foreign .part belongs to a
+					# download in flight and is never touched here.
+					if not _SHARED_NAME_RE.match(name):
+						continue
 					base = name.split(".", 1)[0]
 					if base not in used:
 						try:
@@ -669,38 +846,59 @@ class Store:
 						except OSError:
 							pass
 
+	@staticmethod
+	def _looks_like_mp3(path):
+		try:
+			with open(path, "rb") as f:
+				head = f.read(3)
+		except OSError:
+			return False
+		return len(head) == 3 and (head[:3] == b"ID3" or head[0] == 0xFF and head[1] & 0xE0 == 0xE0)
+
 	def sample(self, key):
-		"""The voice's recording (MP3) to hear before downloading it; fetched once."""
+		"""The voice's recording (MP3) to hear before downloading it; fetched once.
+
+		No store lock is held across the network fetch (a trickling endpoint
+		must not freeze deletes and installs behind it): each fetch writes
+		its own part file and only the final rename takes the lock. A cached
+		file that is not MP3 audio (an error page, a captive portal) is
+		discarded and fetched again instead of being played forever."""
 		url = self.voices[key].get("sample_url")
 		if not url:
 			return None
 		folder = os.path.join(self.root, "samples")
 		dest = os.path.join(folder, key + ".mp3")
-		# Locked, capped and cleaned up: two Listen clicks used to write the
-		# same .part at once (corrupt MP3) and a trickling endpoint filled
-		# the disk with no bound.
-		with self._lock:
-			if not os.path.isfile(dest):
-				os.makedirs(folder, exist_ok=True)
-				part = dest + ".part"
-				try:
-					done = 0
-					with _open(url) as r, open(part, "wb") as out:
-						while True:
-							block = r.read(1 << 16)
-							if not block:
-								break
-							done += len(block)
-							if done > 20 * 1024 * 1024:
-								raise IOError(f"{url}: sample larger than 20 MB")
-							out.write(block)
+		if os.path.isfile(dest) and self._looks_like_mp3(dest):
+			return dest
+		os.makedirs(folder, exist_ok=True)
+		part = dest + f".{os.getpid()}.{threading.get_ident()}.part"
+		try:
+			done = 0
+			started = time.monotonic()
+			with _open(url) as r, open(part, "wb") as out:
+				while True:
+					if time.monotonic() - started > 60:
+						raise IOError(f"{url}: sample download timed out")
+					block = r.read(1 << 16)
+					if not block:
+						break
+					done += len(block)
+					if done > 20 * 1024 * 1024:
+						raise IOError(f"{url}: sample larger than 20 MB")
+					out.write(block)
+			if not self._looks_like_mp3(part):
+				raise IOError(f"{url}: the sample is not MP3 audio")
+			with self._lock:
+				if os.path.isfile(dest) and self._looks_like_mp3(dest):
+					os.remove(part)
+				else:
 					os.replace(part, dest)
-				except BaseException:
-					try:
-						os.remove(part)
-					except OSError:
-						pass
-					raise
+		except BaseException:
+			try:
+				os.remove(part)
+			except OSError:
+				pass
+			raise
 		return dest
 
 	def remove_all(self):
@@ -714,3 +912,14 @@ class Store:
 				os.remove(self.runtime)
 			except OSError:
 				pass
+			for name in (os.listdir(self.root) if os.path.isdir(self.root) else ()):
+				if name.startswith("onnxruntime-") and name.endswith(".part"):
+					try:
+						os.remove(os.path.join(self.root, name))
+					except OSError:
+						pass
+			# Imported voices exist only in memory as well as on disk: drop
+			# them, or the panel keeps listing ghost voices until restart.
+			for key in [k for k in self.voices if k not in self._catalog_keys]:
+				self.voices.pop(key, None)
+			self.languages = {k: list(v) for k, v in self._catalog_languages.items()}

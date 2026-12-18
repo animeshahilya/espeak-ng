@@ -144,7 +144,13 @@ final class Kitten {
 
         /** The row for {@code tokens} ids (kittenml: index min(tokens - 1, rows - 1)). */
         float[] row(int tokens) {
-            final int r = Math.max(0, Math.min(tokens - 1, count - 1));
+            return row(tokens, 0, 1);
+        }
+
+        /** The same in {@code speaker}'s table: an imported voice's pack holds its {@code speakers} one after another. */
+        float[] row(int tokens, int speaker, int speakers) {
+            final int each = count / Math.max(1, speakers);
+            final int r = speaker * each + Math.max(0, Math.min(tokens - 1, each - 1));
             final float[] out = new float[DIM];
             final FloatBuffer view = rows.duplicate();
             view.position(r * DIM);

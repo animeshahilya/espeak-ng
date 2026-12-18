@@ -931,7 +931,8 @@ public final class PiperModel implements Closeable {
             throws OrtException {
         if (group.kittenInputs) {
             inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
-            inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length)),
+            inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length,
+                            config.numSpeakers > 1 ? speakerId : 0, config.numSpeakers)),
                     new long[] {1, Kitten.DIM}));
             inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale)));
             return;
@@ -952,9 +953,9 @@ public final class PiperModel implements Closeable {
             final boolean indic = config.tinyIndic != null;
             inputs.put(indic ? "nasal" : "stress",
                     OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.stress(ids)), shape));
-            // One voice per config over the shared two-voice file, as the Rasa speakers
-            inputs.put("voice", OnnxTensor.createTensor(env,
-                    LongBuffer.wrap(new long[] {config.defaultSpeakerId}), new long[] {1}));
+            // One voice per config over the shared file, as the Rasa speakers; an imported file lists all of its own
+            inputs.put("voice", OnnxTensor.createTensor(env, LongBuffer.wrap(
+                    new long[] {config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId}), new long[] {1}));
             // The Indic export takes these three as true scalars (shape []), tiny-voca as [1]
             final long[] one = indic ? new long[0] : new long[] {1};
             inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale), one));

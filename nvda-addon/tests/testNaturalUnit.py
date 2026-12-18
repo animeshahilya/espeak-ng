@@ -176,7 +176,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(66, len(store.languages))
-			self.assertEqual(210, len(store.voices))
+			self.assertEqual(211, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -200,7 +200,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			entry = store.voices[pocket]
 			files_sum = sum(i["size_bytes"] for i in entry["files"].values())
 			extras_sum = sum(i["size_bytes"] for i in entry["extra_files"].values())
-			expected = files_sum + extras_sum + naturalStore.ORT_SIZE
+			expected = files_sum + extras_sum + naturalStore.ORT_AT[1]
 			self.assertEqual(expected, store.download_bytes(pocket))
 
 	def test_dll_treble_cut_and_better_pronunciation(self):
@@ -596,6 +596,45 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		_, _, np_mod = self._load_package_modules(with_panel=True)
 		self.assertEqual(1700, np_mod._totalInstalledBytes(fake_store, ["v1", "v2"]))
 
+	def test_import_is_answered_when_settings_were_closed(self):
+		import threading
+		import types
+		_, _, np_mod = self._load_package_modules(with_panel=True)
+		said, updated = [], []
+		np_mod.ui.message = said.append
+		np_mod.wx.CallAfter = lambda fn, *a: fn(*a)
+
+		def refuse(error):
+			def import_voice(paths, language=None):
+				raise error
+			return import_voice
+
+		class Closed:  # a panel whose window is gone
+			_importing = False
+			updates = 0
+
+			def _update(self):
+				self.updates += 1
+				if self.updates > 1:
+					raise RuntimeError("wrapped C/C++ object has been deleted")
+
+		for error in (np_mod.naturalImport.LanguageNeeded(), ValueError("damaged")):
+			for reopened in (None, types.SimpleNamespace(_update=lambda: updated.append(1))):
+				if reopened is not None and not isinstance(error, np_mod.naturalImport.LanguageNeeded):
+					np_mod._panel = reopened
+				else:
+					np_mod._panel = None
+				np_mod._driver = types.SimpleNamespace(_store=types.SimpleNamespace(
+					import_voice=refuse(error), import_languages=lambda: {"fr": "French"}))
+				del said[:]
+				np_mod.NaturalVoicesPanel._importVoice(Closed(), ["model.onnx"])
+				for t in threading.enumerate():
+					if t.name == "espeakAdvanced.import":
+						t.join(5)
+				self.assertEqual(1, len(said), repr(error))
+		self.assertEqual([1], updated)
+		self.assertEqual("MMS", np_mod._voiceName("hi-mms-imported"))
+
 	def test_voice_target_speed_and_engine_sonic_ratio(self):
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
 		tv = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
@@ -689,6 +728,12 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			self.assertEqual("ok", tv.render(first_phone_key, 1.0))
 			self.assertEqual("ok", tv_in.render("kə", 1.0))
 			self.assertEqual(4, len(run_calls))
+
+		# A letter voice: punctuation alone (a danda, quotes) is never a model run.
+		lv = natural.PiperVoice.__new__(natural.PiperVoice)
+		lv.config = type("Cfg", (), {"ids": {"_": [0], "^": [0], "$": [0], "।": [5], "'": [6], "क": [7]}})()
+		self.assertFalse(lv._has_speech([0, 5, 0, 6, 0]))
+		self.assertTrue(lv._has_speech([0, 7, 0, 5, 0]))
 
 		# Verify ID 10 is only treated as non-speech for Kitten/Paradee, not TinyVoca.
 		tv_10 = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
@@ -1215,11 +1260,16 @@ class ParityFeaturesTests(unittest.TestCase):
 			real_p = type("R", (), {"samplesPerSec": 22050, "feed": staticmethod(lambda d, *a, **k: fed.append(d)), "idle": staticmethod(lambda: None)})()
 			pl = mod._Player(real_p, nv)
 			pl.prepare_utterance(2, 175, False)
+			pl.apply_pending()  # the engine thread applies it before feeding
 			raw_pcm = (ctypes.c_short * 256)(*[12000] * 256)
 			pl.feed(bytes(raw_pcm))
 			pl.idle()
 			self.assertEqual(2, len(fed))
 			self.assertEqual(128, len(fed[1]))
+			# As NVDA's eSpeak callback feeds: a pointer with its size in bytes.
+			pl.feed(ctypes.cast(raw_pcm, ctypes.c_void_p), 2 * len(raw_pcm), None)
+			self.assertEqual(512, len(fed[2]))
+			pl.feed(None, size=0)
 			pl._close_ao()
 
 	def test_split_streaming_render_pieces(self):
@@ -1268,6 +1318,400 @@ class ParityFeaturesTests(unittest.TestCase):
 		self.assertTrue(emitted[0][1])
 		self.assertTrue(emitted[-1][2])
 		self.assertGreater(whole.info()[3], 0)
+
+
+class AuditFixTests(unittest.TestCase):
+	"""Regression tests for the hidden-flaw audit (Dec 2026)."""
+
+	def test_abbreviation_boundaries(self):
+		self.assertEqual(["He works for Acme Inc.", "He likes it."],
+			natural.text_sentences("He works for Acme Inc. He likes it."))
+		self.assertEqual(["Option A.", "Next option here."],
+			natural.text_sentences("Option A. Next option here."))
+		self.assertEqual(["Pi is 3.14 approx.", "Next sentence here."],
+			natural.text_sentences("Pi is 3.14 approx. Next sentence here."))
+		# Titles and continuations still do not split.
+		self.assertEqual(["Dr. Smith paid Rs. 3.5 million in U.S. dollars!", "Next?"],
+			natural.text_sentences("Dr. Smith paid Rs. 3.5 million in U.S. dollars! Next?"))
+		self.assertEqual(["J. R. Smith went home.", "It was late."],
+			natural.text_sentences("J. R. Smith went home. It was late."))
+
+	def test_spaceless_text_is_hard_cut(self):
+		text = "漢字" * 300
+		pieces = natural._split_sentence_budget(text, 270)
+		self.assertGreater(len(pieces), 1)
+		self.assertTrue(all(len(p) <= 270 for p in pieces))
+
+	def test_letter_voice_chunks_are_capped(self):
+		pv = natural.PiperVoice.__new__(natural.PiperVoice)
+		pv.config = type("C", (), {
+			"reads_letters": True, "short_chunks": False, "final_stop": False,
+		})()
+		pv._spell = None
+		long_text = "word " * 200
+		chunks = pv.chunks(long_text.strip())
+		self.assertGreater(len(chunks), 1)
+		self.assertTrue(all(len(c) <= 270 for c, _e in chunks))
+
+	def test_hinglish_keeps_repeated_punctuation(self):
+		import re as _re
+		from naturalText import HinglishReader
+		for text in ["Wait... yeh wala hai", "Test!! Really yeh wala hai", "Kya hua?! Yeh wala hai..."]:
+			out = HinglishReader.process(text)
+			self.assertEqual(_re.findall(r"[.!?]+", text), _re.findall(r"[.!?]+", out), text)
+
+	def test_spellout_radix_zero_rule_is_skipped(self):
+		from naturalText import Spellout
+		sp = Spellout("%spellout-numbering:\n0: zero;\n100/0: broken<;>;\n100: hundred;")
+		self.assertIn("%spellout-numbering", sp.sets)
+
+	def test_tensor_info_rejects_negative_count(self):
+		class FakeNv:
+			def nv_tensor_data(self, handle, shape, rank, typ, data):
+				return -1
+			def nv_release(self, handle):
+				pass
+		t = natural.Tensor(FakeNv(), 1)
+		with self.assertRaises(natural.NaturalError):
+			t.info()
+		with self.assertRaises(natural.NaturalError):
+			t.floats()
+
+	def test_phrase_cache_forget_blocks_pending_disk_write(self):
+		import time
+		with tempfile.TemporaryDirectory() as td:
+			cache = natural.PhraseCache(disk_dir=td, disk_admit_after=1)
+			key = ("v_gone", 0, 1.0, (1.0, 1.0), "hi")
+			t = PhraseCacheTests.FakeTensor([0.15, -0.25, 0.35])
+			cache.put(key, t, 22050)
+			cache.forget("v_gone")
+			time.sleep(0.5)
+			self.assertEqual([], [n for n in os.listdir(td) if n.endswith(".zcache")])
+			cache.close()
+
+	def test_sample_rejects_non_mp3_and_remove_deletes_sample(self):
+		class FakeResp:
+			def __init__(self, data):
+				self.data, self.at = data, 0
+			def __enter__(self):
+				return self
+			def __exit__(self, *args):
+				return False
+			def read(self, n=-1):
+				out = self.data[self.at:self.at + (n if n > 0 else len(self.data))]
+				self.at += len(out)
+				return out
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			key = next(k for k, v in st.voices.items() if v.get("sample_url"))
+			with mock.patch.object(naturalStore, "_open", return_value=FakeResp(b"<html>not audio</html>")):
+				with self.assertRaises(IOError):
+					st.sample(key)
+			self.assertFalse(os.path.isfile(os.path.join(td, "samples", key + ".mp3")))
+			# A good cached sample is deleted with its voice.
+			os.makedirs(os.path.join(td, "samples"), exist_ok=True)
+			with open(os.path.join(td, "samples", key + ".mp3"), "wb") as f:
+				f.write(b"ID3fake")
+			st.remove(key)
+			self.assertFalse(os.path.isfile(os.path.join(td, "samples", key + ".mp3")))
+
+	def test_import_rejects_dotdot_key_and_duplicate_zip_entries(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			src = os.path.join(td, "src")
+			os.makedirs(src)
+			# Its key would start with "..": refused ("...onnx" alone gives the
+			# harmless one-component key "xx-..-medium").
+			with open(os.path.join(src, "..-x.onnx"), "wb") as f:
+				f.write(b"fake")
+			with open(os.path.join(src, "model.onnx.json"), "w", encoding="utf-8") as f:
+				json.dump({"phoneme_type": "text", "language": {"code": "xx", "family": "xx"}, "phoneme_id_map": {}}, f)
+			with self.assertRaises(ValueError):
+				st.import_voice([os.path.join(src, "..-x.onnx"), os.path.join(src, "model.onnx.json")])
+			import zipfile
+			zp = os.path.join(src, "dup.zip")
+			with zipfile.ZipFile(zp, "w") as zf:
+				zf.writestr("a/model.onnx", b"one")
+				zf.writestr("b/model.onnx", b"two")
+				zf.writestr("model.onnx.json", "{}")
+			with self.assertRaises(ValueError):
+				st.import_voice(zp)
+
+	def test_imports_other_makers_files(self):
+		import io, struct, tarfile, zipfile
+		import naturalImport
+
+		def field(number, data):
+			size, out = len(data), bytes([number << 3 | 2])
+			while size > 127:
+				out += bytes([size & 127 | 128])
+				size >>= 7
+			return out + bytes([size]) + data
+
+		def onnx(inputs, outputs=("audio",), meta=()):
+			graph = b"".join(field(11, field(1, n.encode())) for n in inputs)
+			graph += b"".join(field(12, field(1, n.encode())) for n in outputs)
+			return field(7, graph) + b"".join(field(14, field(1, k.encode()) + field(2, v.encode())) for k, v in meta)
+
+		tiny = onnx(("tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"))
+		here = os.path.dirname(os.path.abspath(__file__))
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(os.path.join(td, "store"))
+
+			def write(name, data):
+				path = os.path.join(td, name)
+				with open(path, "wb") as f:
+					f.write(data if isinstance(data, bytes) else data.encode("utf-8"))
+				return path
+
+			# The app's own cases: both importers must write the same respellings.
+			with open(os.path.join(here, "..", "..", "android", "test", "resources", "tiny_voca_import_cases.json"), encoding="utf-8") as f:
+				cases = json.load(f)
+			model = write("model.onnx", tiny)
+			for case in cases:
+				settings = write("settings.json", case["settings"])
+				with self.assertRaises(naturalImport.LanguageNeeded):
+					st.import_voice([model, settings])
+				key, cfg = st.import_voice([model, settings], case["language"])
+				self.assertEqual(case["expected"]["voice"], cfg["espeak"]["voice"], case["name"])
+				self.assertEqual(case["expected"]["speakers"], cfg["num_speakers"], case["name"])
+				self.assertEqual(case["expected"]["replace"], cfg["tiny_voca"]["replace"], case["name"])
+				self.assertEqual(case["expected"]["fallback"], cfg["tiny_voca"]["fallback"], case["name"])
+				self.assertIn(key, st.installed())
+			more = write("more.onnx", onnx(("tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range", "noise")))
+			with self.assertRaises(ValueError):
+				st.import_voice([more, settings], "pt")
+
+			# Kitten: every voice of the .npz is a speaker, its table read at its own place.
+			npz = io.BytesIO()
+			head = b"{'descr': '<f4', 'fortran_order': False, 'shape': (3, 256), }\n"
+			with zipfile.ZipFile(npz, "w") as z:
+				for name, value in (("anna", 1.0), ("lukas", 2.0)):
+					z.writestr(name + ".npy", b"\x93NUMPY\x01\x00" + struct.pack("<H", len(head)) + head + struct.pack("<f", value) * 768)
+			kitten = write("kitten_tts_2_mini.onnx", onnx(("input_ids", "style", "speed"), ("waveform", "durations")))
+			with self.assertRaises(ValueError):
+				st.import_voice(kitten)
+			key, cfg = st.import_voice([kitten, write("voices_de.npz", npz.getvalue())])
+			self.assertEqual("de-kitten-imported", key)
+			self.assertEqual({"anna": 0, "lukas": 1}, cfg["speaker_id_map"])
+			with open(st.path(key, "style.bin"), "rb") as f:
+				self.assertEqual(struct.pack("<f", 2.0), f.read()[3 * 1024:3 * 1024 + 4])
+			old = write("kitten_tts_nano_v0_8.onnx", onnx(("input_ids", "style", "speed"), ("waveform", "duration")))
+			with self.assertRaises(ValueError):
+				st.import_voice([old, os.path.join(td, "voices_de.npz")])
+
+			# A sherpa-onnx archive: tokens.txt and the model's metadata.
+			mms = onnx(("x", "x_length", "noise_scale", "length_scale", "noise_scale_w"), ("y",), (("model_type", "vits"),
+				("frontend", "characters"), ("add_blank", "1"), ("comment", "mms"), ("sample_rate", "16000"), ("language", "eng")))
+			archive = os.path.join(td, "vits-mms-eng.tar.bz2")
+			with tarfile.open(archive, "w:bz2") as tar:
+				for name, data in (("vits-mms-eng/model.onnx", mms), ("vits-mms-eng/tokens.txt", b"_ 0\r\na 1\r\n  2\r\n")):
+					info = tarfile.TarInfo(name)
+					info.size = len(data)
+					tar.addfile(info, io.BytesIO(data))
+			key, cfg = st.import_voice(archive)
+			self.assertEqual("en-mms-imported", key)
+			self.assertEqual([2], cfg["phoneme_id_map"][" "])
+			self.assertEqual(16000, cfg["audio"]["sample_rate"])
+
+	def test_install_links_every_file_and_its_config(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			key = "te_IN-google-medium"
+			st.ensure_runtime = lambda *a, **k: st.runtime
+
+			def fetch(url, md5, size, progress, cancel, max_bytes=None, deadline=None):
+				os.makedirs(st.shared_dir, exist_ok=True)
+				path = os.path.join(st.shared_dir, md5)
+				with open(path, "w", encoding="utf-8") as f:
+					f.write('{"phoneme_type": "espeak"}' if url.endswith(".json") else "model")
+				return path
+
+			st._fetch = fetch
+			st.install(key)
+			self.assertTrue(st.is_installed(key))
+			with open(st.config_path(key), encoding="utf-8") as f:
+				self.assertEqual("espeak", json.load(f)["phoneme_type"])
+			with open(st.path(key, "model.onnx"), encoding="utf-8") as f:
+				self.assertEqual("model", f.read())
+
+	def test_install_takes_companions_from_where_the_config_says(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			key = "en_US-kitten_vincent-medium"
+			style = st.voices[key]["extra_files"]["style.bin"]
+			hosted = "kitten-v2/en_US-kitten_vincent-medium.style.bin"
+			st.ensure_runtime = lambda *a, **k: st.runtime
+			urls = []
+
+			def fetch(url, md5, size, progress, cancel, max_bytes=None, deadline=None):
+				urls.append(url)
+				os.makedirs(st.shared_dir, exist_ok=True)
+				path = os.path.join(st.shared_dir, md5)
+				with open(path, "w", encoding="utf-8") as f:
+					json.dump({"kitten": {"files": {"style.bin": dict(style, path=hosted)}}}, f)
+				return path
+
+			st._fetch = fetch
+			st.install(key)
+			self.assertEqual(st.voices[key]["base_url"] + hosted, urls[-1])
+			self.assertEqual(3, len(urls))
+			self.assertTrue(os.path.isfile(st.path(key, "style.bin")))
+
+	def test_indic_config_without_first_phone_reads(self):
+		# As hosted for every language but Bengali.
+		f = {"join": [], "canon": {}, "split": {}, "map": {}, "fix": {}}
+		ids = {"^": [1], "$": [2], "<sp>": [3], "<unk>": [4], ".": [5], "a": [9], "k": [10]}
+		tokens, nasal = natural.tiny_indic_ids("ka", f, ids)
+		self.assertIn(10, tokens)
+		self.assertIn(9, tokens)
+		self.assertEqual(len(tokens), len(nasal))
+
+	def test_clause_texts_end_at_word_boundaries(self):
+		text = "Labas rytas, kaip sekasi? Viskas gerai."
+		records = [["C", "0", "14", ""], ["S", "14", "27", ""], ["S", "27", "39", ""]]
+		self.assertEqual(["Labas rytas, ", "kaip sekasi? ", "Viskas gerai."],
+			natural._clause_texts(records, text))
+
+	def test_unloading_keeps_phrases_on_disk_and_deleting_drops_them(self):
+		with tempfile.TemporaryDirectory() as td:
+			store = type("S", (), {"root": td})()
+			key = ("v", 0, 1.0, (1.0, 1.0), "a secret phrase")
+			eng = natural.Engine.__new__(natural.Engine)
+			eng.nv, eng.store = None, store
+			eng.voices, eng.lock = natural.OrderedDict(), threading.RLock()
+			eng.busy, eng._pending_close, eng._pending_all, eng._terminated = None, set(), False, False
+			eng._pool, eng._sessions = None, {}
+			folder = os.path.join(td, "phraseCache")
+			eng.cache = natural.PhraseCache(disk_dir=folder)
+			voice = type("V", (), {"close": lambda self: None, "session": None})
+
+			def hear_twice():
+				eng.voices["v"] = voice()
+				eng.cache.put(key, PhraseCacheTests.FakeTensor([0.1, 0.2]), 22050)
+				eng.cache.get(key)
+
+			hear_twice()
+			eng.unload(terminating=True)
+			names = os.listdir(folder)
+			self.assertEqual(1, len(names))
+			with open(os.path.join(folder, names[0]), "rb") as f:
+				self.assertNotIn(b"secret", f.read())
+			# Switched on again: read back from disk, and new phrases are kept too.
+			eng.revive()
+			self.assertFalse(eng.cache._closed)
+			self.assertIsNotNone(eng.cache.get(key))
+			eng.unload("v")
+			self.assertEqual([], os.listdir(folder))
+
+	def test_tiny_voca_warm_up_renders(self):
+		rendered = []
+
+		class V(natural.TinyVocaVoice):
+			def render(self, chunk, model_speed, end_mark="."):
+				rendered.append(self.keys)
+
+		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0})()
+		session = type("S", (), {"close": lambda self: None})
+		# As Engine.voice builds every voice: opener by name.
+		V(None, config, lambda name: name, 1, opener=lambda *a: session())
+		self.assertEqual([["ab", "a"]], rendered)
+
+	def test_remove_all_drops_imported_registrations(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			src = os.path.join(td, "src")
+			os.makedirs(src)
+			m_p = os.path.join(src, "xx_IN-local-medium.onnx")
+			c_p = os.path.join(src, "xx_IN-local-medium.onnx.json")
+			open(m_p, "wb").write(b"fake-onnx")
+			with open(c_p, "w", encoding="utf-8") as f:
+				json.dump({"phoneme_type": "text", "language": {"code": "xx_IN", "family": "xx"}, "phoneme_id_map": {}}, f)
+			key, _cfg = st.import_voice([m_p, c_p])
+			self.assertIn(key, st.voices)
+			st.remove_all()
+			self.assertNotIn(key, st.voices)
+			self.assertNotIn("xx", st.languages)
+
+	def test_remove_survives_nondict_files_json(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			for key, index in (("en_US-amy-medium", "[]"), ("en_US-hfc_female-medium", "{}")):
+				folder = st.voice_dir(key)
+				os.makedirs(folder)
+				open(os.path.join(folder, "installed"), "w").close()
+				with open(os.path.join(folder, "files.json"), "w", encoding="utf-8") as f:
+					f.write(index)
+			st.remove("en_US-hfc_female-medium")  # must not raise on the other's bad index
+			self.assertFalse(os.path.exists(st.voice_dir("en_US-hfc_female-medium")))
+
+	def test_ensure_tashkeel_bails_on_bad_index(self):
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			key = "ar_JO-kareem-medium"
+			folder = st.voice_dir(key)
+			os.makedirs(folder)
+			open(os.path.join(folder, "installed"), "w").close()
+			index_path = os.path.join(folder, "files.json")
+			with open(index_path, "w", encoding="utf-8") as f:
+				f.write("[]")
+			self.assertIsNone(st.ensure_tashkeel(key))
+			with open(index_path, encoding="utf-8") as f:
+				self.assertEqual("[]", f.read())
+
+	def _driver_stub(self, helper):
+		import types
+		mod, cmds, _ = helper._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "en_US-emma_f2-medium" if fam == "en" else None
+		drv._readsLetters = lambda k: False
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = types.SimpleNamespace(
+			real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None, idle=lambda: None),
+			hold=False, bypass_optimizer=False)
+		drv._onIndex = lambda i: None
+		return mod, cmds, drv
+
+	def test_failed_natural_voice_is_not_retried_per_entry(self):
+		import types
+		mod, _cmds, drv = self._driver_stub(DriverPlanAndPanelTests("_load_package_modules"))
+		calls = []
+		spoken = []
+
+		def boom(*a, **k):
+			calls.append(a)
+			raise RuntimeError("no voice")
+		drv._natural = types.SimpleNamespace(speak=boom, stop=lambda: None)
+		drv._espeakSpeak = lambda ssml: spoken.append(ssml)
+		drv._speakNatural("en_US-emma_f2-medium",
+			[("text", "one", "<s1/>", (1.0, 1.0, 1.0)), ("text", "two", "<s2/>", (1.0, 1.0, 1.0))],
+			lambda: False)
+		self.assertEqual(1, len(calls))
+		self.assertEqual(["<s1/>", "<s2/>"], spoken)
+
+	def test_is_speaking_cleared_when_stopped_before_espeak_part(self):
+		mod, _cmds, drv = self._driver_stub(DriverPlanAndPanelTests("_load_package_modules"))
+		plan = mod._Plan(0)  # stale generation
+		plan.parts.append(["en_US-emma_f2-medium", [("text", "hi", "<s/>", (1.0, 1.0, 1.0))]])
+		plan.parts.append("<ssml/>")
+		mod._engine.isSpeaking = True
+		drv._speakPlanLocked(plan)
+		self.assertFalse(mod._engine.isSpeaking)
+
+	def test_whitespace_attaches_across_prosody_change(self):
+		mod, cmds, drv = self._driver_stub(DriverPlanAndPanelTests("_load_package_modules"))
+		plan = drv._plan(["Hello", cmds.PitchCommand(50), " ", "world"])
+		self.assertEqual(1, len(plan.parts))
+		self.assertEqual(["Hello ", "world"], [e[1] for e in plan.parts[0][1] if e[0] == "text"])
 
 
 if __name__ == "__main__":

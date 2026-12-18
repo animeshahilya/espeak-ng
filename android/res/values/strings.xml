@@ -524,8 +524,8 @@
   <string name="update_up_to_date">You have the latest version, %1$s.</string>
   <string name="update_no_browser">No browser found to download the update. Get it from github.com/animeshahilya/espeak-ng/releases.</string>
   <string name="update_check_failed">Could not check for updates. Check your internet connection and try again.</string>
-  <string name="whats_new_title">What\'s new in 2.17</string>
-  <string name="whats_new_body">NEW IN 2.17\n• Tidier settings: by default they show only what NVDA offers. Volume and pitch variation sit with speed and pitch, and Pronunciation and Presets have their own pages.\n• New natural voices for Uzbek, European Portuguese, Swahili, Brazilian Portuguese, Tamil and Turkish.\n• Coptic, and fixes for Telugu, Tamil, Kurdish, Kyrgyz, Uzbek, Russian, Hebrew, Arabic and more.\n• Speech no longer stops or hangs after many kinds of errors, and a natural voice that is still loading no longer hands the first sentence to eSpeak.</string>
+  <string name="whats_new_title">What\'s new in 2.18</string>
+  <string name="whats_new_body">NEW IN 2.18\n• New natural voices: Emma for English and Russian, and Google for Telugu with 39 speakers. The Welsh BU TTS and Serbian voices are clearer.\n• Import a voice file now also takes tiny-voca and Kitten TTS 2 voices.\n• When a natural voice cannot read something, eSpeak reads it instead of leaving silence, and punctuation on its own no longer clicks.\n• The NVDA add-on now has every natural voice of this app, and many more settings.</string>
 
   <!-- Favorite voices: pinned to the top of the system voice list -->
   <string name="screen_voice_list_title">Voice list</string>
@@ -603,7 +603,7 @@
   <string name="piper_quality_standard">Standard</string>
   <string name="piper_quality_imported">Imported</string>
   <string name="setting_piper_import">Import a voice file</string>
-  <string name="setting_piper_import_summary">A Piper or sherpa-onnx voice file</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 files</string>
   <string name="piper_import_started">Importing the voice…</string>
   <string name="piper_import_done">%1$s imported for %2$s</string>
   <string name="piper_import_lite">This version of the app is for 32-bit phones and has no natural voices.</string>
@@ -612,13 +612,16 @@
   <string name="piper_import_only_config">This is only the voice\'s settings file. Pick its .onnx file together with it.</string>
   <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import a voice file.</string>
   <string name="piper_import_several">These files hold more than one voice. Import one voice at a time.</string>
-  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app yet. Piper voices and Coqui VITS voices can.</string>
+  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices can.</string>
+  <string name="piper_import_kitten_voices">A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together.</string>
+  <string name="piper_import_tiny_voca_note">Voices of this kind can say some words wrong, because each maker writes sounds differently.</string>
+  <string name="piper_import_speakers_note">It has %1$d voices. Choose one under Speaker in this voice\'s settings.</string>
   <string name="piper_import_title">Import a natural voice?</string>
   <string name="piper_import_action">Import</string>
   <string name="piper_import_open_settings">Open settings</string>
   <string name="piper_import_turn_on">Turn on Natural voices to hear it.</string>
   <string name="piper_import_share_label">Import as natural voice</string>
-  <string name="piper_import_unsupported">This kind of voice is not supported. Piper voices and Coqui VITS voices are.</string>
+  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices are.</string>
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
   <string name="piper_import_result_title">Import a natural voice</string>

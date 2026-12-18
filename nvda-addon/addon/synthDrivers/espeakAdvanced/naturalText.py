@@ -153,6 +153,8 @@ class Spellout:
 				radix = 10 if slash < 0 else int(key[slash + 1:])
 			except ValueError:
 				continue
+			if radix <= 0:
+				continue
 			d = 1
 			while base > 0 and d <= base // radix:
 				d *= radix
@@ -250,6 +252,7 @@ def number_words(language, data_dir=None):
 		if key in _NUMBER_CACHE:
 			return _NUMBER_CACHE[key]
 	fmt = None
+	root = None
 	if base == "en":
 		fmt = _english_words
 	else:
@@ -263,11 +266,15 @@ def number_words(language, data_dir=None):
 						sp = Spellout(f.read())
 					if "%spellout-numbering" in sp.sets:
 						fmt = lambda n, _sp=sp: _sp.format(n, "%spellout-numbering")
-				except OSError:
+				except Exception:
 					fmt = None
 	if fmt is None:
-		with _NUMBER_LOCK:
-			_NUMBER_CACHE[key] = None
+		# Cache the failure only once the data was there to fail: a lookup
+		# that ran before the data dir existed must not disable number
+		# words for the whole process.
+		if root is not None or base == "en":
+			with _NUMBER_LOCK:
+				_NUMBER_CACHE[key] = None
 		return None
 
 	def expand(text):
@@ -550,17 +557,20 @@ class HinglishReader:
 				return cls._hindi, cls._shared
 			hindi, shared = {}, {}
 			root = find_data_dir(data_dir)
-			if root:
-				path = os.path.join(root, "hinglish", "hi.tsv")
-				if os.path.isfile(path):
-					try:
-						with open(path, encoding="utf-8") as f:
-							for line in f:
-								parts = line.rstrip("\r\n").split("\t")
-								if len(parts) >= 3 and parts[0] and parts[1]:
-									(shared if parts[2].startswith("1") else hindi)[parts[0]] = parts[1]
-					except OSError:
-						pass
+			if root is None:
+				# No data yet (startup race): do not cache the empty tables
+				# for the process life; the next call retries.
+				return hindi, shared
+			path = os.path.join(root, "hinglish", "hi.tsv")
+			if os.path.isfile(path):
+				try:
+					with open(path, encoding="utf-8") as f:
+						for line in f:
+							parts = line.rstrip("\r\n").split("\t")
+							if len(parts) >= 3 and parts[0] and parts[1]:
+								(shared if parts[2].startswith("1") else hindi)[parts[0]] = parts[1]
+				except OSError:
+					pass
 			cls._hindi, cls._shared = hindi, shared
 			return hindi, shared
 
@@ -572,7 +582,13 @@ class HinglishReader:
 		if not hindi:
 			return text
 		out = []
+		prev_end = 0
 		for sent_m in cls._SENT_RE.finditer(text):
+			# The regex matches at most one trailing mark; anything between
+			# matches (the extra dots of "...", doubled "!") is kept as-is
+			# instead of being dropped.
+			out.append(text[prev_end:sent_m.start()])
+			prev_end = sent_m.end()
 			seg = sent_m.group(0)
 			hindi_words = other_words = words = 0
 			for m in cls._WORD_RE.finditer(seg):
@@ -600,4 +616,5 @@ class HinglishReader:
 				return hindi.get(k) or shared.get(k) or tok
 
 			out.append(cls._WORD_RE.sub(repl, seg))
+		out.append(text[prev_end:])
 		return "".join(out) if out else text

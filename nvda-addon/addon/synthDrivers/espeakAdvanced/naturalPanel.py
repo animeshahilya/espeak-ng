@@ -31,6 +31,7 @@ _PRODUCT = "eSpeak NG Advanced"
 _driver = None
 _panel = None  # the panel on screen, if any
 _download = None  # the download running, if any
+_import_seq = 0  # bumped on unregister: completions from before it are stale
 
 
 class _Download:
@@ -48,8 +49,15 @@ def register(driver):
 
 
 def unregister():
-	global _driver
+	global _driver, _import_seq
 	_driver = None
+	_import_seq += 1
+	if _download is not None:
+		_download.cancel.set()
+	panel = _livePanel()
+	if panel is not None:
+		panel._listenGen += 1
+		panel._importing = False
 	_stopRecording()
 	if NaturalVoicesPanel in NVDASettingsDialog.categoryClasses:
 		NVDASettingsDialog.categoryClasses.remove(NaturalVoicesPanel)
@@ -58,7 +66,7 @@ def unregister():
 def _voiceName(key):
 	"""'Kitten Ananya' from 'hi_IN-kitten_ananya-medium'."""
 	parts = key.split("-")
-	return " ".join(w.capitalize() for w in (parts[1] if len(parts) > 2 else key).split("_"))
+	return " ".join("MMS" if w == "mms" else w.capitalize() for w in (parts[1] if len(parts) > 2 else key).split("_"))
 
 
 def _languageName(code):
@@ -91,18 +99,21 @@ def _startDownload(key, code):
 			wx.CallAfter(_showProgress)
 
 	def run():
+		error = None
 		try:
 			store.install(key, progress, download.cancel)
-			message = _finishInstall(driver, key, code)
 		except Exception as e:
 			if download.cancel.is_set():
 				# Translators: reported when a natural voice download was cancelled.
-				message = _("Download cancelled")
+				error = _("Download cancelled")
 			else:
 				log.error(f"Natural voice {key} download failed", exc_info=True)
 				# Translators: reported when a natural voice download failed.
-				message = _("{voice} did not download: {error}").format(voice=_voiceName(key), error=e)
-		wx.CallAfter(_finishDownload, message)
+				error = _("{voice} did not download: {error}").format(voice=_voiceName(key), error=e)
+		# The state change happens in _finishDownload, on the wx thread: this
+		# worker must not assign/enable on a driver a synth switch may have
+		# terminated between the install finishing and here.
+		wx.CallAfter(_finishDownload, error, driver, key, code)
 
 	threading.Thread(target=run, name="espeakAdvanced.download", daemon=True).start()
 	_showProgress()
@@ -132,9 +143,12 @@ def _showProgress():
 			voice=_voiceName(_download.key), percent=_download.percent))
 
 
-def _finishDownload(message):
+def _finishDownload(error, driver=None, key=None, code=None):
 	global _download
 	_download = None
+	# wx thread: only now may the driver be touched, and only if it is still
+	# the current synthesizer.
+	message = error if error is not None else _finishInstall(driver, key, code) if driver is not None else _("{voice} downloaded").format(voice=_voiceName(key or ""))
 	panel = _livePanel()
 	if panel and _driver:
 		panel._refresh()
@@ -165,6 +179,7 @@ STYLE_LABELS = {
 	"lively": lambda: _("Lively: more varied tone and rhythm"),
 }
 from . import SWITCHING_SENSITIVITIES, VOICE_SPEEDS as SPEEDS  # noqa: E402
+from . import naturalImport  # noqa: E402
 SPEED_LABELS = {
 	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
 	60: lambda: _("Much slower than eSpeak"),
@@ -258,12 +273,12 @@ class NaturalVoicesPanel(SettingsPanel):
 		_panel = self
 		helper = guiHelper.BoxSizerHelper(self, sizer=settingsSizer)
 		store = _driver._store
-		self.languages = sorted(store.languages, key=_languageName)
+		self.languages = sorted(store.language_codes(), key=_languageName)
 		self.helpText = helper.addItem(wx.StaticText(self, label=_(
 			# Translators: help at the top of the natural voices panel. {product}: eSpeak NG Advanced.
 			"Natural voices are offline neural voices for {product}. They read the languages "
 			"you choose them for; {product} reads everything else. Each voice downloads once "
-			"(the first also downloads ONNX Runtime, about 21 MB) and then runs on this computer "
+			"(the first also downloads ONNX Runtime, about 7 MB) and then runs on this computer "
 			"without internet. The first voice listed for a language reads it best. "
 			"NVDA's built-in eSpeak NG is not changed.",
 		).format(product=_PRODUCT)))
@@ -299,7 +314,9 @@ class NaturalVoicesPanel(SettingsPanel):
 			# Translators: label of the speaking style choice in the natural voices panel.
 			_("Speaking st&yle:"), wx.Choice, choices=[STYLE_LABELS[k]() for k in self.styleKeys],
 		)
-		self.style.SetSelection(self.styleKeys.index(_driver.naturalOption("style")))
+		cur_style = _driver.naturalOption("style")
+		self.style.SetSelection(
+			self.styleKeys.index(cur_style) if cur_style in self.styleKeys else self.styleKeys.index("natural"))
 		self.style.Bind(wx.EVT_CHOICE, self._onStyle)
 		self.language = helper.addLabeledControl(
 			# Translators: label of the language list in the natural voices panel.
@@ -354,6 +371,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.keys = []
 		self._lastCode = None
 		self._listenGen = 0
+		self._importing = False
 		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
 		self._refresh()
 		_showProgress()
@@ -379,12 +397,12 @@ class NaturalVoicesPanel(SettingsPanel):
 	def _refresh(self):
 		store = _driver._store
 		code = self._code()
-		self.languages = sorted(store.languages, key=_languageName)
+		self.languages = sorted(store.language_codes(), key=_languageName)
 		if code not in self.languages and self.languages:
 			code = self.languages[0]
 		chosen = _driver.assigned().get(code)
 		rec = store.recommended(code) if hasattr(store, "recommended") else None
-		self.keys = list(store.languages.get(code, ()))
+		self.keys = store.voice_keys(code) if hasattr(store, "voice_keys") else list(store.languages.get(code, ()))
 		labels = []
 		for i, key in enumerate(self.keys):
 			notes = []
@@ -425,16 +443,18 @@ class NaturalVoicesPanel(SettingsPanel):
 		ours = bool(_download) and _download.key == key
 		entry = _driver._store.voices.get(key, {}) if key else {}
 		can_download = bool(entry.get("files"))
-		self.download.Enable(bool(key) and (ours or (can_download and not installed and not _download)))
+		busy = bool(_download) or getattr(self, "_importing", False)
+		self.download.Enable(bool(key) and (ours or (can_download and not installed and not busy)))
 		# Translators: the Download button while that voice downloads.
 		self.download.SetLabel(_("Cancel &download") if ours else _("&Download"))
+		self.importBtn.Enable(not busy)
 		has_sample = bool(key) and bool(entry.get("sample_url"))
 		self.listen.Enable(installed or has_sample)
 		self.use.Enable(installed and _driver.assigned().get(self._code()) != key)
-		# The store is busy while a download runs.
-		self.delete.Enable(installed and not _download)
+		# The store is busy while a download or an import runs.
+		self.delete.Enable(installed and not busy)
 		self.espeak.Enable(self._code() in _driver.assigned())
-		self.deleteAll.Enable(bool(_driver._store.installed()) and not _download)
+		self.deleteAll.Enable(bool(_driver._store.installed()) and not busy)
 		own_spd = _driver.naturalOption("voiceSpeed").get(key) if key else None
 		self.speed.SetSelection((SPEEDS.index(own_spd) + 1) if own_spd in SPEEDS else 0)
 		self.speed.Enable(installed)
@@ -494,8 +514,10 @@ class NaturalVoicesPanel(SettingsPanel):
 	def _onImport(self, event):
 		dlg = wx.FileDialog(
 			self,
-			message=_("Import natural voice (.onnx + .onnx.json, or .zip)"),
-			wildcard=_("Voice files (*.onnx;*.onnx.json;*.bin;*.txt;*.ort;*.zip)|*.onnx;*.onnx.json;*.bin;*.txt;*.ort;*.zip|All files (*.*)|*.*"),
+			# Translators: title of the file dialog that imports a natural voice.
+			message=_("Import a voice: an archive, or its .onnx file together with its other files"),
+			# Translators: file types in the dialog that imports a natural voice (keep the parts after |).
+			wildcard=_("Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"),
 			style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST,
 		)
 		try:
@@ -504,35 +526,89 @@ class NaturalVoicesPanel(SettingsPanel):
 			paths = dlg.GetPaths()
 		finally:
 			dlg.Destroy()
+		self._importVoice(paths)
+
+	def _importVoice(self, paths, language=None):
+		"""Import in the background; asks for the language when the files do not say it."""
+		if _driver is None:  # the synthesizer changed while a dialog was open
+			return
 		store = _driver._store
+		driver = _driver
+		seq = _import_seq
+		self._importing = True
+		self._update()
 
 		def work():
 			try:
-				key, _cfg = store.import_voice(paths)
+				key, cfg = store.import_voice(paths, language)
 				fam = (store.voices.get(key, {}).get("language") or {}).get("family", "")
 				def done():
-					if fam and fam not in _driver.assigned():
-						_driver.assign(fam, key)
-					if not _driver.naturalVoices:
-						_driver.naturalVoices = True
+					self._importing = False
+					panel_msg = _("{voice} imported").format(voice=_voiceName(key))
+					if cfg.get("phoneme_type") == "tiny_voca":
+						# Translators: follows "voice imported" for a tiny-voca voice.
+						panel_msg += ". " + _("Voices of this kind can say some words wrong, because each maker writes sounds differently.")
+					if _driver is not driver or seq != _import_seq:
+						# The synthesizer changed meanwhile: the voice is
+						# kept on disk, but this driver must not be touched.
+						ui.message(panel_msg)
+						return
+					if fam and fam not in driver.assigned():
+						driver.assign(fam, key)
+					if not driver.naturalVoices:
+						driver.naturalVoices = True
 					panel = _livePanel()
 					if panel:
-						if fam and fam in store.languages:
-							panel.languages = sorted(store.languages, key=_languageName)
+						if fam and fam in panel.languages or fam in store.languages:
+							panel.languages = sorted(store.language_codes(), key=_languageName)
 							if fam in panel.languages:
 								panel.language.Set([panel._languageLabel(c) for c in panel.languages])
 								panel.language.SetSelection(panel.languages.index(fam))
 						panel._refresh()
-					panel_msg = _("{voice} imported").format(voice=_voiceName(key))
-					if panel:
 						panel._say(panel_msg)
 					else:
 						ui.message(panel_msg)
 				wx.CallAfter(done)
+			except naturalImport.LanguageNeeded:
+				names = store.import_languages()
+				def ask():
+					self._importing = False
+					if _driver is not driver or seq != _import_seq:
+						return
+					# Not self: the settings may have been closed, or opened again, meanwhile.
+					panel = _livePanel()
+					if panel is None:
+						# Translators: reported when an imported voice's language must be asked, but NVDA's settings were closed.
+						ui.message(_("The voice was not imported: its files do not say its language. "
+							"Import it again and keep NVDA's settings open to choose it."))
+						return
+					panel._update()
+					codes = sorted(names, key=lambda c: (languageHandler.getLanguageDescription(c) or names[c]).lower())
+					choice = wx.SingleChoiceDialog(
+						panel,
+						# Translators: asked when an imported voice's files do not say its language.
+						_("Which language does this voice speak?"),
+						# Translators: title of the dialog that asks an imported voice's language.
+						_("Import voice"),
+						[languageHandler.getLanguageDescription(c) or names[c] for c in codes],
+					)
+					try:
+						chosen = codes[choice.GetSelection()] if choice.ShowModal() == wx.ID_OK else None
+					finally:
+						choice.Destroy()
+					if chosen and panel and _driver is driver:
+						panel._importVoice(paths, chosen)
+				wx.CallAfter(ask)
 			except Exception as e:
 				err = str(e)
 				log.error("Import natural voice failed", exc_info=True)
-				wx.CallAfter(lambda m=err: ui.message(_("Could not import voice: {error}").format(error=m)))
+				def failed(m=err):
+					self._importing = False
+					panel = _livePanel()
+					if panel is not None and _driver is not None:
+						panel._update()
+					ui.message(_("Could not import voice: {error}").format(error=m))
+				wx.CallAfter(failed)
 
 		threading.Thread(target=work, name="espeakAdvanced.import", daemon=True).start()
 
@@ -587,8 +663,11 @@ class NaturalVoicesPanel(SettingsPanel):
 					wx.CallAfter(deliver, lambda: _playRecording(path))
 			except Exception as e:
 				log.error(f"Sample of {key} failed", exc_info=True)
+				# Bind the message now: the except variable is deleted when
+				# this block exits, before the wx callback runs.
+				msg = str(e)
 				# Translators: reported when a natural voice's sample cannot be played.
-				wx.CallAfter(deliver, lambda: ui.message(_("Could not play the sample: {error}").format(error=e)))
+				wx.CallAfter(deliver, lambda m=msg: ui.message(_("Could not play the sample: {error}").format(error=m)))
 
 		threading.Thread(target=fetch, name="espeakAdvanced.sample", daemon=True).start()
 
@@ -633,7 +712,17 @@ class NaturalVoicesPanel(SettingsPanel):
 		for code, chosen in previous.items():
 			if chosen == key:
 				_driver.assign(code, None)
-		if not _driver._natural.unload(key):
+		# _natural is None until the first natural utterance/preload: there
+		# is nothing loaded to unload, and dereferencing it here used to lose
+		# the assignments above and delete nothing.
+		unloaded = True
+		if _driver._natural is not None:
+			try:
+				unloaded = _driver._natural.unload(key)
+			except Exception:
+				log.error("Deleting a natural voice: unload failed", exc_info=True)
+				unloaded = False
+		if not unloaded:
 			for code, chosen in previous.items():
 				if chosen == key:
 					_driver.assign(code, chosen)
@@ -648,10 +737,30 @@ class NaturalVoicesPanel(SettingsPanel):
 				self,
 			)
 			return
-		_driver._store.remove(key)
-		self._refresh()
-		# Translators: reported when a natural voice was deleted.
-		self._say(_("{voice} deleted").format(voice=_voiceName(key)))
+		store = _driver._store
+
+		def work():
+			# Off the wx thread: removing a voice tree can take a moment.
+			try:
+				store.remove(key)
+				error = None
+			except Exception as e:
+				log.error("Deleting a natural voice failed", exc_info=True)
+				error = str(e)
+
+			def done(e=error):
+				panel = _livePanel()
+				if panel is None:
+					return
+				panel._refresh()
+				if e is None:
+					# Translators: reported when a natural voice was deleted.
+					panel._say(_("{voice} deleted").format(voice=_voiceName(key)))
+				else:
+					panel._say(_("The voice could not be deleted: {error}").format(error=e))
+			wx.CallAfter(done)
+
+		threading.Thread(target=work, name="espeakAdvanced.delete", daemon=True).start()
 
 	@_needsDriver
 	def _onDeleteAll(self, event):
@@ -681,7 +790,14 @@ class NaturalVoicesPanel(SettingsPanel):
 		previous = _driver.assigned()
 		for code in previous:
 			_driver.assign(code, None)
-		if not _driver._natural.unload():
+		unloaded = True
+		if _driver._natural is not None:
+			try:
+				unloaded = _driver._natural.unload()
+			except Exception:
+				log.error("Deleting all natural voices: unload failed", exc_info=True)
+				unloaded = False
+		if not unloaded:
 			for code, chosen in previous.items():
 				_driver.assign(code, chosen)
 			gui.messageBox(
@@ -695,10 +811,28 @@ class NaturalVoicesPanel(SettingsPanel):
 			return
 		self._listenGen += 1
 		_stopRecording()
-		store.remove_all()
-		self._refresh()
-		# Translators: reported when every natural voice was deleted.
-		self._say(_("All natural voices deleted"))
+
+		def work():
+			try:
+				store.remove_all()
+				error = None
+			except Exception as e:
+				log.error("Deleting all natural voices failed", exc_info=True)
+				error = str(e)
+
+			def done(e=error):
+				panel = _livePanel()
+				if panel is None:
+					return
+				panel._refresh()
+				if e is None:
+					# Translators: reported when every natural voice was deleted.
+					panel._say(_("All natural voices deleted"))
+				else:
+					panel._say(_("The voices could not be deleted: {error}").format(error=e))
+			wx.CallAfter(done)
+
+		threading.Thread(target=work, name="espeakAdvanced.deleteAll", daemon=True).start()
 
 	def onSave(self):
 		pass
@@ -716,17 +850,52 @@ def _mci(command):
 		raise OSError(text.value or f"MCI error {error}")
 
 
+_RECORDING_GEN = [0]
+
+
 def _playRecording(path):
 	_stopRecording()
+	_RECORDING_GEN[0] += 1
+	gen = _RECORDING_GEN[0]
+	opened = False
 	try:
 		_mci(f'open "{path}" type mpegvideo alias {_RECORDING}')
+		opened = True
 		_mci(f"play {_RECORDING}")
 	except OSError as e:
+		# Close the alias if open got that far, or the sample file stays
+		# locked by MCI and can neither be replaced nor deleted.
+		if opened:
+			ctypes.windll.winmm.mciSendStringW(f"close {_RECORDING}", None, 0, None)
 		log.error(f"Sample {path} did not play: {e}")
+		# A sample that cannot play is a bad cache entry: drop it so the
+		# next Listen fetches a fresh copy.
+		try:
+			import os
+			os.remove(path)
+		except OSError:
+			pass
 		ui.message(_("Could not play the sample: {error}").format(error=e))
+		return
+	# Close after playback ends (its length, queried from MCI), or the
+	# alias and the file handle stay open until the next Listen.
+	try:
+		buf = ctypes.create_unicode_buffer(64)
+		length_ms = 0
+		if ctypes.windll.winmm.mciSendStringW(f"length {_RECORDING}", buf, 64, None) == 0:
+			length_ms = int(buf.value or 0)
+	except Exception:
+		length_ms = 0
+	delay = min(max(length_ms / 1000.0, 0.0) + 0.5, 600.0) if length_ms else 120.0
+
+	def _auto_close():
+		if _RECORDING_GEN[0] == gen:
+			_stopRecording()
+	threading.Timer(delay, _auto_close).start()
 
 
 def _stopRecording():
+	_RECORDING_GEN[0] += 1
 	ctypes.windll.winmm.mciSendStringW(f"close {_RECORDING}", None, 0, None)
 
 
@@ -745,4 +914,18 @@ def _totalInstalledBytes(store, keys):
 			md5 = info.get("md5_digest")
 			if md5:
 				seen.setdefault(md5, info.get("size_bytes", 0))
+		# Companions the installed config names (Pocket's decoder/tokenizer,
+		# Kitten's style) may not be in the catalog entry's extra_files.
+		try:
+			import json as _json
+			with open(store.config_path(key), encoding="utf-8") as f:
+				cfg = _json.load(f)
+		except Exception:
+			cfg = {}
+		if isinstance(cfg, dict):
+			for info in ((cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {}) or {}).values():
+				if isinstance(info, dict):
+					md5 = info.get("md5_digest")
+					if md5:
+						seen.setdefault(md5, info.get("size_bytes", 0))
 	return sum(seen.values())

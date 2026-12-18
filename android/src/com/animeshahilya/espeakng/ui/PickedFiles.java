@@ -201,11 +201,17 @@ public final class PickedFiles {
             try {
                 final PiperVoiceStore.Installed v = VoiceImport.install(app, storage, uris, names, language);
                 imported[0] = true;
-                final String done = activity.getString(R.string.piper_import_done, v.config.displayName(),
-                        PiperSettings.languageName(v.config.languageFamily));
+                String done = activity.getString(R.string.piper_import_done, v.config.displayName(),
+                        PiperSettings.languageName(v.config.languageFamily)) + ".";
+                if (v.config.numSpeakers > 1) {
+                    done += " " + activity.getString(R.string.piper_import_speakers_note, v.config.numSpeakers);
+                }
+                if (v.config.isTinyVoca()) {
+                    done += " " + activity.getString(R.string.piper_import_tiny_voca_note);
+                }
                 // Imported while natural voices are off, it would stay silent with no hint why.
                 return PiperVoiceStore.isEnabled(EspeakApp.prefs(storage)) ? done
-                        : done + ". " + activity.getString(R.string.piper_import_turn_on);
+                        : done + " " + activity.getString(R.string.piper_import_turn_on);
             } catch (VoiceImport.ImportException e) {
                 Log.w(TAG, "Voice import refused: " + e.getMessage());
                 return e.messageRes == R.string.piper_import_language && language == null
@@ -224,20 +230,19 @@ public final class PickedFiles {
         });
     }
 
-    /** Languages letter voices exist for that have no two-letter code (SYSPIN/Rasa). */
-    private static final String[] THREE_LETTER_LANGUAGES = {"bho", "brx", "doi", "hne", "mag", "mai"};
-
     /**
-     * Every language the phone can name, by name; {@code then} gets the
+     * The languages a voice may speak, by name; {@code then} gets the
      * chosen ISO code, {@code cancelled} (if any) runs when none is chosen.
      */
     private static void askLanguage(Activity activity, java.util.function.Consumer<String> then,
                                     Runnable cancelled) {
         final java.util.Locale ui = java.util.Locale.getDefault();
         final java.util.List<String[]> languages = new java.util.ArrayList<>();
-        final java.util.List<String> codes = new java.util.ArrayList<>(
+        // Android's own list also has hundreds of three-letter ones (Akkadian, Afrihili...).
+        final java.util.Set<String> codes = new java.util.LinkedHashSet<>(
                 java.util.Arrays.asList(java.util.Locale.getISOLanguages()));
-        codes.addAll(java.util.Arrays.asList(THREE_LETTER_LANGUAGES));
+        codes.removeIf(code -> code.length() != 2);
+        codes.addAll(VoiceImport.THREE_LETTER_LANGUAGES);
         for (String code : codes) {
             final String name = java.util.Locale.forLanguageTag(code).getDisplayLanguage(ui);
             if (!name.isEmpty() && !name.equalsIgnoreCase(code)) {

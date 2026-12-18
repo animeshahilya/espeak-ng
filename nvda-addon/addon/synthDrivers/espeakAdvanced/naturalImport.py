@@ -1,0 +1,481 @@
+# eSpeak NG Advanced for NVDA: voice files made elsewhere.
+# Copyright (C) 2026 animeshahilya
+# This file is covered by the GNU General Public License version 2 or later.
+# See the file COPYING.txt for more details.
+
+"""Reads the voice files people publish, as the Android app's VoiceImport does.
+
+Known kinds, by what the files hold and not by their names: Piper voices (a
+config with a phoneme_id_map), sherpa-onnx's Piper, Coqui and MMS voices
+(tokens.txt, with the voice's facts in the model's metadata), tiny-voca
+(a .json with its symbols) and KittenTTS 2 (a voices .npz). The last three get
+a config written for them. No NVDA imports and no ONNX Runtime: the model's
+inputs and metadata are read straight from its protobuf.
+"""
+
+import ast
+import hashlib
+import json
+import mmap
+import os
+import re
+import tarfile
+import zipfile
+
+MAX_TOTAL = 512 * 1024 * 1024
+MAX_FILE = 256 * 1024 * 1024
+MAX_FILES = 64
+MAX_JSON = 4 * 1024 * 1024
+_KEPT = (".onnx", ".json", ".npz", ".bin", ".ort")
+_MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "naturalImportMaps.json")
+_INFERENCE = {"noise_scale": 0.667, "length_scale": 1.0, "noise_w": 0.8}
+_TINY_VOCA = {"tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"}
+
+
+class LanguageNeeded(ValueError):
+	"""The files do not say which language the voice speaks: ask, and import again with it."""
+
+
+class Found:
+	"""A voice's files in this add-on's own layout."""
+
+	def __init__(self, model, config, files, key=None):
+		self.model, self.config, self.files, self.key = model, config, files, key
+
+
+def unpack(paths, folder):
+	"""The picked files, with a .zip or tar archive replaced by the voice files in it."""
+	out, seen, total = [], set(), 0
+
+	def keep(name, size, source):
+		nonlocal total
+		base = os.path.basename(name.replace("\\", "/"))
+		if base.startswith(".") or not (base.lower().endswith(_KEPT) or base.lower() == "tokens.txt"):
+			return  # espeak-ng-data, scripts, model cards
+		if base.lower() in seen:
+			raise ValueError(f"the archive contains {base} twice; import the files separately")
+		seen.add(base.lower())
+		if len(seen) > MAX_FILES or size > MAX_FILE or total + size > MAX_TOTAL:
+			raise ValueError("the archive is too large to be a voice")
+		total += size
+		path = os.path.join(folder, base)
+		left = size
+		with source() as src, open(path, "wb") as dst:
+			while left > 0:
+				block = src.read(min(left, 1 << 20))
+				if not block:
+					raise ValueError("the archive is damaged")
+				dst.write(block)
+				left -= len(block)
+		out.append(path)
+
+	for path in paths:
+		with open(path, "rb") as f:
+			head = f.read(263)
+		if head[:4] == b"PK\x03\x04" and not path.lower().endswith(".npz"):
+			with zipfile.ZipFile(path) as z:
+				for info in z.infolist():
+					if not info.is_dir():
+						keep(info.filename, info.file_size, lambda i=info: z.open(i))
+		elif head[:3] == b"BZh" or head[:2] == b"\x1f\x8b" or head[257:262] == b"ustar":
+			with tarfile.open(path, "r|*") as t:
+				for info in t:
+					if info.isfile():
+						keep(info.name, info.size, lambda i=info: t.extractfile(i))
+		else:
+			base = os.path.basename(path).lower()
+			if base in seen:
+				raise ValueError(f"two files named {os.path.basename(path)} were selected; import them separately")
+			seen.add(base)
+			out.append(path)
+	return out
+
+
+def _fields(data, at, end):
+	"""A protobuf message's (field number, value) pairs; bytes fields as (start, end)."""
+	def varint(i):
+		value = shift = 0
+		while True:
+			b = data[i]
+			i += 1
+			value |= (b & 0x7F) << shift
+			if b < 0x80:
+				return value, i
+			shift += 7
+
+	while at < end:
+		tag, at = varint(at)
+		kind = tag & 7
+		if kind == 0:
+			value, at = varint(at)
+		elif kind == 2:
+			size, at = varint(at)
+			value = (at, at + size)
+			at += size
+		elif kind in (1, 5):
+			value, at = None, at + (8 if kind == 1 else 4)
+		else:
+			raise ValueError("the .onnx file is damaged")
+		if at > end:
+			raise ValueError("the .onnx file is damaged or incomplete")
+		yield tag >> 3, value
+
+
+def model_facts(path):
+	"""(input names, output names, metadata) of an ONNX model, without loading it."""
+	inputs, outputs, weights, meta = [], [], set(), {}
+	try:
+		with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+			def text(span):
+				return data[span[0]:span[1]].decode("utf-8", "replace")
+
+			def name(span, field):
+				return next((text(v) for n, v in _fields(data, *span) if n == field), "")
+
+			for number, value in _fields(data, 0, len(data)):
+				if number == 7 and isinstance(value, tuple):  # graph
+					for n, v in _fields(data, *value):
+						if n == 11:
+							inputs.append(name(v, 1))
+						elif n == 12:
+							outputs.append(name(v, 1))
+						elif n == 5:
+							weights.add(name(v, 8))
+				elif number == 14 and isinstance(value, tuple):  # metadata_props
+					pair = dict(_fields(data, *value))
+					if 1 in pair:
+						meta[text(pair[1])] = text(pair[2]) if 2 in pair else ""
+	except (IndexError, TypeError, ValueError, OSError) as e:
+		raise ValueError(f"{os.path.basename(path)} is not a usable ONNX model: {e}") from e
+	if not inputs:
+		raise ValueError(f"{os.path.basename(path)} is not an ONNX model")
+	return [i for i in inputs if i not in weights], outputs, meta
+
+
+def _maps():
+	with open(_MAPS, encoding="utf-8") as f:
+		return json.load(f)
+
+
+# Languages
+
+_EXTENSION = re.compile(r"(?i)(\.tar)?\.(bz2|gz|tgz|zip|tar|onnx|json|npz)$")
+_PREFIX = re.compile(
+	r"^(vits|piper|coqui|mimic3|mms|sherpa-onnx|kitten[-_]tts([-_]2)?([-_](nano|mini|pico))?|tiny[-_]voca|voices)[-_]")
+_LANG = re.compile(r"^([a-z]{2,3})(?:_([A-Z]{2}))?[-_](.+)$")
+_QUALITY = re.compile(r"[-_](x_low|low|medium|high|int8|int4|fp16|onnx)$")
+
+
+def _stripped(pattern, s):
+	while True:
+		t = pattern.sub("", s)
+		if t == s:
+			return s
+		s = t
+
+
+def hint(name, languages):
+	"""What a file name says: "tiny-voca-pt-br.onnx" -> ("pt", "BR", ""). languages: code -> English name."""
+	s = _stripped(_PREFIX, _stripped(_EXTENSION, os.path.basename(name)))
+	family = region = None
+	m = _LANG.match(s)
+	if m and two_letter(m.group(1)) in languages:
+		family, region, s = two_letter(m.group(1)), m.group(2), m.group(3)
+		if region is None and re.fullmatch(r"(?i)br|pt|us|gb", s):
+			region, s = s.upper(), ""
+	elif re.fullmatch("[a-z]{2,3}", s) and two_letter(s) in languages:
+		family, s = two_letter(s), ""
+	else:
+		by_name = {v.lower(): k for k, v in languages.items()}
+		family = next((by_name[w] for w in re.split("[^a-z]+", s.lower()) if len(w) > 3 and w in by_name), None)
+	slug = re.sub("[^a-z0-9]+", "_", _stripped(_QUALITY, s).lower()).strip("_")
+	return family, region, "" if slug in ("model", "int4", "int8") else slug
+
+
+# ISO 639-3 -> 639-1 for the languages eSpeak reads (MMS voices and sherpa-onnx say "hin").
+_ISO3 = dict(p.split(":") for p in (
+	"afr:af amh:am ara:ar asm:as aze:az bak:ba bel:be ben:bn bos:bs bul:bg cat:ca ces:cs chv:cv cym:cy dan:da deu:de"
+	" ell:el eng:en epo:eo est:et eus:eu fao:fo fas:fa fin:fi fra:fr gle:ga gla:gd guj:gu heb:he hin:hi hrv:hr hun:hu"
+	" hye:hy ind:id isl:is ita:it jpn:ja kan:kn kat:ka kaz:kk kir:ky kor:ko kur:ku lav:lv lit:lt ltz:lb mal:ml mar:mr"
+	" mkd:mk mlt:mt mya:my nep:ne nld:nl nob:no nor:no ori:or pan:pa pol:pl por:pt ron:ro rus:ru sin:si slk:sk slv:sl"
+	" snd:sd spa:es sqi:sq srp:sr swa:sw swe:sv tam:ta tat:tt tel:te tha:th tur:tr uig:ug ukr:uk urd:ur uzb:uz vie:vi"
+	" zho:zh").split())
+
+
+def two_letter(code):
+	return {"nb": "no", "cmn": "zh"}.get(code) or _ISO3.get(code, code)
+
+
+def _language(names, declared, chosen, languages):
+	"""(family, region, slug) from what the files declare, their names, else the user's choice."""
+	family = region = None
+	slug = ""
+	for text in declared:
+		if not isinstance(text, str) or not text.strip():
+			continue
+		m = re.fullmatch(r"([a-z]{2,3})(?:[-_]([A-Za-z]{2}))?", text.strip())
+		if m and two_letter(m.group(1)) in languages:
+			family, region = two_letter(m.group(1)), (m.group(2) or "").upper() or None
+			if region:
+				break
+		elif family is None:
+			family = next((k for k, v in languages.items() if v.lower() == text.strip().lower()), None)
+	for name in names:
+		f, r, s = hint(name, languages)
+		if family is None:
+			family, region = f, r
+		slug = slug or s
+	if family is None:
+		if not chosen:
+			raise LanguageNeeded("Which language does this voice speak?")
+		family = chosen
+	return family, region, slug
+
+
+def _espeak_voice(family, region, brazilian):
+	if family == "en":
+		return "en-gb" if region == "GB" else "en-us"
+	if family in ("no", "zh"):
+		return {"no": "nb", "zh": "cmn"}[family]
+	if family == "pt":
+		return "pt-br" if region == "BR" or region is None and brazilian else "pt"
+	return family
+
+
+def _finish(config, family, region, slug, name, languages):
+	if config.get("espeak", {}).get("voice") == "pt-br":
+		region = "BR"
+	code = f"{family}_{region}" if region else family
+	config["language"] = {"code": code, "family": family, "region": region or "",
+		"name_english": languages.get(family, family)}
+	config.setdefault("dataset", slug or name)
+	config["audio"]["quality"] = "imported"
+	config.setdefault("inference", dict(_INFERENCE))
+	return f"{code}-{slug or name}-imported"
+
+
+def _speakers(config, names):
+	config["num_speakers"] = max(1, len(names))
+	config["default_speaker_id"] = 0
+	config["speaker_id_map"] = {n: i for i, n in enumerate(names) if not n.isdigit()}
+
+
+# tiny-voca
+
+def tiny_voca_symbols(data):
+	"""A tiny-voca voice's symbol -> id, from any of the ways its makers write them; else None."""
+	ids = None
+	if isinstance(data, dict):
+		if isinstance(data.get("vocab"), dict):
+			ids = data["vocab"]
+		else:
+			data = data.get("symbols")
+	if isinstance(data, list):
+		if all(isinstance(s, str) for s in data):
+			ids = {s: i for i, s in enumerate(data)}
+		elif all(isinstance(s, dict) and "symbol" in s and "id" in s for s in data):
+			ids = {s["symbol"]: s["id"] for s in data}
+	if not ids or not all(isinstance(v, int) for v in ids.values()):
+		return None
+	return ids if {"<pad>", "<bos>", "<eos>", "<sp>", "."} <= set(ids) else None
+
+
+def respell(voice, symbols, maps):
+	"""(replace, fallback): eSpeak's sounds in the symbols a tiny-voca voice has."""
+	keys = sorted((s for s in symbols if not s.startswith("<")), key=len, reverse=True)
+
+	def known(text):
+		while text:
+			k = next((k for k in keys if text.startswith(k)), None)
+			if k is None:
+				return False
+			text = text[len(k):]
+		return True
+
+	replace = {a: b for a, b in (maps["by_voice"].get(voice) or {}).items() if known(b)}
+	fallback = {}
+	for a, nearest in maps["nearest"].items():
+		if a in symbols or a in replace:
+			continue
+		b = next((b for b in nearest if known(b)), None)
+		if b is None:
+			continue
+		# Part of a longer symbol ("ɑ" of "ɑː"): only where that did not match
+		if any(a in k for k in keys):
+			if len(a) == 1 and b in symbols:
+				fallback[a] = b
+		else:
+			replace[a] = b
+	for a in [a for a in replace if len(a) == 1 and any(a in k and k != a for k in keys) and a not in symbols]:
+		b = replace.pop(a)
+		if b in symbols:
+			fallback[a] = b
+	return replace, fallback
+
+
+def _tiny_voca(model, names, jsons, inputs, chosen, languages):
+	extra = set(inputs) - _TINY_VOCA - {"pitch_offset"}
+	if extra:
+		raise ValueError(f"this tiny-voca voice needs more than its makers' usual inputs ({', '.join(sorted(extra))})")
+	symbols = next((s for s in map(tiny_voca_symbols, jsons) if s), None)
+	if symbols is None:
+		raise ValueError(f"{os.path.basename(model)} needs its settings file (.json) with the voice's symbols. Pick both files together.")
+
+	def said(*fields):
+		for d in jsons:
+			if isinstance(d, dict):
+				for part in (d, d.get("config"), d.get("model")):
+					for f in fields:
+						if isinstance(part, dict) and part.get(f):
+							yield part[f]
+
+	family, region, slug = _language(names, [v for f in ("locale", "language", "espeak_voice") for v in said(f)],
+		chosen, languages)
+	voice = _espeak_voice(family, region, "tʃ" in symbols)
+	replace, fallback = respell(voice, symbols, _maps())
+	ids = {s: [i] for s, i in symbols.items()}
+	ids.update({"_": ids["<pad>"], "^": ids["<bos>"], "$": ids["<eos>"]})
+	config = {"phoneme_type": "tiny_voca", "espeak": {"voice": voice}, "phoneme_id_map": ids,
+		"audio": {"sample_rate": next(said("sample_rate"), 24000)}, "hop_length": next(said("hop"), 256),
+		"tiny_voca": {"replace": replace, "fallback": fallback, "stress": True}}
+	_speakers(config, [str(n) for n in next((v for v in said("voices", "speakers") if isinstance(v, list)), [])])
+	key = _finish(config, family, region, slug, "tiny_voca", languages)
+	return Found(model, config, {}, key)
+
+
+# KittenTTS 2
+
+def read_styles(path):
+	"""[(voice name, its raw float32 table)] of a Kitten voices .npz, and the rows of each."""
+	out, rows = [], None
+	try:
+		with zipfile.ZipFile(path) as z:
+			for info in z.infolist():
+				if not info.filename.endswith(".npy") or info.file_size > 8 * 1024 * 1024 or len(out) >= 64:
+					continue
+				data = z.read(info)
+				wide = 2 if data[6] == 1 else 4
+				start = 8 + wide + int.from_bytes(data[8:8 + wide], "little")
+				head = ast.literal_eval(data[8 + wide:start].decode("latin-1").strip())
+				shape = head["shape"]
+				if data[:6] != b"\x93NUMPY" or head["descr"] != "<f4" or head["fortran_order"] \
+						or len(shape) != 2 or shape[1] != 256 or rows not in (None, shape[0]) \
+						or len(data) - start != shape[0] * 1024:
+					raise ValueError("its tables are not Kitten 2's")
+				rows = shape[0]
+				out.append((info.filename[:-4], data[start:]))
+	except (zipfile.BadZipFile, ValueError, KeyError, IndexError, SyntaxError) as e:
+		raise ValueError(f"{os.path.basename(path)} is not a Kitten voices file: {e}") from e
+	if not out:
+		raise ValueError(f"{os.path.basename(path)} holds no voices")
+	return out, rows
+
+
+def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
+	if "durations" not in outputs:
+		raise ValueError("this is an older Kitten TTS voice; only Kitten TTS 2 voices work")
+	if len(packs) != 1:
+		raise ValueError("a Kitten voice needs its voices file (voices_….npz) beside the model" if not packs
+			else "pick only one voices file (voices_….npz)")
+	family, region, slug = _language([os.path.basename(packs[0]), *names], [], chosen, languages)
+	maps = _maps()
+	vocab = next((d for d in jsons if isinstance(d, dict) and "ˈ" in d and all(isinstance(v, int) for v in d.values())),
+		maps["kitten_vocab"])
+	styles, rows = read_styles(packs[0])
+	style = os.path.join(folder, "style.bin")
+	md5, size = hashlib.md5(), 0
+	with open(style, "wb") as f:
+		for _name, table in styles:
+			f.write(table)
+			md5.update(table)
+			size += len(table)
+	ids = {k: [v] for k, v in vocab.items()}
+	ids.update({"_": [0], "^": [0], "$": [10]})
+	folds = maps["kitten_replace"]
+	config = {"phoneme_type": "kitten", "espeak": {"voice": _espeak_voice(family, region, True)},
+		"phoneme_id_map": ids, "audio": {"sample_rate": 24000}, "hop_length": 600,
+		"kitten": {"rows": rows, "dim": 256, "replace": folds.get(family, folds[""]),
+			"files": {"style.bin": {"path": "", "size_bytes": size, "md5_digest": md5.hexdigest()}}}}
+	_speakers(config, [n for n, _t in styles])
+	key = _finish(config, family, region, "" if slug in ("nano", "mini", "pico") else slug, "kitten", languages)
+	return Found(model, config, {"style.bin": style}, key)
+
+
+# sherpa-onnx: tokens.txt and the model's metadata
+
+def _tokens(model, names, path, meta, chosen, languages):
+	if meta.get("model_type", "vits") != "vits":
+		raise ValueError(f"{meta['model_type']} voices are not supported")
+	if not meta.get("sample_rate", "").isdigit():
+		raise ValueError("the model does not say its sample rate, as sherpa-onnx's voices do")
+	ids = {}
+	with open(path, encoding="utf-8") as f:
+		for line in f.read().split("\n"):
+			symbol, space, number = line.replace("\r", "").rpartition(" ")
+			if space and number.strip().isdigit():
+				ids[symbol or " "] = [int(number)]
+	declared = [meta.get("language", "")]
+	config = {"audio": {"sample_rate": int(meta["sample_rate"])}}
+	if meta.get("comment") == "piper" or meta.get("has_espeak") == "1":
+		voice = meta.get("voice", "")
+		if not voice or not {"_", "^", "$"} <= set(ids):
+			raise ValueError("its tokens.txt is not a Piper voice's")
+		config.update(phoneme_type="espeak", espeak={"voice": voice})
+		declared.append(voice.split("-")[0])
+	elif meta.get("frontend") == "characters" and meta.get("add_blank") == "1":
+		blank = [int(meta.get("blank_id") or 0)]
+		ids = {k: v for k, v in ids.items() if not re.fullmatch("<.+>", k)}
+		ids.update({"_": blank, "^": blank, "$": blank})
+		config["phoneme_type"] = "text"
+	else:
+		raise ValueError("this kind of voice is not supported")
+	config["phoneme_id_map"] = ids
+	config["num_speakers"] = max(1, int(meta.get("n_speakers") or 1))
+	family, region, slug = _language(names, declared, chosen, languages)
+	key = _finish(config, family, region, slug, "mms" if meta.get("comment") == "mms" else "voice", languages)
+	return Found(model, config, {}, key)
+
+
+def _is_config(data):
+	return isinstance(data, dict) and any(
+		isinstance(data.get(f), dict) for f in ("phoneme_id_map", "pocket", "kitten"))
+
+
+def find(paths, picked, folder, languages, chosen=None):
+	"""The voice in these files (unpacked): Found, its config written where it has none."""
+	by_name = {os.path.basename(p).lower(): p for p in paths}
+	models = [p for p in paths if p.lower().endswith(".onnx") and os.path.basename(p).lower() != "decoder.onnx"]
+	jsons = {}
+	for p in paths:
+		if p.lower().endswith(".json") and os.path.getsize(p) <= MAX_JSON:
+			try:
+				with open(p, encoding="utf-8") as f:
+					jsons[p] = json.load(f)
+			except (ValueError, OSError):
+				pass
+	if not models:
+		raise ValueError("no voice model (.onnx file) in what you picked")
+	own = [m for m in models if _is_config(jsons.get(by_name.get(os.path.basename(m).lower() + ".json")))]
+	if len(own) > 1:
+		raise ValueError("these files hold more than one voice; import one voice at a time")
+	model = own[0] if own else max(models, key=os.path.getsize)
+	configs = [by_name[os.path.basename(model).lower() + ".json"]] if own else [p for p, d in jsons.items() if _is_config(d)]
+	if len(configs) > 1:
+		raise ValueError("these files hold more than one voice; import one voice at a time")
+	if configs:
+		return Found(model, jsons[configs[0]], by_name)
+	inputs, outputs, meta = model_facts(model)
+	names = [os.path.basename(model), os.path.basename(picked[0])] if len(picked) == 1 else [os.path.basename(model)]
+	kitten = {"input_ids", "style", "speed"} == set(inputs)
+	if len(models) > 1 and (kitten or _TINY_VOCA <= set(inputs)):
+		raise ValueError("these files hold more than one voice; import one voice at a time")
+	if kitten:
+		return _kitten(model, names, jsons.values(), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)
+	if _TINY_VOCA <= set(inputs):
+		return _tiny_voca(model, names, jsons.values(), inputs, chosen, languages)
+	if not ({"input", "input_lengths", "scales"} <= set(inputs) or {"x", "x_length", "noise_scale"} <= set(inputs)):
+		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca and Kitten TTS 2 voices are")
+	if "tokens.txt" not in by_name:
+		name = os.path.basename(model)
+		raise ValueError(f"{name} needs its settings file, {name}.json (or tokens.txt). Pick both files together.")
+	return _tokens(model, names, by_name["tokens.txt"], meta, chosen, languages)

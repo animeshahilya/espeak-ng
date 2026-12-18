@@ -18,3 +18,4 @@ addon/synthDrivers/espeak-ng-data/
 addon/synthDrivers/espeakAdvanced/x64/
 addon/synthDrivers/espeakAdvanced/x86/
 addon/synthDrivers/espeakAdvanced/naturalVoices.json
+addon/synthDrivers/espeakAdvanced/naturalImportMaps.json

@@ -78,6 +78,7 @@ def _bind(dll):
 		f = getattr(dll, name)
 		f.restype, f.argtypes = res, args
 	optional = {
+		"nv_speaking": (None, [c_int]),
 		"nv_trim_speech": (None, [c_void_p, c_int, c_int, c_int, POINTER(c_int), POINTER(c_int)]),
 		"nv_cut_pauses": (c_int, [c_void_p, c_int, c_int, c_int]),
 		"nv_set_script_language": (c_int, [c_char_p, c_char_p]),
@@ -124,12 +125,16 @@ class Tensor:
 	def info(self):
 		shape, rank, type, data = (c_int64 * 8)(), c_int(), c_int(), c_void_p()
 		count = self.nv.nv_tensor_data(self.handle, shape, byref(rank), byref(type), byref(data))
+		if count < 0 or rank.value < 0 or rank.value > 8:
+			raise NaturalError("ONNX Runtime returned an unreadable tensor")
 		return list(shape[: rank.value]), type.value, data.value or 0, count
 
 	def floats(self):
 		_shape, type, ptr, count = self.info()
+		if count and not ptr:
+			raise NaturalError("ONNX Runtime returned a tensor with no data")
 		if type == INT64:
-			return [float(x) for x in (c_int64 * count).from_address(ptr)]
+			return [float(x) for x in (c_int64 * count).from_address(ptr)] if count else []
 		return list((c_float * count).from_address(ptr)) if count else []
 
 	def __del__(self):
@@ -310,6 +315,27 @@ _HARD_SENTENCE_MARKS = "\n।॥。！？؟"
 _SOFT_SENTENCE_MARKS = ".!?…"
 
 
+_ABBREV_TITLES = frozenset({"mr", "mrs", "ms", "dr", "prof", "sr", "jr"})
+
+
+def _next_word_is_lower_or_initial(text, dot):
+	"""The word after the dot: lowercase/digit continuation, or another
+	initial (a single capital followed by its own dot)."""
+	j = dot + 1
+	while j < len(text) and text[j].isspace():
+		j += 1
+	if j >= len(text):
+		return True
+	if text[j].islower() or text[j].isdigit():
+		return True
+	if text[j].isupper():
+		k = j + 1
+		while k < len(text) and text[k].isalpha():
+			k += 1
+		return k - j == 1 and k < len(text) and text[k] == "."
+	return False
+
+
 def _is_abbrev_before(text, sent_start, dot):
 	w = dot
 	while w > sent_start and (text[w - 1].isalnum() or text[w - 1] == "."):
@@ -317,9 +343,21 @@ def _is_abbrev_before(text, sent_start, dot):
 	word = text[w:dot]
 	if not word:
 		return False
-	if word.lower() in _ABBREVIATIONS:
+	lower = word.lower()
+	if lower in _ABBREV_TITLES:
 		return True
-	return all(len(part) == 1 and part.isalpha() for part in word.split("."))
+	if lower in _ABBREVIATIONS:
+		# "Acme Inc. He likes it." is a sentence end; "Rs. 3.5 million" and
+		# "U.S. dollars" continue. Only continuation suppresses the split.
+		return _next_word_is_lower_or_initial(text, dot)
+	if all(len(part) == 1 and part.isalpha() for part in word.split(".")):
+		# An initial suppresses the split only when the text continues with
+		# a lowercase word or the next initial, or follows an initial itself
+		# ("J. R. Smith"), not at a capitalised sentence start ("Option A.
+		# Next option").
+		return (_next_word_is_lower_or_initial(text, dot)
+			or re.search(r"(?:^|\s)[^\W\d_]\.\s+$", text[sent_start:w]) is not None)
+	return False
 
 
 def text_sentences(text):
@@ -354,7 +392,9 @@ def _word_cut(text, start, target, end):
 		for pos in (target - d, target + d):
 			if start < pos < end and text[pos].isspace():
 				return pos
-	return end
+	# No whitespace anywhere in range (a spaceless run): cut hard at the
+	# target instead of returning the whole rest as one oversized piece.
+	return min(end, max(start + 1, target))
 
 
 def _clause_spans(text):
@@ -481,6 +521,26 @@ def _phonemize_word_fn(nv, voice):
 	return word_ipa
 
 
+def _clause_texts(records, text):
+	"""Each clause's own text. eSpeak's clause reader looks one character ahead,
+	so the end it reports lies inside the next clause's first word; it is pulled
+	back to after the space or punctuation (PiperPhonemes.alignToText)."""
+	out, prev = [], 0
+	for i, fields in enumerate(records):
+		start = min(int(fields[1]), len(text)) if i == 0 else prev
+		end = max(start, min(int(fields[2]), len(text)))
+		if i + 1 < len(records) and end < len(text):
+			back = end
+			while back > start and (text[back - 1].isalnum() or text[back - 1] in "\u200c\u200d"
+					or unicodedata.category(text[back - 1]).startswith("M")):
+				back -= 1
+			if back > start:
+				end = back
+		out.append(text[start:end])
+		prev = end
+	return out
+
+
 def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_transform=None):
 	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
 	ptr = nv.nv_phonemize((voice or "en").encode(), text.encode("utf-8", "ignore"), tie)
@@ -492,15 +552,18 @@ def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_tr
 		nv.nv_free(ptr)
 	raw = doubled_stops(voice, raw)
 	chunks, ipa = [], ""
-	for record in raw.split(RECORD_SEP):
-		fields = record.split(FIELD_SEP)
-		if len(fields) < 4:
-			continue
+	records = [f for f in (r.split(FIELD_SEP) for r in raw.split(RECORD_SEP)) if len(f) >= 4]
+	texts = None
+	if clause_transform is not None:
+		try:
+			texts = _clause_texts(records, text)
+		except ValueError:
+			pass
+	for i, fields in enumerate(records):
 		ends, clause = fields[0] == "S", fields[3]
-		if clause_transform is not None:
+		if texts is not None:
 			try:
-				s_i, e_i = int(fields[1]), int(fields[2])
-				clause = clause_transform(text[s_i:e_i], ends)
+				clause = clause_transform(texts[i], ends)
 			except Exception:
 				pass
 		if cap and ipa and len(ipa) + len(clause) > cap:
@@ -580,6 +643,12 @@ class _SessionHandle:
 			self._closed = True
 			self._release()
 
+	def __del__(self):
+		try:
+			self.close()
+		except Exception:
+			pass
+
 
 class Voice:
 	"""One installed voice; subclasses build model inputs."""
@@ -588,17 +657,26 @@ class Voice:
 	max_model_speed = 1.8
 	pocket = False
 	uses_noise = False
-	_NON_SPEECH_KEYS = ("^", "$", "<sp>", "_", " ", ",", ".", "?", "!", ";", ":", "—", "…", '"', "“", "”", "(", ")")
+	_NON_SPEECH_KEYS = ("^", "$", "<sp>", "_", " ", ",", ".", "?", "!", ";", ":", "—", "…", '"', "“", "”", "(", ")",
+		# Letter voices' own marks (Indic, Arabic, CJK) and quotes.
+		"'", "‘", "’", "-", "–", "।", "॥", "،", "؛", "؟", "۔", "。", "¿", "¡")
 
 	def __init__(self, nv, config, files, threads, opener=Session):
 		self.nv, self.config, self.files = nv, config, files
 		self._opener = opener
-		self.session = self.open(files("model.onnx"), threads)
+		self.session = None
 		self.levels = {}  # speaker id -> running RMS of that speaker's speech
 		# Speaking style: multipliers of the voice's noise_scale and noise_w (Android's
 		# piper_style: steady 0.5/0.5, natural 1/1, lively 1.3/1.25); VITS voices only.
 		self.noise = (1.0, 1.0)
-		self.warm_up()
+		try:
+			self.session = self.open(files("model.onnx"), threads)
+			self.warm_up()
+		except BaseException:
+			# A failed construction must not leak the opened session (its
+			# shared-session refcount would never come back down).
+			self.close()
+			raise
 
 	@property
 	def level(self):
@@ -641,7 +719,10 @@ class Voice:
 			pass
 
 	def close(self):
-		self.session.close()
+		session = getattr(self, "session", None)
+		if session is not None:
+			session.close()
+			self.session = None
 
 	def target_speed(self, speed):
 		"""Effective speech rate after per-voice pacing (Android TinyVoca.pace / TinyIndic.pace)."""
@@ -677,7 +758,9 @@ class PiperVoice(Voice):
 
 	def __init__(self, nv, config, files, threads, opener=Session):
 		self.decoder = None
+		self.session = None
 		self.split = False
+		self._has_durations = False
 		self.decode_speed = 0.0
 		self.tashkeel = None
 		self._lt = None
@@ -685,22 +768,51 @@ class PiperVoice(Voice):
 		self._opener = opener
 		self.nv, self.config, self.files = nv, config, files
 		self._threads = threads
-		self._open_model(files("model.onnx"), threads)
-		if config.tashkeel:
-			try:
-				tpath = files("tashkeel.ort")
-			except Exception:
-				tpath = None
-			if tpath and os.path.isfile(tpath):
-				try:
-					self.tashkeel = opener(self.nv, tpath, threads, None, False)
-				except Exception:
-					self.tashkeel = None
-		if config.kind == "lithuanian":
-			self._lt = naturalText.LithuanianPhonemes.shared()
 		self.levels = {}
 		self.noise = (1.0, 1.0)
-		self.warm_up()
+		try:
+			self._open_model(files("model.onnx"), threads)
+			if config.tashkeel:
+				try:
+					tpath = files("tashkeel.ort")
+				except Exception:
+					tpath = None
+				if tpath and os.path.isfile(tpath):
+					try:
+						self.tashkeel = opener(self.nv, tpath, threads, None, False)
+					except Exception:
+						self.tashkeel = None
+			if config.kind == "lithuanian":
+				self._lt = naturalText.LithuanianPhonemes.shared()
+			self._probe_split(files, threads)
+			self.warm_up()
+		except BaseException:
+			# As in Voice: never leak a half-built voice's sessions.
+			self.close()
+			raise
+
+	def _probe_split(self, files, threads):
+		"""Run encoder+decoder once: a split whose boundary tensor types the
+		decoder graph declares wrong would otherwise load fine and then fail
+		every render. Fall back to the whole model instead."""
+		if not getattr(self, "split", False) or self.decoder is None:
+			return
+		try:
+			self._run_ids(self.ids("a"), 1.0)
+		except Stopped:
+			return  # speech was stopped meanwhile: says nothing about the split
+		except Exception:
+			for attr in ("decoder", "session"):
+				sess = getattr(self, attr, None)
+				if sess is not None:
+					try:
+						sess.close()
+					except Exception:
+						pass
+					setattr(self, attr, None)
+			self.split = False
+			self._has_durations = False
+			self.session = self.open(files("model.onnx"), threads)
 
 	def _open_model(self, model_path, threads):
 		opener = getattr(self, "_opener", Session)
@@ -712,6 +824,7 @@ class PiperVoice(Voice):
 					self.session = opener(self.nv, enc_ort, threads, None, False)
 					self.decoder = opener(self.nv, dec_ort, threads, None, False)
 					self.split = True
+					self._has_durations = len(self.session.outputs) > len(self.decoder.inputs)
 					return
 				except Exception:
 					for sess_attr in ("session", "decoder"):
@@ -729,6 +842,7 @@ class PiperVoice(Voice):
 					self.session = opener(self.nv, enc_tmp, threads, enc_ort, False)
 					self.decoder = opener(self.nv, dec_tmp, threads, dec_ort, False)
 					self.split = True
+					self._has_durations = len(self.session.outputs) > len(self.decoder.inputs)
 					return
 			except Exception:
 				for sess_attr in ("session", "decoder"):
@@ -752,6 +866,7 @@ class PiperVoice(Voice):
 				try:
 					if naturalSplit.add_duration_output(model_path, aligned_tmp):
 						self.session = opener(self.nv, aligned_tmp, threads, aligned_ort, False)
+						self._has_durations = len(self.session.outputs) > 1
 						return
 				except Exception:
 					pass
@@ -774,14 +889,16 @@ class PiperVoice(Voice):
 				setattr(self, attr, None)
 
 	def warm_up(self):
-		c = self.config
-		pad, bos, eos = c.ids.get("_"), c.ids.get("^"), c.ids.get("$")
-		tok = self._warmup_token()
-		if not (pad and bos and eos and tok):
-			return
-		v = c.ids[tok]
-		ids = [bos[0], pad[0], v[0], pad[0], v[0], pad[0], eos[0]]
 		try:
+			c = self.config
+			pad, bos, eos = c.ids.get("_"), c.ids.get("^"), c.ids.get("$")
+			tok = self._warmup_token()
+			if not (pad and bos and eos and tok):
+				return
+			v = c.ids[tok]
+			if not isinstance(v, (list, tuple)):
+				return
+			ids = [bos[0], pad[0], v[0], pad[0], v[0], pad[0], eos[0]]
 			self._run_ids(ids, 1.0, lead=0)
 		except Exception:
 			pass
@@ -816,7 +933,11 @@ class PiperVoice(Voice):
 				sentence = spell(sentence)
 			if c.final_stop and sentence and sentence[-1] not in ".!?,;:।":
 				sentence += "."
-			pieces = _split_sentence_budget(sentence, 70) if c.short_chunks and len(sentence) > 70 else [sentence]
+			# Every letter voice gets a run-length cap (not only the short-chunk
+			# ones): one unpunctuated OCR/list sentence must not become a
+			# single model run of thousands of ids.
+			budget = 70 if c.short_chunks else 270
+			pieces = _split_sentence_budget(sentence, budget) if len(sentence) > budget else [sentence]
 			out += [(p, i == len(pieces) - 1) for i, p in enumerate(pieces)]
 		return out
 
@@ -980,7 +1101,7 @@ class PiperVoice(Voice):
 		c = self.config
 		word_starts = []
 		ids = self.ids(chunk, word_starts=word_starts)
-		if len(ids) < 4:
+		if len(ids) < 4 or not self._has_speech(ids):
 			return None
 		lead = 0
 		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > len(self.decoder.inputs):
@@ -994,7 +1115,7 @@ class PiperVoice(Voice):
 		dec_in = self.decoder.inputs
 		lat_t = outs[dec_in[0]]
 		lat_shp, lat_tp, lat_ptr, lat_cnt = lat_t.info()
-		if lat_tp != FLOAT or not lat_ptr or len(lat_shp) < 3:
+		if lat_tp != FLOAT or not lat_ptr or lat_cnt <= 0 or len(lat_shp) < 3:
 			return None
 		channels, total_frames = int(lat_shp[-2]), int(lat_shp[-1])
 		latents = (c_float * lat_cnt).from_address(lat_ptr)
@@ -1004,13 +1125,13 @@ class PiperVoice(Voice):
 			ct = outs[name]
 			cshp, ctp, cptr, ccnt = ct.info()
 			ctype = c_int64 if ctp == INT64 else c_float
-			raw = (ctype * ccnt).from_address(cptr)
+			raw = (ctype * ccnt).from_address(cptr) if ccnt > 0 and cptr else (ctype * 0)()
 			cond_feeds[name] = Tensor.make(self.nv, ctp, raw, cshp)
 		durs = None
 		if len(self.session.outputs) > len(dec_in):
 			dt_name = self.session.outputs[-1]
 			_ds, _dt, _dp, dcnt = outs[dt_name].info()
-			if _dt == FLOAT and dcnt == len(ids):
+			if _dt == FLOAT and _dp and dcnt == len(ids):
 				durs = list((c_float * dcnt).from_address(_dp))
 		lead_frames = min(total_frames, sum(round(d) for d in durs[:lead + 1])) if (lead and durs) else 0
 		eff_spd = self.decode_speed / max(1.0, residual_speed)
@@ -1033,10 +1154,16 @@ class PiperVoice(Voice):
 	def render(self, chunk, model_speed):
 		c = self.config
 		ids = self.ids(chunk)
-		if len(ids) < 4:
+		if len(ids) < 4 or not self._has_speech(ids):
 			return None
 		lead = 0
-		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > 1:
+		# Lead-in blanks are only cut again when a durations output exists to
+		# measure them by (the same condition render_pieces uses); otherwise
+		# the garble the lead-in exists to hide would be spoken.
+		has_durations = getattr(self, "_has_durations", None)
+		if has_durations is None:
+			has_durations = len(self.session.outputs) > 1
+		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and has_durations:
 			pad = c.ids.get("_")
 			if pad and len(pad) == 1:
 				lead = _LEAD_IN
@@ -1051,7 +1178,7 @@ class PiperVoice(Voice):
 			dec_in = self.decoder.inputs
 			lat_t = outs[dec_in[0]]
 			lat_shp, lat_tp, lat_ptr, lat_cnt = lat_t.info()
-			if lat_tp != FLOAT or not lat_ptr or len(lat_shp) < 3:
+			if lat_tp != FLOAT or not lat_ptr or lat_cnt <= 0 or len(lat_shp) < 3:
 				return None
 			channels, total_frames = int(lat_shp[-2]), int(lat_shp[-1])
 			latents = (c_float * lat_cnt).from_address(lat_ptr)
@@ -1060,12 +1187,13 @@ class PiperVoice(Voice):
 				ct = outs[name]
 				cshp, ctp, cptr, ccnt = ct.info()
 				ctype = c_int64 if ctp == INT64 else c_float
-				cond_feeds[name] = Tensor.make(self.nv, ctp, (ctype * ccnt).from_address(cptr), cshp)
+				raw = (ctype * ccnt).from_address(cptr) if ccnt > 0 and cptr else (ctype * 0)()
+				cond_feeds[name] = Tensor.make(self.nv, ctp, raw, cshp)
 			pcm_bytes = self._decode_slice(dec_in, latents, channels, total_frames, cond_feeds, 0, total_frames)
 			out = _CachedAudio(pcm_bytes, 0)
 			if lead and len(self.session.outputs) > len(dec_in):
 				d_shape, d_type, d_ptr, d_count = outs[self.session.outputs[-1]].info()
-				if d_type == FLOAT and d_count > 0:
+				if d_type == FLOAT and d_ptr and d_count == len(ids):
 					n_lead = min(d_count, lead + 1)
 					durs = (c_float * n_lead).from_address(d_ptr)
 					out.lead_samples = sum(round(d) for d in durs) * c.hop_length
@@ -1076,7 +1204,9 @@ class PiperVoice(Voice):
 		audio = self.audio_output(outs)
 		if lead and len(want) > 1:
 			d_shape, d_type, d_ptr, d_count = outs[want[1]].info()
-			if d_type == FLOAT and d_count > 0:
+			# Only a durations tensor (one value per input id) may be read as
+			# durations; anything else would trim real speech.
+			if d_type == FLOAT and d_ptr and d_count == len(ids):
 				n_lead = min(d_count, lead + 1)
 				durs = (c_float * n_lead).from_address(d_ptr)
 				audio.lead_samples = sum(round(d) for d in durs) * c.hop_length
@@ -1133,11 +1263,11 @@ class KittenVoice(Voice):
 		if not self._has_speech(ids, extra=(0, 10)):
 			return None
 		if self.styles is None:
-			# The voice's style pack (510 x 256 floats, 0.5 MB), read once instead of per chunk.
+			# The style pack (510 x 256 floats, 0.5 MB, for each speaker), read once instead of per chunk.
 			with open(self.files("style.bin"), "rb") as f:
 				self.styles = f.read()
-		rows = len(self.styles) // (self.DIM * 4)
-		at = max(0, min(len(ids) - 1, rows - 1)) * self.DIM * 4
+		rows = len(self.styles) // (self.DIM * 4) // max(1, self.config.num_speakers)
+		at = (self.config.speaker * rows + max(0, min(len(ids) - 1, rows - 1))) * self.DIM * 4
 		style = (c_float * self.DIM).from_buffer_copy(self.styles, at)
 		feeds = {
 			"input_ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)]),
@@ -1213,6 +1343,7 @@ def tiny_indic_ids(ipa, f, ids):
 	"""TinyIndic.ids: (tokens, nasal) for a chunk's eSpeak IPA, tables from the config's "indic" block."""
 	tokens, nasal = [ids["^"][0]], [0]
 	join = sorted(f["join"], key=len, reverse=True)
+	first_phone = f.get("first_phone", 0)  # only Bengali's hosted config has it (Android: optInt)
 	after_phone, last_mark = False, None
 	for word in ipa.split():
 		core = word.strip(",.?!;:\"'()—…")
@@ -1239,7 +1370,7 @@ def tiny_indic_ids(ipa, f, ids):
 			for p, n in phones:
 				p = f["fix"].get(p, p)
 				idv = ids.get(p)
-				tokens.append(idv[0] if idv and idv[0] >= f["first_phone"] else ids["<unk>"][0])
+				tokens.append(idv[0] if idv and idv[0] >= first_phone else ids["<unk>"][0])
 				nasal.append(n)
 			after_phone, last_mark = True, None
 		tail = word[len(word.rstrip(",.?!;:")):]
@@ -1258,11 +1389,12 @@ class TinyVocaVoice(Voice):
 	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
 	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
 
-	def __init__(self, *args):
+	def __init__(self, nv, config, files, threads, opener=Session):
 		try:
-			super().__init__(*args)
-			self.keys = sorted((k for k in self.config.ids if not k.startswith("<") and k not in "_^$"),
+			# Before super(): its warm-up render already needs them.
+			self.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"),
 				key=len, reverse=True)
+			super().__init__(nv, config, files, threads, opener=opener)
 		except BaseException:
 			try:
 				self.close()
@@ -1586,7 +1718,7 @@ class PhraseCache:
 
 	MAX_SECONDS = 3.0
 	MAX_BYTES = 16 << 20
-	_MAGIC = b"NVPC1\n"
+	_MAGIC = b"NVPC2\n"
 
 	def __init__(self, disk_dir=None, max_disk_bytes=24 << 20, disk_admit_after=2):
 		self.entries = OrderedDict()
@@ -1600,16 +1732,21 @@ class PhraseCache:
 		self._pending_disk = set()
 		self._disk_writes = 0
 		self._disk_writer = None
+		self._closed = False
+		# Bumped by forget(): a disk write submitted before its voice was
+		# deleted must not recreate the file afterwards.
+		self._forget_epoch = 0
 
 	@staticmethod
-	def _norm_key(key):
-		# Normalize nested tuples/lists for deterministic comparison across JSON reload.
-		return tuple(tuple(x) if isinstance(x, (list, tuple)) else x for x in key)
+	def _key_hash(key):
+		# Files name their phrase by this hash only, never by its text: they
+		# outlive NVDA, and what was spoken must not be readable in them.
+		return hashlib.sha256(json.dumps(key, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 
 	def _disk_path(self, key):
 		voice_key = str(key[0])
 		safe_voice = re.sub(r"[^A-Za-z0-9_.\-]", "_", voice_key)
-		h = hashlib.sha1(json.dumps(key, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
+		h = self._key_hash(key)[:20]
 		return os.path.join(self.disk_dir, f"{safe_voice}-{h}.zcache")
 
 	def _read_disk(self, key):
@@ -1619,9 +1756,9 @@ class PhraseCache:
 		try:
 			with open(path, "rb") as f:
 				if f.read(len(self._MAGIC)) != self._MAGIC:
-					return None
+					raise ValueError("an older format")  # removed below, written again when heard
 				hdr = json.loads(f.readline().decode("utf-8"))
-				if self._norm_key(hdr["k"]) != self._norm_key(key):
+				if hdr["k"] != self._key_hash(key):
 					return None
 				data = zlib.decompress(f.read())
 			if len(data) == 0 or len(data) % 4 != 0 or len(data) > int(4 * 48000 * self.MAX_SECONDS):
@@ -1639,25 +1776,37 @@ class PhraseCache:
 			return
 		path = self._disk_path(key)
 		with self.lock:
-			if path in self._pending_disk:
+			if self._closed or path in self._pending_disk:
 				return
 			self._pending_disk.add(path)
+			epoch = self._forget_epoch
 			if self._disk_writer is None:
 				self._disk_writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="espeakAdvanced.cache")
 			writer = self._disk_writer
 
 		def work():
+			trim = False
 			try:
 				os.makedirs(self.disk_dir, exist_ok=True)
-				hdr = json.dumps({"k": key, "l": lead}, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+				hdr = json.dumps({"k": self._key_hash(key), "l": lead}, separators=(",", ":")).encode("utf-8")
 				payload = self._MAGIC + hdr + b"\n" + zlib.compress(data, level=3)
 				tmp = f"{path}.{threading.get_ident()}.tmp"
 				with open(tmp, "wb") as out:
 					out.write(payload)
-				os.replace(tmp, path)
 				with self.lock:
-					self._disk_writes += 1
-					trim = (self._disk_writes % 20 == 0)
+					# A submitted write finishes even when close() follows it
+					# (shutdown waits for it); only forget() cancels it.
+					still_wanted = self._forget_epoch == epoch
+				if still_wanted:
+					os.replace(tmp, path)
+					with self.lock:
+						self._disk_writes += 1
+						trim = (self._disk_writes % 20 == 0)
+				else:
+					try:
+						os.remove(tmp)
+					except OSError:
+						pass
 				if trim:
 					self._trim_disk()
 			except Exception:
@@ -1666,7 +1815,13 @@ class PhraseCache:
 				with self.lock:
 					self._pending_disk.discard(path)
 
-		writer.submit(work)
+		try:
+			writer.submit(work)
+		except RuntimeError:
+			# close() shut the pool down between the check and the submit:
+			# the phrase simply is not kept on disk this time.
+			with self.lock:
+				self._pending_disk.discard(path)
 
 	def _trim_disk(self):
 		if not self.disk_dir or not os.path.isdir(self.disk_dir):
@@ -1753,9 +1908,13 @@ class PhraseCache:
 		if write_disk:
 			self._write_disk_async(key, data, lead)
 
-	def forget(self, voice_key=None):
-		disk_dir = getattr(self, "disk_dir", None)
+	def forget(self, voice_key=None, disk=True):
+		"""Drop a voice's phrases (every voice's when None). disk=False when the
+		voice is only unloaded: its files stay for the next start."""
+		disk_dir = getattr(self, "disk_dir", None) if disk else None
 		with self.lock:
+			if disk:
+				self._forget_epoch += 1
 			for k in [k for k in self.entries if voice_key is None or k[0] == voice_key]:
 				self.size -= len(self.entries.pop(k)[0])
 			if hasattr(self, "_seen"):
@@ -1770,11 +1929,18 @@ class PhraseCache:
 					except OSError:
 						pass
 
+	def reopen(self):
+		"""Natural voices were switched on again after close()."""
+		with self.lock:
+			self._closed = False
+
 	def close(self):
-		writer = getattr(self, "_disk_writer", None)
+		with self.lock:
+			self._closed = True
+			writer = self._disk_writer
+			self._disk_writer = None
 		if writer is not None:
 			writer.shutdown(wait=True)
-			self._disk_writer = None
 
 
 class Engine:
@@ -1789,9 +1955,13 @@ class Engine:
 		self.store = store
 		self.voices = OrderedDict()
 		self.lock = threading.RLock()
+		# Serialises whole speak() calls: one voice's speaker/noise/busy state
+		# must never be mutated under another call's render.
+		self._speak_lock = threading.RLock()
 		self.runtime_loaded = False
 		self.busy = None
 		self._pending_close = set()
+		self._pending_all = False
 		self._terminated = False
 		cores = os.cpu_count() or 2
 		self.threads = max(1, min(6 if cores >= 12 else 4, cores // 2))
@@ -1890,6 +2060,13 @@ class Engine:
 
 			voice = cls(self.nv, config, files_fn, self.threads, opener=self._open_session)
 			self.voices[key] = voice
+			if self._terminated or getattr(self, "_pending_all", False) or key in self._pending_close:
+				# A terminating unload timed out while this load ran: the
+				# load must not speak, and its session must not leak.
+				self.voices.pop(key)
+				voice.close()
+				self.cache.forget(key, disk=False)
+				raise NaturalError("engine terminated")
 			# Least recently used distinct model out, never the one speaking or one sharing its session.
 			busy_voice = self.voices.get(self.busy) if self.busy else None
 			for old in [k for k in self.voices if k not in (key, self.busy)]:
@@ -1899,7 +2076,7 @@ class Engine:
 				if self._shares_session(candidate, voice) or (busy_voice and self._shares_session(candidate, busy_voice)):
 					continue
 				self.voices.pop(old).close()
-				self.cache.forget(old)
+				self.cache.forget(old, disk=False)
 			return voice
 
 	def unload(self, key=None, terminating=False):
@@ -1916,9 +2093,13 @@ class Engine:
 		# A panel delete never terminates the engine: the voices it does
 		# not delete keep speaking.
 		if not self.lock.acquire(timeout=2):
+			# Never touch self.voices/_pending_close without the lock: the
+			# loader may be mutating them right now. A plain flag is atomic;
+			# _close_pending_locked() acts on it once the lock frees, and
+			# voice() rechecks it after every load.
 			if terminating:
 				self._terminated = True
-			self._pending_close.update([key] if key else list(self.voices))
+				self._pending_all = True
 			return False
 		try:
 			closed = True
@@ -1932,7 +2113,7 @@ class Engine:
 				v = self.voices.pop(k, None)
 				if v:
 					v.close()
-				self.cache.forget(k)
+				self.cache.forget(k, disk=not terminating)
 			self._close_pending_locked()
 			if terminating:
 				if getattr(self, "_pool", None) is not None:
@@ -1950,7 +2131,20 @@ class Engine:
 			v = self.voices.pop(k, None)
 			if v:
 				v.close()
-			self.cache.forget(k)
+			self.cache.forget(k, disk=False)
+		if getattr(self, "_pending_all", False) and getattr(self, "busy", None) is None:
+			self._pending_all = False
+			for k in list(self.voices):
+				v = self.voices.pop(k)
+				v.close()
+				self.cache.forget(k, disk=False)
+
+	def revive(self):
+		"""Undo a timed-out terminating unload so natural voices can speak again."""
+		with self.lock:
+			self._terminated = False
+			self._pending_all = False
+			self.cache.reopen()
 
 	def stop(self):
 		self.nv.nv_stop()
@@ -1964,19 +2158,31 @@ class Engine:
 		noise: the speaking style's noise multipliers; speaker: a multi-speaker
 		voice's chosen speaker (None: the voice's default).
 		"""
-		with self.lock:
-			voice = self.voice(key)
-			self.busy = key
-			voice.noise = tuple(noise)
-			c = voice.config
-			c.speaker = speaker if speaker is not None and 0 <= speaker < max(1, c.num_speakers) else c.default_speaker
-		try:
-			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped,
-				continuation=continuation, pause_scale=pause_scale)
-		finally:
+		with self._speak_lock:
+			mark_speaking = getattr(self.nv, "nv_speaking", None)
 			with self.lock:
-				self.busy = None
-				self._close_pending_locked()
+				voice = self.voice(key)
+				self.busy = key
+			try:
+				# From here to the end a stop also covers runs not started yet;
+				# one that came earlier, or while the voice loaded, shows in stopped().
+				if mark_speaking is not None:
+					mark_speaking(1)
+				if stopped():
+					raise Stopped()
+				with self.lock:
+					voice.noise = tuple(noise)
+					c = voice.config
+					num = c.num_speakers if isinstance(c.num_speakers, int) else 1
+					c.speaker = speaker if isinstance(speaker, int) and 0 <= speaker < max(1, num) else c.default_speaker
+				self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped,
+					continuation=continuation, pause_scale=pause_scale)
+			finally:
+				if mark_speaking is not None:
+					mark_speaking(0)
+				with self.lock:
+					self.busy = None
+					self._close_pending_locked()
 
 	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped,
 			continuation=False, pause_scale=100):
@@ -1985,9 +2191,6 @@ class Engine:
 		eff_speed = voice.target_speed(asked_speed)
 		model_speed = voice.clamp_model_speed(eff_speed)
 		nv = self.nv
-		sonic = nv.nv_sonic_open(rate, eff_speed / model_speed, pitch, rate / out_rate, volume)
-		if not sonic:
-			raise NaturalError("libsonic stream open failed")
 		buf = (c_short * 8192)()
 		ps = max(0.25, min(4.0, (pause_scale or 100) / 100.0))
 		spd_div = max(1.0, eff_speed)
@@ -2000,7 +2203,11 @@ class Engine:
 			_shape, _type, ptr, count = tensor.info()
 			if count_override is not None:
 				count = min(count, count_override)
-			lead = min(getattr(tensor, "lead_samples", 0), count)
+			# A bogus durations tensor must never trim real speech away: the
+			# lead-in is at most half a second, and never most of the chunk.
+			lead = min(getattr(tensor, "lead_samples", 0) or 0, count, rate // 2)
+			if lead >= count:
+				lead = 0
 			return ptr + 4 * lead, count - lead, lead
 
 		def push(tensor, flush, trim, count_override=None, trim_start=True, trim_end=True):
@@ -2055,14 +2262,31 @@ class Engine:
 				_soft_limit(ptr, count, g)
 			return g
 
+		def piece_gain(tensor, count_override=None):
+			"""Gain for one streamed piece: the voice's long-term level only.
+
+			Per-piece normalisation to the piece's own RMS makes adjacent
+			pieces jump by up to ~6 dB at the join (and amplifies a quiet
+			pause-dominated piece's hiss); pieces under a second also do not
+			drag the running level. Replays use the whole-chunk gain, so
+			first hearing and replay now agree on the long-term level."""
+			ptr, count, _lead = audio_span(tensor, count_override)
+			rms, peak = c_float(), c_float()
+			nv.nv_level(ptr, count, byref(rms), byref(peak))
+			if rms.value > 1e-4 and count >= rate:
+				cur = voice.level
+				voice.level = rms.value if cur is None else 0.7 * cur + 0.3 * rms.value
+			# No level known yet: this piece's own, never "already loud enough".
+			level = voice.level or (rms.value if rms.value > 1e-4 else self.TARGET_RMS)
+			g = max(0.3, min(12.0, self.TARGET_RMS / level))
+			if peak.value > 0 and g * peak.value > 0.97:
+				_soft_limit(ptr, count, g)
+			return g
+
 		speaker = getattr(voice.config, "speaker", 0)
 		noise_key = voice.noise if getattr(voice, "uses_noise", False) else (1.0, 1.0)
 		can_cont = (continuation and isinstance(voice, (TinyVocaVoice, PocketVoice))
 			and not text.rstrip().endswith((".", "!", "?", "…", ";", ":")))
-
-		def chunk_key(chunk, end_mark):
-			return (voice.config.key, speaker, round(model_speed, 3), noise_key,
-				chunk if end_mark == "." else chunk + "\0" + end_mark)
 
 		def render_cached(chunk, end_mark="."):
 			ck = chunk_key(chunk, end_mark)
@@ -2073,7 +2297,27 @@ class Engine:
 					self.cache.put(ck, audio, rate)
 			return audio
 
+		# The model file's stamp: part of every cache key, so retrained model
+		# bytes under the same voice key never replay the old voice's audio.
+		stamp = getattr(voice, "model_stamp", None)
+		if stamp is None:
+			try:
+				st = os.stat(voice.files("model.onnx"))
+				stamp = (st.st_size, st.st_mtime_ns)
+			except Exception:
+				stamp = (0, 0)
+			voice.model_stamp = stamp
+
+		def chunk_key(chunk, end_mark):
+			return (voice.config.key, stamp, speaker, round(model_speed, 3), noise_key,
+				chunk if end_mark == "." else chunk + "\0" + end_mark)
+
 		pending = None
+		# Opened here, inside the try's protection: the finally below closes
+		# it on every path, and nothing between open and try can leak it.
+		sonic = nv.nv_sonic_open(rate, eff_speed / model_speed, pitch, rate / out_rate, volume)
+		if not sonic:
+			raise NaturalError("libsonic stream open failed")
 		try:
 			# Inside the try: a cancel during learning must still close the
 			# sonic stream opened above.
@@ -2084,7 +2328,17 @@ class Engine:
 			for idx, (chunk, ends) in enumerate(chunks):
 				if stopped():
 					raise Stopped()
-				end_mark = "," if (can_cont and idx == n_chunks - 1) else "."
+				# A clause piece that does not end the sentence keeps its
+				# comma: Pocket/TinyVoca would otherwise land every clause
+				# join with sentence-final intonation.
+				if idx == n_chunks - 1:
+					end_mark = "," if can_cont else "."
+				else:
+					end_mark = "." if ends else ","
+				# Only TinyVoca's render takes an end mark (its ids add the
+				# closing token); Piper/Kitten chunks already carry their
+				# clause punctuation in the IPA/text itself.
+				mark = end_mark if isinstance(voice, TinyVocaVoice) else "."
 				if voice.pocket:
 					g_pocket = max(0.3, min(30.0, self.TARGET_RMS / (voice.level or self.TARGET_RMS)))
 					nv.nv_sonic_volume(sonic, volume * g_pocket)
@@ -2103,7 +2357,7 @@ class Engine:
 						voice.render_stream(chunk, emit_pocket, stopped)
 					push(None, True, False)
 				else:
-					ck = chunk_key(chunk, end_mark)
+					ck = chunk_key(chunk, mark)
 					if pending is not None:
 						audio = pending.result()
 						pending = None
@@ -2118,7 +2372,9 @@ class Engine:
 								comp = cut_pauses(p_ptr, p_cnt, rate, mp_ms)
 								if comp < p_cnt:
 									eff_p = comp
-							nv.nv_sonic_volume(sonic, volume * gain(piece_t, eff_p))
+							# A phrase in one piece is levelled as its replay from the cache is.
+							level_of = gain if first and last else piece_gain
+							nv.nv_sonic_volume(sonic, volume * level_of(piece_t, eff_p))
 							push(piece_t, last, first or last, eff_p, trim_start=first, trim_end=last)
 
 						whole = voice.render_pieces(chunk, model_speed, eff_speed / model_speed, emit_piece, stopped)
@@ -2126,13 +2382,21 @@ class Engine:
 							self.cache.put(ck, whole, rate)
 						audio = None
 					else:
-						audio = render_cached(chunk, end_mark)
+						audio = render_cached(chunk, mark)
 					if idx + 1 < n_chunks and not stopped() and not getattr(voice, "split", False):
 						nxt = chunks[idx + 1][0]
-						nxt_mark = "," if (can_cont and idx + 1 == n_chunks - 1) else "."
+						nxt_mark = "," if (can_cont and idx + 1 == n_chunks - 1) else ("." if chunks[idx + 1][1] else ",")
+						if not isinstance(voice, TinyVocaVoice):
+							nxt_mark = "."
 						nxt_key = chunk_key(nxt, nxt_mark)
 						if not self.cache.has(nxt_key):
-							pending = self._executor().submit(render_cached, nxt, nxt_mark)
+							def _prefetch(_chunk=nxt, _mark=nxt_mark):
+								# A cancel that landed before this starts must
+								# not render a whole chunk nobody will hear.
+								if stopped():
+									return None
+								return render_cached(_chunk, _mark)
+							pending = self._executor().submit(_prefetch)
 					if audio is not None:
 						ptr, count, _lead = audio_span(audio)
 						if voice.config.hissy:
@@ -2151,7 +2415,11 @@ class Engine:
 						feed(gap)
 		finally:
 			if pending is not None:
+				pending.cancel()
 				if stopped() and not pending.done():
+					# Terminate a render already running (with the native
+					# pending-terminate flag it cannot be missed); a queued
+					# prefetch was cancelled above and checks stopped() first.
 					self.stop()
 				try:
 					pending.result()

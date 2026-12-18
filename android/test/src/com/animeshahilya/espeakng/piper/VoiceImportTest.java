@@ -175,6 +175,14 @@ public class VoiceImportTest {
                 new long[] {VoiceImport.MAX_BYTES});
         assertEquals("model.onnx", VoiceImport.pickModel(z).getName()); // the larger one
 
+        try { // another voice's model.onnx, picked with it
+            VoiceImport.unpack(new ByteArrayInputStream(zipBytes.toByteArray()), "w.zip", z,
+                    new long[] {VoiceImport.MAX_BYTES});
+            fail("two files of one name");
+        } catch (VoiceImport.ImportException e) {
+            assertEquals(com.animeshahilya.espeakng.R.string.piper_import_several, e.messageRes);
+        }
+
         final File small = tmp.newFolder("small");
         try {
             VoiceImport.unpack(new ByteArrayInputStream(zipBytes.toByteArray()), "v.zip", small, new long[] {4});
@@ -250,21 +258,126 @@ public class VoiceImportTest {
         assertTrue(PiperModel.hasParadeeInputs(paradee));
     }
 
+    private static JSONObject importMaps() throws Exception {
+        return new JSONObject(new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("assets/piper/import_maps.json")), StandardCharsets.UTF_8));
+    }
+
     @Test
     public void tinyVocaModelJsonBuildsSupportedConfig() throws Exception {
-        final String modelJson = "{\"symbols\":[\"<pad>\",\"<bos>\",\"<eos>\",\"<sp>\",\".\",\"a\"],"
-                + "\"sample_rate\":24000,\"hop\":256,\"inputs\":[\"tokens\",\"stress\",\"voice\",\"speed\",\"pitch_shift\",\"pitch_range\"]}";
-        final JSONObject c = VoiceImport.configFromTinyVocaJson(
-                modelJson, meta(), VoiceImport.Hint.of("emma-en.onnx"));
-        assertEquals("tiny_voca", c.getString("phoneme_type"));
-        assertEquals(24000, c.getJSONObject("audio").getInt("sample_rate"));
-        assertEquals(256, c.getInt("hop_length"));
+        final File dir = staged("tv", "model.json", "{\"symbols\":[\"<pad>\",\"<bos>\",\"<eos>\",\"<sp>\",\".\",\"a\"],"
+                + "\"sample_rate\":24000,\"hop\":256,\"voices\":[\"F2\",\"M2\"]}");
+        final VoiceImport.Hint unnamed = VoiceImport.Hint.of("model.onnx", "model.onnx");
+        JSONObject c = VoiceImport.configFromTinyVoca(dir, unnamed, importMaps());
+        try { // it never passes for English: the user is asked
+            VoiceImport.fillLanguage(c, unnamed);
+            fail("language unknown");
+        } catch (VoiceImport.ImportException e) {
+            assertEquals(com.animeshahilya.espeakng.R.string.piper_import_language, e.messageRes);
+        }
+        final VoiceImport.Hint hint = unnamed.withFamily("en");
+        c = VoiceImport.configFromTinyVoca(dir, hint, importMaps());
+        VoiceImport.fillLanguage(c, hint);
         final JSONObject ids = c.getJSONObject("phoneme_id_map");
         assertEquals(0, ids.getJSONArray("_").getInt(0));
         assertEquals(1, ids.getJSONArray("^").getInt(0));
         assertEquals(2, ids.getJSONArray("$").getInt(0));
-        VoiceImport.fillLanguage(c, VoiceImport.Hint.of("emma.onnx").withFamily("en"));
-        assertTrue(PiperVoiceConfig.parse("en-emma-imported", c.toString()).isSupported());
+        assertEquals("en-us", c.getJSONObject("espeak").getString("voice"));
+        final PiperVoiceConfig config = PiperVoiceConfig.parse("en-x-imported", c.toString());
+        assertTrue(config.isSupported() && config.isTinyVoca());
+        assertEquals(24000, config.sampleRate);
+        assertEquals(2, config.numSpeakers);
+    }
+
+    private static Map<String, String> sorted(JSONObject o) throws Exception {
+        final Map<String, String> out = new java.util.TreeMap<>();
+        for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+            final String k = it.next();
+            out.put(k, o.getString(k));
+        }
+        return out;
+    }
+
+    /** The settings files makers publish, and what nvda-addon's naturalImport.py (graded) makes of them. */
+    @Test
+    public void makersTinyVocaFilesMapAsInTheNvdaAddOn() throws Exception {
+        final org.json.JSONArray cases = new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("test/resources/tiny_voca_import_cases.json")), StandardCharsets.UTF_8));
+        for (int i = 0; i < cases.length(); i++) {
+            final JSONObject one = cases.getJSONObject(i);
+            final String name = one.getString("name");
+            final File dir = staged("case" + i, "settings.json", one.getString("settings"));
+            final VoiceImport.Hint hint = VoiceImport.Hint.of("model.onnx", "model.onnx")
+                    .withFamily(one.getString("language"));
+            final JSONObject c = VoiceImport.configFromTinyVoca(dir, hint, importMaps());
+            final JSONObject want = one.getJSONObject("expected");
+            assertEquals(name, want.getString("voice"), c.getJSONObject("espeak").getString("voice"));
+            assertEquals(name, want.getInt("speakers"), c.getInt("num_speakers"));
+            for (String part : new String[] {"replace", "fallback"}) {
+                assertEquals(name + " " + part, sorted(want.getJSONObject(part)),
+                        sorted(c.getJSONObject("tiny_voca").getJSONObject(part)));
+            }
+        }
+    }
+
+    private static byte[] npy(int rows, float value) throws Exception {
+        final byte[] head = ("{'descr': '<f4', 'fortran_order': False, 'shape': (" + rows + ", 256), }\n")
+                .getBytes(StandardCharsets.US_ASCII);
+        final java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(10 + head.length + rows * 1024)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put((byte) 0x93).put("NUMPY".getBytes(StandardCharsets.US_ASCII)).put((byte) 1).put((byte) 0)
+                .putShort((short) head.length).put(head);
+        while (b.hasRemaining()) {
+            b.putFloat(value);
+        }
+        return b.array();
+    }
+
+    @Test
+    public void kittenVoicesBecomeSpeakers() throws Exception {
+        final ByteArrayOutputStream npz = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(npz)) {
+            zip.putNextEntry(new ZipEntry("anna.npy"));
+            zip.write(npy(3, 1f));
+            zip.putNextEntry(new ZipEntry("lukas.npy"));
+            zip.write(npy(3, 2f));
+        }
+        final File dir = tmp.newFolder("kitten");
+        // A loose .npz is kept whole, not opened as a .zip of a voice.
+        VoiceImport.unpack(new ByteArrayInputStream(npz.toByteArray()), "voices_de.npz", dir,
+                new long[] {VoiceImport.MAX_BYTES});
+        final File styles = VoiceImport.kittenVoices(dir);
+        assertNotNull(styles);
+        final VoiceImport.Hint hint = VoiceImport.Hint.of("kitten_tts_2_mini.onnx").orLanguageOf(styles.getName());
+        assertEquals("de", hint.family);
+        final JSONObject c = VoiceImport.configFromKitten(dir, styles, hint, importMaps());
+        VoiceImport.fillLanguage(c, hint);
+        assertEquals("kitten", VoiceImport.slugOf(hint, c));
+        final PiperVoiceConfig config = PiperVoiceConfig.parse("de-kitten-imported", c.toString());
+        assertTrue(config.isSupported() && config.hasCompanions());
+        assertEquals(2, config.numSpeakers);
+        final Kitten.Style style = new Kitten.Style(new File(dir, Kitten.STYLE));
+        assertEquals(1f, style.row(99, 0, 2)[0], 0f);
+        assertEquals(2f, style.row(1, 1, 2)[255], 0f);
+        assertEquals(2f, style.row(99, 1, 2)[0], 0f);
+    }
+
+    @Test
+    public void makersFileNamesGiveLanguage() {
+        VoiceImport.Hint h = VoiceImport.Hint.of("kitten_tts_2_nano_de.onnx");
+        assertEquals("de", h.family);
+        assertEquals("voice", h.slug);
+        h = VoiceImport.Hint.of("tiny-voca-pt-br.onnx");
+        assertEquals("pt", h.family);
+        assertEquals("BR", h.region);
+        assertEquals("ar", VoiceImport.Hint.of("tiny-voca-arabic-v2.1.onnx").family);
+        h = VoiceImport.Hint.of("model.onnx", "model.onnx").saying("da-DK");
+        assertEquals("da", h.family);
+        assertEquals("DK", h.region);
+        assertNull(VoiceImport.Hint.of("model.onnx", "model.onnx").saying(null).family);
+        assertNull(VoiceImport.Hint.of("sam.onnx").family); // a name; Android calls it Samaritan Aramaic
+        assertNull(VoiceImport.Hint.of("ada-tiny.onnx").family);
+        assertEquals("ckb", VoiceImport.Hint.of("tiny-voca-ckb.onnx").family);
     }
 
     @Test
@@ -303,7 +416,7 @@ public class VoiceImportTest {
                 java.util.Collections.singletonList("kokoro-multi-lang-v1_0.tar.bz2"), empty));
         assertNull(VoiceImport.otherKind( // MMS imports (PiperModel.hasMmsInputs)
                 java.util.Collections.singletonList("vits-mms-hin.tar.bz2"), empty));
-        assertEquals("Kitten TTS", VoiceImport.otherKind(
+        assertEquals("Older Kitten TTS", VoiceImport.otherKind(
                 java.util.Collections.singletonList("kitten_tts_nano_v0_8.onnx"), empty));
         assertEquals("Kokoro", VoiceImport.otherKind(java.util.Arrays.asList("model.onnx", "config.json"),
                 staged("hfkokoro", "config.json", "{\"istftnet\": {}}")));

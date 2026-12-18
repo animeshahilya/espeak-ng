@@ -47,6 +47,9 @@ import java.util.zip.ZipInputStream;
  * {@link PiperModel#hasMmsInputs}). Without a Piper config, one is written
  * from tokens.txt and the model's sherpa-onnx metadata, the way the
  * SYSPIN/Rasa configs were (sherpa-onnx-respin-syspin build_piper_configs.py).
+ * tiny-voca voices (the .onnx with the .json that lists its symbols) and
+ * KittenTTS 2 voices (the .onnx with its voices_*.npz) get a config too; each
+ * voice in such a file is a speaker, picked in the voice's Speaker setting.
  * Other sherpa-onnx models (Kokoro, Matcha...) take other inputs and are
  * refused.
  *
@@ -65,11 +68,12 @@ public final class VoiceImport {
     private static final String TOKENS = "tokens.txt";
     private static final String JSON_SUFFIX = ".json";
     private static final String ONNX_SUFFIX = ".onnx";
+    private static final String NPZ_SUFFIX = ".npz";
     /** A voice config is a few kB (a multi-speaker one ~100 kB); larger .json files are kept out. */
     static final long MAX_JSON_BYTES = 4L * 1024 * 1024;
 
     /** Why an import failed, as a message for the user. */
-    public static final class ImportException extends Exception {
+    public static final class ImportException extends IOException {
         public final int messageRes;
         private final Object[] args;
 
@@ -127,8 +131,14 @@ public final class VoiceImport {
             final File model = pickModel(staging);
             final File json = model == null ? null : pickConfig(staging, model);
             final File tokens = new File(staging, TOKENS);
-            final File tvJson = json == null && !tokens.isFile() ? tinyVocaMetaJson(staging) : null;
-            if (json == null && tvJson == null) {
+            final boolean tinyVoca = json == null && !tokens.isFile() && tinyVocaSymbols(staging) != null;
+            final File kittenStyles = json == null ? kittenVoices(staging) : null;
+            if (json == null && !tinyVoca && kittenStyles == null) {
+                for (String name : names) {
+                    if (KITTEN_2.matcher(name).find()) {
+                        throw new ImportException(R.string.piper_import_kitten_voices, "kitten without voices");
+                    }
+                }
                 // Not a Piper voice by its files: say what it is when its names tell.
                 final String kind = otherKind(names, staging);
                 if (kind != null) {
@@ -139,19 +149,29 @@ public final class VoiceImport {
                 throw new ImportException(hasConfig(staging) ? R.string.piper_import_only_config
                         : R.string.piper_import_no_model, "no .onnx");
             }
-            if (json == null && !tokens.isFile() && tvJson == null) {
+            if (json == null && !tokens.isFile() && !tinyVoca && kittenStyles == null) {
                 throw new ImportException(R.string.piper_import_no_config, "no config or tokens",
                         model.getName());
             }
             final String picked = names.size() == 1 ? names.get(0) : model.getName();
             Hint hint = Hint.of(model.getName(), picked);
+            if (kittenStyles != null) {
+                hint = hint.orLanguageOf(kittenStyles.getName()); // Mini is one model for every language
+            }
+            if ((tinyVoca || kittenStyles != null) && onnxCount(staging) > 1) {
+                throw new ImportException(R.string.piper_import_several, "several models");
+            }
+            if (tinyVoca) {
+                hint = hint.saying(tinyVocaLanguage(staging));
+            }
             if (language != null && hint.family == null) {
                 hint = hint.withFamily(language);
             }
             final Map<String, String> meta = checkModel(model);
             final JSONObject config = json != null
                     ? new JSONObject(FileUtils.readText(json))
-                    : tvJson != null ? configFromTinyVocaJson(FileUtils.readText(tvJson), meta, hint)
+                    : kittenStyles != null ? configFromKitten(staging, kittenStyles, hint, maps(appContext))
+                    : tinyVoca ? configFromTinyVoca(staging, hint, maps(appContext))
                     : configFromTokens(FileUtils.readText(tokens), meta);
             fillLanguage(config, hint);
             final JSONObject audio = config.optJSONObject("audio") != null
@@ -173,7 +193,7 @@ public final class VoiceImport {
             final File[] files = staging.listFiles();
             if (files != null) {
                 for (File f : files) {
-                    if (!f.equals(model)) {
+                    if (!f.equals(model) && !(kittenStyles != null && f.getName().equals(Kitten.STYLE))) {
                         //noinspection ResultOfMethodCallIgnored
                         f.delete();
                     }
@@ -201,6 +221,8 @@ public final class VoiceImport {
             EspeakApp.runAsync(() -> PiperEngine.get().prepare(installed.key, installed.model(), installed.config));
             Log.i(TAG, "Imported " + key + " from " + picked);
             return installed;
+        } catch (ImportException e) {
+            throw e; // it says what is wrong itself
         } catch (JSONException | IOException | RuntimeException e) {
             Log.w(TAG, "Import failed", e);
             throw new ImportException(R.string.piper_import_failed, String.valueOf(e));
@@ -234,7 +256,8 @@ public final class VoiceImport {
             try (GZIPInputStream gzip = new GZIPInputStream(in, 64 * 1024)) {
                 unpackTar(gzip, staging, budget);
             }
-        } else if (n >= 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4) {
+        } else if (n >= 4 && head[0] == 'P' && head[1] == 'K' && head[2] == 3 && head[3] == 4
+                && !(name != null && name.endsWith(NPZ_SUFFIX))) { // Kitten's voices file is itself a zip
             try (ZipInputStream zip = new ZipInputStream(in)) {
                 for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
                     if (!e.isDirectory()) {
@@ -364,10 +387,14 @@ public final class VoiceImport {
     private static void keep(InputStream in, String path, File staging, long[] budget) throws IOException {
         final String name = path == null ? "" : path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
         final boolean json = name.endsWith(JSON_SUFFIX);
-        if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS)) || name.startsWith(".")) {
+        if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS) || name.endsWith(NPZ_SUFFIX))
+                || name.startsWith(".")) {
             return; // espeak-ng-data, scripts, model cards: not needed
         }
         final File file = new File(staging, name);
+        if (!json && file.exists()) { // "model.onnx" of two voices: never half of each
+            throw new ImportException(R.string.piper_import_several, "two files named " + name);
+        }
         long written = 0;
         try (OutputStream out = new FileOutputStream(file)) {
             final byte[] buf = new byte[64 * 1024];
@@ -425,7 +452,7 @@ public final class VoiceImport {
 
     /** Whether the picked files hold a voice config but no model. */
     static boolean hasConfig(File staging) {
-        if (new File(staging, TOKENS).isFile() || tinyVocaMetaJson(staging) != null) {
+        if (new File(staging, TOKENS).isFile() || tinyVocaSymbols(staging) != null) {
             return true;
         }
         for (File f : jsonFiles(staging)) {
@@ -454,72 +481,292 @@ public final class VoiceImport {
         }
     }
 
-    /** A tiny-voca training metadata file (model.json with "symbols" array and "tokens" input), else null. */
-    static File tinyVocaMetaJson(File staging) {
+    /** The staged .json files that parse: objects, or a list wrapped as {"symbols": [...]}. */
+    private static List<JSONObject> jsonObjects(File staging) {
+        final List<JSONObject> out = new java.util.ArrayList<>();
         for (File f : jsonFiles(staging)) {
-            if (!f.isFile() || f.length() > MAX_JSON_BYTES) {
-                continue;
-            }
             try {
-                final JSONObject obj = new JSONObject(FileUtils.readText(f));
-                if (obj.optJSONArray("symbols") == null || obj.optInt("sample_rate", 0) <= 0) {
-                    continue;
-                }
-                final JSONArray inputs = obj.optJSONArray("inputs");
-                if (inputs != null) {
-                    boolean hasTokens = false;
-                    for (int i = 0; i < inputs.length(); i++) {
-                        if ("tokens".equals(inputs.optString(i))) {
-                            hasTokens = true;
-                            break;
-                        }
-                    }
-                    if (!hasTokens) {
-                        continue;
-                    }
-                }
-                return f;
+                final String text = f.length() > MAX_JSON_BYTES ? "" : FileUtils.readText(f).trim();
+                out.add(text.startsWith("[") ? new JSONObject().put("symbols", new JSONArray(text))
+                        : new JSONObject(text));
             } catch (IOException | JSONException ignored) {
-                // ignore malformed json
+                // not JSON: no settings
+            }
+        }
+        return out;
+    }
+
+    /** A voice's own settings file, or the blocks its makers put them in. */
+    private static Object field(List<JSONObject> files, String... names) {
+        for (JSONObject file : files) {
+            for (JSONObject part : new JSONObject[] {file, file.optJSONObject("config"), file.optJSONObject("model")}) {
+                for (String name : names) {
+                    if (part != null && !part.isNull(name)) {
+                        return part.opt(name);
+                    }
+                }
             }
         }
         return null;
     }
 
-    static JSONObject configFromTinyVocaJson(String jsonText, Map<String, String> meta, Hint hint)
-            throws JSONException, ImportException {
-        final JSONObject src = new JSONObject(jsonText);
-        final JSONArray symbols = src.optJSONArray("symbols");
-        final int sampleRate = src.optInt("sample_rate", intOf(meta, "sample_rate", 0));
-        if (symbols == null || symbols.length() == 0 || sampleRate <= 0) {
-            throw new ImportException(R.string.piper_import_unsupported, "invalid tiny_voca json");
+    /**
+     * A tiny-voca voice's symbols by id, from any of the ways its makers
+     * write them (a "symbols" list, a "vocab" map, a file that is only the
+     * list); null when the files hold none.
+     */
+    static Map<String, Integer> tinyVocaSymbols(File staging) {
+        for (JSONObject file : jsonObjects(staging)) {
+            final Map<String, Integer> ids = new java.util.LinkedHashMap<>();
+            final JSONObject vocab = file.optJSONObject("vocab");
+            if (vocab != null) {
+                for (java.util.Iterator<String> it = vocab.keys(); it.hasNext(); ) {
+                    final String s = it.next();
+                    ids.put(s, vocab.optInt(s, -1));
+                }
+            }
+            final JSONArray symbols = vocab != null ? null : file.optJSONArray("symbols");
+            for (int i = 0; symbols != null && i < symbols.length(); i++) {
+                final JSONObject entry = symbols.optJSONObject(i); // {"id": 5, "symbol": ","}
+                ids.put(entry != null ? entry.optString("symbol") : symbols.optString(i),
+                        entry != null ? entry.optInt("id", -1) : i);
+            }
+            if (ids.keySet().containsAll(java.util.Arrays.asList("<pad>", "<bos>", "<eos>", TinyVoca.WORD_GAP, "."))
+                    && !ids.containsValue(-1)) {
+                return ids;
+            }
         }
-        final JSONObject ids = new JSONObject();
-        for (int i = 0; i < symbols.length(); i++) {
-            ids.put(symbols.getString(i), new JSONArray().put(i));
+        return null;
+    }
+
+    /** The language a tiny-voca voice's settings name ("da-DK", "da"), or null. */
+    private static String tinyVocaLanguage(File staging) {
+        final Object said = field(jsonObjects(staging), "locale", "language", "espeak_voice");
+        return said instanceof String ? (String) said : null;
+    }
+
+    /** {@code assets/piper/import_maps.json}: how eSpeak's sounds fit the symbols of other makers' voices. */
+    private static JSONObject maps(Context context) throws IOException, JSONException {
+        try (InputStream in = context.getAssets().open("piper/import_maps.json")) {
+            return new JSONObject(FileUtils.read(in));
         }
-        if (ids.has("<pad>")) ids.put(PiperVoiceConfig.PAD, ids.getJSONArray("<pad>"));
-        if (ids.has("<bos>")) ids.put(PiperVoiceConfig.BOS, ids.getJSONArray("<bos>"));
-        if (ids.has("<eos>")) ids.put(PiperVoiceConfig.EOS, ids.getJSONArray("<eos>"));
-        final String family = hint != null && hint.family != null ? hint.family
-                : familyOf(meta != null ? meta.get("language") : null);
-        final String espeakVoice = meta != null && meta.get("voice") != null && !meta.get("voice").isEmpty()
-                ? meta.get("voice") : (family != null ? family : "en-us");
-        final JSONObject config = new JSONObject();
-        config.put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_TINY_VOCA);
-        config.put("espeak", new JSONObject().put("voice", espeakVoice));
-        config.put("phoneme_id_map", ids);
-        config.put("audio", new JSONObject().put("sample_rate", sampleRate));
-        config.put("hop_length", Math.max(16, src.optInt("hop", 256)));
-        config.put("num_speakers", 1);
-        config.put("default_speaker_id", 0);
-        config.put("inference", new JSONObject().put("noise_scale", 0.667).put("length_scale", 1.0)
-                .put("noise_w", 0.8));
-        if (family != null) {
-            config.put("language", new JSONObject().put("family", family));
+    }
+
+    /** Whether {@code text} is made only of the voice's symbols ({@code keys}: longest first). */
+    private static boolean spellable(String text, List<String> keys) {
+        outer:
+        for (int i = 0; i < text.length(); ) {
+            for (String k : keys) {
+                if (text.startsWith(k, i)) {
+                    i += k.length();
+                    continue outer;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * eSpeak's sounds in the symbols a tiny-voca voice has: the respellings
+     * graded for its eSpeak voice, then for each sound it has no symbol for
+     * the nearest one it has. A sound that is also part of a longer symbol
+     * ("\u0251" of "\u0251\u02d0") goes in "fallback", used only where the longer one
+     * did not match; the rest in "replace". Checked against every voice the
+     * catalog ships from the same files: the same ids.
+     */
+    static JSONObject respell(String espeakVoice, java.util.Set<String> symbols, JSONObject maps) throws JSONException {
+        final List<String> keys = new java.util.ArrayList<>();
+        for (String s : symbols) {
+            if (!s.startsWith("<") && !s.isEmpty()) {
+                keys.add(s);
+            }
+        }
+        keys.sort((x, y) -> y.length() - x.length());
+        final Map<String, String> all = new java.util.LinkedHashMap<>();
+        final JSONObject graded = maps.getJSONObject("by_voice").optJSONObject(espeakVoice);
+        for (java.util.Iterator<String> it = graded != null ? graded.keys()
+                : java.util.Collections.emptyIterator(); it.hasNext(); ) {
+            final String from = it.next();
+            if (spellable(graded.getString(from), keys)) {
+                all.put(from, graded.getString(from));
+            }
+        }
+        final JSONObject nearest = maps.getJSONObject("nearest");
+        for (java.util.Iterator<String> it = nearest.keys(); it.hasNext(); ) {
+            final String from = it.next();
+            final JSONArray to = nearest.getJSONArray(from);
+            for (int i = 0; i < to.length() && !symbols.contains(from) && !all.containsKey(from); i++) {
+                if (spellable(to.getString(i), keys)) {
+                    all.put(from, to.getString(i));
+                }
+            }
+        }
+        final JSONObject replace = new JSONObject();
+        final JSONObject fallback = new JSONObject();
+        for (Map.Entry<String, String> e : all.entrySet()) {
+            final String from = e.getKey();
+            boolean inside = false;
+            for (String k : keys) {
+                inside |= k.contains(from);
+            }
+            if (!inside || symbols.contains(from)) {
+                replace.put(from, e.getValue());
+            } else if (from.length() == 1 && symbols.contains(e.getValue())) {
+                fallback.put(from, e.getValue());
+            }
+        }
+        return new JSONObject().put("replace", replace).put("fallback", fallback).put("stress", true);
+    }
+
+    /** eSpeak's voice for a language the files or the user named. */
+    private static String espeakVoice(Hint hint, boolean brazilian) {
+        if (hint.family == null) {
+            return "";
+        }
+        switch (hint.family) {
+            case "en":
+                return "GB".equals(hint.region) ? "en-gb" : "en-us";
+            case "pt":
+                return "BR".equals(hint.region) || hint.region == null && brazilian ? "pt-br" : "pt";
+            case "no":
+                return "nb";
+            case "zh":
+                return "cmn";
+            default:
+                return hint.family;
+        }
+    }
+
+    /** What every config written here has; without a language when none is known ({@link #fillLanguage} asks). */
+    private static JSONObject newConfig(String type, Map<String, Integer> ids, int sampleRate, int hop,
+                                        List<String> voices, Hint hint, String espeakVoice) throws JSONException {
+        final JSONObject map = new JSONObject();
+        for (Map.Entry<String, Integer> e : ids.entrySet()) {
+            map.put(e.getKey(), new JSONArray().put(e.getValue()));
+        }
+        final JSONObject speakers = new JSONObject();
+        for (int i = 0; i < voices.size(); i++) {
+            if (!voices.get(i).matches("\\d+")) { // "0", "1"...: no names, the app numbers them itself
+                speakers.put(voices.get(i), i);
+            }
+        }
+        final JSONObject config = new JSONObject().put("phoneme_type", type).put("dataset", type)
+                .put("espeak", new JSONObject().put("voice", espeakVoice)).put("phoneme_id_map", map)
+                .put("audio", new JSONObject().put("sample_rate", sampleRate)).put("hop_length", hop)
+                .put("num_speakers", Math.max(1, voices.size())).put("default_speaker_id", 0)
+                .put("speaker_id_map", speakers)
+                .put("inference", new JSONObject().put("noise_scale", 0.667).put("length_scale", 1.0)
+                        .put("noise_w", 0.8));
+        if (hint.family != null) {
+            final String region = "pt-br".equals(espeakVoice) ? "BR" : hint.region;
+            config.put("language", new JSONObject().put("family", hint.family)
+                    .put("code", region != null ? hint.family + "_" + region : hint.family));
         }
         return config;
     }
+
+    /** A config for a tiny-voca voice as its maker publishes it; each voice in the file is a speaker. */
+    static JSONObject configFromTinyVoca(File staging, Hint hint, JSONObject maps) throws JSONException {
+        final List<JSONObject> files = jsonObjects(staging);
+        final Map<String, Integer> symbols = tinyVocaSymbols(staging);
+        final List<String> voices = new java.util.ArrayList<>();
+        final Object named = field(files, "voices", "speakers");
+        for (int i = 0; named instanceof JSONArray && i < ((JSONArray) named).length(); i++) {
+            voices.add(((JSONArray) named).optString(i));
+        }
+        final Object rate = field(files, "sample_rate");
+        final Object hop = field(files, "hop");
+        final String espeakVoice = espeakVoice(hint, symbols.containsKey("t\u0283"));
+        final JSONObject respelled = respell(espeakVoice, symbols.keySet(), maps);
+        symbols.put(PiperVoiceConfig.PAD, symbols.get("<pad>"));
+        symbols.put(PiperVoiceConfig.BOS, symbols.get("<bos>"));
+        symbols.put(PiperVoiceConfig.EOS, symbols.get("<eos>"));
+        return newConfig(PiperVoiceConfig.PHONEME_TYPE_TINY_VOCA, symbols,
+                rate instanceof Number ? ((Number) rate).intValue() : 24000,
+                hop instanceof Number ? ((Number) hop).intValue() : 256, voices, hint, espeakVoice)
+                .put("tiny_voca", respelled);
+    }
+
+    private static final Pattern KITTEN_2 = Pattern.compile("(?i)^kitten[-_]tts[-_]2");
+
+    /** KittenTTS 2's voices file ("voices_de.npz"), or null. */
+    static File kittenVoices(File staging) throws ImportException {
+        final File[] files = staging.listFiles((d, n) -> n.endsWith(NPZ_SUFFIX));
+        if (files != null && files.length > 1) {
+            throw new ImportException(R.string.piper_import_several, "several .npz");
+        }
+        return files == null || files.length == 0 ? null : files[0];
+    }
+
+    /**
+     * A config for a KittenTTS 2 voice as KittenML publishes it, and its
+     * style pack: the .npz holds one table of 256-float rows per voice, which
+     * go one after another into {@link Kitten#STYLE}; each voice is a speaker.
+     */
+    static JSONObject configFromKitten(File staging, File npz, Hint hint, JSONObject maps)
+            throws IOException, JSONException, ImportException {
+        final List<String> voices = new java.util.ArrayList<>();
+        final File style = new File(staging, Kitten.STYLE);
+        int rows = 0;
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(npz);
+             OutputStream out = new java.io.BufferedOutputStream(new FileOutputStream(style))) {
+            for (java.util.Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+                final ZipEntry entry = e.nextElement();
+                if (!entry.getName().endsWith(".npy") || voices.size() >= 64) {
+                    continue;
+                }
+                try (java.io.DataInputStream in = new java.io.DataInputStream(
+                        new BufferedInputStream(zip.getInputStream(entry)))) {
+                    final byte[] magic = new byte[8];
+                    in.readFully(magic);
+                    final int length = magic[6] == 1 ? Short.reverseBytes(in.readShort()) & 0xffff
+                            : Integer.reverseBytes(in.readInt());
+                    final byte[] head = new byte[Math.max(0, Math.min(length, 64 * 1024))];
+                    in.readFully(head);
+                    final Matcher m = NPY.matcher(new String(head, StandardCharsets.US_ASCII));
+                    if (!m.find() || rows != 0 && rows != Integer.parseInt(m.group(1))) {
+                        throw new ImportException(R.string.piper_import_unsupported, "npy " + entry.getName());
+                    }
+                    rows = Integer.parseInt(m.group(1));
+                    final byte[] row = new byte[Kitten.DIM * 4];
+                    for (int i = 0; i < rows; i++) {
+                        in.readFully(row);
+                        out.write(row);
+                    }
+                }
+                voices.add(entry.getName().substring(0, entry.getName().length() - 4));
+            }
+        }
+        if (rows == 0) {
+            throw new ImportException(R.string.piper_import_unsupported, "no voices in " + npz.getName());
+        }
+        JSONObject vocab = maps.getJSONObject("kitten_vocab");
+        for (JSONObject file : jsonObjects(staging)) {
+            if (file.opt("\u02c8") instanceof Integer) {
+                vocab = file; // its own vocab.json, picked too
+            }
+        }
+        final Map<String, Integer> ids = new java.util.LinkedHashMap<>();
+        for (java.util.Iterator<String> it = vocab.keys(); it.hasNext(); ) {
+            final String s = it.next();
+            ids.put(s, vocab.getInt(s));
+        }
+        ids.put(PiperVoiceConfig.PAD, 0);
+        ids.put(PiperVoiceConfig.BOS, 0);
+        ids.put(PiperVoiceConfig.EOS, Kitten.END);
+        final JSONObject folds = maps.getJSONObject("kitten_replace");
+        final JSONObject file = new JSONObject().put("path", "").put("size_bytes", style.length())
+                .put("md5_digest", PiperDownloads.md5(style));
+        return newConfig(PiperVoiceConfig.PHONEME_TYPE_KITTEN, ids, 24000, 600, voices, hint, espeakVoice(hint, true))
+                .put("kitten", new JSONObject().put("rows", rows).put("dim", Kitten.DIM)
+                        .put("replace", folds.has(String.valueOf(hint.family)) ? folds.get(hint.family) : folds.get(""))
+                        .put("files", new JSONObject().put(Kitten.STYLE, file)));
+    }
+
+    /** A little-endian float32 table of 256 columns, in numpy's header. */
+    private static final Pattern NPY = Pattern.compile(
+            "'descr': '<f4', 'fortran_order': False, 'shape': \\((\\d{1,5}), 256\\)");
 
     /**
      * Voice kinds this app cannot run, by a word in their files' names
@@ -527,7 +774,7 @@ public final class VoiceImport {
      * "kitten_tts_nano_v0_8.onnx"). Short words must be a whole word.
      */
     private static final String[][] OTHER_KINDS = {
-            {"kokoro", "Kokoro"}, {"kitten", "Kitten TTS"}, {"matcha", "Matcha-TTS"},
+            {"kokoro", "Kokoro"}, {"kitten", "Older Kitten TTS"}, {"matcha", "Matcha-TTS"},
             {"supertonic", "Supertonic"}, {"zipvoice", "ZipVoice"}, {"cosyvoice", "CosyVoice"},
             {"pocket", "Pocket TTS"}, {"=melo", "MeloTTS"}, {"=f5", "F5-TTS"},
     };
@@ -565,6 +812,11 @@ public final class VoiceImport {
         return null;
     }
 
+    private static int onnxCount(File staging) {
+        final String[] models = staging.list((d, n) -> n.endsWith(ONNX_SUFFIX));
+        return models == null ? 0 : models.length;
+    }
+
     /** The voice's model: the .onnx with a config beside it, else the largest. */
     static File pickModel(File staging) {
         final File[] models = staging.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX));
@@ -583,6 +835,10 @@ public final class VoiceImport {
         return best;
     }
 
+    /** What {@code PiperModel.putInputs} feeds a tiny-voca voice, the Indic model's included. */
+    private static final List<String> TINY_VOCA_INPUTS = java.util.Arrays.asList("tokens", "stress", "voice",
+            "speed", "pitch_shift", "pitch_range", "pitch_offset", "nasal", "langs", "style");
+
     /**
      * Opens the model once, as the app will: refuses what this app's ONNX
      * Runtime cannot run (a missing operator) or a model with other inputs
@@ -594,8 +850,15 @@ public final class VoiceImport {
             options.setOptimizationLevel(ai.onnxruntime.OrtSession.SessionOptions.OptLevel.NO_OPT);
             try (ai.onnxruntime.OrtSession s = PiperModel.env().createSession(model.getAbsolutePath(), options)) {
                 final java.util.Set<String> inputs = s.getInputNames();
+                final boolean kitten = PiperModel.hasKittenInputs(inputs);
+                if (kitten && !s.getOutputNames().contains("durations")) {
+                    throw new ImportException(R.string.piper_import_other_kind, "kitten 0.x", "Older Kitten TTS");
+                }
+                // A tiny-voca variant with inputs of its own (noise, voice_boost) would fail at every run.
+                final boolean tinyVoca = PiperModel.hasTinyVocaInputs(inputs)
+                        && TINY_VOCA_INPUTS.containsAll(inputs);
                 if (!PiperModel.hasPiperInputs(inputs) && !PiperModel.hasMmsInputs(inputs)
-                        && !PiperModel.hasTinyVocaInputs(inputs) && !PiperModel.hasParadeeInputs(inputs)) {
+                        && !tinyVoca && !PiperModel.hasParadeeInputs(inputs) && !kitten) {
                     throw new ImportException(R.string.piper_import_unsupported, "inputs " + inputs);
                 }
                 return s.getMetadata().getCustomMetadata();
@@ -753,10 +1016,20 @@ public final class VoiceImport {
         return code;
     }
 
-    /** Whether {@code code} names a language ("en", "hin"), not a voice ("amy"). */
-    static boolean isLanguage(String code) {
+    /** Languages without a two-letter code that a voice may speak (Android has no such list). */
+    public static final List<String> THREE_LETTER_LANGUAGES = java.util.Collections.unmodifiableList(
+            java.util.Arrays.asList("bho", "bpy", "brx", "chr", "ckb", "crh", "doi", "hak", "haw", "hne",
+                    "kaa", "kok", "ltg", "mag", "mai", "nog", "pap", "quc", "shn", "yue"));
+
+    /**
+     * Whether {@code code} names a language ("en", "hin"), not a voice. Android
+     * knows hundreds of three-letter ones, "sam" and "ada" among them, so only
+     * those above count - except in an MMS voice's name, which is a code.
+     */
+    static boolean isLanguage(String code, boolean mms) {
         return !twoLetter(code).equals(code)
-                || !Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).equals(code);
+                || (mms || code.length() == 2 || THREE_LETTER_LANGUAGES.contains(code))
+                && !Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH).equals(code);
     }
 
     private static int intOf(Map<String, String> meta, String key, int fallback) {
@@ -782,10 +1055,11 @@ public final class VoiceImport {
         }
 
         private static final Pattern EXTENSION = Pattern.compile(
-                "(?i)(\\.tar)?\\.(bz2|gz|tgz|zip|tar|onnx|json)$");
-        private static final Pattern PREFIX = Pattern.compile("^(vits|piper|coqui|mimic3|mms|sherpa-onnx)[-_]");
+                "(?i)(\\.tar)?\\.(bz2|gz|tgz|zip|tar|onnx|json|npz)$");
+        private static final Pattern PREFIX = Pattern.compile("^(vits|piper|coqui|mimic3|mms|sherpa-onnx"
+                + "|kitten[-_]tts([-_]2)?([-_](nano|mini|pico))?|tiny[-_]voca|voices)[-_]");
         private static final Pattern LANG = Pattern.compile("^([a-z]{2,3})(?:_([A-Z]{2}))?[-_](.+)$");
-        private static final Pattern QUALITY_SUFFIX = Pattern.compile("[-_](x_low|low|medium|high|int8|fp16)$");
+        private static final Pattern QUALITY_SUFFIX = Pattern.compile("[-_](x_low|low|medium|high|int8|int4|fp16|onnx)$");
 
         static Hint of(String fileName) {
             final String original = fileName == null ? "" : fileName;
@@ -801,21 +1075,32 @@ public final class VoiceImport {
             String family = null;
             String region = null;
             final Matcher m = LANG.matcher(s);
+            final boolean mms = original.contains("mms");
             // A language the platform knows: in "amy-low.onnx", "amy" is the voice's name.
-            if (m.matches() && isLanguage(m.group(1))) {
+            if (m.matches() && isLanguage(m.group(1), mms)) {
                 family = twoLetter(m.group(1));
                 region = m.group(2);
                 s = m.group(3);
-            } else if (s.matches("[a-z]{2,3}") && isLanguage(s)) {
+                if (region == null && s.matches("(?i)br|pt|us|gb")) { // "tiny-voca-pt-br"
+                    region = s.toUpperCase(Locale.ROOT);
+                    s = "";
+                }
+            } else if (s.matches("[a-z]{2,3}") && isLanguage(s, mms)) {
                 family = twoLetter(s); // "vits-mms-hin": the language alone
                 s = "";
+            } else {
+                for (String word : s.split("[^A-Za-z]+")) { // "tiny-voca-arabic-v2.1"
+                    if (family == null && word.length() > 3) {
+                        family = familyOf(word);
+                    }
+                }
             }
             for (String prev = null; !s.equals(prev); ) {
                 prev = s;
                 s = QUALITY_SUFFIX.matcher(s).replaceAll("");
             }
             String slug = slug(s);
-            if (slug.isEmpty() || "model".equals(slug)) {
+            if (slug.isEmpty() || slug.matches("model|int4|int8|nano|mini|pico")) {
                 slug = NO_NAME;
             }
             return new Hint(original, family, region, slug);
@@ -837,6 +1122,25 @@ public final class VoiceImport {
         static Hint of(String modelName, String picked) {
             final Hint model = of(modelName);
             return model.family != null ? model : of(picked);
+        }
+
+        /** This file, in the language another one's name says when its own says none. */
+        Hint orLanguageOf(String fileName) {
+            final Hint other = of(fileName);
+            return family != null || other.family == null ? this
+                    : new Hint(original, other.family, other.region, slug);
+        }
+
+        /** This file, in the language its settings say ("da-DK", "da", "Danish"; null: nothing). */
+        Hint saying(String language) {
+            final Matcher m = Pattern.compile("([a-z]{2,3})(?:[-_]([A-Za-z]{2}))?")
+                    .matcher(language != null ? language.trim() : "");
+            if (m.matches() && isLanguage(m.group(1), false)) {
+                return new Hint(original, twoLetter(m.group(1)),
+                        m.group(2) != null ? m.group(2).toUpperCase(Locale.ROOT) : null, slug);
+            }
+            final String family = language != null && !m.matches() ? familyOf(language) : null;
+            return family != null ? new Hint(original, family, null, slug) : this;
         }
 
         /** The same file, in the language the user chose for it. */

@@ -646,6 +646,13 @@ deleted to free space.
   `int8-v5` with rhasspy's new configs (their phoneme maps changed). Worse or
   even, kept: eu x2, ca ona (13.2 -> 18.0), hi rohan, ml arjun, pl gosia, vi.
   All four pass `build_tinyvoca.check_ops` (opset 15, ORT 1.32).
+  2026-12-18 (release `int8-v7`, voice-eval grade_1218*.py, stage_check.py; two rounds
+  unless said): rhasspy's retrains of cy bu_tts 40.7/40.3 -> 27.4/26.8% and sr
+  serbski_institut 16.8/15.6 -> 13.8/14.0 replace the old models; new
+  `te_IN-google-medium` (39 speakers, CC BY-SA 4.0) 2.3/2.0 (INT8 2.4, one run) vs
+  Padmavathi 4.7/4.1 and Maya 5.0/3.7, listed second behind the Indic voice (1.4).
+  Welsh order kept: gwryw_gogleddol 27.6 (one run) is a tie. Not taken: sq edon's retrain
+  (32.8/33.5 -> 32.2/35.3), ml google (6.6).
   2026-12-08: added 6 vetted commit-pinned rhasspy voices (`kept_voices.json`:
   58 languages, 128 voices; `extra_voices.json`: 152 entries): `af_ZA-google-medium`
   (default speaker 7), `ku_TR-berfin_renas-medium` (default speaker 1),
@@ -1402,6 +1409,11 @@ deleted to free space.
   `ai.onnxruntime` classes by name. `PiperBenchDeviceTest` no longer finds
   installed voices (they are stored only as `model.<ver>.enc/dec.ort` now);
   use the log line instead.
+  **Ops for imports (2026-12-18)**: opset 17 gained Abs, AveragePool, Flatten,
+  GreaterOrEqual, Identity, InstanceNormalization, IsNaN, Mod, Or, ScatterElements,
+  ScatterND, Softplus, Xor, and com.microsoft BiasGelu, so makers' tiny-voca and
+  Kitten 2 files run unchanged (.so 18.40 -> 18.89 MB, AAR +0.12). Checked by op
+  list on the PC only; load every model kind on a phone before shipping it.
 - **Imported voices** (2026-10-27, `piper/VoiceImport`, Natural voices ->
   Import a voice file): a voice the user downloaded elsewhere - a sherpa-onnx
   archive (`vits-piper-*.tar.bz2`, `vits-coqui-*.tar.bz2`), a .zip or .tar.gz
@@ -1496,6 +1508,21 @@ deleted to free space.
   Ananya 63/79 ms, Phonon Juniper 40 ms; imported voices load with "decoder
   on the CPU (no NPU decoder for this voice)", MMS Hindi on its CPU 214/220
   ms first audio, ~4.3x real time.
+  **tiny-voca and Kitten** (2026-12-18, both importers): the files their makers
+  publish. Both read `assets/piper/import_maps.json` (buildEngine copies it to the
+  add-on as naturalImportMaps.json plus language names; gitignored there).
+  tiny-voca: the .onnx with a .json holding its symbols (a `symbols` list, a
+  `vocab` map, or a bare id/symbol list). `VoiceImport.respell` takes the graded
+  respellings of the language (`by_voice`), then the nearest sound the voice has a
+  symbol for (`nearest`); a sound inside a longer symbol goes to `fallback`. Against
+  the hand-graded configs of voices we ship from the same makers (es fr ar en tr
+  ru sw): the same ids but for 1 of 229 texts. Variants with more inputs
+  (noise, voice_boost: pt 2.1) are refused. Kitten TTS 2: the .onnx with its
+  `voices_*.npz`, written as one `style.bin`, a table per voice after another
+  (`Kitten.Style.row(tokens, speaker, speakers)`); 0.8 and older (output `duration`)
+  are refused, int4 exports lack kernels. Every voice in a file is a speaker. The
+  language comes from the settings, then the names, else the user is asked (it used
+  to pass for English). `tiny_voca_import_cases.json` keeps Java and Python alike.
 - Not on Wear (`PiperSettings.KEY_SCREEN` is dropped there).
 - **Lite build** (`./gradlew assembleRelease -Plite` -> `espeak-lite-release.apk`,
   2026-10-31): armeabi-v7a for 32-bit phones, eSpeak only (18.5 MB vs 28.4).
@@ -1930,6 +1957,10 @@ subclasses the copied `SynthDriver` with a new name. So it tracks NVDA's driver
 release by release, and NVDA's built-in eSpeak is untouched. It depends on
 `_espeak` finding the DLL, data and `!v` variants through `globalVars.appDir`
 and `cdll.LoadLibrary`; recheck that when NVDA's `_espeak.py` changes.
+NVDA's callback feeds the player a `c_void_p` with its size in bytes, and
+`None` with size 0 at an index, never bytes: `_Player.feed` must take all three
+(2026-12-18: `len(data)` raised there, so the audio enhancer silenced eSpeak).
+Unit tests cannot see this kind of fault; run the build inside NVDA.
 
 UTF-16 surrogates (`encoding.c` `string_decoder_getc_wchar`): NVDA passes text
 as `espeakCHARS_WCHAR`, which is UTF-16 on Windows; eSpeak returned each half
@@ -1968,6 +1999,11 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   requests (20 MB of 184 MB, SHA-256 pinned). Everything lives in
   `<NVDA config>/espeakAdvanced`. buildEngine fetches the C API headers the
   same way.
+- `naturalImport.py` (2026-12-18): imports the same files as Android's `VoiceImport`
+  (archives, configs by content, sherpa-onnx tokens.txt, MMS, tiny-voca, Kitten 2).
+  Reads the model's inputs and metadata from its protobuf, so it needs no ONNX
+  Runtime; raises `LanguageNeeded`, which the panel answers with a list. 19
+  original files imported and spoken on the PC, refusals included.
 - The driver plans each sequence into eSpeak SSML parts (NVDA's own speak(),
   captured) and natural parts, queued as one `_speak` call so NVDA's stop()
   drops it; `_Player` holds back eSpeak's idle/done between parts. Natural

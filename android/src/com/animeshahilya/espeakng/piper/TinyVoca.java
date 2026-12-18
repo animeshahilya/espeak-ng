@@ -19,7 +19,7 @@ final class TinyVoca {
     /** The model's own speed limit; libsonic does the rest (see PiperEngine.maxModelSpeed). */
     static final float MAX_SPEED = 1.25f;
     private static final long ID_MASK = (1L << STRESS_SHIFT) - 1;
-    private static final String WORD_GAP = "<sp>";
+    static final String WORD_GAP = "<sp>";
     private static final String END_MARKS = ",.?!;:";
     /**
      * Speed factors that give tiny-voca the Piper voices' pace (user's call):

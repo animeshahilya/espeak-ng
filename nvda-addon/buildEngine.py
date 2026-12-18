@@ -64,26 +64,72 @@ def build_data(vcvarsall):
 
 
 def fetch_ort_headers():
-	"""ONNX Runtime's C API headers from the NuGet package the add-on downloads its DLL from."""
+	"""ONNX Runtime's C API headers from the NuGet package the add-on downloads its DLL from.
+
+	Each header is SHA-256-pinned and re-verified on every run: a truncated
+	corrupt cached header (non-zero size) used to pass the existence check
+	forever and break the C build confusingly."""
 	sys.path.insert(0, PACKAGE)
 	import naturalStore
 
 	include = os.path.join(BUILD, f"ort-{naturalStore.ORT_VERSION}-include")
-	# A truncated header from an interrupted fetch counts as missing:
-	# trusting it broke the C build confusingly forever.
-	missing = [name for name in ORT_HEADERS
-		if not os.path.isfile(os.path.join(include, name))
-		or os.path.getsize(os.path.join(include, name)) == 0]
+	import hashlib
+
+	def ok(name):
+		path = os.path.join(include, name)
+		try:
+			if os.path.getsize(path) == 0:
+				return False
+			with open(path, "rb") as f:
+				return hashlib.sha256(f.read()).hexdigest() == ORT_HEADER_SHA256[name]
+		except OSError:
+			return False
+
+	missing = [name for name in ORT_HEADERS if not ok(name)]
 	if missing:
 		os.makedirs(include, exist_ok=True)
 		for name in missing:
 			dest = os.path.join(include, name)
-			os.replace(naturalStore.fetch_zip_member(
-				naturalStore.ORT_PACKAGE, "build/native/include/" + name, dest), dest)
+			part = naturalStore.fetch_zip_member(
+				naturalStore.ORT_PACKAGE, "build/native/include/" + name, dest)
+			try:
+				with open(part, "rb") as f:
+					digest = hashlib.sha256(f.read()).hexdigest()
+				if digest != ORT_HEADER_SHA256[name]:
+					sys.exit(f"{name} from the ONNX Runtime package does not match its pinned hash")
+				os.replace(part, dest)
+			except BaseException:
+				try:
+					os.remove(part)
+				except OSError:
+					pass
+				raise
 	return include
 
 
 ORT_HEADERS = ("onnxruntime_c_api.h", "onnxruntime_error_code.h", "onnxruntime_ep_c_api.h")
+# SHA-256 of those headers in Microsoft's ONNX Runtime 1.32.0 NuGet package
+# (verified against a fresh download when pinned).
+ORT_HEADER_SHA256 = {
+	"onnxruntime_c_api.h": "46b146f79b611682cff95e000a3f9b58983e7a915687159e12d0e9a29f0d948c",
+	"onnxruntime_error_code.h": "6690bf0df3f7a7a9c4f38597dc3232042e432b48ea166cb5672f72a49d32b742",
+	"onnxruntime_ep_c_api.h": "2e6c2de471dedfda120e8579c4a5e23052a4883d45ce8848c40dd0f5b7f896a1",
+}
+
+
+def pe_machine(path):
+	"""The PE Machine field of a DLL (0x8664 x64, 0x14c x86), or 0."""
+	try:
+		with open(path, "rb") as f:
+			head = f.read(4096)
+		if head[:2] != b"MZ" or len(head) < 0x40:
+			return 0
+		offset = int.from_bytes(head[0x3C:0x40], "little")
+		if offset + 6 > len(head) or head[offset:offset + 4] != b"PE\0\0":
+			return 0
+		return int.from_bytes(head[offset + 4:offset + 6], "little")
+	except OSError:
+		return 0
 
 
 def build_dll(vcvarsall, arch, ort_include=None):
@@ -93,10 +139,13 @@ def build_dll(vcvarsall, arch, ort_include=None):
 		f'cmake -S "{os.path.join(HERE, "engine")}" -B "{out}" -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release{natural}',
 		f'cmake --build "{out}" --target espeak-ng',
 	])
-	found = glob.glob(os.path.join(out, "**", "espeak-ng.dll"), recursive=True)
+	want_machine = 0x8664 if arch == "x64" else 0x14C
+	# Not by age: with nothing to recompile, a good DLL keeps its old date.
+	found = [p for p in glob.glob(os.path.join(out, "**", "espeak-ng.dll"), recursive=True)
+		if pe_machine(p) == want_machine]
 	if not found:
 		sys.exit(f"espeak-ng.dll was not built for {arch}")
-	# Newest wins: a stale output from an earlier build must not be packaged.
+	# Newest wins: a stray older DLL under the build dir is never packaged.
 	return max(found, key=os.path.getmtime)
 
 
@@ -140,15 +189,56 @@ DEFAULT_SPEAKER = {
 
 
 def sample_url(key, entry):
-	"""A recording of the voice, as the Android app plays before download (PiperDownloads.sampleUrl)."""
+	"""A recording of the voice, as the Android app plays before download (PiperDownloads.sampleUrl).
+
+	The sample directory comes from the voice's own model file (the catalog
+	file whose name carries the key), never an arbitrary first .onnx; a
+	bare file name has no sample directory, so there is no recording."""
+	onnxs = sorted(p for p in entry.get("files", {}) if p.endswith(".onnx"))
+	if not onnxs:
+		return None
+	main = next((p for p in onnxs if key in p.rsplit("/", 1)[-1]), onnxs[0])
+	directory = main.rsplit("/", 1)[0] if "/" in main else ""
 	if entry["base_url"].startswith("https://huggingface.co/rhasspy/piper-voices/"):
-		onnx = next(p for p in entry["files"] if p.endswith(".onnx"))
+		if not directory:
+			return None
 		spk = DEFAULT_SPEAKER.get(key, 0)
-		return urllib.parse.quote(PIPER_SAMPLES + onnx.rsplit("/", 1)[0] + f"/speaker_{spk}.mp3", safe=":/")
+		return urllib.parse.quote(PIPER_SAMPLES + directory + f"/speaker_{spk}.mp3", safe=":/")
 	if entry["base_url"] != PIPER_REPO:
-		return EXTRA_SAMPLES + key + ".mp3"
-	onnx = next(p for p in entry["files"] if p.endswith(".onnx"))
-	return urllib.parse.quote(PIPER_SAMPLES + onnx.rsplit("/", 1)[0] + "/speaker_0.mp3", safe=":/")
+		return EXTRA_SAMPLES + urllib.parse.quote(key, safe="") + ".mp3"
+	if not directory:
+		return None
+	return urllib.parse.quote(PIPER_SAMPLES + directory + "/speaker_0.mp3", safe=":/")
+
+
+def drop_missing_samples(voices):
+	"""Drop sample URLs that answer 404 (a newly added voice may have no
+	recording yet); inconclusive answers (offline, timeouts) keep the URL."""
+	import urllib.error
+	import urllib.request
+	from concurrent.futures import ThreadPoolExecutor
+
+	def is_missing(url):
+		req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "eSpeakNGAdvanced-build"})
+		try:
+			with urllib.request.urlopen(req, timeout=10) as r:
+				return r.status == 404
+		except urllib.error.HTTPError as e:
+			return e.code == 404
+		except Exception:
+			return False
+
+	with_url = [v for v in voices.values() if v.get("sample_url")]
+	if not with_url:
+		return
+	try:
+		with ThreadPoolExecutor(max_workers=16) as pool:
+			missing = list(pool.map(lambda v: is_missing(v["sample_url"]), with_url))
+	except Exception:
+		return
+	for voice, is_missing in zip(with_url, missing):
+		if is_missing:
+			voice["sample_url"] = None
 
 
 def write_catalog():
@@ -165,7 +255,15 @@ def write_catalog():
 	def add_entry(lang, key):
 		entry = entries.get(key)
 		if entry is None:
-			return
+			# A kept/extra voice that vanished from the catalogs is a build
+			# error, not a silent omission from the add-on.
+			sys.exit(f"voice {key} is listed for {lang} but missing from the Android catalogs")
+		for field in ("language", "base_url", "files"):
+			if field not in entry:
+				sys.exit(f"voice {key} has no {field} in the Android catalogs")
+		family = (entry.get("language") or {}).get("family", "")
+		if family and family != lang:
+			sys.exit(f"voice {key} is listed under {lang} but its family is {family}")
 		v = {k: entry[k] for k in ("language", "base_url", "source", "license", "files") if k in entry}
 		if "extra_files" in entry:
 			v["extra_files"] = entry["extra_files"]
@@ -190,14 +288,47 @@ def write_catalog():
 		if lang in ONLY_KEPT and key not in kept_set:
 			continue
 		add_entry(lang, key)
+	for lang, key in recommended.items():
+		if key not in voices:
+			sys.exit(f"recommended voice {key} for {lang} was not catalogued")
+	drop_missing_samples(voices)
 	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items() if keys}
-	with open(os.path.join(PACKAGE, "naturalVoices.json"), "w", encoding="utf-8", newline="\n") as f:
+	dest = os.path.join(PACKAGE, "naturalVoices.json")
+	tmp = dest + ".tmp"
+	with open(tmp, "w", encoding="utf-8", newline="\n") as f:
 		json.dump(
 			{"languages": languages, "voices": voices, "samples": samples, "recommended": recommended},
 			f, ensure_ascii=False, indent="\t", sort_keys=True,
 		)
 		f.write("\n")
+	os.replace(tmp, dest)
+	write_import_maps()
 	return len(voices)
+
+
+def write_import_maps():
+	"""naturalImportMaps.json: the app's import_maps.json plus the languages eSpeak reads."""
+	with open(os.path.join(REPO, "android", "assets", "piper", "import_maps.json"), encoding="utf-8") as f:
+		maps = json.load(f)
+	maps.pop("about")
+	found = []
+	for folder, _dirs, files in os.walk(os.path.join(REPO, "espeak-ng-data", "lang")):
+		for name in files:
+			with open(os.path.join(folder, name), encoding="utf-8") as f:
+				text = f.read()
+			code = re.search(r"^language\s+([a-z]{2,3})\b(?!-)", text, re.M)
+			title = re.search(r"^name\s+(.+)", text, re.M)
+			if code and title and code[1] != "xex":  # a test voice
+				found.append(({"nb": "no", "cmn": "zh"}.get(code[1], code[1]), title[1].strip()))
+	names = {}
+	for code, title in sorted(found, key=lambda v: (len(v[0]), v)):
+		# "Greek", and "Greek (Ancient)" for the second language of that name
+		short = title.split("(")[0].strip()
+		names.setdefault(code, title if short in names.values() else short)
+	maps["languages"] = names
+	with open(os.path.join(PACKAGE, "naturalImportMaps.json"), "w", encoding="utf-8", newline="\n") as f:
+		json.dump(maps, f, ensure_ascii=False, sort_keys=True)
+		f.write("\n")
 
 
 def main():
@@ -205,22 +336,38 @@ def main():
 	vcvarsall = find_vcvarsall()
 	data = build_data(vcvarsall)
 	target = os.path.join(DRIVERS, "espeak-ng-data")
-	shutil.rmtree(target, ignore_errors=True)
-	if os.path.exists(target):
-		sys.exit(f"Cannot clear {target} (NVDA running with the add-on installed?): "
-		         "close NVDA and re-run")
-	shutil.copytree(data, target)
+	# Build the whole data tree beside the target and swap it in: an
+	# interrupted copy must never leave a half-copied tree to be packaged.
+	staging = target + ".staging"
+	shutil.rmtree(staging, ignore_errors=True)
+	shutil.copytree(data, staging)
 	android_data = os.path.join(REPO, "android", "data")
 	for sub in ("numbers", "lithuanian", "hinglish"):
 		src_sub = os.path.join(android_data, sub)
-		if os.path.isdir(src_sub):
-			shutil.copytree(src_sub, os.path.join(target, sub), dirs_exist_ok=True)
+		if not os.path.isdir(src_sub):
+			shutil.rmtree(staging, ignore_errors=True)
+			sys.exit(f"required Android data is missing: {src_sub}")
+		shutil.copytree(src_sub, os.path.join(staging, sub), dirs_exist_ok=True)
+	backup = target + ".old"
+	shutil.rmtree(backup, ignore_errors=True)
+	if os.path.exists(target):
+		try:
+			os.rename(target, backup)
+		except OSError:
+			shutil.rmtree(staging, ignore_errors=True)
+			sys.exit(f"Cannot clear {target} (NVDA running with the add-on installed?): "
+				"close NVDA and re-run")
+	os.rename(staging, target)
+	shutil.rmtree(backup, ignore_errors=True)
 	# Natural voices are for 64-bit NVDA only (ONNX Runtime's x64 DLL).
 	ort_include = fetch_ort_headers()
 	for arch, folder in (("x64", "x64"), ("x86", "x86")):
 		dll = build_dll(vcvarsall, arch, ort_include if arch == "x64" else None)
 		os.makedirs(os.path.join(PACKAGE, folder), exist_ok=True)
-		shutil.copy2(dll, os.path.join(PACKAGE, folder, "espeak-ng.dll"))
+		dest_dll = os.path.join(PACKAGE, folder, "espeak-ng.dll")
+		tmp_dll = dest_dll + ".tmp"
+		shutil.copy2(dll, tmp_dll)
+		os.replace(tmp_dll, dest_dll)
 		print(f"{folder}: {dll}")
 	print(f"Data: {target}")
 

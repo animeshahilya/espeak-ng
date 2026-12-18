@@ -1177,13 +1177,13 @@
     "source": "rhasspy/piper-voices (INT8: animeshahilya)",
     "license": "CC-BY",
     "files": {
-      "int8-v1/cy_GB-bu_tts-medium.onnx": {
-        "size_bytes": 20370624,
-        "md5_digest": "e2547ded75435e7e5ca88b563034885a"
+      "int8-v7/cy_GB-bu_tts-medium.onnx": {
+        "size_bytes": 20073379,
+        "md5_digest": "7f63666d5c740a83c188fb9c2d9f5257"
       },
-      "int8-v1/cy_GB-bu_tts-medium.onnx.json": {
-        "size_bytes": 5145,
-        "md5_digest": "410fcba3c88586d4085be2efd8e57505"
+      "int8-v7/cy_GB-bu_tts-medium.onnx.json": {
+        "size_bytes": 6504,
+        "md5_digest": "f10ffc70e190d9843e975b6f2358b859"
       }
     }
   },
@@ -2527,13 +2527,13 @@
     "source": "rhasspy/piper-voices (INT8: animeshahilya)",
     "license": "CC-BY-NC-SA-4.0",
     "files": {
-      "int8-v1/sr_RS-serbski_institut-medium.onnx": {
-        "size_bytes": 20050568,
-        "md5_digest": "db0d399e7c276ab7081777035677e79a"
+      "int8-v7/sr_RS-serbski_institut-medium.onnx": {
+        "size_bytes": 20070794,
+        "md5_digest": "8c3c1f539e4f088b93b9f2299b542fba"
       },
-      "int8-v1/sr_RS-serbski_institut-medium.onnx.json": {
-        "size_bytes": 4999,
-        "md5_digest": "dacee7595352af9b4d78bb42237bd759"
+      "int8-v7/sr_RS-serbski_institut-medium.onnx.json": {
+        "size_bytes": 6385,
+        "md5_digest": "5a566e7ec7427f6816f3d642e05303a8"
       }
     }
   },
@@ -5354,7 +5354,7 @@
     "num_speakers": 1,
     "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "emma-en-20000 (tiny-voca architecture)",
-    "license": "See model source",
+    "license": "Free to share, by permission of the author (anonymous)",
     "files": {
       "emma-v1/emma-en.onnx": {
         "size_bytes": 7973095,
@@ -5381,7 +5381,7 @@
     "num_speakers": 1,
     "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "emma-en-20000 (tiny-voca architecture)",
-    "license": "See model source",
+    "license": "Free to share, by permission of the author (anonymous)",
     "files": {
       "emma-v1/emma-en.onnx": {
         "size_bytes": 7973095,
@@ -5408,7 +5408,7 @@
     "num_speakers": 1,
     "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "emma-ru (tiny-voca architecture)",
-    "license": "See model source",
+    "license": "Free to share, by permission of the author (anonymous)",
     "files": {
       "emma-v1/emma-ru.onnx": {
         "size_bytes": 8020178,
@@ -5417,6 +5417,74 @@
       "emma-v1/ru_RU-emma-medium.onnx.json": {
         "size_bytes": 2534,
         "md5_digest": "905c673f34f34d07b59b6e0c3442522d"
+      }
+    }
+  },
+  "te_IN-google-medium": {
+    "key": "te_IN-google-medium",
+    "name": "google",
+    "language": {
+      "code": "te_IN",
+      "family": "te",
+      "region": "IN",
+      "name_native": "తెలుగు",
+      "name_english": "Telugu",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 39,
+    "speaker_id_map": {
+      "tef_05691": 0,
+      "tef_08318": 1,
+      "tef_01908": 2,
+      "tef_05994": 3,
+      "tef_06625": 4,
+      "tef_04261": 5,
+      "tef_04830": 6,
+      "tef_07789": 7,
+      "tef_09281": 8,
+      "tef_03689": 9,
+      "tef_06869": 10,
+      "tef_05705": 11,
+      "tef_05181": 12,
+      "tef_09935": 13,
+      "tef_08664": 14,
+      "tef_04213": 15,
+      "tef_06008": 16,
+      "tef_03910": 17,
+      "tef_01033": 18,
+      "tef_06566": 19,
+      "tef_05484": 20,
+      "tef_08712": 21,
+      "tef_06928": 22,
+      "tef_02828": 23,
+      "tem_00682": 24,
+      "tem_03338": 25,
+      "tem_04272": 26,
+      "tem_09015": 27,
+      "tem_02812": 28,
+      "tem_08680": 29,
+      "tem_06359": 30,
+      "tem_02769": 31,
+      "tem_07220": 32,
+      "tem_00974": 33,
+      "tem_05479": 34,
+      "tem_05425": 35,
+      "tem_09222": 36,
+      "tem_04771": 37,
+      "tem_08377": 38
+    },
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "OpenSLR 66 (Google), rhasspy/piper-voices (INT8: animeshahilya)",
+    "license": "CC-BY-SA-4.0",
+    "files": {
+      "int8-v7/te_IN-google-medium.onnx": {
+        "size_bytes": 20089927,
+        "md5_digest": "787cc88d72cd37c9d774f14cb3c38a65"
+      },
+      "int8-v7/te_IN-google-medium.onnx.json": {
+        "size_bytes": 6981,
+        "md5_digest": "a8acfc5345989ea84188a55703341ea1"
       }
     }
   }
