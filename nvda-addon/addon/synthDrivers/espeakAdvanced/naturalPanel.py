@@ -266,6 +266,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.deleteAll.Bind(wx.EVT_BUTTON, self._onDeleteAll)
 		self.status = helper.addItem(wx.StaticText(self, label=""))
 		self.keys = []
+		self._lastCode = None
 		self._listenGen = 0
 		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
 		self._refresh()
@@ -316,7 +317,12 @@ class NaturalVoicesPanel(SettingsPanel):
 		selected = self.voices.GetSelection()
 		self.voices.Set(labels)
 		if self.keys:
-			self.voices.SetSelection(selected if 0 <= selected < len(self.keys) else 0)
+			if code != getattr(self, "_lastCode", None):
+				target = self.keys.index(chosen) if chosen in self.keys else 0
+				self._lastCode = code
+			else:
+				target = selected if 0 <= selected < len(self.keys) else 0
+			self.voices.SetSelection(target)
 		self.language.SetString(self.language.GetSelection(), self._languageLabel(code))
 		self.enabled.SetValue(_driver.naturalVoices)
 		self._update()

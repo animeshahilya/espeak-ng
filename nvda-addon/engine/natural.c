@@ -347,6 +347,147 @@ NV_API void nv_sonic_close(void *s)
 	if (s) sonicDestroyStream((sonicStream)s);
 }
 
+/*
+ * Speech frame powers and active speech floor (Android PiperAudio parity):
+ * 10 ms frames within 30 dB of loudest are speech; returns mean speech power,
+ * or 0 on silence / allocation failure.
+ */
+static double speech_frame_powers(const float *a, int n, int frame, double *power, int frames)
+{
+	double loudest = 0.0;
+	for (int f = 0; f < frames; f++) {
+		const int s = f * frame;
+		const int e = (s + frame < n) ? (s + frame) : n;
+		double sum = 0.0;
+		for (int i = s; i < e; i++) sum += (double)a[i] * (double)a[i];
+		const double p = sum / (e - s);
+		power[f] = p;
+		if (p > loudest) loudest = p;
+	}
+	if (loudest < 1e-16) return 0.0;
+	const double floor = loudest * 0.001; /* -30 dB */
+	double total = 0.0;
+	int speaking = 0;
+	for (int f = 0; f < frames; f++) {
+		if (power[f] >= floor) {
+			total += power[f];
+			speaking++;
+		}
+	}
+	return speaking > 0 ? total / speaking : 0.0;
+}
+
+/*
+ * 10 ms frame-power speech trimming (Android PiperAudio parity): trims
+ * leading/trailing silence below -30 dB of speech power with 20 ms margin; for
+ * hissy voices (hissy != 0), also skips leading breath noise below -18 dB and
+ * keeps a 30 ms margin.
+ */
+NV_API void nv_trim_speech(const float *a, int n, int sample_rate, int hissy, int *start, int *end)
+{
+	if (!a || n <= 0) {
+		if (start) *start = 0;
+		if (end) *end = 0;
+		return;
+	}
+	int frame = sample_rate > 0 ? sample_rate / 100 : 220;
+	if (frame < 1) frame = 1;
+	const int frames = (n + frame - 1) / frame;
+	double *power = (double *)malloc((size_t)frames * sizeof(double));
+	if (!power) {
+		nv_trim(a, n, 0.004f, frame, start, end);
+		return;
+	}
+	const double speech = speech_frame_powers(a, n, frame, power, frames);
+	if (speech <= 0.0) {
+		free(power);
+		if (start) *start = 0;
+		if (end) *end = 0;
+		return;
+	}
+	const double silence = speech * 0.001;
+	int first = 0;
+	while (first < frames && power[first] < silence) first++;
+	int s = first;
+	if (hissy) {
+		const double voiced = speech * 0.015848931924611134; /* 10^(-18/10) */
+		while (s < frames && power[s] < voiced) s++;
+	}
+	int last = frames - 1;
+	while (last > first && power[last] < silence) last--;
+	const long long margin = (long long)(sample_rate > 0 ? sample_rate : 22050) * 20 / 1000;
+	const long long qmargin = (long long)(sample_rate > 0 ? sample_rate : 22050) * 30 / 1000;
+	long long from = (s > first) ? ((long long)s * frame - qmargin) : ((long long)first * frame - margin);
+	if (from < 0) from = 0;
+	long long to = (long long)(last + 1) * frame + margin;
+	if (to > n) to = n;
+	free(power);
+	if (to <= from) {
+		if (start) *start = 0;
+		if (end) *end = 0;
+	} else {
+		if (start) *start = (int)from;
+		if (end) *end = (int)to;
+	}
+}
+
+/*
+ * Shorten overly long silent runs inside a chunk to max_pause_ms (clamped >= 120 ms,
+ * Android PiperAudio.pauseCuts), returning the compacted sample count.
+ */
+NV_API int nv_cut_pauses(float *a, int n, int sample_rate, int max_pause_ms)
+{
+	if (!a || n <= 0 || max_pause_ms <= 0) return n;
+	if (max_pause_ms < 120) max_pause_ms = 120;
+	int frame = sample_rate > 0 ? sample_rate / 100 : 220;
+	if (frame < 1) frame = 1;
+	const int frames = (n + frame - 1) / frame;
+	double *power = (double *)malloc((size_t)frames * sizeof(double));
+	if (!power) return n;
+	const double speech = speech_frame_powers(a, n, frame, power, frames);
+	if (speech <= 0.0) {
+		free(power);
+		return n;
+	}
+	const double silence = speech * 0.001;
+	int first = 0;
+	while (first < frames && power[first] < silence) first++;
+	int last = frames - 1;
+	while (last > first && power[last] < silence) last--;
+	if (first >= last) {
+		free(power);
+		return n;
+	}
+	const int keep = (int)((long long)(sample_rate > 0 ? sample_rate : 22050) * max_pause_ms / 1000);
+	int read_pos = 0, write_pos = 0;
+	int f = first;
+	while (f <= last) {
+		if (power[f] >= silence) {
+			f++;
+			continue;
+		}
+		int e = f;
+		while (e <= last && power[e] < silence) e++;
+		const int run_len = (e - f) * frame;
+		if (run_len > keep) {
+			const int cut_start = f * frame + keep / 2;
+			const int cut_end = cut_start + (run_len - keep);
+			if (cut_start > read_pos && cut_end <= n) {
+				const int keep_len = cut_start - read_pos;
+				if (write_pos != read_pos) memmove(a + write_pos, a + read_pos, (size_t)keep_len * sizeof(float));
+				write_pos += keep_len;
+				read_pos = cut_end;
+			}
+		}
+		f = e;
+	}
+	free(power);
+	if (read_pos == 0) return n;
+	const int tail = n - read_pos;
+	if (tail > 0) memmove(a + write_pos, a + read_pos, (size_t)tail * sizeof(float));
+	return write_pos + tail;
+}
+
 /* The level of what is written next (the voice's level gain times the user's volume). */
 NV_API void nv_sonic_volume(void *s, float volume)
 {

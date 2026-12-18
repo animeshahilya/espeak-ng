@@ -1043,7 +1043,7 @@ public final class PiperEngine {
                 : Math.max(MIN_MODEL_SPEED, Math.min(maxModelSpeed(config), speed));
         // Pocket reads numbers, currency and units itself, from whole sentences.
         final List<PiperPhonemes.Chunk> chunks = config.readsText()
-                ? SentenceChunks.chunks(text, modelSpeed)
+                ? SentenceChunks.chunks(text, config.isPocket() ? speed : modelSpeed)
                 : PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
                 config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop,
                 config.maxChunkPhonemes());
@@ -1452,8 +1452,10 @@ public final class PiperEngine {
             final String key = model.config.key;
             final int words = job.words.length / 2;
             // A chunk said before with these settings: its model run, re-processed.
+            final float cacheNoise = model.usesNoise() ? noise : 1f;
+            final float cacheNoiseW = model.usesNoise() ? noiseW : 1f;
             final PiperPhraseCache.Key cacheKey = new PiperPhraseCache.Key(voiceStamp(model), job.ids,
-                    speaker, lengthScale, noise, noiseW);
+                    speaker, lengthScale, cacheNoise, cacheNoiseW);
             final PiperPhraseCache.Entry cached = mCache.get(cacheKey);
             if (cached != null) {
                 noteLevel(key, cached.audio, model.config.sampleRate);

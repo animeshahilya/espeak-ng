@@ -127,7 +127,8 @@ public final class VoiceImport {
             final File model = pickModel(staging);
             final File json = model == null ? null : pickConfig(staging, model);
             final File tokens = new File(staging, TOKENS);
-            if (json == null) {
+            final File tvJson = json == null && !tokens.isFile() ? tinyVocaMetaJson(staging) : null;
+            if (json == null && tvJson == null) {
                 // Not a Piper voice by its files: say what it is when its names tell.
                 final String kind = otherKind(names, staging);
                 if (kind != null) {
@@ -138,7 +139,7 @@ public final class VoiceImport {
                 throw new ImportException(hasConfig(staging) ? R.string.piper_import_only_config
                         : R.string.piper_import_no_model, "no .onnx");
             }
-            if (json == null && !tokens.isFile()) {
+            if (json == null && !tokens.isFile() && tvJson == null) {
                 throw new ImportException(R.string.piper_import_no_config, "no config or tokens",
                         model.getName());
             }
@@ -150,6 +151,7 @@ public final class VoiceImport {
             final Map<String, String> meta = checkModel(model);
             final JSONObject config = json != null
                     ? new JSONObject(FileUtils.readText(json))
+                    : tvJson != null ? configFromTinyVocaJson(FileUtils.readText(tvJson), meta, hint)
                     : configFromTokens(FileUtils.readText(tokens), meta);
             fillLanguage(config, hint);
             final JSONObject audio = config.optJSONObject("audio") != null
@@ -423,7 +425,7 @@ public final class VoiceImport {
 
     /** Whether the picked files hold a voice config but no model. */
     static boolean hasConfig(File staging) {
-        if (new File(staging, TOKENS).isFile()) {
+        if (new File(staging, TOKENS).isFile() || tinyVocaMetaJson(staging) != null) {
             return true;
         }
         for (File f : jsonFiles(staging)) {
@@ -450,6 +452,73 @@ public final class VoiceImport {
         } catch (IOException | JSONException e) {
             return null;
         }
+    }
+
+    /** A tiny-voca training metadata file (model.json with "symbols" array and "tokens" input), else null. */
+    static File tinyVocaMetaJson(File staging) {
+        for (File f : jsonFiles(staging)) {
+            if (!f.isFile() || f.length() > MAX_JSON_BYTES) {
+                continue;
+            }
+            try {
+                final JSONObject obj = new JSONObject(FileUtils.readText(f));
+                if (obj.optJSONArray("symbols") == null || obj.optInt("sample_rate", 0) <= 0) {
+                    continue;
+                }
+                final JSONArray inputs = obj.optJSONArray("inputs");
+                if (inputs != null) {
+                    boolean hasTokens = false;
+                    for (int i = 0; i < inputs.length(); i++) {
+                        if ("tokens".equals(inputs.optString(i))) {
+                            hasTokens = true;
+                            break;
+                        }
+                    }
+                    if (!hasTokens) {
+                        continue;
+                    }
+                }
+                return f;
+            } catch (IOException | JSONException ignored) {
+                // ignore malformed json
+            }
+        }
+        return null;
+    }
+
+    static JSONObject configFromTinyVocaJson(String jsonText, Map<String, String> meta, Hint hint)
+            throws JSONException, ImportException {
+        final JSONObject src = new JSONObject(jsonText);
+        final JSONArray symbols = src.optJSONArray("symbols");
+        final int sampleRate = src.optInt("sample_rate", intOf(meta, "sample_rate", 0));
+        if (symbols == null || symbols.length() == 0 || sampleRate <= 0) {
+            throw new ImportException(R.string.piper_import_unsupported, "invalid tiny_voca json");
+        }
+        final JSONObject ids = new JSONObject();
+        for (int i = 0; i < symbols.length(); i++) {
+            ids.put(symbols.getString(i), new JSONArray().put(i));
+        }
+        if (ids.has("<pad>")) ids.put(PiperVoiceConfig.PAD, ids.getJSONArray("<pad>"));
+        if (ids.has("<bos>")) ids.put(PiperVoiceConfig.BOS, ids.getJSONArray("<bos>"));
+        if (ids.has("<eos>")) ids.put(PiperVoiceConfig.EOS, ids.getJSONArray("<eos>"));
+        final String family = hint != null && hint.family != null ? hint.family
+                : familyOf(meta != null ? meta.get("language") : null);
+        final String espeakVoice = meta != null && meta.get("voice") != null && !meta.get("voice").isEmpty()
+                ? meta.get("voice") : (family != null ? family : "en-us");
+        final JSONObject config = new JSONObject();
+        config.put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_TINY_VOCA);
+        config.put("espeak", new JSONObject().put("voice", espeakVoice));
+        config.put("phoneme_id_map", ids);
+        config.put("audio", new JSONObject().put("sample_rate", sampleRate));
+        config.put("hop_length", Math.max(16, src.optInt("hop", 256)));
+        config.put("num_speakers", 1);
+        config.put("default_speaker_id", 0);
+        config.put("inference", new JSONObject().put("noise_scale", 0.667).put("length_scale", 1.0)
+                .put("noise_w", 0.8));
+        if (family != null) {
+            config.put("language", new JSONObject().put("family", family));
+        }
+        return config;
     }
 
     /**
@@ -524,8 +593,10 @@ public final class VoiceImport {
         try (ai.onnxruntime.OrtSession.SessionOptions options = new ai.onnxruntime.OrtSession.SessionOptions()) {
             options.setOptimizationLevel(ai.onnxruntime.OrtSession.SessionOptions.OptLevel.NO_OPT);
             try (ai.onnxruntime.OrtSession s = PiperModel.env().createSession(model.getAbsolutePath(), options)) {
-                if (!PiperModel.hasPiperInputs(s.getInputNames()) && !PiperModel.hasMmsInputs(s.getInputNames())) {
-                    throw new ImportException(R.string.piper_import_unsupported, "inputs " + s.getInputNames());
+                final java.util.Set<String> inputs = s.getInputNames();
+                if (!PiperModel.hasPiperInputs(inputs) && !PiperModel.hasMmsInputs(inputs)
+                        && !PiperModel.hasTinyVocaInputs(inputs) && !PiperModel.hasParadeeInputs(inputs)) {
+                    throw new ImportException(R.string.piper_import_unsupported, "inputs " + inputs);
                 }
                 return s.getMetadata().getCustomMetadata();
             }

@@ -242,6 +242,29 @@ public class VoiceImportTest {
                 "input", "input_lengths", "scales", "sid"));
         assertTrue(PiperModel.hasPiperInputs(piper));
         assertFalse(PiperModel.hasMmsInputs(piper));
+        final java.util.Set<String> tv = new java.util.HashSet<>(java.util.Arrays.asList(
+                "tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"));
+        assertTrue(PiperModel.hasTinyVocaInputs(tv));
+        final java.util.Set<String> paradee = new java.util.HashSet<>(java.util.Arrays.asList(
+                "input_ids", "speed", "voice"));
+        assertTrue(PiperModel.hasParadeeInputs(paradee));
+    }
+
+    @Test
+    public void tinyVocaModelJsonBuildsSupportedConfig() throws Exception {
+        final String modelJson = "{\"symbols\":[\"<pad>\",\"<bos>\",\"<eos>\",\"<sp>\",\".\",\"a\"],"
+                + "\"sample_rate\":24000,\"hop\":256,\"inputs\":[\"tokens\",\"stress\",\"voice\",\"speed\",\"pitch_shift\",\"pitch_range\"]}";
+        final JSONObject c = VoiceImport.configFromTinyVocaJson(
+                modelJson, meta(), VoiceImport.Hint.of("emma-en.onnx"));
+        assertEquals("tiny_voca", c.getString("phoneme_type"));
+        assertEquals(24000, c.getJSONObject("audio").getInt("sample_rate"));
+        assertEquals(256, c.getInt("hop_length"));
+        final JSONObject ids = c.getJSONObject("phoneme_id_map");
+        assertEquals(0, ids.getJSONArray("_").getInt(0));
+        assertEquals(1, ids.getJSONArray("^").getInt(0));
+        assertEquals(2, ids.getJSONArray("$").getInt(0));
+        VoiceImport.fillLanguage(c, VoiceImport.Hint.of("emma.onnx").withFamily("en"));
+        assertTrue(PiperVoiceConfig.parse("en-emma-imported", c.toString()).isSupported());
     }
 
     @Test

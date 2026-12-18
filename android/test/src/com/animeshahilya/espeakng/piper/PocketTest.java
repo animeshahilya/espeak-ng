@@ -53,6 +53,8 @@ public class PocketTest {
     @Test
     public void emptyTextHasNoIds() throws Exception {
         assertEquals(0, pocket().ids("   ").length);
+        assertEquals(0, pocket().ids("...").length);
+        assertEquals(0, pocket().ids(", ! ?").length);
     }
 
     @Test

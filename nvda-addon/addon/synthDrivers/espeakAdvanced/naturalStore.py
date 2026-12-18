@@ -506,6 +506,7 @@ class Store:
 		"""Delete every voice. ONNX Runtime stays while loaded (Windows keeps a loaded DLL)."""
 		with self._lock:
 			shutil.rmtree(os.path.join(self.root, "samples"), ignore_errors=True)
+			shutil.rmtree(os.path.join(self.root, "phraseCache"), ignore_errors=True)
 			shutil.rmtree(self.voices_dir, ignore_errors=True)
 			shutil.rmtree(self.shared_dir, ignore_errors=True)
 			try:

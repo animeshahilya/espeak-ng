@@ -853,6 +853,141 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		eng.unload(terminating=True)
 		self.assertIsNone(eng._pool)
 
+	def test_dll_trim_speech_and_cut_pauses(self):
+		import ctypes
+		dll_path = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced", "x64", "espeak-ng.dll")
+		if not os.path.isfile(dll_path):
+			self.skipTest("x64 DLL not built yet")
+		dll = ctypes.cdll.LoadLibrary(dll_path)
+		nv = natural._bind(dll)
+		self.assertIsNotNone(getattr(nv, "nv_trim_speech", None))
+		self.assertIsNotNone(getattr(nv, "nv_cut_pauses", None))
+
+		# Frame-power trim with hissy quiet-start skips 200 ms of low noise (-22 dB relative to 1.0) before loud speech.
+		rate = 10000  # 10 ms frame = 100 samples
+		samples = [0.0] * 1000 + [0.08] * 2000 + [1.0] * 2000 + [0.0] * 1000
+		buf = (ctypes.c_float * len(samples))(*samples)
+		s, e = ctypes.c_int(), ctypes.c_int()
+		nv.nv_trim_speech(buf, len(samples), rate, 0, ctypes.byref(s), ctypes.byref(e))
+		nv.nv_trim_speech(buf, len(samples), rate, 1, ctypes.byref(ctypes.c_int()), ctypes.byref(e))
+		hs = ctypes.c_int()
+		nv.nv_trim_speech(buf, len(samples), rate, 1, ctypes.byref(hs), ctypes.byref(e))
+		self.assertLess(s.value, 1000)
+		self.assertGreaterEqual(hs.value, 2600)
+		self.assertLessEqual(hs.value, 3000)
+
+		# nv_cut_pauses compacts a 600 ms silent gap between two 200 ms bursts down to ~250 ms.
+		pbuf = (ctypes.c_float * (2000 + 6000 + 2000))(*([1.0] * 2000 + [0.0] * 6000 + [1.0] * 2000))
+		new_n = nv.nv_cut_pauses(pbuf, len(pbuf), rate, 250)
+		self.assertLess(new_n, len(pbuf))
+		self.assertLessEqual(abs(new_n - 6500), 150)
+
+	def test_phrase_cache_disk_persistence_and_forget(self):
+		with tempfile.TemporaryDirectory() as td:
+			cache = natural.PhraseCache(disk_dir=td, disk_admit_after=2)
+			key = ("v_disk", 0, 1.0, (1.0, 1.0), "hi")
+			t = PhraseCacheTests.FakeTensor([0.15, -0.25, 0.35], lead=1)
+			cache.put(key, t, 22050)
+			# Second sighting triggers async compressed disk persistence.
+			self.assertIsNotNone(cache.get(key))
+			cache.close()
+
+			reloaded = natural.PhraseCache(disk_dir=td, disk_admit_after=2)
+			hit = reloaded.get(key)
+			self.assertIsNotNone(hit)
+			self.assertEqual(1, hit.lead_samples)
+			self.assertAlmostEqual(0.15, hit.buf[0], places=6)
+			self.assertAlmostEqual(-0.25, hit.buf[1], places=6)
+			reloaded.forget("v_disk")
+			self.assertEqual([], [f for f in os.listdir(td) if f.endswith(".zcache")])
+			reloaded.close()
+
+	def test_shared_sessions_continuation_and_style_cache_key(self):
+		import ctypes, threading
+		from unittest import mock
+
+		created = []
+		closed = []
+
+		class FakeSess:
+			def __init__(self, nv, model, threads, opt, fold):
+				self.inputs = ("tokens",)
+				self.outputs = ("audio",)
+				self.key = (model, fold)
+				created.append(self.key)
+			def close(self):
+				closed.append(self.key)
+
+		eng = natural.Engine.__new__(natural.Engine)
+		eng.lock = threading.RLock()
+		eng.nv = type("Nv", (), {"nv_ort_load": staticmethod(lambda *a: 0), "nv_stop": staticmethod(lambda: None)})()
+		eng.store = type("Store", (), {"runtime": "ort.dll", "root": None})()
+		eng.voices = natural.OrderedDict()
+		eng.runtime_loaded = True
+		eng.busy = None
+		eng._pending_close = set()
+		eng._terminated = False
+		eng.threads = 1
+		eng.cache = natural.PhraseCache()
+		eng._pool = None
+		eng._sessions = {}
+
+		with tempfile.TemporaryDirectory() as td:
+			shared_onnx = os.path.join(td, "shared.onnx")
+			other_onnx = os.path.join(td, "other.onnx")
+			open(shared_onnx, "wb").write(b"x")
+			open(other_onnx, "wb").write(b"y")
+			with mock.patch.object(natural, "Session", FakeSess):
+				h1 = eng._open_session(eng.nv, shared_onnx, 1, None, False)
+				h2 = eng._open_session(eng.nv, shared_onnx, 1, None, False)
+				h3 = eng._open_session(eng.nv, other_onnx, 1, None, False)
+			self.assertEqual(2, len(created))
+			v1 = type("V", (), {"session": h1})()
+			v2 = type("V", (), {"session": h2})()
+			v3 = type("V", (), {"session": h3})()
+			eng.voices = natural.OrderedDict([("k1", v1), ("k2", v2), ("k3", v3)])
+			# Two shared handles + one other handle = 2 distinct models!
+			self.assertEqual(2, eng._distinct_models())
+			h1.close()
+			self.assertEqual(0, len(closed))
+			h2.close()
+			self.assertEqual(1, len(closed))
+			h3.close()
+			self.assertEqual(2, len(closed))
+
+		# Pocket punctuation-only skip & continuing comma punctuation
+		pv = natural.PocketVoice.__new__(natural.PocketVoice)
+		pv.meta = {"append_terminal_punctuation": True, "capitalize_first_letter": True}
+		pv.replace = {}
+		self.assertEqual((None, 0), pv.prepare("..."))
+		self.assertEqual(("Look at,", 5), pv.prepare("look at", end_mark=","))
+
+		# Inline prosody split triggers continuation=True on consecutive text entries in _speakNatural
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "en_US-emma_f2-medium" if fam == "en" else None
+		drv._readsLetters = lambda k: False
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = type("P", (), {"real": type("R", (), {"samplesPerSec": 22050, "feed": lambda *a, **k: None})(), "hold": False})()
+		drv._onIndex = lambda i: None
+		seen_cont = []
+		drv._natural = type("Nat", (), {
+			"speak": staticmethod(lambda key, val, outRate, spd, pit, vol, *a: seen_cont.append((val, len(a) > 4 and bool(a[4]))))
+		})()
+		mod._engine.getParameter = lambda p, c=1: 175
+		plan = drv._plan(["Look at ", cmds.PitchCommand(offset=30), "THAT"])
+		drv._speakNatural(plan.parts[0][0], plan.parts[0][1], lambda: False)
+		self.assertEqual([("Look at ", True), ("THAT", False)], seen_cont)
+
 
 if __name__ == "__main__":
 	unittest.main()

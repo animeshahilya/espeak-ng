@@ -534,7 +534,7 @@ class SynthDriver(_driver.SynthDriver):
 		voiceSpeed = speed * self._voiceSpeed.get(key, 100) / 100
 		player = self._player.real
 		outRate = player.samplesPerSec
-		for kind, value, *rest in entries:
+		for idx, (kind, value, *rest) in enumerate(entries):
 			if stopped():
 				return
 			if kind == "index":
@@ -549,9 +549,12 @@ class SynthDriver(_driver.SynthDriver):
 				entrySpeed = max(0.25, voiceSpeed * r_mult)
 				entryPitch = max(0.25, min(4.0, pitchFactor * p_mult))
 				entryVolume = max(0.0, volume * v_mult)
+				cont = (idx + 1 < len(entries) and entries[idx + 1][0] == "text"
+					and bool(str(entries[idx + 1][1]).strip()))
+				extra = (True,) if cont else ()
 				try:
 					self._natural.speak(key, value, outRate, entrySpeed, entryPitch, entryVolume, player.feed, stopped,
-						STYLES[self._style], self._speaker.get(key))
+						STYLES[self._style], self._speaker.get(key), *extra)
 				except self._naturalModule.Stopped:
 					return
 				except Exception:

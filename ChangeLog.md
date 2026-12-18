@@ -12,10 +12,11 @@ The espeak-ng project is a fork of the espeak project.
 *  **Natural voices**:
    *  Added Emma English (female and male) and Russian natural voices.
 *  **Fixes**:
-   *  Natural voices no longer stay silent when falling back to eSpeak on text they cannot speak directly, skip punctuation-only clicks, and stopping speech no longer collides with ongoing audio delivery or writes extra audio after playback rejects data.
+   *  Natural voices no longer stay silent when falling back to eSpeak on text they cannot speak directly, skip punctuation-only clicks across all voice types, remember cached phrases across speaking style changes, adjust Pocket sentence splitting with speed, and stop colliding with ongoing audio delivery or writing extra audio after playback rejects data.
+   *  Android voice import now supports additional portable voice formats.
 *  **NVDA add-on**:
    *  Added the Emma English and Russian natural voices.
-   *  Natural voices now pre-render the next phrase while speaking, smooth audio cuts and loud bursts cleanly, remember loudness per speaker, join fragmented phrases without trailing dead air, follow inline pitch, rate and volume changes (such as higher pitch for capitals), keep spelling mode across language switches, and match normal speaking pace without extra stretching.
+   *  Natural voices now pre-render the next phrase while speaking, warm up voices on load, share model memory across voices using the same model file, keep common phrases cached between restarts, trim breath noise and shorten overlong mid-sentence pauses, balance loudness across clauses and speakers without sudden volume dips, keep smoother intonation across inline pitch or rate changes, and land straight on the chosen voice when switching languages in settings.
    *  Preview recordings stop cleanly when settings close or voices are deleted, and "Delete all voices" now reports the actual disk space used by installed voices.
 
 ### 2.17 (Android and NVDA add-on)

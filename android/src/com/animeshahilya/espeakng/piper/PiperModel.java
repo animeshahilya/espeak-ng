@@ -288,6 +288,11 @@ public final class PiperModel implements Closeable {
         return group.hasDurations;
     }
 
+    /** True for VITS models whose output depends on noise_scale / noise_w style parameters. */
+    boolean usesNoise() {
+        return !group.tinyVocaInputs && !group.kittenInputs && !group.paradeeInputs && group.pocket == null;
+    }
+
     /** True when {@link #encode}/{@link #decode} can render a chunk in pieces. */
     boolean streams() {
         return group.decoder != null;
@@ -928,12 +933,12 @@ public final class PiperModel implements Closeable {
             inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
             inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length)),
                     new long[] {1, Kitten.DIM}));
-            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
+            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale)));
             return;
         }
         if (group.paradeeInputs) {
             inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
-            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale)));
+            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale)));
             if (group.hasVoiceInput) {
                 final int vid = config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId;
                 inputs.put("voice", OnnxTensor.createTensor(env,
@@ -952,7 +957,7 @@ public final class PiperModel implements Closeable {
                     LongBuffer.wrap(new long[] {config.defaultSpeakerId}), new long[] {1}));
             // The Indic export takes these three as true scalars (shape []), tiny-voca as [1]
             final long[] one = indic ? new long[0] : new long[] {1};
-            inputs.put("speed", scalar(env, config.lengthScale / Math.max(0.05f, lengthScale), one));
+            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale), one));
             inputs.put("pitch_shift", scalar(env, 0f, one)); // pitch is libsonic's, as for every voice
             inputs.put("pitch_range", scalar(env, 1f, one));
             if (group.pitchOffsetInput) {

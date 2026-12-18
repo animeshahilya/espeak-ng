@@ -233,7 +233,7 @@ final class Pocket implements Closeable {
             t = String.join(" ", pySplit(b.toString()));
             t = MARK_THEN_WEAK.matcher(t).replaceAll("$1");
         }
-        if (t.isEmpty()) {
+        if (t.isEmpty() || !hasLetterOrDigit(t)) {
             return null;
         }
         t = t.replace('\n', ' ').replace('\r', ' ').replace("  ", " ");
@@ -276,6 +276,17 @@ final class Pocket implements Closeable {
             return core.substring(0, e) + "." + closers;
         }
         return text + ".";
+    }
+
+    private static boolean hasLetterOrDigit(String text) {
+        for (int i = 0; i < text.length(); ) {
+            final int cp = text.codePointAt(i);
+            if (Character.isLetterOrDigit(cp)) {
+                return true;
+            }
+            i += Character.charCount(cp);
+        }
+        return false;
     }
 
     /** Python's str.split(): runs of Unicode whitespace, no empty pieces. */
