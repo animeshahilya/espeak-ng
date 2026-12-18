@@ -23,8 +23,10 @@ import time
 import types
 import unicodedata
 
+from collections import OrderedDict
+
 import addonHandler
-from autoSettingsUtils.driverSetting import BooleanDriverSetting
+from autoSettingsUtils.driverSetting import BooleanDriverSetting, DriverSetting, NumericDriverSetting
 from logHandler import log
 from speech.commands import (
 	BreakCommand,
@@ -35,6 +37,7 @@ from speech.commands import (
 	RateCommand,
 	VolumeCommand,
 )
+from synthDriverHandler import StringParameterInfo
 from synthDrivers import _espeak as _nvdaEngine
 from synthDrivers import espeak as _nvdaDriver
 
@@ -74,11 +77,26 @@ _driver._espeak = _engine
 
 
 _ESPEAK_OPTIONS = 8  # espeakOPTIONS, a fork parameter (speak_lib.h)
+_SMOOTH_HARMONICS = 1  # its bit 0: smoother harmonics (wavegen.c)
 _BETTER_PRONUNCIATION = 2  # its bit 1: load "<language>-better" dictionaries
+_ESPEAK_PAUSE_SCALE = 11  # espeakPAUSESCALE (speak_lib.h): 50..100+ percent
 
 # Natural voices need ONNX Runtime's 64-bit DLL: 64-bit NVDA (2026.1 and later) only.
 NATURAL = _ARCH == "x64"
 _ESPEAK_DEFAULT_WPM = 175
+SWITCHING_SENSITIVITIES = ("words", "phrases", "sentences")
+AUDIO_OPTIMIZER_PROFILES = OrderedDict([
+	("off", 0),
+	("gentle", 1),
+	("balanced", 2),
+	("full", 3),
+])
+_AUDIO_OPTIMIZER_LABELS = {
+	"off": lambda: _("Off"),
+	"gentle": lambda: _("Gentle"),
+	"balanced": lambda: _("Balanced"),
+	"full": lambda: _("Full"),
+}
 
 
 _RETRY_SECONDS = 60
@@ -120,19 +138,81 @@ def _isLoneCharacter(text):
 
 
 class _Player:
-	"""NVDA's player for the engine copy, able to hold back "done speaking".
+	"""NVDA's player for the engine copy, able to hold back "done speaking" and filter eSpeak audio.
 
 	When a sequence mixes eSpeak and natural voices, eSpeak's callback ends
 	each of its parts with player.idle() and an index of None, which NVDA takes
 	as the end of speech; while held, those wait for the last part.
 	"""
 
-	def __init__(self, player):
+	def __init__(self, player, nv=None):
 		self.real = player
+		self.nv = nv
 		self.hold = False
+		self.bypass_optimizer = False
+		self._profile = 0
+		self._ao = None
+		self._ao_rate = 0
+		self._ao_profile = 0
+
+	def _ensure_ao(self, wpm, single_char):
+		if self.nv is None or self._profile <= 0:
+			self._close_ao()
+			return
+		open_fn = getattr(self.nv, "nv_audio_opt_open", None)
+		reset_fn = getattr(self.nv, "nv_audio_opt_reset", None)
+		if open_fn is None:
+			return
+		sr = getattr(self.real, "samplesPerSec", 22050) or 22050
+		if self._ao is None or self._ao_rate != sr or self._ao_profile != self._profile:
+			self._close_ao()
+			self._ao = open_fn(int(sr), int(self._profile), int(wpm), int(bool(single_char)))
+			self._ao_rate = sr
+			self._ao_profile = self._profile
+		elif reset_fn is not None:
+			reset_fn(self._ao, int(wpm), int(bool(single_char)))
+
+	def _close_ao(self):
+		if self._ao is not None and self.nv is not None:
+			close_fn = getattr(self.nv, "nv_audio_opt_close", None)
+			if close_fn is not None:
+				close_fn(self._ao)
+		self._ao = None
+		self._ao_rate = 0
+		self._ao_profile = 0
+
+	def prepare_utterance(self, profile_id, wpm, single_char):
+		self._profile = int(profile_id or 0)
+		if self._profile > 0:
+			self._ensure_ao(wpm, single_char)
+		else:
+			self._close_ao()
+
+	def feed(self, data, *args, **kwargs):
+		if (
+			self._ao is not None
+			and not self.bypass_optimizer
+			and data
+			and len(data) >= 2
+			and self.nv is not None
+		):
+			proc_fn = getattr(self.nv, "nv_audio_opt_process", None)
+			if proc_fn is not None:
+				n = len(data) // 2
+				arr = (ctypes.c_short * n).from_buffer_copy(data[: 2 * n])
+				proc_fn(self._ao, arr, n)
+				data = bytes(arr)
+		return self.real.feed(data, *args, **kwargs)
 
 	def idle(self):
 		if not self.hold:
+			if self._ao is not None and not self.bypass_optimizer and self.nv is not None:
+				fin_fn = getattr(self.nv, "nv_audio_opt_finish", None)
+				if fin_fn is not None:
+					tail = (ctypes.c_short * 64)()
+					n = fin_fn(self._ao, tail, 64)
+					if n > 0:
+						self.real.feed(bytes(memoryview(tail).cast("B")[: 2 * n]))
 			self.real.idle()
 
 	def __getattr__(self, name):
@@ -161,12 +241,54 @@ class SynthDriver(_driver.SynthDriver):
 			_("&Better pronunciation"),
 			defaultVal=False,
 		),
+		BooleanDriverSetting(
+			"smoothHarmonics",
+			# Translators: a checkbox in NVDA's voice settings for smoother eSpeak harmonics.
+			_("Smoother &harmonics"),
+			availableInSettingsRing=True,
+			defaultVal=False,
+		),
+		NumericDriverSetting(
+			"pauseScale",
+			# Translators: reading pace (pause length multiplier in percent) in NVDA's voice settings.
+			_("Reading &pace (pause length %)"),
+			minVal=50,
+			maxVal=100,
+			normalStep=5,
+			largeStep=10,
+			availableInSettingsRing=True,
+			defaultVal=100,
+		),
+		DriverSetting(
+			"audioOptimizer",
+			# Translators: audio conditioning profile for eSpeak voices.
+			_("&Audio enhancer"),
+			availableInSettingsRing=True,
+			defaultVal="off",
+		),
+		BooleanDriverSetting(
+			"phrasePauses",
+			# Translators: insert short pauses before phrase starters in long unpunctuated English/Hindi text.
+			_("Pause before &phrases"),
+			defaultVal=False,
+		),
+		BooleanDriverSetting(
+			"hinglish",
+			# Translators: read Romanized Hindi typed in Latin letters with Hindi pronunciation.
+			_("Read Romanized &Hindi (Hinglish)"),
+			defaultVal=False,
+		),
 	)
 	# Natural voices are switched on and chosen in their own settings panel and
 	# saved beside the voices, not with NVDA's voice settings: the Voice panel
 	# would save its own (older) copy of a switch over the panel's change.
 
 	_betterPronunciation = False
+	_smoothHarmonics = False
+	_pauseScale = 100
+	_audioOptimizer = "off"
+	_phrasePauses = False
+	_hinglish = False
 	_naturalVoices = False
 	_natural = None
 
@@ -186,9 +308,9 @@ class SynthDriver(_driver.SynthDriver):
 				log.error("eSpeak NG Advanced: this engine has no natural voices", exc_info=True)
 				return
 			self._failed = {}  # voice key -> when it last failed to load
-			self._loadNaturalSettings()
 			self._configs = {}
-			self._player = _engine.player = _Player(_engine.player)
+			self._player = _engine.player = _Player(_engine.player, self._natural.nv)
+			self._loadNaturalSettings()
 			self._onIndex = _engine.onIndexReached
 			_engine.onIndexReached = self._heldIndex
 			self._espeakSpeak = _engine._speak
@@ -209,6 +331,7 @@ class SynthDriver(_driver.SynthDriver):
 			# its callbacks chain onto this dead driver instance.
 			_engine._speak = self._espeakSpeak
 			_engine.onIndexReached = self._onIndex
+			self._player._close_ao()
 			_engine.player = self._player.real
 			self._player.hold = False
 		super().terminate()
@@ -230,14 +353,42 @@ class SynthDriver(_driver.SynthDriver):
 		self._assigned = {k: v for k, v in data.get("assigned", {}).items() if v in self._store.voices}
 		self._naturalVoices = bool(data.get("enabled"))
 		# As on Android: speaking style, switching to other languages' natural voices,
-		# and per voice a speed (percent of the shared one) and a speaker.
+		# global natural speed, lone-char eSpeak routing, switching sensitivity,
+		# script language overrides, per-language mixed behavior, per-voice speed and speaker.
 		self._style = data.get("style") if data.get("style") in STYLES else "natural"
 		self._switchLanguages = data.get("switchLanguages", True) is not False
+		ns = data.get("naturalSpeed", 100)
+		self._naturalSpeed = ns if ns in VOICE_SPEEDS else 100
+		self._espeakForCharacters = data.get("espeakForCharacters", True) is not False
+		sens = data.get("switchingSensitivity", "words")
+		self._switchingSensitivity = sens if sens in SWITCHING_SENSITIVITIES else "words"
+		self._scriptLanguages = {
+			str(k): str(v) for k, v in (data.get("scriptLanguages") or {}).items() if v
+		}
+		self._whenMixed = {
+			str(k): str(v) for k, v in (data.get("whenMixed") or {}).items() if v
+		}
 		self._voiceSpeed = {k: v for k, v in (data.get("voiceSpeed") or {}).items()
 			if k in self._store.voices and v in VOICE_SPEEDS}
 		self._speaker = {k: v for k, v in (data.get("speaker") or {}).items()
 			if k in self._store.voices and isinstance(v, int) and v >= 0}
+		self._applyScriptLanguages()
 		self.preload()
+
+	def _applyScriptLanguages(self):
+		nat = getattr(self, "_natural", None)
+		if nat is None:
+			return
+		fn = getattr(nat.nv, "nv_set_script_language", None)
+		if fn is None:
+			return
+		defaults = (
+			"latin", "hi", "bn", "ar", "cyr", "he", "el", "te", "or", "zh", "ja", "eth",
+		)
+		choices = getattr(self, "_scriptLanguages", {}) or {}
+		with _SPEAK_LOCK:
+			for sk in defaults:
+				fn(sk.encode("ascii"), (choices.get(sk) or "").encode("ascii"))
 
 	def _saveNaturalSettings(self):
 		# Locked and atomic (tmp + replace): two saves racing (panel toggle
@@ -248,8 +399,17 @@ class SynthDriver(_driver.SynthDriver):
 			tmp = self._settingsPath() + ".tmp"
 			with open(tmp, "w", encoding="utf-8") as f:
 				json.dump({
-					"enabled": self._naturalVoices, "assigned": self._assigned, "style": self._style,
-					"switchLanguages": self._switchLanguages, "voiceSpeed": self._voiceSpeed, "speaker": self._speaker,
+					"enabled": self._naturalVoices,
+					"assigned": self._assigned,
+					"style": self._style,
+					"switchLanguages": self._switchLanguages,
+					"naturalSpeed": self._naturalSpeed,
+					"espeakForCharacters": self._espeakForCharacters,
+					"switchingSensitivity": self._switchingSensitivity,
+					"scriptLanguages": self._scriptLanguages,
+					"whenMixed": self._whenMixed,
+					"voiceSpeed": self._voiceSpeed,
+					"speaker": self._speaker,
 				}, f, indent="\t")
 			os.replace(tmp, self._settingsPath())
 
@@ -268,6 +428,8 @@ class SynthDriver(_driver.SynthDriver):
 				table.pop(key, None)
 			else:
 				table[key] = value
+		if name == "scriptLanguages" and hasattr(self, "_applyScriptLanguages"):
+			self._applyScriptLanguages()
 		self._saveNaturalSettings()
 
 	def assign(self, language, key):
@@ -341,20 +503,54 @@ class SynthDriver(_driver.SynthDriver):
 
 	# Speech
 
+	def _preprocessSequence(self, speechSequence):
+		if not (self._hinglish or self._phrasePauses) or not hasattr(self, "_naturalModule"):
+			return speechSequence
+		natural = self._naturalModule
+		lang = self._language
+		chars = False
+		out = []
+		for item in speechSequence:
+			if isinstance(item, LangChangeCommand):
+				lang = item.lang or self._language
+			elif isinstance(item, CharacterModeCommand):
+				chars = item.state
+			elif isinstance(item, str) and not chars:
+				if self._hinglish:
+					item = natural.hinglish_process(item)
+				if self._phrasePauses:
+					item = natural.phrase_pauses(item, lang)
+			out.append(item)
+		return out
+
+	def _preparePlayerOptimizer(self, speechSequence):
+		if not hasattr(self, "_player"):
+			return
+		profile = AUDIO_OPTIMIZER_PROFILES.get(getattr(self, "_audioOptimizer", "off"), 0)
+		if profile <= 0:
+			self._player.prepare_utterance(0, _ESPEAK_DEFAULT_WPM, False)
+			return
+		strs = [x for x in speechSequence if isinstance(x, str) and x.strip()]
+		single = len(strs) == 1 and _isLoneCharacter(strs[0])
+		rate = _engine.getParameter(_engine.espeakRATE, 1)
+		self._player.prepare_utterance(profile, rate, single)
+
 	def speak(self, speechSequence):
+		self._preparePlayerOptimizer(speechSequence)
+		seq = self._preprocessSequence(speechSequence)
 		if not (self._naturalVoices and self._assigned):
-			return super().speak(speechSequence)
+			return super().speak(seq)
 		try:
-			plan = self._plan(speechSequence)
+			plan = self._plan(seq)
 		except Exception:
 			# Planning must never escape speak(): NVDA would drop the
 			# utterance (or worse). eSpeak reads the sequence as without
 			# natural voices.
 			log.error("eSpeak NG Advanced: planning failed, eSpeak reads instead", exc_info=True)
-			return super().speak(speechSequence)
+			return super().speak(seq)
 		if all(isinstance(p, str) for p in plan.parts):
 			# No natural voice reads any of it: exactly as without them.
-			return super().speak(speechSequence)
+			return super().speak(seq)
 		_engine.speak(plan)
 
 	def _plan(self, sequence):
@@ -437,19 +633,40 @@ class SynthDriver(_driver.SynthDriver):
 					else:
 						toEspeak(espeakLang[0] if espeak else language, item)
 					continue
-				if _isLoneCharacter(item):
+				if getattr(self, "_espeakForCharacters", True) and _isLoneCharacter(item):
 					toEspeak(language, item)
 					continue
-				for runLang, text in natural.script_runs(item, base):
-					same = runLang == natural.family(base)
-					# Switching off: only the speaking language's natural voice is used.
-					key = self._voiceFor(runLang) if same or self._switchLanguages else None
+				base_key = self._voiceFor(base)
+				letters_only = bool(base_key and self._readsLetters(base_key))
+				runs = natural.script_runs(
+					item,
+					base,
+					sensitivity=getattr(self, "_switchingSensitivity", "words"),
+					script_choices=getattr(self, "_scriptLanguages", None),
+					letters_only=letters_only,
+				)
+				when_mixed = getattr(self, "_whenMixed", {}) or {}
+				base_fam = natural.family(base)
+				for runLang, text in runs:
+					same = runLang == base_fam
+					if same:
+						key = self._voiceFor(runLang)
+					else:
+						mixed_rule = when_mixed.get(runLang, "")
+						if mixed_rule == "espeak":
+							key = None
+						elif mixed_rule == "surrounding":
+							key = base_key if not letters_only else None
+						elif mixed_rule:
+							key = mixed_rule if self._store.is_installed(mixed_rule) else self._voiceFor(runLang)
+						else:
+							key = self._voiceFor(runLang) if self._switchLanguages else None
 					lang = language if same else runLang
 					if key is None:
 						# A run in another script with no natural voice: eSpeak in its
 						# language when the text around it is natural, else as before.
-						toEspeak(lang if self._voiceFor(natural.family(base)) else language, text)
-					elif self._readsLetters(key):
+						toEspeak(lang if base_key else language, text)
+					elif self._readsLetters(key) and natural.naturalText.number_words(runLang) is None:
 						for digits, piece in natural.digit_runs(text):
 							if digits:
 								toEspeak(lang, piece)
@@ -531,9 +748,10 @@ class SynthDriver(_driver.SynthDriver):
 		# NVDA's 40-50 (eSpeak's own range of defaults) keep the voice's own pitch.
 		pitchFactor = 2 ** ((pitch - 40) / 100) if pitch < 40 else 2 ** ((pitch - 50) / 100) if pitch > 50 else 1.0
 		volume = max(0, self.volume) / 100
-		voiceSpeed = speed * self._voiceSpeed.get(key, 100) / 100
+		voiceSpeed = speed * (self._voiceSpeed.get(key) or getattr(self, "_naturalSpeed", 100)) / 100
 		player = self._player.real
 		outRate = player.samplesPerSec
+		pauseScale = getattr(self, "_pauseScale", 100)
 		for idx, (kind, value, *rest) in enumerate(entries):
 			if stopped():
 				return
@@ -551,10 +769,12 @@ class SynthDriver(_driver.SynthDriver):
 				entryVolume = max(0.0, volume * v_mult)
 				cont = (idx + 1 < len(entries) and entries[idx + 1][0] == "text"
 					and bool(str(entries[idx + 1][1]).strip()))
-				extra = (True,) if cont else ()
+				extra = (cont,) if (cont or pauseScale != 100) else ()
+				kw = {"pause_scale": pauseScale} if pauseScale != 100 else {}
+				self._player.bypass_optimizer = True
 				try:
 					self._natural.speak(key, value, outRate, entrySpeed, entryPitch, entryVolume, player.feed, stopped,
-						STYLES[self._style], self._speaker.get(key), *extra)
+						STYLES[self._style], self._speaker.get(key), *extra, **kw)
 				except self._naturalModule.Stopped:
 					return
 				except Exception:
@@ -564,11 +784,14 @@ class SynthDriver(_driver.SynthDriver):
 					self._failed[key] = time.monotonic()
 					# eSpeak's own "done" would end the sequence here: hold it.
 					hold, self._player.hold = self._player.hold, True
+					self._player.bypass_optimizer = False
 					try:
 						self._espeakSpeak(fallback)
 					finally:
 						self._player.hold = hold
 					_engine.isSpeaking = True
+				finally:
+					self._player.bypass_optimizer = False
 
 	def preview(self, key, language, text):
 		"""Read text with a natural voice now, in use or not (the panel's Listen)."""
@@ -586,6 +809,12 @@ class SynthDriver(_driver.SynthDriver):
 		if self._natural is not None:
 			self._natural.stop()
 
+	def _applyEspeakOptions(self):
+		opts = (_SMOOTH_HARMONICS if self._smoothHarmonics else 0) | (
+			_BETTER_PRONUNCIATION if self._betterPronunciation else 0
+		)
+		_engine.setParameter(_ESPEAK_OPTIONS, opts, 0)
+
 	def _get_betterPronunciation(self) -> bool:
 		return self._betterPronunciation
 
@@ -597,7 +826,49 @@ class SynthDriver(_driver.SynthDriver):
 		# as Android's setValue does under its synthesis lock.
 		self.cancel()
 		with _SPEAK_LOCK:
-			_engine.setParameter(_ESPEAK_OPTIONS, _BETTER_PRONUNCIATION if value else 0, 0)
+			self._applyEspeakOptions()
+
+	def _get_smoothHarmonics(self) -> bool:
+		return self._smoothHarmonics
+
+	def _set_smoothHarmonics(self, value: bool):
+		self._smoothHarmonics = bool(value)
+		self.cancel()
+		with _SPEAK_LOCK:
+			self._applyEspeakOptions()
+
+	def _get_pauseScale(self) -> int:
+		return self._pauseScale
+
+	def _set_pauseScale(self, value: int):
+		val = max(50, min(100, int(value)))
+		self._pauseScale = val
+		with _SPEAK_LOCK:
+			_engine.setParameter(_ESPEAK_PAUSE_SCALE, val, 0)
+
+	def _get_audioOptimizer(self) -> str:
+		return self._audioOptimizer
+
+	def _set_audioOptimizer(self, value: str):
+		self._audioOptimizer = value if value in AUDIO_OPTIMIZER_PROFILES else "off"
+
+	def _get_availableAudioOptimizers(self) -> OrderedDict:
+		return OrderedDict(
+			(k, StringParameterInfo(k, lbl()))
+			for k, lbl in _AUDIO_OPTIMIZER_LABELS.items()
+		)
+
+	def _get_phrasePauses(self) -> bool:
+		return self._phrasePauses
+
+	def _set_phrasePauses(self, value: bool):
+		self._phrasePauses = bool(value)
+
+	def _get_hinglish(self) -> bool:
+		return self._hinglish
+
+	def _set_hinglish(self, value: bool):
+		self._hinglish = bool(value)
 
 	@classmethod
 	def check(cls):

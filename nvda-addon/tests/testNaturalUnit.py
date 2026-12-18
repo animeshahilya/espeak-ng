@@ -175,13 +175,14 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(60, len(store.languages))
-			self.assertEqual(169, len(store.voices))
+			self.assertEqual(66, len(store.languages))
+			self.assertEqual(210, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
-			self.assertEqual(["ku_TR-berfin_renas-medium"], store.languages["ku"])
+			self.assertEqual(["ku_TR-berfin_renas-medium", "ku_TR-kurmanci-medium"], store.languages["ku"])
+			self.assertEqual("ku_TR-berfin_renas-medium", store.recommended("ku"))
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
 			self.assertEqual(["uz_UZ-cv30fd02-medium"], store.languages["uz"])
 			self.assertEqual("sw_KE-tiny_voca_f-medium", store.languages["sw"][0])
@@ -423,8 +424,12 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		logHandler.log = types.SimpleNamespace(error=lambda *a, **k: None, warning=lambda *a, **k: None, info=lambda *a, **k: None)
 		driverSetting = types.ModuleType("autoSettingsUtils.driverSetting")
 		driverSetting.BooleanDriverSetting = lambda *a, **k: object()
+		driverSetting.DriverSetting = lambda *a, **k: object()
+		driverSetting.NumericDriverSetting = lambda *a, **k: object()
 		autoSettings = types.ModuleType("autoSettingsUtils")
 		autoSettings.driverSetting = driverSetting
+		synthHandler = types.ModuleType("synthDriverHandler")
+		synthHandler.StringParameterInfo = lambda id, name: types.SimpleNamespace(id=id, displayName=name)
 
 		class DictLoader:
 			def __init__(self, attrs):
@@ -485,6 +490,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 
 		wx_mod = types.ModuleType("wx")
 		wx_mod.Panel = object
+		wx_mod.Dialog = object
 		gui_mod = types.ModuleType("gui")
 		gui_mod.guiHelper = types.SimpleNamespace()
 		gui_mod.settingsDialogs = types.SimpleNamespace(SettingsPanel=object, NVDASettingsDialog=object)
@@ -498,6 +504,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			"speech.commands": commands,
 			"autoSettingsUtils": autoSettings,
 			"autoSettingsUtils.driverSetting": driverSetting,
+			"synthDriverHandler": synthHandler,
 			"synthDrivers": synthDrivers,
 			"synthDrivers._espeak": nvda_engine,
 			"synthDrivers.espeak": nvda_driver,
@@ -839,11 +846,18 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		voice.render = lambda chunk, spd: (rendered_on.append((chunk, threading.get_ident())) or FakeTensor([0.1] * 200))
 
 		eng._speak(voice, "hello", 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False)
-		# Expect: first PCM (2 bytes), inter-chunk pause (2 * int(22050 * 0.12)), second PCM (2 bytes). No trailing pause!
-		expected_pause = bytes(2 * int(22050 * 0.12))
+		# Expect: first PCM (2 bytes), inter-chunk sentence pause (0.30 s, Android parity), second PCM (2 bytes). No trailing pause!
+		expected_pause = bytes(2 * int(22050 * 0.30))
 		self.assertEqual([b"\x64\x00", expected_pause, b"\x64\x00"], fed_chunks)
 		self.assertEqual(["first", "second"], [c for c, _t in rendered_on])
 		self.assertNotEqual(threading.get_ident(), rendered_on[1][1])
+
+		# Mid-sentence clause chunk uses 0.08 s pause, scaled by pause_scale.
+		fed_chunks.clear()
+		voice.chunks = lambda text: [("part1", False), ("part2", True)]
+		eng._speak(voice, "hello", 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False, pause_scale=50)
+		expected_clause_pause = bytes(2 * int(22050 * 0.08 * 0.5))
+		self.assertEqual([b"\x64\x00", expected_clause_pause, b"\x64\x00"], fed_chunks)
 
 		# Single-chunk utterance must emit zero pause bytes.
 		fed_chunks.clear()
@@ -987,6 +1001,273 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		plan = drv._plan(["Look at ", cmds.PitchCommand(offset=30), "THAT"])
 		drv._speakNatural(plan.parts[0][0], plan.parts[0][1], lambda: False)
 		self.assertEqual([("Look at ", True), ("THAT", False)], seen_cont)
+
+
+class ParityFeaturesTests(unittest.TestCase):
+	def test_catalog_matches_android_extra_and_pocket_voices(self):
+		root = os.path.dirname(os.path.dirname(HERE))
+		assets = os.path.join(root, "android", "assets", "piper")
+		with open(os.path.join(assets, "extra_voices.json"), encoding="utf-8") as f:
+			extra = json.load(f)
+		with open(os.path.join(assets, "pocket_voices.json"), encoding="utf-8") as f:
+			pocket = json.load(f)
+		with open(naturalStore.CATALOG, encoding="utf-8") as f:
+			nv = json.load(f)
+		for key in ("en_US-emma_f2-medium", "en_US-emma_m2-medium", "ru_RU-emma-medium", "en_US-pocket_alba-medium", "en_US-pocket_george-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
+			self.assertIn(key, nv["voices"])
+		missing = (set(extra) | set(pocket)) - set(nv["voices"])
+		self.assertEqual({"ur_PK-aegis_female-medium", "ur_PK-fasih-medium"}, missing)
+
+	def test_spellout_tashkeel_phrase_pauses_hinglish_and_lithuanian(self):
+		try:
+			import naturalText
+		except ImportError:
+			from synthDrivers.espeakAdvanced import naturalText
+		# CLDR Spellout for Hindi & English cardinals
+		hi_words = naturalText.number_words("hi")
+		en_words = naturalText.number_words("en")
+		self.assertIsNotNone(hi_words)
+		self.assertIsNotNone(en_words)
+		self.assertIn("सेब", hi_words("25 सेब"))
+		self.assertNotIn("25", hi_words("25 सेब"))
+		self.assertEqual("twenty five apples", en_words("25 apples"))
+		# Tashkeel vowel detection & windowing
+		self.assertTrue(naturalText.Tashkeel.is_vowelled("مَرْحَبًا"))
+		self.assertFalse(naturalText.Tashkeel.is_vowelled("مرحبا"))
+		# PhrasePauses
+		long_en = "We walked down the empty street yesterday and found a tiny coffee shop near the station"
+		self.assertEqual(
+			"We walked down the empty street yesterday, and found a tiny coffee shop near the station",
+			naturalText.phrase_pauses(long_en, "en"),
+		)
+		# Hinglish
+		out_h = naturalText.HinglishReader.process("aap kaise ho")
+		self.assertTrue(any(0x0900 <= ord(c) <= 0x097F for c in out_h))
+		# LithuanianPhonemes: vocative lengthening on mama + dictionary circumflex on labas
+		lt = naturalText.LithuanianPhonemes.shared()
+		self.assertIsNotNone(lt)
+		ipa = lt.sentence("mama, labas!", lambda w: {"mama": "mˈama", "labas": "lˈabas"}.get(w, w))
+		self.assertIn("ˈmaːːma", ipa)
+		self.assertIn("ˌlabas", ipa)
+
+	def test_split_and_alignment_protobuf_helpers(self):
+		try:
+			import naturalSplit
+		except ImportError:
+			from synthDrivers.espeakAdvanced import naturalSplit
+		# Build a minimal valid ModelProto -> GraphProto with encoder -> /dec/conv_pre -> decoder Conv + Ceil
+		def field_bytes(num, wire, payload):
+			return naturalSplit._varint((num << 3) | wire) + (
+				naturalSplit._varint(len(payload)) + payload if wire == 2 else payload
+			)
+
+		def make_node(name, op, inputs, outputs):
+			parts = [field_bytes(1, 2, x.encode()) for x in inputs]
+			parts += [field_bytes(2, 2, x.encode()) for x in outputs]
+			parts.append(field_bytes(3, 2, name.encode()))
+			parts.append(field_bytes(4, 2, op.encode()))
+			return b"".join(parts)
+
+		def make_vi(name):
+			return field_bytes(1, 2, name.encode())
+
+		n1 = make_node("/enc/dp", "Ceil", ["dur_raw"], ["durs"])
+		n2 = make_node("/enc/flow", "Add", ["durs"], ["z_p"])
+		n3 = make_node("/dec/conv_pre/Conv", "Conv", ["z_p"], ["h0"])
+		n4 = make_node("/dec/ups/ConvTranspose", "ConvTranspose", ["h0"], ["output"])
+		graph = b"".join([
+			field_bytes(11, 2, make_vi("input")),
+			field_bytes(1, 2, n1),
+			field_bytes(1, 2, n2),
+			field_bytes(1, 2, n3),
+			field_bytes(1, 2, n4),
+			field_bytes(12, 2, make_vi("output")),
+		])
+		model = field_bytes(7, 2, graph)
+		with tempfile.TemporaryDirectory() as td:
+			src = os.path.join(td, "model.onnx")
+			aligned = os.path.join(td, "aligned.onnx")
+			enc = os.path.join(td, "enc.onnx")
+			dec = os.path.join(td, "dec.onnx")
+			open(src, "wb").write(model)
+			self.assertTrue(naturalSplit.add_duration_output(src, aligned))
+			self.assertFalse(naturalSplit.add_duration_output(aligned, aligned + ".2"))
+			self.assertTrue(naturalSplit.split_vits(src, enc, dec))
+			self.assertTrue(os.path.isfile(enc) and os.path.isfile(dec))
+			self.assertGreater(os.path.getsize(enc), 0)
+			self.assertGreater(os.path.getsize(dec), 0)
+
+	def test_script_runs_sensitivity_and_script_overrides(self):
+		# Phrases absorbs single foreign word, keeps 2+ words
+		self.assertEqual(
+			[("en", "Hello दुनिया world")],
+			natural.script_runs("Hello दुनिया world", "en", sensitivity="phrases"),
+		)
+		self.assertEqual(
+			[("en", "Hello "), ("hi", "नमस्ते दुनिया "), ("en", "world")],
+			natural.script_runs("Hello नमस्ते दुनिया world", "en", sensitivity="phrases"),
+		)
+		# Script choice overrides Cyrillic -> uk
+		self.assertEqual(
+			[("en", "See "), ("uk", "Привіт світ")],
+			natural.script_runs("See Привіт світ", "en", script_choices={"cyr": "uk"}),
+		)
+
+	def test_dll_audio_optimizer_and_script_language(self):
+		import ctypes
+		dll_path = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced", "x64", "espeak-ng.dll")
+		if not os.path.isfile(dll_path):
+			self.skipTest("x64 DLL not built yet")
+		dll = ctypes.cdll.LoadLibrary(dll_path)
+		nv = natural._bind(dll)
+		self.assertIsNotNone(getattr(nv, "nv_audio_opt_open", None))
+		self.assertIsNotNone(getattr(nv, "nv_set_script_language", None))
+		ao = nv.nv_audio_opt_open(22050, 2, 175, 0)
+		self.assertTrue(ao)
+		samples = (ctypes.c_short * 256)(*[12000 if (i % 4 < 2) else -12000 for i in range(256)])
+		nv.nv_audio_opt_process(ao, samples, 256)
+		tail = (ctypes.c_short * 64)()
+		tail_n = nv.nv_audio_opt_finish(ao, tail, 64)
+		self.assertEqual(64, tail_n)
+		nv.nv_audio_opt_close(ao)
+
+	def test_store_import_voice_and_driver_plan_digits(self):
+		import types, zipfile
+		with tempfile.TemporaryDirectory() as td:
+			st = naturalStore.Store(td)
+			src_dir = os.path.join(td, "src")
+			os.makedirs(src_dir)
+			m_p = os.path.join(src_dir, "te_IN-custom_local-medium.onnx")
+			c_p = os.path.join(src_dir, "te_IN-custom_local-medium.onnx.json")
+			open(m_p, "wb").write(b"fake-onnx")
+			with open(c_p, "w", encoding="utf-8") as f:
+				json.dump({"phoneme_type": "text", "language": {"code": "te_IN", "family": "te"}, "phoneme_id_map": {}}, f)
+			key, _cfg = st.import_voice([m_p, c_p])
+			self.assertEqual("te_IN-custom_local-medium", key)
+			self.assertIn(key, st.installed())
+			# Zip import works too
+			z_p = os.path.join(src_dir, "ta_IN-zipvoice-medium.zip")
+			with zipfile.ZipFile(z_p, "w") as zf:
+				zf.writestr("ta_IN-zipvoice-medium.onnx", b"fake-ta-onnx")
+				zf.writestr("ta_IN-zipvoice-medium.onnx.json", json.dumps({"phoneme_type": "espeak", "language": {"code": "ta_IN", "family": "ta"}, "phoneme_id_map": {}}))
+			zkey, _ = st.import_voice(z_p)
+			self.assertEqual("ta_IN-zipvoice-medium", zkey)
+			# Reloading Store preserves imported voices
+			st2 = naturalStore.Store(td)
+			self.assertIn(key, st2.installed())
+			self.assertIn(zkey, st2.installed())
+
+		helper = DriverPlanAndPanelTests("_load_package_modules")
+		mod, _cmds, _ = helper._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "hi"
+		drv._switchLanguages = True
+		drv._voiceFor = lambda fam: "hi_IN-priyamvada-medium" if fam == "hi" else None
+		drv._readsLetters = lambda k: k == "hi_IN-priyamvada-medium"
+		drv._voiceSpeed = {}
+		drv._style = "natural"
+		drv._speaker = {}
+		drv._failed = {}
+		drv.pitch = 50
+		drv.volume = 100
+		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False, bypass_optimizer=False)
+		plan = drv._plan(["मेरे पास 25 सेब हैं"])
+		self.assertEqual(1, len(plan.parts))
+		self.assertIsInstance(plan.parts[0], list)
+
+		# espeakForCharacters=False lets lone char go to natural voice
+		drv._espeakForCharacters = False
+		plan_ch = drv._plan(["अ"])
+		self.assertEqual(1, len(plan_ch.parts))
+		self.assertIsInstance(plan_ch.parts[0], list)
+
+		# global naturalSpeed applies when per-voice speed is unset
+		drv._naturalSpeed = 125
+		seen_spd = []
+		drv._natural = type("N", (), {
+			"speak": staticmethod(lambda k, v, sr, spd, *a, **kw: seen_spd.append((spd, kw.get("pause_scale")))),
+			"stop": staticmethod(lambda: None),
+		})()
+		mod._engine.getParameter = lambda p, c=1: 175
+		drv._pauseScale = 75
+		drv._speakNatural("hi_IN-priyamvada-medium", [("text", "नमस्ते", "<s/>")], lambda: False)
+		self.assertAlmostEqual(1.25, seen_spd[0][0], places=4)
+		self.assertEqual(75, seen_spd[0][1])
+
+		# smoothHarmonics + betterPronunciation bitwise OR & pauseScale driver params
+		params_set = []
+		mod._engine.setParameter = lambda p, v, r=0: params_set.append((p, v))
+		drv._set_smoothHarmonics(True)
+		drv._set_betterPronunciation(True)
+		drv._set_pauseScale(80)
+		self.assertIn((8, 1), params_set)
+		self.assertIn((8, 3), params_set)
+		self.assertIn((11, 80), params_set)
+
+		# AudioOptimizer Player wrapper filters eSpeak audio & emits fade tail
+		dll_path = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced", "x64", "espeak-ng.dll")
+		if os.path.isfile(dll_path):
+			import ctypes
+			nv = natural._bind(ctypes.cdll.LoadLibrary(dll_path))
+			fed = []
+			real_p = type("R", (), {"samplesPerSec": 22050, "feed": staticmethod(lambda d, *a, **k: fed.append(d)), "idle": staticmethod(lambda: None)})()
+			pl = mod._Player(real_p, nv)
+			pl.prepare_utterance(2, 175, False)
+			raw_pcm = (ctypes.c_short * 256)(*[12000] * 256)
+			pl.feed(bytes(raw_pcm))
+			pl.idle()
+			self.assertEqual(2, len(fed))
+			self.assertEqual(128, len(fed[1]))
+			pl._close_ao()
+
+	def test_split_streaming_render_pieces(self):
+		import ctypes
+		pv = natural.PiperVoice.__new__(natural.PiperVoice)
+		pv.nv = None
+		pv.split = True
+		pv.decode_speed = 8.0
+		pv.noise = (1.0, 1.0)
+		pv.tashkeel = None
+		pv._lt = None
+		pv._spell = None
+		pv.config = type("Cfg", (), {
+			"key": "en_US-amy-medium", "sample_rate": 22050, "hop_length": 256,
+			"reads_letters": False, "length_scale": 1.0, "noise_scale": 0.667, "noise_w": 0.8,
+			"speaker": 0, "ids": {"^": [1], "_": [0], "$": [2], "a": [10], " ": [3], "b": [11]},
+			"spellings": [], "clusters": [], "lead_in": False, "short_chunks": False, "final_stop": False,
+		})()
+		pv.level = 0.15
+
+		class FakeTensor:
+			def __init__(self, floats, shape):
+				self.buf = (ctypes.c_float * len(floats))(*floats)
+				self.shape = shape
+			def info(self):
+				return self.shape, natural.FLOAT, ctypes.addressof(self.buf), len(self.buf)
+
+		# ids for "a b a" = [^, _, a, _,  , _, b, _,  , _, a, _, $] -> 13 tokens, 360 frames (~4.2s)
+		durs = [5.0, 5.0, 100.0, 5.0, 5.0, 5.0, 110.0, 5.0, 5.0, 5.0, 100.0, 5.0, 5.0]
+		lat = [0.25] * 360
+		pv.session = type("Enc", (), {
+			"inputs": ("input", "input_lengths", "scales"),
+			"outputs": ("z", "durations"),
+			"run": staticmethod(lambda feeds, outs=None: {"z": FakeTensor(lat, [1, 1, 360]), "durations": FakeTensor(durs, [1, len(durs)])}),
+		})()
+		decoded_spans = []
+		pv.decoder = type("Dec", (), {
+			"inputs": ("z",),
+			"outputs": ("output",),
+			"run": staticmethod(lambda feeds, outs=None: decoded_spans.append(feeds["z"].shape[2]) or {"output": FakeTensor([0.1] * (feeds["z"].shape[2] * 256), [1, 1, feeds["z"].shape[2] * 256])}),
+		})()
+		with mock.patch.object(natural.Tensor, "make", side_effect=lambda nv, tp, vals, shp: FakeTensor(list(vals) if tp == natural.FLOAT else [], shp)):
+			emitted = []
+			whole = pv.render_pieces("a b a", 1.0, 1.0, lambda t, f, l: emitted.append((t.info()[3], f, l)), lambda: False)
+		self.assertGreaterEqual(len(emitted), 2)
+		self.assertTrue(emitted[0][1])
+		self.assertTrue(emitted[-1][2])
+		self.assertGreater(whole.info()[3], 0)
 
 
 if __name__ == "__main__":

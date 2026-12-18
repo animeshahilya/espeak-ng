@@ -164,7 +164,7 @@ STYLE_LABELS = {
 	# Translators: a speaking style of natural voices.
 	"lively": lambda: _("Lively: more varied tone and rhythm"),
 }
-from . import VOICE_SPEEDS as SPEEDS  # noqa: E402
+from . import SWITCHING_SENSITIVITIES, VOICE_SPEEDS as SPEEDS  # noqa: E402
 SPEED_LABELS = {
 	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
 	60: lambda: _("Much slower than eSpeak"),
@@ -181,6 +181,72 @@ SPEED_LABELS = {
 	# Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
 	150: lambda: _("Much faster than eSpeak"),
 }
+SENSITIVITY_LABELS = {
+	"words": lambda: _("Every word (default)"),
+	"phrases": lambda: _("Phrases (2+ words)"),
+	"sentences": lambda: _("Whole sentences"),
+}
+WHEN_MIXED_CHOICES = (
+	("", lambda: _("Default switching")),
+	("espeak", lambda: _("Always eSpeak NG")),
+	("surrounding", lambda: _("Keep surrounding natural voice")),
+)
+SCRIPT_CHOICES = (
+	("latin", lambda: _("Latin script"), (("en-gb", "English (GB)"), ("en-in", "English (India)"), ("en-us", "English (US)"))),
+	("hi", lambda: _("Devanagari"), (("hi", "Hindi"), ("mr", "Marathi"), ("ne", "Nepali"), ("kok", "Konkani"))),
+	("bn", lambda: _("Bengali"), (("bn", "Bengali"), ("as", "Assamese"), ("bpy", "Bishnupriya Manipuri"))),
+	("ar", lambda: _("Arabic"), (("ar", "Arabic"), ("ur", "Urdu"), ("fa", "Persian"), ("ps", "Pashto"), ("sd", "Sindhi"), ("ckb", "Central Kurdish"), ("ug", "Uyghur"))),
+	("cyr", lambda: _("Cyrillic"), (("ru", "Russian"), ("uk", "Ukrainian"), ("be", "Belarusian"), ("bg", "Bulgarian"), ("mk", "Macedonian"), ("sr", "Serbian"))),
+	("el", lambda: _("Greek"), (("el", "Greek"), ("grc", "Ancient Greek"))),
+	("zh", lambda: _("Han (Chinese)"), (("cmn", "Mandarin"), ("yue", "Cantonese"))),
+	("eth", lambda: _("Ethiopic"), (("am", "Amharic"), ("ti", "Tigrinya"))),
+)
+
+
+class _MixedOptionsDialog(wx.Dialog):
+	"""Mixed-language sensitivity, script overrides, and per-language handling."""
+
+	def __init__(self, parent, lang_code):
+		super().__init__(parent, title=_("Mixed-language options"))
+		self._lang = lang_code
+		helper = guiHelper.BoxSizerHelper(self, orientation=wx.VERTICAL)
+		self.sensitivity = helper.addLabeledControl(
+			_("Switch language &for:"),
+			wx.Choice,
+			choices=[SENSITIVITY_LABELS[k]() for k in SWITCHING_SENSITIVITIES],
+		)
+		cur_sens = _driver.naturalOption("switchingSensitivity")
+		self.sensitivity.SetSelection(
+			SWITCHING_SENSITIVITIES.index(cur_sens) if cur_sens in SWITCHING_SENSITIVITIES else 0
+		)
+		self.whenMixed = helper.addLabeledControl(
+			_("When {language} appears in other text:").format(language=_languageName(lang_code)),
+			wx.Choice,
+			choices=[lbl() for _v, lbl in WHEN_MIXED_CHOICES],
+		)
+		wm_val = _driver.naturalOption("whenMixed").get(lang_code, "")
+		wm_keys = [v for v, _lbl in WHEN_MIXED_CHOICES]
+		self.whenMixed.SetSelection(wm_keys.index(wm_val) if wm_val in wm_keys else 0)
+		cur_scripts = _driver.naturalOption("scriptLanguages")
+		self._scriptCtrls = {}
+		for sk, sk_label, opts in SCRIPT_CHOICES:
+			choices = [_("eSpeak default")] + [lbl for _v, lbl in opts]
+			ctrl = helper.addLabeledControl(sk_label() + ":", wx.Choice, choices=choices)
+			vals = [""] + [v for v, _lbl in opts]
+			cur = cur_scripts.get(sk, "")
+			ctrl.SetSelection(vals.index(cur) if cur in vals else 0)
+			self._scriptCtrls[sk] = (ctrl, vals)
+		helper.addDialogDismissButtons(self.CreateButtonSizer(wx.OK | wx.CANCEL))
+		self.SetSizerAndFit(helper.sizer)
+		self.CenterOnParent()
+
+	def apply(self):
+		_driver.setNaturalOption("switchingSensitivity", SWITCHING_SENSITIVITIES[self.sensitivity.GetSelection()])
+		wm_val = WHEN_MIXED_CHOICES[self.whenMixed.GetSelection()][0]
+		_driver.setNaturalOption("whenMixed", wm_val or None, self._lang)
+		for sk, (ctrl, vals) in self._scriptCtrls.items():
+			chosen = vals[ctrl.GetSelection()]
+			_driver.setNaturalOption("scriptLanguages", chosen or None, sk)
 
 
 class NaturalVoicesPanel(SettingsPanel):
@@ -215,6 +281,19 @@ class NaturalVoicesPanel(SettingsPanel):
 		)))
 		self.switch.SetValue(_driver.naturalOption("switchLanguages"))
 		self.switch.Bind(wx.EVT_CHECKBOX, self._onSwitch)
+		self.charEspeak = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox matching Android's espeak_for_characters setting.
+			"Keep single letters on eSpea&k",
+		)))
+		self.charEspeak.SetValue(_driver.naturalOption("espeakForCharacters"))
+		self.charEspeak.Bind(wx.EVT_CHECKBOX, self._onCharEspeak)
+		self.globalSpeed = helper.addLabeledControl(
+			# Translators: global natural voice speed relative to eSpeak.
+			_("Natural voices s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
+		)
+		cur_gs = _driver.naturalOption("naturalSpeed")
+		self.globalSpeed.SetSelection(SPEEDS.index(cur_gs) if cur_gs in SPEEDS else SPEEDS.index(100))
+		self.globalSpeed.Bind(wx.EVT_CHOICE, self._onGlobalSpeed)
 		self.styleKeys = list(STYLE_LABELS)
 		self.style = helper.addLabeledControl(
 			# Translators: label of the speaking style choice in the natural voices panel.
@@ -235,6 +314,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		# Translators: a button in the natural voices panel.
 		self.download = buttons.addButton(self, label=_("&Download"))
+		# Translators: a button in the natural voices panel to import local voice files.
+		self.importBtn = buttons.addButton(self, label=_("&Import..."))
 		# Translators: a button in the natural voices panel: hear the selected voice.
 		self.listen = buttons.addButton(self, label=_("Lis&ten"))
 		# Translators: a button in the natural voices panel: this voice reads the language.
@@ -244,7 +325,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		helper.addItem(buttons)
 		self.speed = helper.addLabeledControl(
 			# Translators: label of the selected voice's own speed in the natural voices panel.
-			_("Voice s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
+			_("V&oice speed:"), wx.Choice,
+			choices=[_("Same as natural voices speed")] + [SPEED_LABELS[v]() for v in SPEEDS],
 		)
 		self.speed.Bind(wx.EVT_CHOICE, self._onSpeed)
 		self.speaker = helper.addLabeledControl(
@@ -253,12 +335,16 @@ class NaturalVoicesPanel(SettingsPanel):
 		)
 		self.speaker.Bind(wx.EVT_CHOICE, self._onSpeaker)
 		more = guiHelper.ButtonHelper(wx.HORIZONTAL)
+		# Translators: open mixed-language switching & script options dialog.
+		self.mixedBtn = more.addButton(self, label=_("&Mixed-language options..."))
 		# Translators: a button in the natural voices panel.
 		self.delete = more.addButton(self, label=_("De&lete voice"))
 		# Translators: a button in the natural voices panel.
 		self.deleteAll = more.addButton(self, label=_("Delete &all voices..."))
 		helper.addItem(more)
 		self.download.Bind(wx.EVT_BUTTON, self._onDownload)
+		self.importBtn.Bind(wx.EVT_BUTTON, self._onImport)
+		self.mixedBtn.Bind(wx.EVT_BUTTON, self._onMixedOptions)
 		self.listen.Bind(wx.EVT_BUTTON, self._onListen)
 		self.use.Bind(wx.EVT_BUTTON, self._onUse)
 		self.espeak.Bind(wx.EVT_BUTTON, self._onEspeak)
@@ -293,12 +379,16 @@ class NaturalVoicesPanel(SettingsPanel):
 	def _refresh(self):
 		store = _driver._store
 		code = self._code()
+		self.languages = sorted(store.languages, key=_languageName)
+		if code not in self.languages and self.languages:
+			code = self.languages[0]
 		chosen = _driver.assigned().get(code)
-		self.keys = list(store.languages[code])
+		rec = store.recommended(code) if hasattr(store, "recommended") else None
+		self.keys = list(store.languages.get(code, ()))
 		labels = []
 		for i, key in enumerate(self.keys):
 			notes = []
-			if i == 0:
+			if key == rec or (rec is None and i == 0 and store.voices.get(key, {}).get("kept")):
 				# Translators: the voice that reads a language best, in the natural voices panel.
 				notes.append(_("recommended"))
 			if key == chosen:
@@ -323,7 +413,9 @@ class NaturalVoicesPanel(SettingsPanel):
 			else:
 				target = selected if 0 <= selected < len(self.keys) else 0
 			self.voices.SetSelection(target)
-		self.language.SetString(self.language.GetSelection(), self._languageLabel(code))
+		if self.languages:
+			self.language.Set([self._languageLabel(c) for c in self.languages])
+			self.language.SetSelection(self.languages.index(code) if code in self.languages else 0)
 		self.enabled.SetValue(_driver.naturalVoices)
 		self._update()
 
@@ -331,17 +423,20 @@ class NaturalVoicesPanel(SettingsPanel):
 		key = self._key()
 		installed = bool(key) and _driver._store.is_installed(key)
 		ours = bool(_download) and _download.key == key
-		self.download.Enable(bool(key) and (ours or (not installed and not _download)))
+		entry = _driver._store.voices.get(key, {}) if key else {}
+		can_download = bool(entry.get("files"))
+		self.download.Enable(bool(key) and (ours or (can_download and not installed and not _download)))
 		# Translators: the Download button while that voice downloads.
 		self.download.SetLabel(_("Cancel &download") if ours else _("&Download"))
-		has_sample = bool(key) and bool(_driver._store.voices[key].get("sample_url"))
+		has_sample = bool(key) and bool(entry.get("sample_url"))
 		self.listen.Enable(installed or has_sample)
 		self.use.Enable(installed and _driver.assigned().get(self._code()) != key)
 		# The store is busy while a download runs.
 		self.delete.Enable(installed and not _download)
 		self.espeak.Enable(self._code() in _driver.assigned())
 		self.deleteAll.Enable(bool(_driver._store.installed()) and not _download)
-		self.speed.SetSelection(SPEEDS.index(_driver.naturalOption("voiceSpeed").get(key, 100)) if key else SPEEDS.index(100))
+		own_spd = _driver.naturalOption("voiceSpeed").get(key) if key else None
+		self.speed.SetSelection((SPEEDS.index(own_spd) + 1) if own_spd in SPEEDS else 0)
 		self.speed.Enable(installed)
 		self.speakerIds = []
 		labels = []
@@ -379,13 +474,77 @@ class NaturalVoicesPanel(SettingsPanel):
 		_driver.setNaturalOption("switchLanguages", self.switch.GetValue())
 
 	@_needsDriver
+	def _onCharEspeak(self, event):
+		_driver.setNaturalOption("espeakForCharacters", self.charEspeak.GetValue())
+
+	@_needsDriver
+	def _onGlobalSpeed(self, event):
+		_driver.setNaturalOption("naturalSpeed", SPEEDS[self.globalSpeed.GetSelection()])
+
+	@_needsDriver
 	def _onStyle(self, event):
 		_driver.setNaturalOption("style", self.styleKeys[self.style.GetSelection()])
 
 	@_needsDriver
 	def _onSpeed(self, event):
-		value = SPEEDS[self.speed.GetSelection()]
-		_driver.setNaturalOption("voiceSpeed", None if value == 100 else value, self._key())
+		idx = self.speed.GetSelection()
+		_driver.setNaturalOption("voiceSpeed", None if idx <= 0 else SPEEDS[idx - 1], self._key())
+
+	@_needsDriver
+	def _onImport(self, event):
+		dlg = wx.FileDialog(
+			self,
+			message=_("Import natural voice (.onnx + .onnx.json, or .zip)"),
+			wildcard=_("Voice files (*.onnx;*.onnx.json;*.bin;*.txt;*.ort;*.zip)|*.onnx;*.onnx.json;*.bin;*.txt;*.ort;*.zip|All files (*.*)|*.*"),
+			style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST,
+		)
+		try:
+			if dlg.ShowModal() != wx.ID_OK:
+				return
+			paths = dlg.GetPaths()
+		finally:
+			dlg.Destroy()
+		store = _driver._store
+
+		def work():
+			try:
+				key, _cfg = store.import_voice(paths)
+				fam = (store.voices.get(key, {}).get("language") or {}).get("family", "")
+				def done():
+					if fam and fam not in _driver.assigned():
+						_driver.assign(fam, key)
+					if not _driver.naturalVoices:
+						_driver.naturalVoices = True
+					panel = _livePanel()
+					if panel:
+						if fam and fam in store.languages:
+							panel.languages = sorted(store.languages, key=_languageName)
+							if fam in panel.languages:
+								panel.language.Set([panel._languageLabel(c) for c in panel.languages])
+								panel.language.SetSelection(panel.languages.index(fam))
+						panel._refresh()
+					panel_msg = _("{voice} imported").format(voice=_voiceName(key))
+					if panel:
+						panel._say(panel_msg)
+					else:
+						ui.message(panel_msg)
+				wx.CallAfter(done)
+			except Exception as e:
+				err = str(e)
+				log.error("Import natural voice failed", exc_info=True)
+				wx.CallAfter(lambda m=err: ui.message(_("Could not import voice: {error}").format(error=m)))
+
+		threading.Thread(target=work, name="espeakAdvanced.import", daemon=True).start()
+
+	@_needsDriver
+	def _onMixedOptions(self, event):
+		dlg = _MixedOptionsDialog(self, self._code())
+		try:
+			if dlg.ShowModal() == wx.ID_OK:
+				dlg.apply()
+				self._refresh()
+		finally:
+			dlg.Destroy()
 
 	@_needsDriver
 	def _onSpeaker(self, event):

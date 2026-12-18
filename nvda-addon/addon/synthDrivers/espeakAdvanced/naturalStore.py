@@ -21,6 +21,7 @@ import http.client
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import struct
@@ -46,6 +47,14 @@ ORT_AT = (171375657, 7192376, zipfile.ZIP_DEFLATED)
 _HERE = os.path.dirname(os.path.abspath(__file__))
 CATALOG = os.path.join(_HERE, "naturalVoices.json")
 _USER_AGENT = "eSpeakNGAdvanced-NVDA"
+
+_TASHKEEL_VOICES = frozenset({"ar_JO-kareem-medium", "ar_JO-clartts-medium"})
+_TASHKEEL_URL = (
+	"https://raw.githubusercontent.com/rhasspy/piper-phonemize/"
+	"ba3cc06c5248215928821f1393b2b854a936991a/etc/libtashkeel_model.ort"
+)
+_TASHKEEL_MD5 = "f0f21a44d226cd86430ddeaecea13125"
+SUPPORTED_KINDS = frozenset({"espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "pocket"})
 
 
 class Cancelled(Exception):
@@ -276,7 +285,56 @@ class Store:
 		self.languages = data["languages"]  # language code -> [keys], best first
 		self.voices = data["voices"]  # key -> entry
 		self.samples = data.get("samples", {})  # language code -> a sentence for Listen
+		self._recommended = data.get("recommended", {})
+		self._catalog_keys = frozenset(self.voices)
 		self._lock = threading.Lock()
+		self._load_imported()
+
+	def _load_imported(self):
+		if not os.path.isdir(self.voices_dir):
+			return
+		for key in sorted(os.listdir(self.voices_dir)):
+			if key in self.voices or not self.is_installed(key):
+				continue
+			marker = os.path.join(self.voice_dir(key), "imported")
+			if not os.path.isfile(marker):
+				continue
+			try:
+				with open(self.config_path(key), encoding="utf-8") as f:
+					cfg = json.load(f)
+			except (OSError, ValueError):
+				continue
+			self._register_imported(key, cfg)
+
+	def _register_imported(self, key, cfg):
+		lang_info = cfg.get("language") or {}
+		code = str(lang_info.get("code") or key.split("-")[0] or "en")
+		fam = str(lang_info.get("family") or code.replace("-", "_").split("_")[0].lower())
+		name = str(cfg.get("dataset") or (key.split("-")[1] if "-" in key else key))
+		entry = {
+			"language": {
+				"code": code,
+				"family": fam,
+				"region": lang_info.get("region", ""),
+				"name_english": lang_info.get("name_english") or fam,
+				"name_native": lang_info.get("name_native") or lang_info.get("name_english") or fam,
+				"country_english": lang_info.get("country_english", ""),
+			},
+			"source": name,
+			"license": "Local",
+			"base_url": "",
+			"files": {},
+			"imported": True,
+			"kept": False,
+		}
+		self.voices[key] = entry
+		self.languages.setdefault(fam, [])
+		if key not in self.languages[fam]:
+			self.languages[fam].append(key)
+
+	def recommended(self, lang):
+		"""Top graded voice key for a language, matching Android's recommendation."""
+		return self._recommended.get(lang)
 
 	def language_name(self, code):
 		"""English name of a catalog language from its bundled entries, or code."""
@@ -308,13 +366,13 @@ class Store:
 		"""[(url, md5, size, shared name)] the voice needs; shared names are content-addressed."""
 		entry = self.voices[key]
 		return [(entry["base_url"] + path, info["md5_digest"], info["size_bytes"], path.rsplit("/", 1)[1])
-			for path, info in entry["files"].items()]
+			for path, info in entry.get("files", {}).items()]
 
 	def download_bytes(self, key):
 		"""What installing the voice would download now (shared files already here count 0)."""
 		total = 0
 		entry = self.voices[key]
-		for path, info in list(entry["files"].items()) + list(entry.get("extra_files", {}).items()):
+		for path, info in list(entry.get("files", {}).items()) + list(entry.get("extra_files", {}).items()):
 			if not os.path.isfile(os.path.join(self.shared_dir, info["md5_digest"])):
 				total += info["size_bytes"]
 		if not os.path.isfile(self.runtime):
@@ -433,6 +491,8 @@ class Store:
 					)
 					if missing:
 						finished_bytes[0] += info["size_bytes"]
+				if key in _TASHKEEL_VOICES:
+					links["tashkeel.ort"] = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, track("tashkeel.ort", 0), cancel)
 				with open(os.path.join(folder, "files.json"), "w", encoding="utf-8") as f:
 					json.dump({n: os.path.basename(p) for n, p in links.items()}, f)
 				open(os.path.join(folder, "installed"), "w").close()
@@ -440,15 +500,156 @@ class Store:
 				shutil.rmtree(folder, ignore_errors=True)
 				raise
 
+	def ensure_tashkeel(self, key):
+		"""Fetch tashkeel.ort for an already-installed Arabic voice if missing."""
+		if key not in _TASHKEEL_VOICES or not self.is_installed(key):
+			return self.optional_path(key, "tashkeel.ort")
+		existing = self.optional_path(key, "tashkeel.ort")
+		if existing and os.path.isfile(existing):
+			return existing
+		with self._lock:
+			path = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, None, None)
+			files_json = os.path.join(self.voice_dir(key), "files.json")
+			try:
+				with open(files_json, encoding="utf-8") as f:
+					mapping = json.load(f)
+			except (OSError, ValueError):
+				mapping = {}
+			mapping["tashkeel.ort"] = os.path.basename(path)
+			with open(files_json, "w", encoding="utf-8") as f:
+				json.dump(mapping, f)
+			return path
+
 	def path(self, key, name):
 		"""The file a voice calls name (model.onnx, decoder.onnx, style.bin...)."""
 		with open(os.path.join(self.voice_dir(key), "files.json"), encoding="utf-8") as f:
 			return os.path.join(self.shared_dir, json.load(f)[name])
 
+	def optional_path(self, key, name):
+		"""Like path(), or a file inside the voice directory, or None if absent."""
+		try:
+			with open(os.path.join(self.voice_dir(key), "files.json"), encoding="utf-8") as f:
+				mapped = json.load(f).get(name)
+			if mapped:
+				candidate = os.path.join(self.shared_dir, mapped)
+				if os.path.isfile(candidate):
+					return candidate
+		except (OSError, ValueError):
+			pass
+		local = os.path.join(self.voice_dir(key), name)
+		return local if os.path.isfile(local) else None
+
+	def _store_shared(self, src_path):
+		os.makedirs(self.shared_dir, exist_ok=True)
+		md5 = _digest(src_path, "md5")
+		dest = os.path.join(self.shared_dir, md5)
+		if not os.path.isfile(dest):
+			part = dest + ".part"
+			try:
+				shutil.copyfile(src_path, part)
+				os.replace(part, dest)
+			except BaseException:
+				try:
+					os.remove(part)
+				except OSError:
+					pass
+				raise
+		return dest
+
+	def import_voice(self, paths):
+		"""Import a local voice from file paths (.onnx + .onnx.json + companions) or a .zip archive.
+
+		Mirrors Android's VoiceImport: validates config, stores files content-addressed
+		under shared/, registers the voice locally, and returns (key, cfg).
+		"""
+		if isinstance(paths, (str, os.PathLike)):
+			paths = [os.fspath(paths)]
+		else:
+			paths = [os.fspath(p) for p in paths]
+		if not paths:
+			raise ValueError("No files selected")
+		extracted_dir = None
+		try:
+			if len(paths) == 1 and paths[0].lower().endswith(".zip"):
+				import tempfile
+				extracted_dir = tempfile.mkdtemp(prefix="espeak_import_")
+				extracted = []
+				with zipfile.ZipFile(paths[0], "r") as zf:
+					for info in zf.infolist():
+						if info.is_dir():
+							continue
+						base = os.path.basename(info.filename.replace("\\", "/"))
+						if not base:
+							continue
+						out_p = os.path.join(extracted_dir, base)
+						with zf.open(info) as src, open(out_p, "wb") as dst:
+							shutil.copyfileobj(src, dst)
+						extracted.append(out_p)
+				paths = extracted
+			by_name = {os.path.basename(p).lower(): p for p in paths}
+			cfg_src = by_name.get("model.onnx.json") or next(
+				(p for p in paths if p.lower().endswith(".onnx.json")), None
+			)
+			onnx_src = by_name.get("model.onnx") or next(
+				(p for p in paths if p.lower().endswith(".onnx") and os.path.basename(p).lower() != "decoder.onnx"),
+				None,
+			)
+			if not cfg_src or not onnx_src:
+				raise ValueError("Need both a .onnx model file and its .onnx.json config")
+			with open(cfg_src, encoding="utf-8") as f:
+				cfg = json.load(f)
+			kind = cfg.get("phoneme_type", "espeak")
+			if kind not in SUPPORTED_KINDS:
+				raise ValueError(f"Unsupported phoneme_type: {kind}")
+			stem = os.path.basename(onnx_src)[:-5]
+			raw_key = stem if "-" in stem else f"{(cfg.get('language') or {}).get('code', 'local')}-{stem}-medium"
+			key = re.sub(r"[^A-Za-z0-9._-]", "_", raw_key) or "local_voice"
+			with self._lock:
+				base_key = key
+				n = 2
+				while key in self._catalog_keys or self.is_installed(key):
+					if key not in self._catalog_keys and os.path.isfile(os.path.join(self.voice_dir(key), "imported")):
+						break
+					key = f"{base_key}_{n}"
+					n += 1
+				folder = self.voice_dir(key)
+				os.makedirs(folder, exist_ok=True)
+				try:
+					links = {"model.onnx": self._store_shared(onnx_src)}
+					comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "tashkeel.ort"}
+					comp_names.update((cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {}).keys())
+					for comp in sorted(comp_names):
+						src_comp = by_name.get(comp.lower())
+						if src_comp:
+							links[comp] = self._store_shared(src_comp)
+					shutil.copyfile(cfg_src, self.config_path(key))
+					with open(os.path.join(folder, "files.json"), "w", encoding="utf-8") as f:
+						json.dump({n: os.path.basename(p) for n, p in links.items()}, f)
+					with open(os.path.join(folder, "imported"), "w", encoding="utf-8") as f:
+						f.write(os.path.basename(onnx_src))
+					open(os.path.join(folder, "installed"), "w").close()
+					self._register_imported(key, cfg)
+				except BaseException:
+					shutil.rmtree(folder, ignore_errors=True)
+					raise
+			return key, cfg
+		finally:
+			if extracted_dir:
+				shutil.rmtree(extracted_dir, ignore_errors=True)
+
 	def remove(self, key):
 		"""Delete a voice, and shared files no other installed voice uses."""
 		with self._lock:
 			shutil.rmtree(self.voice_dir(key), ignore_errors=True)
+			if key not in self._catalog_keys:
+				entry = self.voices.pop(key, None)
+				if entry:
+					fam = (entry.get("language") or {}).get("family", "")
+					lst = self.languages.get(fam)
+					if lst and key in lst:
+						lst.remove(key)
+						if not lst:
+							self.languages.pop(fam, None)
 			used = set()
 			for other in self.installed():
 				try:

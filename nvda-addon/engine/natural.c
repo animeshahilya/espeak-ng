@@ -109,6 +109,7 @@ NV_API void *nv_open(const wchar_t *model, int threads, const wchar_t *optimized
 	TRY(ort->CreateSessionOptions(&o));
 	TRY(ort->SetIntraOpNumThreads(o, threads));
 	TRY(ort->SetInterOpNumThreads(o, 1));
+	TRY(ort->DisableMemPattern(o));
 	/* Threads spin during a run but stop at its end, not after every run. */
 	TRY(ort->AddSessionConfigEntry(o, "session.force_spinning_stop", "1"));
 	const int have = optimized != NULL && GetFileAttributesW(optimized) != INVALID_FILE_ATTRIBUTES;
@@ -208,6 +209,10 @@ NV_API int nv_run(void *session, int n_in, const char **in_names, void **inputs,
 	OrtRunOptions *run = NULL;
 	OrtStatus *s = ort->CreateRunOptions(&run);
 	if (s) { set_error(s, err, errlen); return -1; }
+	{
+		OrtStatus *sr = ort->AddRunConfigEntry(run, "memory.enable_memory_arena_shrinkage", "cpu:0");
+		if (sr) ort->ReleaseStatus(sr);
+	}
 	EnterCriticalSection(&run_lock);
 	running = run;
 	LeaveCriticalSection(&run_lock);
@@ -524,4 +529,236 @@ NV_API void nv_treble_cut(float *a, int n, int sample_rate)
 		y1 = y;
 		a[i] = (float)y;
 	}
+}
+
+NV_API int nv_set_script_language(const char *script, const char *language)
+{
+	if (!script) return -1;
+	return espeak_SetScriptLanguage(script, language ? language : "") == EE_OK ? 0 : -1;
+}
+
+/*
+ * eSpeak audio conditioning (Android AudioOptimizer parity): glottal spectral
+ * tilt with ZCR sibilant bypass, rate-adaptive tilt scaling, 2.5-5 kHz
+ * presence, 180 Hz warmth, dynamic loudness leveler, true-peak clip guard,
+ * slew limiter, and 64-sample Hann boundary de-clicker.
+ */
+enum { AO_DECLICK_SAMPLES = 64 };
+
+typedef struct {
+	int sample_rate;
+	int profile; /* 1=gentle/subtle, 2=balanced, 3=full/warm */
+	int single_char;
+	float base_glottal_blend;
+	float glottal_tilt_scaled_blend;
+	float presence_scaled_blend;
+	float warmth_scaled_blend;
+	float presence_drive;
+	float warmth_drive;
+	float leveler_max_gain;
+	float presence_hp_alpha;
+	float presence_lp_alpha;
+	float warmth_alpha;
+	float glottal_alpha;
+	float zcr_alpha;
+	float level_env_alpha;
+	float gain_smooth_alpha;
+	float fade_in[AO_DECLICK_SAMPLES];
+	float fade_out[AO_DECLICK_SAMPLES];
+	float prev_input;
+	float prev_high_pass;
+	float presence_band;
+	float prev_presence_band;
+	float warmth_low_pass;
+	float prev_warmth_low_pass;
+	float glottal_low_pass;
+	float prev_raw;
+	float zcr_env;
+	float level_env;
+	float leveler_gain;
+	float smoothed_gain;
+	float prev_output;
+	int samples_processed;
+} nv_audio_opt_t;
+
+static float ao_fast_tanh(float x)
+{
+	if (x <= -6.0f) return -1.0f;
+	if (x >= 6.0f) return 1.0f;
+	const float x2 = x * x;
+	const float x4 = x2 * x2;
+	const float x6 = x4 * x2;
+	const float num = x * (135135.0f + 17325.0f * x2 + 378.0f * x4 + x6);
+	const float den = 135135.0f + 62370.0f * x2 + 3150.0f * x4 + 28.0f * x6;
+	return num / den;
+}
+
+static float ao_one_pole_alpha(double corner_hz, int sr)
+{
+	return (float)(1.0 - exp(-2.0 * 3.14159265358979323846 * corner_hz / (double)sr));
+}
+
+static float ao_scaled_alpha(float ref_alpha, int sr)
+{
+	float v = ref_alpha * 44100.0f / (float)sr;
+	if (v < 0.0f) return 0.0f;
+	if (v > 1.0f) return 1.0f;
+	return v;
+}
+
+NV_API void nv_audio_opt_reset(void *handle, int wpm, int single_char)
+{
+	nv_audio_opt_t *o = (nv_audio_opt_t *)handle;
+	if (!o) return;
+	float rate_damping = 1.0f;
+	if (wpm > 200) {
+		float progress = (float)(wpm - 200) / 400.0f;
+		if (progress > 1.0f) progress = 1.0f;
+		rate_damping = 1.0f - progress * 0.65f;
+	}
+	o->glottal_tilt_scaled_blend = o->base_glottal_blend * rate_damping;
+	o->single_char = single_char ? 1 : 0;
+	o->prev_input = 0.0f;
+	o->prev_high_pass = 0.0f;
+	o->presence_band = 0.0f;
+	o->prev_presence_band = 0.0f;
+	o->warmth_low_pass = 0.0f;
+	o->prev_warmth_low_pass = 0.0f;
+	o->glottal_low_pass = 0.0f;
+	o->prev_raw = 0.0f;
+	o->zcr_env = 0.0f;
+	o->level_env = 0.0f;
+	o->leveler_gain = 1.0f;
+	o->smoothed_gain = 1.0f;
+	o->prev_output = 0.0f;
+	o->samples_processed = 0;
+}
+
+NV_API void *nv_audio_opt_open(int sample_rate, int profile, int wpm, int single_char)
+{
+	if (sample_rate <= 0 || profile <= 0) return NULL;
+	nv_audio_opt_t *o = (nv_audio_opt_t *)calloc(1, sizeof(nv_audio_opt_t));
+	if (!o) return NULL;
+	o->sample_rate = sample_rate;
+	o->profile = profile;
+	float p_blend = 0.08f, w_blend = 0.28f, g_blend = 0.35f, max_gain = 1.4f;
+	if (profile == 1) {
+		p_blend = 0.04f; w_blend = 0.16f; g_blend = 0.20f; max_gain = 1.2f;
+	} else if (profile >= 3) {
+		p_blend = 0.12f; w_blend = 0.36f; g_blend = 0.45f; max_gain = 1.6f;
+	}
+	o->base_glottal_blend = g_blend;
+	o->presence_scaled_blend = 32768.0f * p_blend;
+	o->warmth_scaled_blend = 32768.0f * w_blend;
+	o->presence_drive = 5.0f / 32768.0f;
+	o->warmth_drive = 7.0f / 32768.0f;
+	o->leveler_max_gain = max_gain;
+	const double pi = 3.14159265358979323846;
+	double p_low = 2500.0 < 0.35 * sample_rate ? 2500.0 : 0.35 * sample_rate;
+	double p_high = 5000.0 < 0.45 * sample_rate ? 5000.0 : 0.45 * sample_rate;
+	if (p_high <= p_low) p_high = p_low + 10.0;
+	o->presence_hp_alpha = (float)exp(-2.0 * pi * p_low / (double)sample_rate);
+	o->presence_lp_alpha = ao_one_pole_alpha(p_high, sample_rate);
+	o->warmth_alpha = ao_one_pole_alpha(180.0, sample_rate);
+	double glottal_hz = 1200.0 < 0.45 * sample_rate ? 1200.0 : 0.45 * sample_rate;
+	o->glottal_alpha = ao_one_pole_alpha(glottal_hz, sample_rate);
+	o->zcr_alpha = ao_scaled_alpha(0.04f, sample_rate);
+	o->level_env_alpha = ao_scaled_alpha(0.0005f, sample_rate);
+	o->gain_smooth_alpha = ao_scaled_alpha(0.0003f, sample_rate);
+	for (int i = 0; i < AO_DECLICK_SAMPLES; i++) {
+		float f = 0.5f * (1.0f - (float)cos(pi * (double)i / (double)(AO_DECLICK_SAMPLES - 1)));
+		o->fade_in[i] = f;
+		o->fade_out[i] = 1.0f - f;
+	}
+	nv_audio_opt_reset(o, wpm, single_char);
+	return o;
+}
+
+NV_API void nv_audio_opt_process(void *handle, short *samples, int count)
+{
+	nv_audio_opt_t *o = (nv_audio_opt_t *)handle;
+	if (!o || !samples || count <= 0) return;
+	for (int i = 0; i < count; i++) {
+		float s = (float)samples[i];
+		if (o->samples_processed < AO_DECLICK_SAMPLES) {
+			s *= o->fade_in[o->samples_processed++];
+		}
+		if (!o->single_char) {
+			float abs_s = fabsf(s);
+			o->level_env += o->level_env_alpha * (abs_s - o->level_env);
+			float denom = o->level_env < 1.0f ? 1.0f : o->level_env;
+			float tgt = 9000.0f / denom;
+			if (tgt < 0.85f) tgt = 0.85f;
+			if (tgt > o->leveler_max_gain) tgt = o->leveler_max_gain;
+			o->leveler_gain += o->gain_smooth_alpha * (tgt - o->leveler_gain);
+			s *= o->leveler_gain;
+		}
+		{
+			int cross = (s >= 0.0f && o->prev_raw < 0.0f) || (s < 0.0f && o->prev_raw >= 0.0f);
+			o->prev_raw = s;
+			o->zcr_env += o->zcr_alpha * ((cross ? 1.0f : 0.0f) - o->zcr_env);
+			float bypass = 0.0f;
+			if (o->zcr_env >= 0.28f) bypass = 1.0f;
+			else if (o->zcr_env > 0.16f) bypass = (o->zcr_env - 0.16f) / (0.28f - 0.16f);
+			float eff_blend = o->glottal_tilt_scaled_blend * (1.0f - bypass);
+			o->glottal_low_pass += o->glottal_alpha * (s - o->glottal_low_pass);
+			s = (1.0f - eff_blend) * s + eff_blend * o->glottal_low_pass;
+		}
+		{
+			float hp = o->presence_hp_alpha * (o->prev_high_pass + s - o->prev_input);
+			o->prev_input = s;
+			o->prev_high_pass = hp;
+			o->presence_band += o->presence_lp_alpha * (hp - o->presence_band);
+			float mid = (o->prev_presence_band + o->presence_band) * 0.5f;
+			float sat = (ao_fast_tanh(mid * o->presence_drive) + ao_fast_tanh(o->presence_band * o->presence_drive)) * 0.5f;
+			s += sat * o->presence_scaled_blend;
+			o->prev_presence_band = o->presence_band;
+		}
+		{
+			o->warmth_low_pass += o->warmth_alpha * (s - o->warmth_low_pass);
+			float mid = (o->prev_warmth_low_pass + o->warmth_low_pass) * 0.5f;
+			float sat = (ao_fast_tanh(mid * o->warmth_drive) + ao_fast_tanh(o->warmth_low_pass * o->warmth_drive)) * 0.5f;
+			s += sat * o->warmth_scaled_blend;
+			o->prev_warmth_low_pass = o->warmth_low_pass;
+		}
+		{
+			float abs_s = fabsf(s);
+			float tgt = abs_s > 30000.0f ? (30000.0f / abs_s) : 1.0f;
+			o->smoothed_gain = tgt < o->smoothed_gain ? tgt : (o->smoothed_gain + 0.01f * (tgt - o->smoothed_gain));
+			s *= o->smoothed_gain;
+		}
+		{
+			float d = s - o->prev_output;
+			if (d > 28000.0f) s = o->prev_output + 28000.0f;
+			else if (d < -28000.0f) s = o->prev_output - 28000.0f;
+			o->prev_output = s;
+		}
+		int v = (int)s;
+		if (v < -32768) v = -32768;
+		if (v > 32767) v = 32767;
+		samples[i] = (short)v;
+	}
+}
+
+NV_API int nv_audio_opt_finish(void *handle, short *out_tail, int max_samples)
+{
+	nv_audio_opt_t *o = (nv_audio_opt_t *)handle;
+	if (!o || !out_tail || max_samples < AO_DECLICK_SAMPLES || fabsf(o->prev_output) < 16.0f) {
+		if (o) o->prev_output = 0.0f;
+		return 0;
+	}
+	const float last = o->prev_output;
+	for (int i = 0; i < AO_DECLICK_SAMPLES; i++) {
+		int v = (int)lroundf(last * o->fade_out[i]);
+		if (v < -32768) v = -32768;
+		if (v > 32767) v = 32767;
+		out_tail[i] = (short)v;
+	}
+	o->prev_output = 0.0f;
+	return AO_DECLICK_SAMPLES;
+}
+
+NV_API void nv_audio_opt_close(void *handle)
+{
+	if (handle) free(handle);
 }

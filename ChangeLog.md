@@ -15,8 +15,10 @@ The espeak-ng project is a fork of the espeak project.
    *  Natural voices no longer stay silent when falling back to eSpeak on text they cannot speak directly, skip punctuation-only clicks across all voice types, remember cached phrases across speaking style changes, adjust Pocket sentence splitting with speed, and stop colliding with ongoing audio delivery or writing extra audio after playback rejects data.
    *  Android voice import now supports additional portable voice formats.
 *  **NVDA add-on**:
-   *  Added the Emma English and Russian natural voices.
-   *  Natural voices now pre-render the next phrase while speaking, warm up voices on load, share model memory across voices using the same model file, keep common phrases cached between restarts, trim breath noise and shorten overlong mid-sentence pauses, balance loudness across clauses and speakers without sudden volume dips, keep smoother intonation across inline pitch or rate changes, and land straight on the chosen voice when switching languages in settings.
+   *  Added the full natural voice catalog matching Android (including all Pocket English, Hindi Kitten, Emma, Swiss German, and regional Indian voices), with recommended voices listed first.
+   *  Added local voice file and archive import, Arabic automatic vowel marks, native Lithuanian pronunciation rules, and in-voice number reading for Indian and English character voices so numbers no longer switch back to eSpeak.
+   *  Added reading pace control, smoother harmonics, audio enhancer profiles, phrase pauses, Romanized Hindi (Hinglish) reading, a global natural voices speed control, an option to read single letters with natural voices, and mixed-language switching sensitivity and script language options.
+   *  Natural voices now pre-render the next phrase while speaking, warm up voices on load, stream long sentences piece by piece for faster first sound, keep more loaded voices ready for language switches, use lower-memory session settings, share model memory across voices using the same model file, keep common phrases cached between restarts, trim breath noise and match Android pause timing, balance loudness across clauses and speakers without sudden volume dips, keep smoother intonation across inline pitch or rate changes, and land straight on the chosen voice when switching languages in settings.
    *  Preview recordings stop cleanly when settings close or voices are deleted, and "Delete all voices" now reports the actual disk space used by installed voices.
 
 ### 2.17 (Android and NVDA add-on)

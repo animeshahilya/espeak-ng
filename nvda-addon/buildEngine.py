@@ -103,7 +103,8 @@ def build_dll(vcvarsall, arch, ort_include=None):
 PIPER_ASSETS = os.path.join(REPO, "android", "assets", "piper")
 # Beside the kept voices, as in the Android app: English tiny-voca.
 EXTRA_KEYS = {"en": ["en_US-tiny_voca_f2-medium", "en_US-tiny_voca_m2-medium"]}
-KINDS = ("espeak", "text", "kitten", "paradee", "tiny_voca", "pocket")
+KINDS = ("espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "pocket")
+ONLY_KEPT = {"ur"}
 
 
 # Android resource folders for languages whose code differs there.
@@ -151,24 +152,50 @@ def sample_url(key, entry):
 
 
 def write_catalog():
-	"""naturalVoices.json: the Android app's graded voices, best first per language."""
+	"""naturalVoices.json: all Android catalog voices, graded kept ones first per language."""
 	def load(name):
 		with open(os.path.join(PIPER_ASSETS, name), encoding="utf-8") as f:
 			return json.load(f)
 
 	entries = {**load("extra_voices.json"), **load("pocket_voices.json")}
-	languages, voices = {}, {}
-	for lang, keys in load("kept_voices.json").items():
+	kept = load("kept_voices.json")
+	kept_set = {k for keys in kept.values() for k in keys}
+	languages, voices, recommended = {}, {}, {}
+
+	def add_entry(lang, key):
+		entry = entries.get(key)
+		if entry is None:
+			return
+		v = {k: entry[k] for k in ("language", "base_url", "source", "license", "files") if k in entry}
+		if "extra_files" in entry:
+			v["extra_files"] = entry["extra_files"]
+		v["sample_url"] = sample_url(key, entry)
+		v["kept"] = key in kept_set
+		voices[key] = v
+		languages.setdefault(lang, [])
+		if key not in languages[lang]:
+			languages[lang].append(key)
+
+	for lang, keys in kept.items():
+		if keys:
+			recommended[lang] = keys[0]
 		for key in keys + EXTRA_KEYS.get(lang, []):
-			entry = entries[key]
-			voices[key] = {k: entry[k] for k in ("language", "base_url", "source", "license", "files")}
-			if "extra_files" in entry:
-				voices[key]["extra_files"] = entry["extra_files"]
-			voices[key]["sample_url"] = sample_url(key, entry)
-			languages.setdefault(lang, []).append(key)
-	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items()}
+			add_entry(lang, key)
+	for key in sorted(entries):
+		if key in voices:
+			continue
+		lang = (entries[key].get("language") or {}).get("family", "")
+		if not lang:
+			continue
+		if lang in ONLY_KEPT and key not in kept_set:
+			continue
+		add_entry(lang, key)
+	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items() if keys}
 	with open(os.path.join(PACKAGE, "naturalVoices.json"), "w", encoding="utf-8", newline="\n") as f:
-		json.dump({"languages": languages, "voices": voices, "samples": samples}, f, ensure_ascii=False, indent="\t", sort_keys=True)
+		json.dump(
+			{"languages": languages, "voices": voices, "samples": samples, "recommended": recommended},
+			f, ensure_ascii=False, indent="\t", sort_keys=True,
+		)
 		f.write("\n")
 	return len(voices)
 
@@ -183,6 +210,11 @@ def main():
 		sys.exit(f"Cannot clear {target} (NVDA running with the add-on installed?): "
 		         "close NVDA and re-run")
 	shutil.copytree(data, target)
+	android_data = os.path.join(REPO, "android", "data")
+	for sub in ("numbers", "lithuanian", "hinglish"):
+		src_sub = os.path.join(android_data, sub)
+		if os.path.isdir(src_sub):
+			shutil.copytree(src_sub, os.path.join(target, sub), dirs_exist_ok=True)
 	# Natural voices are for 64-bit NVDA only (ONNX Runtime's x64 DLL).
 	ort_include = fetch_ort_headers()
 	for arch, folder in (("x64", "x64"), ("x86", "x86")):

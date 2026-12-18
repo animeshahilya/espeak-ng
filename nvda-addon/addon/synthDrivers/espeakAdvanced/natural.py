@@ -23,11 +23,21 @@ import random
 import re
 import struct
 import threading
+import time
 import unicodedata
 import zlib
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import POINTER, byref, c_char_p, c_float, c_int, c_int64, c_longlong, c_short, c_void_p, c_wchar_p
+
+try:
+	from . import naturalSplit, naturalText
+except ImportError:
+	import naturalSplit
+	import naturalText
+
+phrase_pauses = naturalText.phrase_pauses
+hinglish_process = naturalText.HinglishReader.process
 
 FLOAT, INT64 = 1, 7
 _ERR = 512
@@ -70,6 +80,12 @@ def _bind(dll):
 	optional = {
 		"nv_trim_speech": (None, [c_void_p, c_int, c_int, c_int, POINTER(c_int), POINTER(c_int)]),
 		"nv_cut_pauses": (c_int, [c_void_p, c_int, c_int, c_int]),
+		"nv_set_script_language": (c_int, [c_char_p, c_char_p]),
+		"nv_audio_opt_open": (c_void_p, [c_int, c_int, c_int, c_int]),
+		"nv_audio_opt_reset": (None, [c_void_p, c_int, c_int]),
+		"nv_audio_opt_process": (None, [c_void_p, c_void_p, c_int]),
+		"nv_audio_opt_finish": (c_int, [c_void_p, c_void_p, c_int]),
+		"nv_audio_opt_close": (None, [c_void_p]),
 	}
 	for name, (res, args) in optional.items():
 		f = getattr(dll, name, None)
@@ -223,6 +239,7 @@ _HISSY = {
 _FINAL_STOP = {"el_GR-rapunzelina-medium", "en_US-hfc_female-medium", "en_US-amy-medium", "en_IN-rahul-medium", "en_IN-rahul-compact"}
 _SHORT_CHUNKS = {"en_IN-rahul-medium", "en_IN-rahul-compact"}
 _NORMAL_SPEED_SHORT_INPUT = {"en_IN-rahul-medium", "en_IN-rahul-compact"}
+_TASHKEEL = frozenset({"ar_JO-kareem-medium", "ar_JO-clartts-medium"})
 _DEFAULT_SPEAKER = {
 	"af_ZA-google-medium": 7,
 	"ku_TR-berfin_renas-medium": 1,
@@ -273,6 +290,7 @@ class Config:
 		self.final_stop = key in _FINAL_STOP
 		self.short_chunks = key in _SHORT_CHUNKS
 		self.normal_speed_short_input = key in _NORMAL_SPEED_SHORT_INPUT
+		self.tashkeel = key in _TASHKEEL
 
 	@property
 	def reads_letters(self):
@@ -443,7 +461,27 @@ def doubled_stops(voice, raw):
 	return _LONG_STOP.sub(r"\1\1\2", raw)
 
 
-def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
+def _phonemize_word_fn(nv, voice):
+	def word_ipa(w):
+		if not w:
+			return ""
+		ptr = nv.nv_phonemize((voice or "lt").encode(), w.encode("utf-8", "ignore"), 0)
+		if not ptr:
+			return ""
+		try:
+			raw = ctypes.string_at(ptr).decode("utf-8", "replace")
+		finally:
+			nv.nv_free(ptr)
+		parts = []
+		for rec in raw.split(RECORD_SEP):
+			fields = rec.split(FIELD_SEP)
+			if len(fields) >= 4:
+				parts.append(fields[3].strip(".,!?;: "))
+		return " ".join(p for p in parts if p)
+	return word_ipa
+
+
+def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_transform=None):
 	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
 	ptr = nv.nv_phonemize((voice or "en").encode(), text.encode("utf-8", "ignore"), tie)
 	if not ptr:
@@ -459,6 +497,12 @@ def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0):
 		if len(fields) < 4:
 			continue
 		ends, clause = fields[0] == "S", fields[3]
+		if clause_transform is not None:
+			try:
+				s_i, e_i = int(fields[1]), int(fields[2])
+				clause = clause_transform(text[s_i:e_i], ends)
+			except Exception:
+				pass
 		if cap and ipa and len(ipa) + len(clause) > cap:
 			chunks.append((ipa, False))
 			ipa = ""
@@ -626,6 +670,108 @@ class Voice:
 
 class PiperVoice(Voice):
 	uses_noise = True
+	_DECODE_OVERLAP = 12
+	_FIRST_PIECE_S = 0.3
+	_MIN_PIECE_S = 1.0
+	_DECODE_SPEED_MARGIN = 0.7
+
+	def __init__(self, nv, config, files, threads, opener=Session):
+		self.decoder = None
+		self.split = False
+		self.decode_speed = 0.0
+		self.tashkeel = None
+		self._lt = None
+		self._spell = naturalText.number_words(config.family) if config.reads_letters else None
+		self._opener = opener
+		self.nv, self.config, self.files = nv, config, files
+		self._threads = threads
+		self._open_model(files("model.onnx"), threads)
+		if config.tashkeel:
+			try:
+				tpath = files("tashkeel.ort")
+			except Exception:
+				tpath = None
+			if tpath and os.path.isfile(tpath):
+				try:
+					self.tashkeel = opener(self.nv, tpath, threads, None, False)
+				except Exception:
+					self.tashkeel = None
+		if config.kind == "lithuanian":
+			self._lt = naturalText.LithuanianPhonemes.shared()
+		self.levels = {}
+		self.noise = (1.0, 1.0)
+		self.warm_up()
+
+	def _open_model(self, model_path, threads):
+		opener = getattr(self, "_opener", Session)
+		if os.path.isfile(model_path) and not model_path.endswith(".ort") and os.path.getsize(model_path) > 0:
+			enc_ort = f"{model_path}.{ORT_TAG}.enc.ort"
+			dec_ort = f"{model_path}.{ORT_TAG}.dec.ort"
+			if os.path.isfile(enc_ort) and os.path.isfile(dec_ort):
+				try:
+					self.session = opener(self.nv, enc_ort, threads, None, False)
+					self.decoder = opener(self.nv, dec_ort, threads, None, False)
+					self.split = True
+					return
+				except Exception:
+					for sess_attr in ("session", "decoder"):
+						s = getattr(self, sess_attr, None)
+						if s is not None:
+							try:
+								s.close()
+							except Exception:
+								pass
+							setattr(self, sess_attr, None)
+			enc_tmp = f"{model_path}.{ORT_TAG}.enc.tmp"
+			dec_tmp = f"{model_path}.{ORT_TAG}.dec.tmp"
+			try:
+				if naturalSplit.split_vits(model_path, enc_tmp, dec_tmp):
+					self.session = opener(self.nv, enc_tmp, threads, enc_ort, False)
+					self.decoder = opener(self.nv, dec_tmp, threads, dec_ort, False)
+					self.split = True
+					return
+			except Exception:
+				for sess_attr in ("session", "decoder"):
+					s = getattr(self, sess_attr, None)
+					if s is not None:
+						try:
+							s.close()
+						except Exception:
+							pass
+						setattr(self, sess_attr, None)
+			finally:
+				for tmp in (enc_tmp, dec_tmp):
+					try:
+						if os.path.isfile(tmp):
+							os.remove(tmp)
+					except OSError:
+						pass
+			aligned_ort = optimized_copy(model_path)
+			if not os.path.isfile(aligned_ort):
+				aligned_tmp = f"{model_path}.{ORT_TAG}.aligned.tmp"
+				try:
+					if naturalSplit.add_duration_output(model_path, aligned_tmp):
+						self.session = opener(self.nv, aligned_tmp, threads, aligned_ort, False)
+						return
+				except Exception:
+					pass
+				finally:
+					try:
+						if os.path.isfile(aligned_tmp):
+							os.remove(aligned_tmp)
+					except OSError:
+						pass
+		self.session = self.open(model_path, threads)
+
+	def close(self):
+		for attr in ("tashkeel", "decoder", "session"):
+			s = getattr(self, attr, None)
+			if s is not None:
+				try:
+					s.close()
+				except Exception:
+					pass
+				setattr(self, attr, None)
 
 	def warm_up(self):
 		c = self.config
@@ -643,7 +789,19 @@ class PiperVoice(Voice):
 	def chunks(self, text, model_speed=1.0):
 		c = self.config
 		if not c.reads_letters:
-			out = phoneme_chunks(self.nv, c.espeak_voice, text)
+			if self.tashkeel is not None:
+				text = naturalText.Tashkeel.apply(
+					self.tashkeel,
+					lambda tp, vals, shp: Tensor.make(self.nv, tp, vals, shp),
+					FLOAT,
+					text,
+				)
+			lt = getattr(self, "_lt", None)
+			transform = None
+			if lt is not None:
+				wfn = _phonemize_word_fn(self.nv, c.espeak_voice or "lt")
+				transform = lambda clause_txt, ends: lt.sentence(clause_txt, wfn)
+			out = phoneme_chunks(self.nv, c.espeak_voice, text, clause_transform=transform)
 			if c.final_stop:
 				# A closing "." on chunks that end a sentence only (Android's
 				# rule): tokens() used to add one to EVERY chunk, giving long
@@ -651,9 +809,12 @@ class PiperVoice(Voice):
 				out = [(ipa + "." if ends and ipa.rstrip()[-1:] not in ".!?,;:" else ipa, ends)
 					for ipa, ends in out]
 			return out
+		spell = getattr(self, "_spell", None)
 		out = []
 		for sentence in text_sentences(text):
-			if c.final_stop and sentence[-1] not in ".!?,;:।":
+			if spell is not None:
+				sentence = spell(sentence)
+			if c.final_stop and sentence and sentence[-1] not in ".!?,;:।":
 				sentence += "."
 			pieces = _split_sentence_budget(sentence, 70) if c.short_chunks and len(sentence) > 70 else [sentence]
 			out += [(p, i == len(pieces) - 1) for i, p in enumerate(pieces)]
@@ -688,30 +849,25 @@ class PiperVoice(Voice):
 				i += 1
 		return merged
 
-	def ids(self, chunk):
+	def ids(self, chunk, word_starts=None):
 		c = self.config
 		pad = c.ids.get("_", [0])
 		ids = list(c.ids.get("^", [])) + list(pad)
+		in_word = False
+		non_word = set("^$_\t\r\n ,.?!;:—…\"“”()")
 		for p in self.tokens(chunk):
 			mapped = c.ids.get(p) or c.ids.get(unicodedata.normalize("NFKC", p))
 			if mapped:
+				if word_starts is not None:
+					if p in non_word or p.isspace():
+						in_word = False
+					elif not in_word:
+						word_starts.append(len(ids))
+						in_word = True
 				ids += list(mapped) + list(pad)
 		return ids + list(c.ids.get("$", []))
 
-	def render(self, chunk, model_speed):
-		c = self.config
-		ids = self.ids(chunk)
-		if len(ids) < 4:
-			return None
-		lead = 0
-		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > 1:
-			pad = c.ids.get("_")
-			if pad and len(pad) == 1:
-				lead = _LEAD_IN
-				ids = ids[:1] + [pad[0]] * lead + ids[1:]
-		return self._run_ids(ids, model_speed, lead)
-
-	def _run_ids(self, ids, model_speed, lead=0):
+	def _vits_feeds(self, ids, model_speed):
 		c = self.config
 		names = self.session.inputs
 		length = c.length_scale / model_speed
@@ -729,6 +885,192 @@ class PiperVoice(Voice):
 			feeds["scales"] = Tensor.make(self.nv, FLOAT, [noise, length, noise_w], [3])
 		if "sid" in names:
 			feeds["sid"] = Tensor.make(self.nv, INT64, [c.speaker], [1])
+		return feeds
+
+	def _piece_spans(self, word_starts, durs, lead_frames, total_frames, eff_decode_speed):
+		c = self.config
+		active = total_frames - lead_frames
+		if not durs or len(word_starts) < 2 or eff_decode_speed <= 0 or active <= 0:
+			return [(lead_frames, total_frames)]
+		speed = eff_decode_speed * self._DECODE_SPEED_MARGIN
+		pos = [0.0]
+		id_idx = 0
+		at = 0.0
+		for w in word_starts[1:]:
+			while id_idx < w and id_idx < len(durs):
+				at += durs[id_idx]
+				id_idx += 1
+			pos.append(max(0.0, at - lead_frames))
+		if self.level is not None and speed >= 1.0:
+			first_min = math.ceil(self._FIRST_PIECE_S * c.sample_rate / c.hop_length)
+			n = len(pos)
+			for first in range(1, n):
+				if pos[first] < first_min:
+					continue
+				if active - pos[first] < first_min:
+					break
+				ends = [first]
+				cur = first
+				decoding = 0.0
+				ok = True
+				while decoding + (active - pos[cur] + self._DECODE_OVERLAP) / speed > pos[cur]:
+					nxt = -1
+					for w in range(cur + 1, n):
+						if decoding + (pos[w] - pos[cur] + 2 * self._DECODE_OVERLAP) / speed <= pos[cur]:
+							nxt = w
+						else:
+							break
+					if nxt < 0:
+						ok = False
+						break
+					decoding += (pos[nxt] - pos[cur] + 2 * self._DECODE_OVERLAP) / speed
+					cur = nxt
+					ends.append(cur)
+				if ok:
+					frames_cuts = [lead_frames + int(round(pos[idx])) for idx in ends]
+					frames_cuts = [f for f in frames_cuts if lead_frames < f < total_frames]
+					if frames_cuts:
+						pts = [lead_frames] + frames_cuts + [total_frames]
+						return list(zip(pts[:-1], pts[1:]))
+		min_f = math.ceil(self._MIN_PIECE_S * c.sample_rate / c.hop_length)
+		needed = max(min_f, math.ceil((active + self._DECODE_OVERLAP) / (1.0 + speed)))
+		for p in pos[1:]:
+			if p >= needed and active - p >= min_f:
+				cut_f = lead_frames + int(round(p))
+				if lead_frames < cut_f < total_frames:
+					return [(lead_frames, cut_f), (cut_f, total_frames)]
+		return [(lead_frames, total_frames)]
+
+	def _decode_slice(self, dec_in, latents, channels, total_frames, cond_feeds, from_f, to_f):
+		start = max(0, from_f - self._DECODE_OVERLAP)
+		end = min(total_frames, to_f + self._DECODE_OVERLAP)
+		span = end - start
+		if span <= 0:
+			return b""
+		sub = (c_float * (channels * span))()
+		for ch in range(channels):
+			src_off = ch * total_frames + start
+			dst_off = ch * span
+			for k in range(span):
+				sub[dst_off + k] = latents[src_off + k]
+		feeds = {dec_in[0]: Tensor.make(self.nv, FLOAT, sub, [1, channels, span])}
+		for name, val in cond_feeds.items():
+			feeds[name] = val
+		t0 = time.perf_counter()
+		outs = self.decoder.run(feeds, self.decoder.outputs[:1])
+		audio_t = outs[self.decoder.outputs[0]]
+		_ashp, _atp, a_ptr, a_cnt = audio_t.info()
+		dt = max(1e-6, time.perf_counter() - t0)
+		spd = (a_cnt / self.config.sample_rate) / dt
+		self.decode_speed = spd if self.decode_speed == 0.0 else 0.7 * self.decode_speed + 0.3 * spd
+		hop = max(1, a_cnt // span)
+		fi = max(0, min(a_cnt, (from_f - start) * hop))
+		ti = max(fi, min(a_cnt, a_cnt - (end - to_f) * hop))
+		if ti <= fi:
+			return b""
+		return ctypes.string_at(a_ptr + 4 * fi, 4 * (ti - fi))
+
+	def render_pieces(self, chunk, model_speed, residual_speed, emit, stopped):
+		"""Encode once and decode word-aligned pieces so long chunks start speaking faster."""
+		if not getattr(self, "split", False) or self.decoder is None:
+			t = self.render(chunk, model_speed)
+			if t is not None:
+				emit(t, True, True)
+			return t
+		c = self.config
+		word_starts = []
+		ids = self.ids(chunk, word_starts=word_starts)
+		if len(ids) < 4:
+			return None
+		lead = 0
+		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > len(self.decoder.inputs):
+			pad = c.ids.get("_")
+			if pad and len(pad) == 1:
+				lead = _LEAD_IN
+				ids = ids[:1] + [pad[0]] * lead + ids[1:]
+				word_starts = [ws + lead for ws in word_starts]
+		feeds = self._vits_feeds(ids, model_speed)
+		outs = self.session.run(feeds, self.session.outputs)
+		dec_in = self.decoder.inputs
+		lat_t = outs[dec_in[0]]
+		lat_shp, lat_tp, lat_ptr, lat_cnt = lat_t.info()
+		if lat_tp != FLOAT or not lat_ptr or len(lat_shp) < 3:
+			return None
+		channels, total_frames = int(lat_shp[-2]), int(lat_shp[-1])
+		latents = (c_float * lat_cnt).from_address(lat_ptr)
+		# Hold conditioning tensors on the stack during all piece decodes.
+		cond_feeds = {}
+		for name in dec_in[1:]:
+			ct = outs[name]
+			cshp, ctp, cptr, ccnt = ct.info()
+			ctype = c_int64 if ctp == INT64 else c_float
+			raw = (ctype * ccnt).from_address(cptr)
+			cond_feeds[name] = Tensor.make(self.nv, ctp, raw, cshp)
+		durs = None
+		if len(self.session.outputs) > len(dec_in):
+			dt_name = self.session.outputs[-1]
+			_ds, _dt, _dp, dcnt = outs[dt_name].info()
+			if _dt == FLOAT and dcnt == len(ids):
+				durs = list((c_float * dcnt).from_address(_dp))
+		lead_frames = min(total_frames, sum(round(d) for d in durs[:lead + 1])) if (lead and durs) else 0
+		eff_spd = self.decode_speed / max(1.0, residual_speed)
+		spans = self._piece_spans(word_starts, durs, lead_frames, total_frames, eff_spd)
+		raw_parts = []
+		n_spans = len(spans)
+		for idx, (f0, f1) in enumerate(spans):
+			if stopped():
+				raise Stopped()
+			pcm_bytes = self._decode_slice(dec_in, latents, channels, total_frames, cond_feeds, f0, f1)
+			if not pcm_bytes:
+				continue
+			raw_parts.append(pcm_bytes)
+			piece = _CachedAudio(pcm_bytes, 0)
+			emit(piece, idx == 0, idx == n_spans - 1)
+		if not raw_parts:
+			return None
+		return _CachedAudio(b"".join(raw_parts), 0)
+
+	def render(self, chunk, model_speed):
+		c = self.config
+		ids = self.ids(chunk)
+		if len(ids) < 4:
+			return None
+		lead = 0
+		if c.reads_letters and c.sample_rate == 22050 and c.lead_in and len(self.session.outputs) > 1:
+			pad = c.ids.get("_")
+			if pad and len(pad) == 1:
+				lead = _LEAD_IN
+				ids = ids[:1] + [pad[0]] * lead + ids[1:]
+		return self._run_ids(ids, model_speed, lead)
+
+	def _run_ids(self, ids, model_speed, lead=0):
+		c = self.config
+		if getattr(self, "split", False) and self.decoder is not None:
+			feeds = self._vits_feeds(ids, model_speed)
+			outs = self.session.run(feeds, self.session.outputs)
+			dec_in = self.decoder.inputs
+			lat_t = outs[dec_in[0]]
+			lat_shp, lat_tp, lat_ptr, lat_cnt = lat_t.info()
+			if lat_tp != FLOAT or not lat_ptr or len(lat_shp) < 3:
+				return None
+			channels, total_frames = int(lat_shp[-2]), int(lat_shp[-1])
+			latents = (c_float * lat_cnt).from_address(lat_ptr)
+			cond_feeds = {}
+			for name in dec_in[1:]:
+				ct = outs[name]
+				cshp, ctp, cptr, ccnt = ct.info()
+				ctype = c_int64 if ctp == INT64 else c_float
+				cond_feeds[name] = Tensor.make(self.nv, ctp, (ctype * ccnt).from_address(cptr), cshp)
+			pcm_bytes = self._decode_slice(dec_in, latents, channels, total_frames, cond_feeds, 0, total_frames)
+			out = _CachedAudio(pcm_bytes, 0)
+			if lead and len(self.session.outputs) > len(dec_in):
+				d_shape, d_type, d_ptr, d_count = outs[self.session.outputs[-1]].info()
+				if d_type == FLOAT and d_count > 0:
+					n_lead = min(d_count, lead + 1)
+					durs = (c_float * n_lead).from_address(d_ptr)
+					out.lead_samples = sum(round(d) for d in durs) * c.hop_length
+			return out
+		feeds = self._vits_feeds(ids, model_speed)
 		want = self.session.outputs[:2] if lead else self.session.outputs[:1]
 		outs = self.session.run(feeds, want)
 		audio = self.audio_output(outs)
@@ -1209,8 +1551,8 @@ class PocketVoice(Voice):
 		decode()
 
 
-KINDS = {"espeak": PiperVoice, "text": PiperVoice, "kitten": KittenVoice, "paradee": ParadeeVoice,
-	"tiny_voca": TinyVocaVoice, "pocket": PocketVoice}
+KINDS = {"espeak": PiperVoice, "text": PiperVoice, "lithuanian": PiperVoice, "kitten": KittenVoice,
+	"paradee": ParadeeVoice, "tiny_voca": TinyVocaVoice, "pocket": PocketVoice}
 
 
 def optimized_copy(model):
@@ -1438,7 +1780,7 @@ class PhraseCache:
 class Engine:
 	"""Loaded voices (a few, least recently used out) and speech for one player."""
 
-	KEEP = 2
+	KEEP = 4
 	# eSpeak's own speech level at NVDA's default volume (tests/checkNatural.py measures both).
 	TARGET_RMS = 0.15
 
@@ -1451,7 +1793,8 @@ class Engine:
 		self.busy = None
 		self._pending_close = set()
 		self._terminated = False
-		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
+		cores = os.cpu_count() or 2
+		self.threads = max(1, min(6 if cores >= 12 else 4, cores // 2))
 		disk_cache = os.path.join(store.root, "phraseCache") if getattr(store, "root", None) else None
 		self.cache = PhraseCache(disk_dir=disk_cache)
 		self._pool = None
@@ -1462,7 +1805,7 @@ class Engine:
 			sessions = getattr(self, "_sessions", None)
 			if sessions is None:
 				sessions = self._sessions = {}
-			skey = (os.path.realpath(model), bool(fold))
+			skey = (os.path.realpath(optimized or model), bool(fold))
 			entry = sessions.get(skey)
 			if entry is not None:
 				entry[1] += 1
@@ -1534,8 +1877,18 @@ class Engine:
 			cls = KINDS.get(config.kind)
 			if cls is None:
 				raise NaturalError(f"{key}: voices of kind {config.kind} are not supported")
-			voice = cls(self.nv, config, lambda name: self.store.path(key, name), self.threads,
-				opener=self._open_session)
+			if config.tashkeel and hasattr(self.store, "ensure_tashkeel"):
+				try:
+					self.store.ensure_tashkeel(key)
+				except Exception:
+					pass
+
+			def files_fn(name, _k=key):
+				if name == "tashkeel.ort" and hasattr(self.store, "optional_path"):
+					return self.store.optional_path(_k, name)
+				return self.store.path(_k, name)
+
+			voice = cls(self.nv, config, files_fn, self.threads, opener=self._open_session)
 			self.voices[key] = voice
 			# Least recently used distinct model out, never the one speaking or one sharing its session.
 			busy_voice = self.voices.get(self.busy) if self.busy else None
@@ -1603,7 +1956,7 @@ class Engine:
 		self.nv.nv_stop()
 
 	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped, noise=(1.0, 1.0), speaker=None,
-			continuation=False):
+			continuation=False, pause_scale=100):
 		"""Render text with a voice, feeding 16-bit PCM at out_rate to feed(bytes).
 
 		speed: 1 = the voice's normal pace (eSpeak's 175 words a minute); the
@@ -1618,13 +1971,15 @@ class Engine:
 			c = voice.config
 			c.speaker = speaker if speaker is not None and 0 <= speaker < max(1, c.num_speakers) else c.default_speaker
 		try:
-			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped, continuation=continuation)
+			self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped,
+				continuation=continuation, pause_scale=pause_scale)
 		finally:
 			with self.lock:
 				self.busy = None
 				self._close_pending_locked()
 
-	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped, continuation=False):
+	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped,
+			continuation=False, pause_scale=100):
 		rate = voice.config.sample_rate
 		asked_speed = 1.0 if (voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4) else speed
 		eff_speed = voice.target_speed(asked_speed)
@@ -1634,7 +1989,10 @@ class Engine:
 		if not sonic:
 			raise NaturalError("libsonic stream open failed")
 		buf = (c_short * 8192)()
-		pause = bytes(2 * int(out_rate * 0.12 / max(1.0, eff_speed)))
+		ps = max(0.25, min(4.0, (pause_scale or 100) / 100.0))
+		spd_div = max(1.0, eff_speed)
+		pause_sentence = bytes(2 * int(out_rate * 0.30 * ps / spd_div))
+		pause_clause = bytes(2 * int(out_rate * 0.08 * ps / spd_div))
 		trim_speech = getattr(nv, "nv_trim_speech", None)
 		cut_pauses = getattr(nv, "nv_cut_pauses", None)
 
@@ -1645,21 +2003,30 @@ class Engine:
 			lead = min(getattr(tensor, "lead_samples", 0), count)
 			return ptr + 4 * lead, count - lead, lead
 
-		def push(tensor, flush, trim, count_override=None):
+		def push(tensor, flush, trim, count_override=None, trim_start=True, trim_end=True):
 			"""Float audio through libsonic to the player; None just flushes."""
 			ptr, start, end = None, c_int(0), c_int(0)
 			if tensor is not None:
 				ptr, count, lead = audio_span(tensor, count_override)
 				end.value = count
-				if trim:
+				if trim and (trim_start or trim_end):
+					ts, te = c_int(0), c_int(count)
 					if trim_speech is not None:
-						trim_speech(ptr, count, rate, int(voice.config.hissy), byref(start), byref(end))
+						trim_speech(ptr, count, rate, int(voice.config.hissy), byref(ts), byref(te))
 					else:
-						nv.nv_trim(ptr, count, 0.004, rate // 100, byref(start), byref(end))
+						nv.nv_trim(ptr, count, 0.004, rate // 100, byref(ts), byref(te))
+					if trim_start:
+						start.value = ts.value
+					if trim_end:
+						end.value = te.value
 				s, e = start.value, end.value
-				if e > s and (s > 0 or lead > 0 or e < count):
-					_fade_edges(ptr, s, e, rate, fade_in=(s > 0 or lead > 0), fade_out=(e < count),
-						hissy_start=(s > 0 and voice.config.hissy))
+				if e > s and ((trim_start and (s > 0 or lead > 0)) or (trim_end and e < count)):
+					_fade_edges(
+						ptr, s, e, rate,
+						fade_in=bool(trim_start and (s > 0 or lead > 0)),
+						fade_out=bool(trim_end and e < count),
+						hissy_start=bool(trim_start and s > 0 and voice.config.hissy),
+					)
 			n = end.value - start.value
 			got = nv.nv_sonic_process(sonic, ptr + 4 * start.value if n > 0 else None, max(n, 0), int(flush),
 				buf, len(buf))
@@ -1736,32 +2103,52 @@ class Engine:
 						voice.render_stream(chunk, emit_pocket, stopped)
 					push(None, True, False)
 				else:
+					ck = chunk_key(chunk, end_mark)
 					if pending is not None:
 						audio = pending.result()
 						pending = None
+					elif getattr(voice, "split", False) and not self.cache.has(ck):
+						def emit_piece(piece_t, first, last):
+							p_ptr, p_cnt, _p_lead = audio_span(piece_t)
+							if voice.config.hissy:
+								nv.nv_treble_cut(p_ptr, p_cnt, rate)
+							eff_p = None
+							if getattr(voice, "uses_noise", False) and cut_pauses is not None:
+								mp_ms = max(120, round(250 * ps / spd_div))
+								comp = cut_pauses(p_ptr, p_cnt, rate, mp_ms)
+								if comp < p_cnt:
+									eff_p = comp
+							nv.nv_sonic_volume(sonic, volume * gain(piece_t, eff_p))
+							push(piece_t, last, first or last, eff_p, trim_start=first, trim_end=last)
+
+						whole = voice.render_pieces(chunk, model_speed, eff_speed / model_speed, emit_piece, stopped)
+						if whole is not None:
+							self.cache.put(ck, whole, rate)
+						audio = None
 					else:
 						audio = render_cached(chunk, end_mark)
-					if idx + 1 < n_chunks and not stopped():
+					if idx + 1 < n_chunks and not stopped() and not getattr(voice, "split", False):
 						nxt = chunks[idx + 1][0]
 						nxt_mark = "," if (can_cont and idx + 1 == n_chunks - 1) else "."
 						nxt_key = chunk_key(nxt, nxt_mark)
 						if not self.cache.has(nxt_key):
 							pending = self._executor().submit(render_cached, nxt, nxt_mark)
-					if audio is None:
-						continue
-					ptr, count, _lead = audio_span(audio)
-					if voice.config.hissy:
-						nv.nv_treble_cut(ptr, count, rate)
-					eff_count = None
-					if getattr(voice, "uses_noise", False) and cut_pauses is not None:
-						max_pause_ms = max(120, round(250 / max(1.0, eff_speed)))
-						compacted = cut_pauses(ptr, count, rate, max_pause_ms)
-						if compacted < count:
-							eff_count = compacted
-					nv.nv_sonic_volume(sonic, volume * gain(audio, eff_count))
-					push(audio, True, True, eff_count)
-				if ends and idx < n_chunks - 1 and not stopped():
-					feed(pause)
+					if audio is not None:
+						ptr, count, _lead = audio_span(audio)
+						if voice.config.hissy:
+							nv.nv_treble_cut(ptr, count, rate)
+						eff_count = None
+						if getattr(voice, "uses_noise", False) and cut_pauses is not None:
+							max_pause_ms = max(120, round(250 * ps / spd_div))
+							compacted = cut_pauses(ptr, count, rate, max_pause_ms)
+							if compacted < count:
+								eff_count = compacted
+						nv.nv_sonic_volume(sonic, volume * gain(audio, eff_count))
+						push(audio, True, True, eff_count)
+				if idx < n_chunks - 1 and not stopped():
+					gap = pause_sentence if ends else pause_clause
+					if gap:
+						feed(gap)
 		finally:
 			if pending is not None:
 				if stopped() and not pending.done():
@@ -1854,22 +2241,85 @@ def family(lang):
 	return _FAMILY_ALIASES.get(code, code)
 
 
-def script_runs(text, lang):
-	"""[(language family, text)]: runs in another script than lang's get that script's language."""
+_ANDROID_SCRIPT_KEYS = {
+	"latin": "Latn", "hi": "Deva", "bn": "Beng", "ar": "Arab", "cyr": "Cyrl", "he": "Hebr",
+	"el": "Grek", "te": "Telu", "or": "Orya", "zh": "Hani", "ja": "Jpan", "eth": "Ethi",
+}
+_SENTENCE_BOUNDARY_CHARS = frozenset(".?!\n\r\u0964\u0965\u061f\u06d4\u3002")
+
+
+def _count_words(text, max_count):
+	words, in_word = 0, False
+	for ch in text:
+		is_word = ch.isalnum() or unicodedata.category(ch).startswith("M") or ch in ("\u200c", "\u200d")
+		if is_word:
+			if not in_word:
+				words += 1
+				if words >= max_count:
+					return words
+				in_word = True
+		else:
+			in_word = False
+	return words
+
+
+def script_runs(text, lang, sensitivity="words", script_choices=None, letters_only=False):
+	"""[(language family, text)]: runs in another script than lang's get that script's language.
+
+	Matches Android's LanguageRuns: optional script_choices overrides default script-to-language
+	mapping, and sensitivity ('words', 'phrases', 'sentences') absorbs isolated short foreign runs
+	into the surrounding base language (unless letters_only prevents the base voice from reading them).
+	"""
 	base = family(lang)
 	own = LANGUAGE_SCRIPT.get(base, "Latn")
 	extra = ALSO_WRITTEN_IN.get(base, ())
+	script_map = dict(SCRIPT_LANGUAGE)
+	if script_choices:
+		for sk, lv in script_choices.items():
+			if not lv:
+				continue
+			norm_sk = _ANDROID_SCRIPT_KEYS.get(sk, sk)
+			script_map[norm_sk] = family(lv)
 	runs = []
 	for ch in text:
 		s = _script(ch)
-		run_lang = base if s is None or s == own or s in extra else SCRIPT_LANGUAGE.get(s, base)
+		run_lang = base if s is None or s == own or s in extra else script_map.get(s, base)
 		if s is None and runs:
 			run_lang = runs[-1][0]
 		if runs and runs[-1][0] == run_lang:
 			runs[-1][1].append(ch)
 		else:
 			runs.append((run_lang, [ch]))
-	return [(lang_, "".join(chars)) for lang_, chars in runs]
+	out = [(lang_, "".join(chars)) for lang_, chars in runs]
+	if len(out) <= 1 or sensitivity not in ("phrases", "sentences"):
+		return out
+	filtered = []
+	for r_lang, r_text in out:
+		if r_lang == base:
+			filtered.append((r_lang, r_text))
+			continue
+		keep = True
+		if letters_only and any(
+			_script(ch) is not None and _script(ch) != own and _script(ch) not in extra
+			for ch in r_text if ch.isalpha()
+		):
+			keep = True
+		elif sensitivity == "phrases":
+			has_digit = any(ch.isdigit() for ch in r_text)
+			has_alpha = any(ch.isascii() and ch.isalpha() for ch in r_text)
+			if not (has_digit and has_alpha) and _count_words(r_text, 2) < 2:
+				keep = False
+		elif sensitivity == "sentences":
+			if not any(ch in _SENTENCE_BOUNDARY_CHARS for ch in r_text) and _count_words(r_text, 3) < 3:
+				keep = False
+		filtered.append((r_lang if keep else base, r_text))
+	merged = []
+	for r_lang, r_text in filtered:
+		if merged and merged[-1][0] == r_lang:
+			merged[-1] = (r_lang, merged[-1][1] + r_text)
+		else:
+			merged.append((r_lang, r_text))
+	return merged
 
 
 _DIGITS = re.compile(r"\d+(?:[.,:]\d+)*")
