@@ -167,6 +167,7 @@ public class LanguageCardsDeviceTest {
      */
     @Test
     public void switchCuePlaysWhereSpeechSwitchesIntoTheLanguage() throws Exception {
+        Assume.assumeTrue("eSpeak-only build", BuildConfig.NATURAL_VOICES);
         Assume.assumeTrue("a natural voice is chosen for Ukrainian", mPrefs.getString("piper_voice_ukr", "").isEmpty());
         final String english = mPrefs.getString("piper_voice_eng", "");
         mPrefs.edit().putBoolean("piper_enabled", true).putBoolean("piper_switch_languages", true)

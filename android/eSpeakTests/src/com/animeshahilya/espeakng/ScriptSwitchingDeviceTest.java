@@ -105,6 +105,7 @@ public class ScriptSwitchingDeviceTest {
 
     @Test
     public void cyrillicRunIsReadAsWordsNotLetters() throws Exception {
+        org.junit.Assume.assumeTrue("eSpeak-only build", BuildConfig.NATURAL_VOICES);
         mPrefs.edit().putBoolean("piper_enabled", false).commit();
         final double spelled = seconds("off", Locale.US);
         final double ukrainian = seconds("uk", new Locale("uk"));

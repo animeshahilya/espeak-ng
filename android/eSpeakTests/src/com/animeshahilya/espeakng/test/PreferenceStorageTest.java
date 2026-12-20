@@ -179,6 +179,10 @@ public class PreferenceStorageTest
                 final PreferenceFragmentCompat fragment = (PreferenceFragmentCompat)
                         activity.getSupportFragmentManager().findFragmentById(android.R.id.content);
                 for (String key : keys) {
+                    if (!com.animeshahilya.espeakng.BuildConfig.NATURAL_VOICES
+                            && key.equals(ScriptLanguages.PREF_NATURAL_SWITCHING)) {
+                        continue; // eSpeak-only builds leave the natural voice settings out
+                    }
                     assertThat("setting " + key, fragment.findPreference(key), is(notNullValue()));
                 }
             });
