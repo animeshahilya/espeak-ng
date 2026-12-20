@@ -10,10 +10,14 @@ It works like NVDA's built-in eSpeak NG: the same voices, variants, rate boost, 
 
 NVDA's built-in eSpeak NG stays available, so you can switch between the two at any time.
 
-## Using it
+## Installing
 
-1. Install the add-on and restart NVDA.
-2. Press NVDA+Control+S (Select synthesizer) and choose **eSpeak NG Advanced**.
+1. Open the NVDA menu, then **Tools**, then **Add-on store**.
+2. Go to the **Available add-ons** tab, search for **eSpeak NG Advanced** and choose **Install** from its actions.
+3. Close the store and restart NVDA when it asks.
+4. Press NVDA+Control+S (Select synthesizer) and choose **eSpeak NG Advanced**.
+
+New versions show up in the store's **Updatable add-ons** tab, usually some time after they are released. To get one sooner, download the file ending in `.nvda-addon` from the [latest release](https://github.com/animeshahilya/espeak-ng/releases/latest) and open it while NVDA is running. Updating keeps your settings and the voices you downloaded.
 
 Its settings are kept apart from the built-in eSpeak NG's, so changing one does not change the other.
 

@@ -62,6 +62,7 @@ All from `android/`:
 
 # Run on-device instrumentation tests (requires connected device/emulator, 42 classes / ~210 tests)
 ./gradlew connectedAndroidTest
+# On an x86_64 emulator add -Pemulator (as CI does): eSpeak only, natural voices need arm64
 ```
 
 Output APKs land in `build/outputs/apk/debug/` and `build/outputs/apk/release/`.
@@ -1947,6 +1948,11 @@ speech, stop and natural voices; attach it (with its sha256) to the same
 GitHub release as the APK. The released section keeps the group, headed
 `### X.Y (Android and NVDA add-on)`. A release with no add-on changes still
 rebuilds it (same engine and data) and says so only if users would notice.
+Then submit it to the NVDA Add-on Store (accepted there since 2026-12-19): the
+"Add-on registration" issue form of nvaccess/addon-datastore, in a browser,
+with the release asset's URL, publisher `animeshahilya`, channel stable, GPL v3.
+Not through `gh` or the API: the form adds the label that starts the checks.
+Never replace a submitted asset; the store pins its sha256.
 
 The driver (`addon/synthDrivers/espeakAdvanced/__init__.py`) is NVDA's own
 eSpeak driver: it re-executes NVDA's `synthDrivers._espeak` and

@@ -18,6 +18,7 @@ It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already
 - **Fast.** Starts speaking at once and stays clear at very high speech rates.
 - **Built for TalkBack.** Headings, clear labels and announcements throughout, and character-by-character reading that handles emoji and other special characters.
 - **Phones and watches.** Android 8.0 and newer, including Wear OS.
+- **Also for NVDA.** The same engine and natural voices are an add-on for NVDA on Windows.
 
 ---
 
@@ -25,6 +26,7 @@ It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already
 
 - **Latest release:** [GitHub Releases](https://github.com/animeshahilya/espeak-ng/releases/latest). Download `espeak-ng-<version>.apk` and open it to install.
 - **Updates:** the app checks for a new version once a day, or when you press **Check for updates** in **Backup and about**. **Update** opens the download in your browser, and Android installs it over the old version with your settings and voices kept.
+- **NVDA on Windows:** the same engine is also an [NVDA add-on](nvda-addon/readme.md). In NVDA, open **Tools**, then **Add-on store**, and search for **eSpeak NG Advanced**. The newest version is also attached to each release as a file ending in `.nvda-addon`.
 - **Test builds:** every change builds an APK, attached to its [CI run](https://github.com/animeshahilya/espeak-ng/actions/workflows/android.yml).
 
 ---
