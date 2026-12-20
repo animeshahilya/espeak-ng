@@ -416,13 +416,17 @@ project.afterEvaluate {
 // SHA-256). CI builds unsigned on purpose (release.yml uploads it for local
 // signing), so warn loudly here and fail only when -PrequireSigning is given.
 def hasReleaseSigning = keystorePropertiesFile.exists()
+// Read here: the configuration cache forbids asking the project while a task runs.
+def requireSigning = project.hasProperty('requireSigning')
 tasks.matching { it.name == 'packageRelease' }.configureEach {
+    // An up-to-date task skips doFirst, so the flag has to count as a change.
+    inputs.property('requireSigning', requireSigning)
     doFirst {
         if (!hasReleaseSigning) {
             def msg = "WARNING: packaging an UNSIGNED release APK " +
                     "(no android/keystore.properties): it will not install over signed installs. " +
                     "Signed locally before publishing, per CLAUDE.md."
-            if (project.hasProperty('requireSigning')) {
+            if (requireSigning) {
                 throw new GradleException(msg)
             }
             logger.warn(msg)

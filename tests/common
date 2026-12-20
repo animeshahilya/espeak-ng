@@ -48,7 +48,7 @@ test_phon() {
     echo "testing ${TEST_LANG} $MESSAGE"
     RESULT=$(
         ESPEAK_DATA_PATH="${ESPEAK_DATA_PATH:-$(pwd)}" LD_LIBRARY_PATH=src:${LD_LIBRARY_PATH} \
-        $VALGRIND "$ESPEAK_BIN" -xq ${OPTIONS} -v ${TEST_LANG} "${TEST_TEXT}" || exit 1
+        $VALGRIND "$ESPEAK_BIN" -xq ${OPTIONS} -v ${TEST_LANG} -- "${TEST_TEXT}" || exit 1
     )
     if [ "x$RESULT" != "x$EXPECTED" ] ; then
         echo "$RESULT != $EXPECTED"
@@ -70,7 +70,7 @@ test_wav () {
     echo "testing ${VOICE} ${MESSAGE}"
     RESULT=$(
         ESPEAK_DATA_PATH="${ESPEAK_DATA_PATH:-$(pwd)}" LD_LIBRARY_PATH=src:${LD_LIBRARY_PATH} \
-        $VALGRIND "$ESPEAK_BIN" -D --stdout -v ${VOICE} ${5:+"-s$5"} "${TEST_TEXT}" | $sha1sum | awk '{ print $1 }' || exit 1
+        $VALGRIND "$ESPEAK_BIN" -D --stdout -v ${VOICE} ${5:+"-s$5"} -- "${TEST_TEXT}" | $sha1sum | awk '{ print $1 }' || exit 1
     )
     if [ "x$RESULT" != "x$EXPECTED" ] ; then
         echo "$RESULT != $EXPECTED"
@@ -91,7 +91,7 @@ test_wav_grep () {
     echo "testing ${VOICE} ${MESSAGE}"
     $()
     ESPEAK_DATA_PATH="${ESPEAK_DATA_PATH:-$(pwd)}" LD_LIBRARY_PATH=src:${LD_LIBRARY_PATH} \
-            $VALGRIND "$ESPEAK_BIN" -D --stdout -v ${VOICE} "${TEST_TEXT}" \
+            $VALGRIND "$ESPEAK_BIN" -D --stdout -v ${VOICE} -- "${TEST_TEXT}" \
             > actual.txt || exit 1
     < actual.txt $sha1sum | awk '{ print $1 }' > sum.txt
     if [ "$MESSAGE" = "Ignore" ] ; then
@@ -122,7 +122,7 @@ test_replace() {
     echo "testing ${TEST_LANG}"
     RESULT=$(
         ESPEAK_DATA_PATH="${ESPEAK_DATA_PATH:-$(pwd)}" LD_LIBRARY_PATH=src:${LD_LIBRARY_PATH} \
-        $VALGRIND "$ESPEAK_BIN" -Xq -v ${TEST_LANG} "${TEST_TEXT}" | \
+        $VALGRIND "$ESPEAK_BIN" -Xq -v ${TEST_LANG} -- "${TEST_TEXT}" | \
         grep -a -E "(Translate|Found:) " | sed -e 's/ \[.*][ ]*$//g' || exit 1
     )
     if [ "x$RESULT" != "x$EXPECTED" ] ; then

@@ -53,7 +53,7 @@ s'upras;l;sk;i s;m;'Es.na z;m;'ilavats:a s;n;'Edats; z;n;'uxani\" 'as;p;Ekt r'as
 супрасльскі смешна змілавацца снедаць знюханы аспект расселіна вусце змёрзціся" "Cyrl"
 test_phon bg "'ax tS'udna b@Lg'arska z'em;o
 pol'uSvaj ts@ft;'aSti: Z'ita" "Ах чудна българска земьо, полюшвай цъфтящи жита." "Cyrl"
-test_phon bn "m'alO,eSi,aj 'Obojd#,O sr'omik,Oder b'i*udd#,e tS'OlOm,an_:_: m'egat#r'i_:_: 'ob#idZ,ane Se d'eSe S'Oto S'Oto 'ob#ib,aSik,e 'at.Ok k'O*etS#,e Se d'eSer 'imigr,eSOn p'uliS
+test_phon bn "m'alO,eSi,aj 'Obojd#,O sr'omikd,er b'i*udd#,e tS'OlOm,an_:_: m'egat#r'i_:_: 'ob#idZ,ane Se d'eSe S'Oto S'Oto 'ob#ib,aSik,e 'at.Ok k'O*etS#,e Se d'eSer 'imigr,eSOn p'uliS
 dZ'ader 'at.Ok k'O*a h'OetS#,e
 t,ader pr'aj 'O*d#ek,Oi b'aNlad,eSi n'agO*,ik" "মালয়েশিয়ায় অবৈধ শ্রমিকদের বিরুদ্ধে চলমান 'মেগা-থ্রি' অভিযানে সে দেশে শত শত অভিবাসীকে আটক করেছে সে দেশের ইমিগ্রেশন পুলিশ। যাদের আটক করা হয়েছে, তাদের প্রায় অর্ধেকই বাংলাদেশী নাগরিক।" "Beng"
 test_phon as "p'O*a 'ar 'OXOm,ia" "পড়া আঢ় অসমীয়া" "consonant + nukta keeps the following vowel sign (the fork's Assamese: tap for ড়)"
@@ -72,8 +72,8 @@ test_phon bn "k'O*tS#e" "করছে"
 test_phon bn "b#'a*Ot,e" "ভারতে"
 test_phon bn "'onum,Oti" "অনুমতি"
 test_phon bn "p'Od:O 'at:a b'iSSO 'OSSO b'id:an d'ar k#'Oma S'ik#k#a g'&n b'igg&n l'ok#k#i J'OnmO k'OrmO S'OmbOl" "পদ্ম আত্মা বিশ্ব অশ্ব বিদ্বান দ্বার ক্ষমা শিক্ষা জ্ঞান বিজ্ঞান লক্ষ্মী জন্ম কর্ম সম্বল" "Bengali conjuncts: ব-ফলা and ম-ফলা doubling, initial ক্ষ, জ্ঞ"
-test_phon bpy "b'iSnupr,ij@- m'@nip,u*i t.h'ar 'ehan,O 'indo'a:*dZr t.h'ar 'a:han,O
-b'iSnupr,ij@- m'@nip,u*ij,@ n'iJr t.h'ar 'ehan,O*e 'imar t.h'ar b'ul@t,a*a" "বিষ্ণুপ্রিয়া মণিপুরী ঠার এহান ইন্দো-আর্যর ঠার আহান। বিষ্ণুপ্রিয়া মণিপুরীয়ে নিজর ঠার এহানরে ইমার ঠার বুলতারা।" "Beng"
+test_phon bpy "b'iSnupr,ij@,a m'@nip,u*i t.h'ar 'ehan,O 'indo'a:*dZr t.h'ar 'a:han,O
+b'iSnupr,ij@,a m'@nip,u*ij,@e n'iJr t.h'ar 'ehan,O*e 'imar t.h'ar b'ul@t,a*a" "বিষ্ণুপ্রিয়া মণিপুরী ঠার এহান ইন্দো-আর্যর ঠার আহান। বিষ্ণুপ্রিয়া মণিপুরীয়ে নিজর ঠার এহানরে ইমার ঠার বুলতারা।" "Beng"
 test_phon bs "l^'ub&znI f'En^eRdZ,Ij& tS'adZ;&vog l'its& x'otS;E d'a m'i p'ok&ZE St'os" "Љубазни фењерџија чађавог лица хоће да ми покаже штос." "Cyrl"
 test_phon bs "l^'ub&znI f'En^eRdZ,Ij& tS'adZ;&vog l'its& x'otS;E d'a m'i p'ok&ZE St'os" "Ljubazni fenjerdžija čađavog lica hoće da mi pokaže štos." "Latn"
 # Bosnian: n+j across a morpheme boundary is not the digraph nj
@@ -164,19 +164,15 @@ test_phon grc "hoI_: d'e_: f'oInik,es_: h'u:toI_: hoI_: s'yn_: k'admOI:_: ,apik'
 'u:k_: e'onta_: pR'in_: ell'E:si_: h'O:s_: em'oI_: dok'ee:n_:
 pR'O:ta_: m'en_: t'oIsi_: k'aI_: h'apant,es_: xR'eO:nt,aI_: f'oInik,es_:
 met'a_: d'e_: xR'onu:_: pRob'aInont,os_: h'ama_: tEI:_: fO:n'EI:_: met'ebal,on_: k'aI_: ton_: RyTm'on_: tO:n_: gRamm'atO:n_:" "Οἱ δὲ Φοίνιϰες οὗτοι οἱ σὺν Κάδμῳ ἀπιϰόμενοι.. ἐσήγαγον διδασϰάλια ἐς τοὺς ῞Ελληνας ϰαὶ δὴ ϰαὶ γράμματα, οὐϰ ἐόντα πρὶν ῞Ελλησι ὡς ἐμοὶ δοϰέειν, πρῶτα μὲν τοῖσι ϰαὶ ἅπαντες χρέωνται Φοίνιϰες· μετὰ δὲ χρόνου προβαίνοντος ἅμα τῇ ϕωνῇ μετέβαλον ϰαὶ τὸν ϱυϑμὸν τῶν γραμμάτων." "Grek"
-test_phon gu "d'V*e:k vj@kt'Ine: S,IkS@n.'Vno: Vd#'Ika:r c#'e:
-o:c#'a:mV~ 'o:c#u~ pra:t#'VmIk 'Vne: pa:j'a:na: t,@bk:a:'o:mV~ S'IkS@n. m'Vp#@t r@2H'e:Se:
-pra:t#'VmIk S'IkS@n. p#,@*J'Ija:t r@2H'e:Se:
-w'ISe:s. w,Ig#a:vIs.'Vj@-k 'Vne: vj,@vs'a:j,i: S'IkS@n. s,a:ma:nj'@t@H Up'Vlbd# r@2H'e:Se: 'Vne: j,o:gj@t'a:na: d#'o:r@2n. p'Vr 'Uc: S'IkS@n. pr'a:pt k,@rv'a:no: s@rv'Vne: s'Vma:n Vd#'Ika:r r@2H'e:Se:" "દરેક વ્યક્તિને શિક્ષણનો અધિકાર છે. ઓછામાં ઓછું પ્રાથમિક અને પાયાના તબક્કાઓમાં શિક્ષણ મફત રહેશે. પ્રાથમિક શિક્ષણ ફરજિયાત રહેશે. વિશેષ વિઘાવિષયક અને વ્યવસાયી શિક્ષણ સામાન્યતઃ ઉપલબ્ધ રહેશે અને યોગ્યતાના ધોરણ પર ઉચ્ચ શિક્ષણ પ્રાપ્ત કરવાનો સર્વને સમાન અધિકાર રહેશે." "Gujr"
+test_phon gu "d@*'e:k vj'@ktIn,e: S'IkS@n.no: ,Vd#Ik'a:r c#'e:
+o:c#'a:mV~ 'o:c#u~ pr'a:t#m,Ik 'Vne: pa:j'a:na: t,@b@k:a:'o:mV~ S'IkS@n. m'Vp#@t r@2H'e:Se:
+pr'a:t#m,Ik S'IkS@n. p#,@*JIj'a:t r@2H'e:Se:
+vIS'e:s. vIg#'a:vIs.,@j@-k 'Vne: vj,@vs'a:j,i: S'IkS@n. sa:m'a:nj@t,@H 'Up@l,@bd# r@2H'e:Se: 'Vne: j'o:gj@t,a:na: d#'o:r@2n. p'Vr 'Uc: S'IkS@n. pr'a:pt k,@rv'a:no: s'Vrv@n,e: s@m'a:n ,Vd#Ik'a:r r@2H'e:Se:" "દરેક વ્યક્તિને શિક્ષણનો અધિકાર છે. ઓછામાં ઓછું પ્રાથમિક અને પાયાના તબક્કાઓમાં શિક્ષણ મફત રહેશે. પ્રાથમિક શિક્ષણ ફરજિયાત રહેશે. વિશેષ વિઘાવિષયક અને વ્યવસાયી શિક્ષણ સામાન્યતઃ ઉપલબ્ધ રહેશે અને યોગ્યતાના ધોરણ પર ઉચ્ચ શિક્ષણ પ્રાપ્ત કરવાનો સર્વને સમાન અધિકાર રહેશે." "Gujr"
 test_phon he "S'el" "שֶׁל" "he shin with the vowel before the shin dot"
 test_phon he "S'iR" "שִׁיר" "he shin hiriq in canonical order"
 test_phon he "S'em" "שֵׁם" "he shin tsere in canonical order"
 test_phon he "s'am" "שָׂם" "he sin with the vowel before the sin dot"
 test_phon he "s'aR" "שַׂר" "he sin patah in canonical order"
-test_phon gu "d@*'e:k vj@kt'Ine: S,IkS@n.'Vno: Vd#'Ika:r c#'e:
-o:c#'a:mV~ 'o:c#u~ pr,a:t#m'Ik 'Vne: pa:j'a:na: t,@bk:a:'o:mV~ SIkS'Vn. m@p#'Vt r@2H'e:Se:
-pr,a:t#m'Ik SIkS'Vn. p#,@*JIj'a:t r@2H'e:Se:
-wIS'e:s. w,Ig#a:v,Is.@j'@k 'Vne: vj,@vs'a:ji SIkS'Vn. s,a:ma:nj'@t@H ,Up@l'Vbd# r@2H'e:Se: 'Vne: j,o:gj@t'a:na: d#o:r'Vn. p'Vr 'Uc: SIkS'Vn. pr'a:pt k,@rv'a:no: s@rv'Vne: s@m'a:n Vd#'Ika:r r@2H'e:Se:" "દરેક વ્યક્તિને શિક્ષણનો અધિકાર છે. ઓછામાં ઓછું પ્રાથમિક અને પાયાના તબક્કાઓમાં શિક્ષણ મફત રહેશે. પ્રાથમિક શિક્ષણ ફરજિયાત રહેશે. વિશેષ વિઘાવિષયક અને વ્યવસાયી શિક્ષણ સામાન્યતઃ ઉપલબ્ધ રહેશે અને યોગ્યતાના ધોરણ પર ઉચ્ચ શિક્ષણ પ્રાપ્ત કરવાનો સર્વને સમાન અધિકાર રહેશે." "Gujr"
 test_phon hak "h'a5kn^'i2 'iu1 k'i3 ts'u1N
 f'u1n 'm-2th'u2N th'i6t s'e5t
 'iu4N h'a5kn^'i2ts'a3 k'i1ntsh'o1i1 ts'u1Nk'ue5t n'a2m f'o1N k'i3 s'e3n
@@ -188,8 +184,6 @@ S;'i4tsh'o1n
 f'u2n'a2m
 k'ui4ts'u1
 h'o1i3n'a3m t'a1u3 l'au1 th'o1i2v'a1n" "Hak-ngì yû kí chûng, fûn m̀-thùng thi̍t set. Yung Hak-ngì-chá kîn-chhoî Chûng-koet nàm fông kí sén: Kóng-tûng, Fuk-kien, Kông-sî, Kóng-sî, Si-chhôn, Fù-nàm, Kui-chû, Hoí-nám taú lâu Thoì-vân." "Latn"
-test_phon hi "r'Is.Ij,o~ ko: s@t'a:ne: v'a:le: d'Us.t. r'a:kS@s,o~ ke: r'a:Ja: r'a:v@n. ka: s,@rv@n'a:S k'Vrn,e: v'a:le: v,Is.n.Uvt'a:r b#,@gv'a:n Sri*'a:m
-Vj'o:d#ja: ke: m,@Ha:*'a:J d'VSr,@2t# ke: b'Vr.e: s@p'Utr@- t#e:" "ऋषियों को सताने वाले दुष्ट राक्षसों के राजा रावण का सर्वनाश करने वाले विष्णुवतार भगवान श्रीराम, अयोध्या के महाराज दशरथ के बड़े सपुत्र थे।" "Deva"
 test_phon hi "k'EHna:" "कहना"
 test_phon hi "'Vmb@4r" "अम्बर"
 test_phon hi "k#@g'o:l" "खगोल"
@@ -313,8 +307,8 @@ test_phon kn "'onde: b#'a:s.e s'a:lalla 'at#ava: s'a:lo:d,illa" "ಒಂದೇ �
 test_phon te "'ak:a 'at:a p'ed:a c'et.:u g'ud.:u p'ap:u s'ab:u p'ac:a b'oJ:a m'ug:u b'ud#:i" "అక్క అత్త పెద్ద చెట్టు గుడ్డు పప్పు సబ్బు పచ్చ బొజ్జ ముగ్గు బుద్ధి" "Telu long stops"
 test_phon kn "'ak:a h'at:u b'ud#:a m'uc:i p'at.:i s'aJ:e k'ab:u h'ag:a v'ic#:e:d,ana" "ಅಕ್ಕ ಹತ್ತು ಬುದ್ಧ ಮುಚ್ಚಿ ಪಟ್ಟಿ ಸಜ್ಜೆ ಕಬ್ಬು ಹಗ್ಗ ವಿಚ್ಛೇದನ" "Knda long stops"
 test_phon kok ",VnUcc#'e:d 'e:k:1
-s@:0b#'i::0 m@n'Us.jo~ k'o::0 g'O:r@2w,@ 'O:r ,Vd#Ik'a:*o~ k'e::0 m,a:ml'e::0 m'e~:1n J,@3nm@J'a:t sw:0@t'Vntr@2t,a: 'O:r s@:0m'a:nt,a: pr'a:pt H'E::0
-UnH'e~:1n b'Udd#I:0 'O:r ,Vnt@*'a:tma: k'i::0 d'e:n pr'a:pt H'E::0 'O:r p@r'Vsp@r UnH'e~:1n b#,a:ica:*'e::0 k'e::0 b#'a:w@- s'e::0 b@*t'a:w@- k'Vrn,a: c'a:HI;,e:" "अनुच्छेद १. सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है । उन्हें बुद्धि और अन्तरात्मा की देन प्राप्त है और परस्पर उन्हें भाईचारे के भाव से बर्ताव करना चाहिए ।" "Deva"
+s@:b#'i::0 m@n'Us.jo~ k'o::0 g'O:r@2w,@ 'O:r ,Vd#Ik'a:*o~ k'e::0 m,a:ml'e::0 m'e~: J,@3nm@J'a:t sw:0@t'Vntr@2t,a: 'O:r s@:m'a:nt,a: pr'a:pt H'E::0
+'UnHe~: b'Udd#I:0 'O:r ,Vnt@*'a:tma: k'i::0 d'e:n pr'a:pt H'E::0 'O:r p@r'Vsp@r 'UnHe~: b#,a:ica:*'e::0 k'e::0 b#'a:w@- s'e::0 b@*t'a:w@- k'Vrn,a: c'a:HI;,e:" "अनुच्छेद १. सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है । उन्हें बुद्धि और अन्तरात्मा की देन प्राप्त है और परस्पर उन्हें भाईचारे के भाव से बर्ताव करना चाहिए ।" "Deva"
 test_phon ko "kh'isu-,u-j g'ojudZ;,oq@n,u-n 'ips-uLq-,i*im'annaj,a h'aqo th'u-qp-j@Lh,an g'isu*,u-n ph'i*jotSh,i; 'antha" "키스의 고유조건은 입술끼리 만나야 하고 특별한 기술은 필요치 않다." "Hang"
 test_phon ku  "hEm'u mI*'ov az'ad_:_: u_! dI wEq'aR_:_: u maf'an dE# wEkh'Ev t'en dInj'aje
 eU xw8d'i h'IS_:_: u SU'uR 'In_:_: u d'Ive l'I hEmb'ER h'Ev bI z,IhnIj,EtEk'E# bRat'Ije b,IlIv'In" "Hemû mirov azad û di weqar û mafan de wekhev tên dinyayê. Ew xwedî hiş û şuûr in û divê li hember hev bi zihniyeteke bratiyê bilivin." "Latn"

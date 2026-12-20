@@ -28,7 +28,7 @@ public class TextSanitizeTest {
         assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a​b"));
         assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‏b"));
         assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‮b"));
-        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("﻿a\u0007b"));
+        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("\uFEFFa\u0007b"));
     }
 
     @Test
