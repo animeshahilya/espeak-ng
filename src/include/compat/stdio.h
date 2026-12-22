@@ -30,7 +30,9 @@
 #include_next <stdio.h>
 #endif
 
-#ifdef _MSC_VER
+// Visual C++ 14 and above have a real snprintf; _snprintf leaves a text that
+// is cut short without its terminating 0.
+#if defined(_MSC_VER) && _MSC_VER < 1900
 
 #ifndef snprintf
 #define snprintf _snprintf

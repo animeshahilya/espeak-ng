@@ -1966,7 +1966,7 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 				words[word_count].pre_pause = pre_pause;
 				words[word_count].flags |= (all_upper_case | word_flags | word_emphasis);
 
-				if (pre_pause > 0) {
+				if ((pre_pause > 0) && (ix < (int)sizeof(sbuf) - 1)) {
 					// insert an extra space before the word, to prevent influence from previous word across the pause
 					for (j = ix; j > words[word_count].start; j--)
 						sbuf[j] = sbuf[j-1];
@@ -2064,7 +2064,7 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 			while (pn < &number_buf[sizeof(number_buf)-20]) {
 				if (iswdigit(*pw))
 					*pn++ = *pw++;
-				else if ((*pw == tr->langopts.thousands_sep) && (pw[1] == ' ')
+				else if ((ix + 1 < word_count) && (*pw == tr->langopts.thousands_sep) && (pw[1] == ' ')
 				           && iswdigit(pw[2]) && (pw[3] != ' ') && (pw[4] != ' ')) { // don't allow only 1 or 2 digits in the final part
 					pw += 2;
 					ix++; // skip "word"

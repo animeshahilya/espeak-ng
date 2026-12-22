@@ -734,6 +734,13 @@ int ReadClause(Translator *tr, char *buf, short *charix, int *charix_top, int n_
 			} else if (c2 == 'B') {
 				// set the punctuation option from an embedded command
 				//  B0     B1     B<punct list><space>
+				if (ix > (n_buf - 20)) {
+					// no room for its placeholder spaces (upstream #2862): end the
+					// clause here, the command is read again at the start of the next
+					ungot_char2 = c1;
+					TerminateBufWithSpaceAndZero(buf, ix, &c2);
+					return CLAUSE_NONE;
+				}
 				strcpy(&buf[ix], "   ");
 				ix += 3;
 
