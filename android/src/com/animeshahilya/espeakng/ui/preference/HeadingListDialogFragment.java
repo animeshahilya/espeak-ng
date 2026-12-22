@@ -9,10 +9,8 @@ import com.animeshahilya.espeakng.ui.SettingsDialogs;
 
 /**
  * The framework list dialog (radio choices) with the app's dialog-title
- * treatment: the title is a TalkBack heading and takes accessibility focus
- * when a screen reader is on, like every custom preference dialog
- * ({@link ButtonDialogFragment}). Without this, most built-in preference
- * dialogs (rate boost, capitals, script languages...) opened with neither.
+ * treatment: the title is a TalkBack heading, like every custom preference
+ * dialog's ({@link ButtonDialogFragment}).
  */
 public final class HeadingListDialogFragment extends ListPreferenceDialogFragmentCompat {
 

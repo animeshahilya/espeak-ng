@@ -1,0 +1,269 @@
+package com.animeshahilya.espeakng.test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.Context;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.animeshahilya.espeakng.R;
+import com.animeshahilya.espeakng.TtsSettingsActivity;
+import com.animeshahilya.espeakng.text.UserDictionary;
+import com.animeshahilya.espeakng.text.UserDictionaryManager;
+import com.animeshahilya.espeakng.ui.UserDictionaryScreen;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.ClassRule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * What the settings screens hand to a screen reader: the nodes and events
+ * TalkBack speaks from. The test itself is the accessibility service.
+ */
+@RunWith(AndroidJUnit4.class)
+public class SettingsTalkBackTest {
+    @ClassRule
+    public static final KeepUserSettings KEEP = new KeepUserSettings();
+
+    private static final long TIMEOUT_MS = 20_000;
+
+    private Instrumentation mInstrumentation;
+    private UiAutomation mUi;
+    private Context mContext;
+    private Activity mActivity;
+    private final List<String> mPaneTitles = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> mLiveTexts = Collections.synchronizedList(new ArrayList<>());
+
+    @Before
+    public void openSettings() {
+        mInstrumentation = InstrumentationRegistry.getInstrumentation();
+        mUi = mInstrumentation.getUiAutomation();
+        mContext = mInstrumentation.getTargetContext();
+        TtsSettingsActivity.getPrefs().edit()
+                .putInt("espeak_whats_new_seen", Integer.MAX_VALUE)
+                .putBoolean("show_advanced", true).commit();
+        mUi.setOnAccessibilityEventListener(this::record);
+        mActivity = mInstrumentation.startActivitySync(new Intent(mContext, TtsSettingsActivity.class)
+                .setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        await(withText(R.string.setting_default_rate));
+    }
+
+    @After
+    public void close() {
+        mUi.setOnAccessibilityEventListener(null);
+        if (mActivity != null) {
+            mInstrumentation.runOnMainSync(mActivity::finish);
+        }
+    }
+
+    private void record(AccessibilityEvent event) {
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                && event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            return;
+        }
+        final AccessibilityNodeInfo source = event.getSource();
+        if (source == null) {
+            return;
+        }
+        final int change = event.getContentChangeTypes();
+        if (source.getPaneTitle() != null && (change & (AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE
+                | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED)) != 0) {
+            mPaneTitles.add(source.getPaneTitle().toString());
+        }
+        if (source.getLiveRegion() != 0 && source.getText() != null && source.getText().length() > 0) {
+            mLiveTexts.add(source.getText().toString());
+        }
+    }
+
+    private Predicate<AccessibilityNodeInfo> withText(int res) {
+        final String text = mContext.getString(res);
+        return n -> n.getText() != null && text.contentEquals(n.getText());
+    }
+
+    private AccessibilityNodeInfo await(Predicate<AccessibilityNodeInfo> wanted) {
+        final long end = SystemClock.uptimeMillis() + TIMEOUT_MS;
+        final long settle = SystemClock.uptimeMillis() + 2000;
+        do {
+            final AccessibilityNodeInfo found = find(mUi.getRootInActiveWindow(), wanted);
+            if (found != null) {
+                return found;
+            }
+            // Rows below the fold are not on screen yet.
+            final AccessibilityNodeInfo list = find(mUi.getRootInActiveWindow(), n -> n.isScrollable()
+                    && !"android.widget.SeekBar".contentEquals(n.getClassName()));
+            if (list == null || SystemClock.uptimeMillis() < settle
+                    || !list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+                SystemClock.sleep(100);
+            } else {
+                SystemClock.sleep(400);
+            }
+        } while (SystemClock.uptimeMillis() < end);
+        throw new AssertionError("Not on screen");
+    }
+
+    private static AccessibilityNodeInfo find(AccessibilityNodeInfo node, Predicate<AccessibilityNodeInfo> wanted) {
+        if (node == null || wanted.test(node)) {
+            return node;
+        }
+        for (int i = 0; i < node.getChildCount(); i++) {
+            final AccessibilityNodeInfo found = find(node.getChild(i), wanted);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    /** The clickable row or button holding a text. */
+    private static AccessibilityNodeInfo actionable(AccessibilityNodeInfo node) {
+        while (node != null && !node.isClickable()) {
+            node = node.getParent();
+        }
+        return node;
+    }
+
+    private void click(AccessibilityNodeInfo node) {
+        assertTrue(actionable(node).performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        mInstrumentation.waitForIdleSync();
+    }
+
+    private String stateOf(AccessibilityNodeInfo node) {
+        final CharSequence state = AccessibilityNodeInfoCompat.wrap(node).getStateDescription();
+        return state != null ? state.toString() : null;
+    }
+
+    private static CharSequence actionLabel(AccessibilityNodeInfo node, int id) {
+        for (AccessibilityNodeInfo.AccessibilityAction a : node.getActionList()) {
+            if (a.getId() == id) {
+                return a.getLabel();
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasActionLabelled(AccessibilityNodeInfo node, String label) {
+        for (AccessibilityNodeInfo.AccessibilityAction a : node.getActionList()) {
+            if (a.getLabel() != null && label.contentEquals(a.getLabel())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Adding a rule crashed in 2.17 and 2.18; Back did nothing in it. */
+    @Test
+    public void addRuleOpensAndBackLeavesIt() {
+        mInstrumentation.runOnMainSync(() -> UserDictionaryScreen.show(mActivity));
+        click(await(withText(R.string.dict_add_rule)));
+        await(withText(R.string.dict_add_title));
+        mUi.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); // may only close the keyboard
+        SystemClock.sleep(500);
+        if (find(mUi.getRootInActiveWindow(), withText(R.string.dict_add_title)) != null) {
+            mUi.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        }
+        await(withText(R.string.setting_user_dictionary));
+    }
+
+    @Test
+    public void ruleRowSaysTheRuleAndOffersItsActions() {
+        final UserDictionaryManager rules = UserDictionaryManager.getInstance(mContext);
+        final int index = rules.getRules().size();
+        rules.addRule(new UserDictionary("talkbacktest", "spoken", false, false, true, "",
+                UserDictionary.CATEGORY_MAIN, ""));
+        try {
+            mInstrumentation.runOnMainSync(() -> UserDictionaryScreen.show(mActivity));
+            final AccessibilityNodeInfo row = await(n -> n.getContentDescription() != null
+                    && n.getContentDescription().toString().startsWith("talkbacktest"));
+            assertEquals(mContext.getString(R.string.accessibility_action_open),
+                    String.valueOf(actionLabel(row, AccessibilityNodeInfo.ACTION_CLICK)));
+            assertNotNull(row.getCollectionItemInfo());
+            assertTrue(hasActionLabelled(row, mContext.getString(R.string.dict_action_delete)));
+            for (AccessibilityNodeInfo.AccessibilityAction a : row.getActionList()) {
+                if (a.getLabel() != null && mContext.getString(R.string.dict_action_edit).contentEquals(a.getLabel())) {
+                    assertTrue(row.performAction(a.getId()));
+                }
+            }
+            await(withText(R.string.dict_edit_title));
+        } finally {
+            rules.removeRule(index);
+        }
+    }
+
+    @Test
+    public void sliderRowIsAdjustableWithoutOpeningIt() {
+        final String title = mContext.getString(R.string.setting_default_pitch);
+        final Predicate<AccessibilityNodeInfo> slider = n -> n.getContentDescription() != null
+                && title.contentEquals(n.getContentDescription());
+        AccessibilityNodeInfo row = await(slider);
+        assertEquals("android.widget.SeekBar", row.getClassName().toString());
+        final String before = stateOf(row);
+        final String stored = TtsSettingsActivity.getPrefs().getString("espeak_pitch", null);
+        assertNotNull(before);
+        assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD));
+        mInstrumentation.waitForIdleSync();
+        final AccessibilityNodeInfo after = await(slider);
+        assertNotEquals(before, stateOf(after));
+        assertNotEquals(stored, TtsSettingsActivity.getPrefs().getString("espeak_pitch", null));
+        click(after);
+        await(withText(R.string.resetToDefault)); // a double tap still opens the dialog
+    }
+
+    @Test
+    public void pageChangeIsSaidOnce() {
+        final String page = mContext.getString(R.string.screen_text_processing_title);
+        final AccessibilityNodeInfo row = actionable(await(withText(R.string.screen_text_processing_title)));
+        assertNotNull(row.getCollectionItemInfo());
+        assertEquals(mContext.getString(R.string.accessibility_action_open),
+                String.valueOf(actionLabel(row, AccessibilityNodeInfo.ACTION_CLICK)));
+        mPaneTitles.clear();
+        mLiveTexts.clear();
+        click(row);
+        await(withText(R.string.setting_punctuation_sounds));
+        SystemClock.sleep(1500);
+        assertEquals(1, Collections.frequency(mPaneTitles, page));
+        assertFalse(mLiveTexts.contains(page));
+    }
+
+    /** A content description on a text field replaces what is in it. */
+    @Test
+    public void variantFieldsSayTheirValue() {
+        click(await(withText(R.string.espeak_variant)));
+        final AccessibilityNodeInfo field = await(n -> n.getViewIdResourceName() != null
+                && n.getViewIdResourceName().endsWith(":id/variant"));
+        assertTrue(field.getText() != null && field.getText().length() > 0);
+        assertNull(field.getContentDescription());
+    }
+
+    @Test
+    public void punctuationCharactersShowOnlyForCustom() {
+        click(await(withText(R.string.espeak_speak_punctuation)));
+        final Predicate<AccessibilityNodeInfo> field = n -> "android.widget.EditText".contentEquals(n.getClassName());
+        final AccessibilityNodeInfo custom = await(n -> n.getContentDescription() != null
+                && n.getContentDescription().toString().startsWith(mContext.getString(R.string.punctuation_custom) + "."));
+        assertNull(find(mUi.getRootInActiveWindow(), field));
+        assertTrue(custom.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        assertNotNull(await(field));
+    }
+}

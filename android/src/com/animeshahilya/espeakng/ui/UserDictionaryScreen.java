@@ -177,6 +177,8 @@ public final class UserDictionaryScreen {
             lowerReplacements.add(AsciiUtils.toAsciiLowerCase(r.getReplacement()));
         }
 
+        // Preview, edit and delete straight from TalkBack's actions menu, too.
+        final ListRowActions rowActions = new ListRowActions(lvRules, R.string.accessibility_action_open);
         final BaseAdapter listAdapter = new BaseAdapter() {
             @Override
             public int getCount() {
@@ -236,7 +238,7 @@ public final class UserDictionaryScreen {
                 }
 
                 String a11y = context.getString(R.string.dict_a11y_rule,
-                        position + 1, r.getPattern(), spokenAs(context, r),
+                        r.getPattern(), spokenAs(context, r),
                         context.getString(UserDictionary.categoryLabelRes(r.getCategory())),
                         context.getString(modeRes));
                 if (!r.getLanguage().isEmpty()) {
@@ -245,10 +247,8 @@ public final class UserDictionaryScreen {
                 if (r.hasPhonemeOverride()) {
                     a11y = context.getString(R.string.dict_a11y_rule_phonemes, a11y, r.getPhonemes());
                 }
-                // Say what activation does: the row opens Preview/Edit/Delete,
-                // which "double-tap to activate" alone never reveals by ear.
-                a11y += context.getString(R.string.dict_a11y_rule_hint);
                 convertView.setContentDescription(a11y);
+                androidx.core.view.ViewCompat.setAccessibilityDelegate(convertView, rowActions);
 
                 return convertView;
             }
@@ -318,8 +318,7 @@ public final class UserDictionaryScreen {
         });
 
         final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.dict_title_count,
-                        context.getString(R.string.setting_user_dictionary), rules.size()))
+                .setTitle(R.string.setting_user_dictionary)
                 .setView(dialogView)
                 .setPositiveButton(R.string.dict_add_rule, new DialogInterface.OnClickListener() {
                     @Override
@@ -348,12 +347,25 @@ public final class UserDictionaryScreen {
                     dialog.dismiss();
                     showRuleActionsDialog(context, etSearch.getText().toString(),
                             filterValueFor(filterValues, filterPos[0]),
-                            viewToReal.get(position),
-                            ruleLabel(context, rules.get(viewToReal.get(position)), position),
-                            position, scroll);
+                            viewToReal.get(position), position, scroll);
                 }
             }
         });
+
+        rowActions.add(context.getString(R.string.dict_action_preview),
+                position -> previewText(context, spokenText(displayedRules.get(position))))
+                .add(context.getString(R.string.dict_action_edit), position -> {
+                    dialog.dismiss();
+                    showEditRuleDialog(context, etSearch.getText().toString(),
+                            filterValueFor(filterValues, filterPos[0]), viewToReal.get(position),
+                            position, lvRules.getFirstVisiblePosition());
+                })
+                .add(context.getString(R.string.dict_action_delete), position -> {
+                    dialog.dismiss();
+                    confirmDelete(context, etSearch.getText().toString(),
+                            filterValueFor(filterValues, filterPos[0]), viewToReal.get(position),
+                            position, lvRules.getFirstVisiblePosition());
+                });
 
         // A debounced filter still pending when the dialog closes must not
         // run against detached views.
@@ -380,40 +392,30 @@ public final class UserDictionaryScreen {
             final int first = lv.getFirstVisiblePosition();
             final View row = lv.getChildAt(position - first);
             if (row != null) {
-                SettingsDialogs.focusTitle(row);
+                SettingsDialogs.focusForTalkBack(row);
             }
         }));
     }
 
-    /**
-     * One-row description for the rule actions dialog ("3. [Main] ... "),
-     * built lazily on tap: the list filter used to build one per visible
-     * row per keystroke, each costing several resource lookups.
-     */
+    /** What a rule says: its replacement, or the pattern when only phonemes are set. */
+    private static String spokenText(UserDictionary r) {
+        return r.getReplacement().isEmpty() ? r.getPattern() : r.getReplacement();
+    }
+
     /** The replacement, plus the language it is read in ("meeting, read in English"). */
     private static String spokenAs(Context context, UserDictionary r) {
         if (r.getReadIn().isEmpty()) {
             return r.getReplacement();
         }
         return context.getString(R.string.dict_rule_read_in,
-                r.getReplacement().isEmpty() ? r.getPattern() : r.getReplacement(),
+                spokenText(r),
                 com.animeshahilya.espeakng.piper.PiperSettings.languageName(r.getReadIn()));
-    }
-
-    private static String ruleLabel(Context context, UserDictionary r, int position) {
-        final int rowModeRes = r.isRegex() ? R.string.dict_mode_regex
-                : (r.isWholeWord() ? R.string.dict_mode_word : R.string.dict_mode_substring);
-        return (position + 1) + ". [" + context.getString(UserDictionary.categoryLabelRes(r.getCategory())) + "] \""
-                + r.getPattern() + "\" → \"" + spokenAs(context, r) + "\""
-                + ((r.isRegex() || r.isWholeWord()) ? " [" + context.getString(rowModeRes) + "]" : "")
-                + (r.hasPhonemeOverride() ? " [" + context.getString(R.string.dict_label_phoneme_tag) + "]" : "")
-                + (r.getLanguage().isEmpty() ? "" : " [" + r.getLanguage() + "]");
     }
 
     /** TalkBack-friendly rule actions as a list (Preview / Edit / Delete) + Cancel. */
     private static void showRuleActionsDialog(final Context context, final String searchQuery,
                                               final String categoryFilter, final int realIdx,
-                                              final String label, final int displayPos, final int scrollPos) {
+                                              final int displayPos, final int scrollPos) {
         final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
         final List<UserDictionary> current = mgr.getRules();
         if (realIdx < 0 || realIdx >= current.size()) {
@@ -425,43 +427,17 @@ public final class UserDictionaryScreen {
                 context.getString(R.string.dict_action_preview),
                 context.getString(R.string.dict_action_edit),
                 context.getString(R.string.dict_action_delete) };
-        // Details stay in the title: an AlertDialog with a message hides its
-        // item list, which left this dialog with no actions at all.
         final AlertDialog actionsDialog = new MaterialAlertDialogBuilder(context)
-                .setTitle(context.getString(R.string.dict_rule_title, r.getPattern()) + "\n" + label)
+                .setTitle(context.getString(R.string.dict_rule_title, r.getPattern()))
                 .setItems(actions, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int which) {
                         if (which == 0) {
-                            previewText(context, r.getReplacement().isEmpty()
-                                    ? r.getPattern() : r.getReplacement());
+                            previewText(context, spokenText(r));
                             showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
                         } else if (which == 1) {
                             showEditRuleDialog(context, searchQuery, categoryFilter, realIdx, displayPos, scrollPos);
                         } else {
-                            final AlertDialog confirmDialog = new MaterialAlertDialogBuilder(context)
-                                    .setTitle(R.string.dict_delete_confirm_title)
-                                    .setMessage(context.getString(R.string.dict_delete_confirm_message, r.getPattern()))
-                                    .setPositiveButton(R.string.dict_action_delete, new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface dialog, int w) {
-                                            mgr.removeRule(realIdx);
-                                            Toast.makeText(context, R.string.dict_rule_deleted,
-                                                    Toast.LENGTH_SHORT).show();
-                                            // The successor row shifts into this place.
-                                            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
-                                        }
-                                    })
-                                    .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface dialog, int w) {
-                                            showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
-                                        }
-                                    })
-                                    .create();
-                            // Hardware Back / outside tap means the same Cancel.
-                            confirmDialog.setOnCancelListener(dlg ->
-                                    showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos));
-                            SettingsDialogs.show(confirmDialog);
+                            confirmDelete(context, searchQuery, categoryFilter, realIdx, displayPos, scrollPos);
                         }
                     }
                 })
@@ -476,6 +452,25 @@ public final class UserDictionaryScreen {
         actionsDialog.setOnCancelListener(dlg ->
                 showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos));
         SettingsDialogs.show(actionsDialog);
+    }
+
+    private static void confirmDelete(final Context context, final String searchQuery,
+                                      final String categoryFilter, final int realIdx,
+                                      final int displayPos, final int scrollPos) {
+        final UserDictionaryManager mgr = UserDictionaryManager.getInstance(context);
+        final Runnable back = () -> showDialog(context, searchQuery, categoryFilter, displayPos, scrollPos);
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.dict_delete_confirm_title)
+                .setMessage(context.getString(R.string.dict_delete_confirm_message,
+                        mgr.getRules().get(realIdx).getPattern()))
+                .setPositiveButton(R.string.dict_action_delete, (d, w) -> {
+                    mgr.removeRule(realIdx);
+                    Toast.makeText(context, R.string.dict_rule_deleted, Toast.LENGTH_SHORT).show();
+                    back.run(); // the next rule shifts into this place
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> back.run())
+                // Hardware Back / outside tap means the same Cancel.
+                .setOnCancelListener(d -> back.run()));
     }
 
     private static void showDictionaryImportExportDialog(final Context context, final String searchQuery, final String categoryFilter,
@@ -663,7 +658,6 @@ public final class UserDictionaryScreen {
                         context.getString(R.string.dict_filter_character)});
         spCategory.setAdapter(catAdapter);
         spCategory.setText(catAdapter.getItem(preCatIndex), false);
-        spCategory.setContentDescription(context.getString(R.string.dict_label_category));
         LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         spLp.bottomMargin = (int) (8 * density + 0.5f);
@@ -682,7 +676,6 @@ public final class UserDictionaryScreen {
         final com.google.android.material.checkbox.MaterialCheckBox cbCaseSensitive =
                 new com.google.android.material.checkbox.MaterialCheckBox(context);
         cbCaseSensitive.setText(R.string.dict_case_sensitive);
-        cbCaseSensitive.setContentDescription(context.getString(R.string.dict_case_sensitive));
         cbCaseSensitive.setChecked(existing != null && existing.isCaseSensitive());
         cbCaseSensitive.setMinimumHeight(minTouch);
         layout.addView(cbCaseSensitive);
@@ -736,7 +729,6 @@ public final class UserDictionaryScreen {
         spReadIn.setAdapter(new android.widget.ArrayAdapter<>(context,
                 android.R.layout.simple_dropdown_item_1line, readInLabels));
         spReadIn.setText(readInText, false);
-        spReadIn.setContentDescription(context.getString(R.string.dict_label_read_in));
         spReadIn.setOnItemClickListener((parent, view, pos, id) ->
                 chosenReadIn[0] = pos > 0 ? readInLanguages.get(pos - 1).getKey() : "");
         readInField.setLayoutParams(new LinearLayout.LayoutParams(spLp));
@@ -758,9 +750,8 @@ public final class UserDictionaryScreen {
         final ScrollView scrollView = new ScrollView(context);
         scrollView.addView(layout);
 
-        // Snapshot of every field as opened: Cancel (or a hardware Back,
-        // which cancelable=false turns into a no-op for this dialog) asks
-        // before discarding typed work instead of losing it silently.
+        // Snapshot of every field as opened: Cancel (or Back) asks before
+        // discarding typed work instead of losing it silently.
         final String initialState = editState(etPattern, etReplacement, etPhonemes, etLanguage,
                 chosenCategory, cbWholeWord, cbCaseSensitive, cbRegex, chosenReadIn);
 
@@ -773,7 +764,10 @@ public final class UserDictionaryScreen {
                 .setCancelable(false)
                 .create();
 
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> {
+        SettingsDialogs.show(dialog);
+
+        // After show(): the buttons do not exist before it.
+        final Runnable cancel = () -> {
             final boolean dirty = !editState(etPattern, etReplacement, etPhonemes, etLanguage,
                     chosenCategory, cbWholeWord, cbCaseSensitive, cbRegex, chosenReadIn)
                     .equals(initialState);
@@ -791,9 +785,16 @@ public final class UserDictionaryScreen {
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .create());
+        };
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(v -> cancel.run());
+        // Not cancelable (a tap outside must not lose work), but Back must
+        // still answer: TalkBack's back gesture did nothing here.
+        dialog.getOnBackPressedDispatcher().addCallback(new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                cancel.run();
+            }
         });
-
-        SettingsDialogs.show(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
             @Override

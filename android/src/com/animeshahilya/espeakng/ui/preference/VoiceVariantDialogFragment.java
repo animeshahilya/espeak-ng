@@ -64,12 +64,6 @@ public class VoiceVariantDialogFragment extends ButtonDialogFragment {
         mCategory = root.findViewById(R.id.category);
         mVariant = root.findViewById(R.id.variant);
         mAnnouncer = root.findViewById(R.id.variant_announcer);
-        // Explicit labels: the floating hints alone are not reliably merged
-        // as field labels, and a value-only field ("Male, dropdown") tells a
-        // TalkBack user neither which field this is nor what changed.
-        mCategory.setContentDescription(getString(R.string.category));
-        mVariant.setContentDescription(getString(R.string.variant));
-
         bindDialog();
 
         return buildDialog(root);
@@ -98,17 +92,13 @@ public class VoiceVariantDialogFragment extends ButtonDialogFragment {
         mCategory.setOnItemClickListener((parent, view, position, id) -> {
             mCategoryIndex = position;
             rebuildVariants(position, 0);
-            // Announce through the live region, not the dismissing popup row:
-            // the variant reset to the category's first entry is part of the
-            // confirmation, and the popup item may be gone before TalkBack reads it.
+            // Focus returns to this field, which says the category; what the
+            // user cannot know is that the variant below changed with it.
             com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(mAnnouncer,
-                    categoryNames[position] + ", " + mVariant.getText());
+                    getString(R.string.variant) + ": " + mVariant.getText());
         });
 
-        mVariant.setOnItemClickListener((parent, view, position, id) -> {
-            mVariantIndex = position;
-            com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(mAnnouncer, mVariant.getText());
-        });
+        mVariant.setOnItemClickListener((parent, view, position, id) -> mVariantIndex = position);
 
         rebuildVariants(safeCategory, variant);
     }

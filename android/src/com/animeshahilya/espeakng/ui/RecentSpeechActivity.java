@@ -147,7 +147,7 @@ public class RecentSpeechActivity extends AppCompatActivity {
             if (list != null && index >= 0 && index < list.getCount()) {
                 final android.view.View row = list.getChildAt(index - list.getFirstVisiblePosition());
                 if (row != null) {
-                    SettingsDialogs.focusTitle(row);
+                    SettingsDialogs.focusForTalkBack(row);
                 }
             }
         } catch (Exception ignored) {
@@ -203,10 +203,11 @@ public class RecentSpeechActivity extends AppCompatActivity {
         clipboard.setPrimaryClip(clip);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             Toast.makeText(this, R.string.recent_speech_copied, Toast.LENGTH_SHORT).show();
+        } else {
+            // The system's own clipboard preview is not reliably spoken, and
+            // silence here reads as failure.
+            announceCopied();
         }
-        // Say it ourselves too: the system clipboard toast is not reliably
-        // spoken, and silence here reads as failure.
-        announceCopied();
     }
 
     private android.widget.TextView mAnnouncer;

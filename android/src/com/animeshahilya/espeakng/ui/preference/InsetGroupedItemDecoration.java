@@ -12,9 +12,8 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
-import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceGroupAdapter;
@@ -28,7 +27,7 @@ import com.animeshahilya.espeakng.R;
  *
  * <p>Key characteristics:
  * <ul>
- *   <li>Floating uppercase category headers.</li>
+ *   <li>Floating category headers.</li>
  *   <li>Inset cards with 16dp horizontal margins and 16dp rounded corners.</li>
  *   <li>Subtle inset dividers between items within the same card.</li>
  *   <li>Touch ripples clipped to the rounded corners.</li>
@@ -196,17 +195,11 @@ public class InsetGroupedItemDecoration extends RecyclerView.ItemDecoration {
         view.setBackground(new CardBackground(ColorStateList.valueOf(mRippleColor), contentBg, mask, shapeKey));
 
         if (isScreen) {
-            ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat() {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                            AccessibilityNodeInfoCompat.ACTION_CLICK,
-                            host.getContext().getString(R.string.accessibility_action_open)));
-                }
-            });
-        } else {
-            ViewCompat.setAccessibilityDelegate(view, null);
+            // "Double-tap to open". Only the action is replaced: the list's
+            // own delegate says the row's position, and must stay.
+            // Rows are recycled per preference class, so it never leaks into others.
+            ViewCompat.replaceAccessibilityAction(view, AccessibilityActionCompat.ACTION_CLICK,
+                    view.getContext().getString(R.string.accessibility_action_open), null);
         }
     }
 

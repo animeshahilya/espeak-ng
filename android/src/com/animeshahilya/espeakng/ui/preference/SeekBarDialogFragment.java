@@ -173,13 +173,11 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
                             if (next != seekBar.getProgress()) {
                                 seekBar.setProgress(next);
                                 // setProgress reports fromUser == false, so the
-                                // listener below does not persist: do it here,
-                                // and announce the settled value once.
+                                // listener below does not persist: do it here.
                                 preference.persist(parameter);
                                 final String text = preference.format(parameter);
                                 androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
-                                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer,
-                                        parameter.title + ": " + text);
+                                announceValue(announcer, text);
                             }
                             return true;
                         }
@@ -237,14 +235,9 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
             {
                 parameter.dragging = false;
                 preference.persist(parameter);
-                // One confirmation of the settled value on finger-lift.
-                // Per-pixel announcements during the drag come from the
-                // system (or not at all); this mirrors the reset button's
-                // one-shot pattern so the final value is always spoken once.
                 String text = preference.format(parameter);
                 androidx.core.view.ViewCompat.setStateDescription(seekBar, text);
-                com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer,
-                        parameter.title + ": " + text);
+                announceValue(announcer, text);
             }
         });
 
@@ -266,6 +259,16 @@ public class SeekBarDialogFragment extends ButtonDialogFragment {
         }
 
         attachRotaryEncoder(preference, parameter);
+    }
+
+    /**
+     * The slider's new value, for Android 10 and older. From Android 11 the
+     * state description change is spoken by itself, and this said it twice.
+     */
+    private static void announceValue(TextView announcer, String value) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            com.animeshahilya.espeakng.ui.SettingsDialogs.announceLive(announcer, value);
+        }
     }
 
     /**

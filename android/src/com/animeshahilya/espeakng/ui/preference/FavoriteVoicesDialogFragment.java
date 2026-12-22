@@ -60,7 +60,7 @@ public class FavoriteVoicesDialogFragment extends DialogFragment {
     private android.widget.TextView mCountView;
     private ArrayAdapter<String> mAdapter;
 
-    /** The badge's one meaning: how many favorites are ticked (a live region). */
+    /** The badge's one meaning: how many favorites are ticked. */
     private void updateCountBadge() {
         if (mCountView == null || mListView == null || getContext() == null) {
             return;

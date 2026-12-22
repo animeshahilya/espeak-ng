@@ -9,9 +9,8 @@ import com.animeshahilya.espeakng.ui.SettingsDialogs;
 
 /**
  * The framework multi-choice dialog (including {@link SwitchSetPreference}
- * rows) with the app's dialog-title treatment: heading semantics plus
- * accessibility focus on the title when a screen reader is on, like every
- * custom preference dialog ({@link ButtonDialogFragment}).
+ * rows) with the app's dialog-title treatment: the title is a TalkBack
+ * heading, like every custom preference dialog's ({@link ButtonDialogFragment}).
  */
 public final class HeadingMultiSelectDialogFragment extends MultiSelectListPreferenceDialogFragmentCompat {
 

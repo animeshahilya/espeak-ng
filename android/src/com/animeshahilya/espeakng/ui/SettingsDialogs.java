@@ -47,12 +47,6 @@ public final class SettingsDialogs {
     }
 
     /**
-     * Marks an AlertDialog's title as a heading (API 28+) so TalkBack users
-     * can jump to it with heading navigation, matching the preference
-     * categories and the about dialog's own headings. No-op when the dialog
-     * has no title view yet (called before show()).
-     */
-    /**
      * Adds a Material outlined text field with a floating label to a dialog
      * column: TextInputLayout owns accessibility (hint, error text and the
      * field role are announced together as one control), so the field itself
@@ -152,52 +146,35 @@ public final class SettingsDialogs {
         return dialog;
     }
 
+    /**
+     * Marks an AlertDialog's title as a heading (API 28+), like the settings
+     * categories. Focus is left to TalkBack, which says the title as the
+     * window's name and lands on the first control after it: focusing the
+     * title here read it twice and cost a swipe in every dialog. No-op before
+     * show().
+     */
     public static void markAlertTitleHeading(AlertDialog dialog) {
-        if (dialog == null) {
-            return;
-        }
-        try {
-            View title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
-            if (title != null) {
-                androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
-                focusTitle(title);
-            } else {
-                // Title-less dialog (a message-only confirm/result): focus
-                // the message itself, or entry is silent and the user swipes
-                // blindly for the text - worst on destructive confirms.
-                View message = dialog.findViewById(android.R.id.message);
-                if (message != null) {
-                    focusTitle(message);
-                }
-            }
-        } catch (Exception ignored) {
+        final View title = dialog != null
+                ? dialog.findViewById(androidx.appcompat.R.id.alertTitle) : null;
+        if (title != null) {
+            androidx.core.view.ViewCompat.setAccessibilityHeading(title, true);
         }
     }
 
     /**
-     * Puts accessibility focus on a dialog's title when a screen reader is
-     * running, so the user hears which dialog opened before reaching its
-     * buttons or fields. Input focus is untouched (a text field still gets
-     * the keyboard); this only moves the accessibility cursor, and only
-     * when the system says one is on.
+     * Moves TalkBack's cursor to {@code view} (back to the row a dialog was
+     * opened from). Input focus is untouched, and nothing happens without a
+     * screen reader.
      */
-    public static void focusTitle(View title) {
-        if (title == null) {
-            return;
-        }
-        try {
-            android.view.accessibility.AccessibilityManager am =
-                    (android.view.accessibility.AccessibilityManager)
-                            title.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
-            if (am != null && am.isEnabled()) {
-                title.performAccessibilityAction(
-                        android.view.accessibility.AccessibilityNodeInfo
-                                .ACTION_ACCESSIBILITY_FOCUS, null);
-            }
-        } catch (Exception ignored) {
+    public static void focusForTalkBack(View view) {
+        final android.view.accessibility.AccessibilityManager am =
+                (android.view.accessibility.AccessibilityManager)
+                        view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (am != null && am.isEnabled()) {
+            view.performAccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
         }
     }
-
 
     public static void showAboutDialog(final Context context) {
         final android.content.pm.PackageInfo info =
@@ -246,7 +223,6 @@ public final class SettingsDialogs {
         }
 
         SettingsDialogs.show(dialog);
-        focusTitle(aboutTitle);
     }
 
     private static final String FEEDBACK_GROUP_URL =

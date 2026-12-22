@@ -206,6 +206,8 @@ public final class VoicePresets {
                         saveAndRefresh(context, screen, prefs, name);
                     } else {
                         delete(prefs, name);
+                        Toast.makeText(context, context.getString(R.string.piper_deleted, name),
+                                Toast.LENGTH_SHORT).show();
                         fill(context, screen, prefs);
                     }
                 })

@@ -97,6 +97,10 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
         return radio;
     }
 
+    private void showCharacters(boolean show) {
+        mPunctuationLayout.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Dialog stale = staleDialogUnless(SpeakPunctuationPreference.class);
@@ -105,6 +109,20 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
                 .inflate(R.layout.speak_punctuation_preference, dialogParent(), false);
 
         mRadioGroup = root.findViewById(R.id.punctuation_radio_group);
+        // The radios sit inside rows, where RadioGroup does not count them:
+        // without this the group says it holds none and no position is read.
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(mRadioGroup,
+                new androidx.core.view.AccessibilityDelegateCompat() {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(View host,
+                            androidx.core.view.accessibility.AccessibilityNodeInfoCompat info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        info.setCollectionInfo(androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                                .CollectionInfoCompat.obtain(mRadioGroup.getChildCount(), 1, false,
+                                        androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+                                                .CollectionInfoCompat.SELECTION_MODE_SINGLE));
+                    }
+                });
         mNone = option(R.id.none_option, R.string.punctuation_none, R.string.punctuation_none_desc);
         mSome = option(R.id.some_option, R.string.punctuation_some, R.string.punctuation_some_desc);
         mMost = option(R.id.most_option, R.string.punctuation_most, R.string.punctuation_most_desc);
@@ -113,11 +131,7 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
 
         mPunctuationCharacters = root.findViewById(R.id.punctuation_characters);
         mAnnouncer = root.findViewById(R.id.punctuation_announcer);
-        final TextInputLayout punctuationLayout = root.findViewById(R.id.punctuation_characters_layout);
-        mPunctuationLayout = punctuationLayout;
-        // Explicit label beyond the floating hint (see VoiceVariantDialogFragment).
-        mPunctuationCharacters.setContentDescription(getString(R.string.punctuation_characters));
-
+        mPunctuationLayout = root.findViewById(R.id.punctuation_characters_layout);
         final RadioButton[] buttons = new RadioButton[] { mNone, mSome, mMost, mAll, mCustom };
         final View.OnClickListener selectOption = new View.OnClickListener() {
             @Override
@@ -128,15 +142,11 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
                 mMost.setChecked(v == mMost);
                 mAll.setChecked(v == mAll);
                 mCustom.setChecked(selectCustom);
-                // Disable the whole outlined field, not just the inner EditText:
-                // a live-looking outline around a dead input reads as broken.
-                if (punctuationLayout != null) {
-                    punctuationLayout.setEnabled(selectCustom);
-                    if (!selectCustom) {
-                        punctuationLayout.setError(null);
-                    }
+                // Hidden, not disabled: a disabled field is a stop that does nothing.
+                showCharacters(selectCustom);
+                if (!selectCustom) {
+                    mPunctuationLayout.setError(null);
                 }
-                mPunctuationCharacters.setEnabled(selectCustom);
                 if (selectCustom && v != mPunctuationCharacters) {
                     // Only steal input focus when no screen reader is driving:
                     // a TalkBack user double-tapping Custom to hear it must not
@@ -164,15 +174,6 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
             });
         }
 
-        mPunctuationCharacters.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                if (hasFocus && !mCustom.isChecked()) {
-                    selectOption.onClick(mCustom);
-                }
-            }
-        });
-
         SpeakPunctuationPreference preference = getPunctuationPreference();
         String preset = SpeakPunctuationPreference.presetFor(
                 preference.getVoiceSettings().getPunctuationLevel(),
@@ -186,10 +187,7 @@ public class SpeakPunctuationDialogFragment extends ButtonDialogFragment {
         boolean isCustom = VoiceSettings.PUNCTUATION_PRESET_CUSTOM.equals(preset);
         mPunctuationCharacters.setText(isCustom
                 ? preference.getVoiceSettings().getPunctuationCharacters() : "");
-        if (punctuationLayout != null) {
-            punctuationLayout.setEnabled(isCustom);
-        }
-        mPunctuationCharacters.setEnabled(isCustom);
+        showCharacters(isCustom);
 
         return buildDialog(root);
     }

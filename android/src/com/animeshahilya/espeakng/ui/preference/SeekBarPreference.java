@@ -21,7 +21,9 @@ import com.animeshahilya.espeakng.TtsSettingsActivity;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.util.AttributeSet;
+import android.view.View;
 import android.widget.CheckBox;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -29,6 +31,10 @@ import android.widget.TextView;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.preference.PreferenceViewHolder;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -146,6 +152,69 @@ public class SeekBarPreference extends PersistingDialogPreference
     public SeekBarPreference(Context context)
     {
         this(context, null);
+    }
+
+    /**
+     * The row is itself a slider for TalkBack: swiping up or down (or the
+     * volume keys) changes the value, without opening the dialog, which a
+     * double tap still does for exact values. As replaced actions, not a
+     * delegate: the list sets its own delegate after this runs.
+     */
+    @Override
+    public void onBindViewHolder(PreferenceViewHolder holder)
+    {
+        super.onBindViewHolder(holder);
+        final View row = holder.itemView;
+        if (mParameters.size() != 1) {
+            return;
+        }
+        final Parameter parameter = mParameters.get(0);
+        ViewCompat.setStateDescription(row, format(parameter));
+        ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_SCROLL_FORWARD, null,
+                (view, args) -> step(view, parameter, 1));
+        ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_SCROLL_BACKWARD, null,
+                (view, args) -> step(view, parameter, -1));
+        ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_CLICK,
+                row.getContext().getString(R.string.accessibility_action_open), null);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation") // the hook the list's own delegate calls
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfoCompat info)
+    {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (mParameters.size() != 1) {
+            return;
+        }
+        final Parameter parameter = mParameters.get(0);
+        info.setClassName(SeekBar.class.getName());
+        // Name and value apart, as in the dialog: the row's own two texts
+        // would say the value a second time.
+        info.setContentDescription(getTitle());
+        info.setRangeInfo(AccessibilityNodeInfoCompat.RangeInfoCompat.obtain(
+                AccessibilityNodeInfoCompat.RangeInfoCompat.RANGE_TYPE_INT,
+                parameter.min, parameter.max, parameter.current));
+    }
+
+    /** One TalkBack step: about 4% of the range, as on the dialog's slider. */
+    @SuppressWarnings("deprecation") // announceForAccessibility: only where state changes are not spoken
+    private boolean step(View row, Parameter parameter, int direction)
+    {
+        final int step = Math.max(1, (parameter.max - parameter.min) / 25);
+        final int next = Math.max(parameter.min,
+                Math.min(parameter.max, parameter.current + direction * step));
+        if (next == parameter.current) {
+            return false;
+        }
+        parameter.current = next;
+        persist(parameter);
+        setSummary(buildSummary());
+        final String value = format(parameter);
+        ViewCompat.setStateDescription(row, value);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            row.announceForAccessibility(value);
+        }
+        return true;
     }
 
     public void addParameter(Parameter parameter)

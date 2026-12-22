@@ -91,7 +91,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final Preference loadingRow = new Preference(requireContext());
         loadingRow.setTitle(R.string.settings_loading);
         loadingRow.setSelectable(false);
-        loadingRow.setEnabled(false);
         loading.addPreference(loadingRow);
         mLoadingRow = loadingRow;
         setPreferenceScreen(loading);
@@ -143,7 +142,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (mLoadingRow != null) {
             mLoadingRow.setTitle(R.string.settings_load_failed);
         }
-        announce(getString(R.string.settings_load_failed));
     }
     /** Search target waiting for the advanced-options rebuild to finish. */
     private String mPendingSearchTarget;
@@ -496,8 +494,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
-    /** Words a user might type for a row titled differently; English only,
-     *  and matched but never displayed. */
+    /** Words a user might type for a row titled differently, matched but never
+     *  displayed. English in every language: a translated app is searched by
+     *  its own titles, and often in English too. */
     private static String searchKeywords(String key) {
         if (key == null) {
             return "";
@@ -560,10 +559,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             mPendingSearchTarget = null;
             navigateToSearchResult(pending);
         } else if (freshOpen) {
-            // First load finished: the loading announcement is stale now, so
-            // say where we landed and put focus on the first row, instead of
-            // leaving it wherever the framework default drops it.
-            updateTitle();
+            // First load finished: put focus on the first row, instead of
+            // leaving it wherever the framework default drops it. The window
+            // title has already named the app.
             focusFirstRow();
         }
     }
@@ -746,9 +744,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         final PreferenceScreen results =
                 getPreferenceManager().createPreferenceScreen(requireContext());
-        final boolean capped = matches.size() >= SEARCH_MAX_RESULTS && mSearchIndex.size() > matches.size();
-        results.setTitle(getString(R.string.search_results_title)
-                + (capped ? " (50+)" : " (" + matches.size() + ")"));
+        // The title is the announcement while typing: the count itself.
+        results.setTitle(matches.isEmpty() ? getString(R.string.search_no_match)
+                : getResources().getQuantityString(R.plurals.search_results_count,
+                        matches.size(), matches.size()));
         if (matches.isEmpty()) {
             final Preference empty = new Preference(requireContext());
             empty.setTitle(R.string.search_no_match);
@@ -765,7 +764,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         mSearchResults = results;
         setPreferenceScreen(results);
-        updateTitle(focusResult);
+        updateTitle();
         if (focusResult) {
             focusFirstRow();
         }
@@ -855,10 +854,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void updateTitle() {
-        updateTitle(true);
-    }
-
-    private void updateTitle(boolean announceTitle) {
         Activity activity = getActivity();
         if (activity instanceof AppCompatActivity) {
             androidx.appcompat.app.ActionBar actionBar =
@@ -871,30 +866,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 } else {
                     title = screen.getTitle();
                 }
+                // The toolbar passes this on as the window's pane title, so
+                // TalkBack says the new page by itself, once.
                 actionBar.setTitle(title);
                 actionBar.setDisplayHomeAsUpEnabled(
                         !mScreenStack.isEmpty() || !TtsSettingsActivity.openedFromLauncher(activity));
-                View list = getView() != null
-                        ? getView().findViewById(androidx.preference.R.id.recycler_view)
-                        : null;
-                if (list != null && title != null) {
-                    androidx.core.view.ViewCompat.setAccessibilityPaneTitle(list, title);
-                }
-                // Re-rooting the fragment swaps the whole list silently;
-                // announce the new screen name so TalkBack users hear
-                // where they landed instead of only seeing the title bar
-                // change under them. Search typing passes false: announcing
-                // on every debounced rebuild talked over the input echo.
-                if (announceTitle) {
-                    announceScreenTitle(title);
-                }
             }
         }
-    }
-
-    /** One-shot polite announcement of a navigation landing (via the live region). */
-    private void announceScreenTitle(CharSequence title) {
-        announce(title);
     }
 
     /** The hidden live region one-shot announcements go through. */
@@ -975,12 +953,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             mAnnouncer = SettingsDialogs.hiddenLiveRegion(requireContext());
             ((ViewGroup) view).addView(mAnnouncer);
         }
-        // While the engine loads, the screen is one disabled "Loading
-        // voices" row: say so once the list exists, or a TalkBack user
-        // opening settings hears nothing (and cannot search yet either).
-        if (mRootScreen == null) {
-            view.post(() -> announce(getString(R.string.settings_loading)));
-        }
+        // While the engine loads, the screen is one "Loading voices" row: say
+        // so when that takes a moment. A quick load goes straight to the
+        // settings, without a message that is already out of date.
+        view.postDelayed(() -> {
+            if (mRootScreen == null && isAdded()) {
+                announce(getString(R.string.settings_loading));
+            }
+        }, 1000);
         // AndroidX hosts the list in a RecyclerView, not a ListView.
         final View listView = view.findViewById(androidx.preference.R.id.recycler_view);
         if (listView instanceof androidx.recyclerview.widget.RecyclerView) {

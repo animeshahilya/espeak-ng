@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Favorite voices: a plain checkbox list. Same item styling and selector
-     as the language picker, so checked rows read and feel identical. The
-     badge is a live region, like the language picker's. -->
+     as the language picker, so checked rows read and feel identical. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,8 +21,7 @@
         android:paddingBottom="@dimen/chip_pad_v"
         android:textAppearance="?attr/textAppearanceLabelSmall"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:background="@drawable/badge_chip_background"
-        android:accessibilityLiveRegion="polite" />
+        android:background="@drawable/badge_chip_background" />
 
     <ListView
         android:id="@+id/favorite_voices_list"

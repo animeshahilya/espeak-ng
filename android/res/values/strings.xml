@@ -229,12 +229,10 @@
   <string name="setting_opt_leveler">Even loudness</string>
   <string name="setting_opt_limiter">Prevent distortion</string>
   <string name="setting_opt_declicker">Remove clicks</string>
-  <string name="test_voice_stopped">Sample stopped</string>
   <string name="dict_rule_index" translatable="false">%1$d.</string>
   <string name="dict_rule_phonemes" translatable="false">[[%1$s]]</string>
   <string name="dict_rule_arrow" translatable="false">" → "</string>
   <string name="dict_search_hint">Type to filter rules</string>
-  <string name="dict_title_count">%1$s (%2$d)</string>
   <string name="dict_mode_regex">Regex</string>
   <string name="dict_mode_word">Word</string>
   <string name="dict_mode_substring">Substring</string>
@@ -242,14 +240,12 @@
   <string name="dict_category_root">Root</string>
   <string name="dict_category_abbrev">Abbrev</string>
   <string name="dict_category_character">Character</string>
-  <string name="dict_a11y_rule">Rule %1$d: %2$s replaced with %3$s. Section: %4$s, %5$s</string>
+  <string name="dict_a11y_rule">%1$s replaced with %2$s. %3$s, %4$s</string>
   <string name="dict_a11y_rule_lang">%1$s, language %2$s</string>
   <string name="dict_a11y_rule_phonemes">%1$s, phonemes %2$s</string>
-  <string name="dict_a11y_rule_hint"> Double-tap for preview, edit or delete.</string>
   <string name="dict_discard_title">Discard changes?</string>
   <string name="dict_discard_message">Your edits to this rule will be lost.</string>
   <string name="dict_discard_action">Discard</string>
-  <string name="dict_label_phoneme_tag">Phoneme</string>
   <string name="dict_filter_label">Dictionary section filter</string>
   <string name="dict_filter_all">All sections</string>
   <string name="dict_filter_main">Main only</string>
@@ -460,7 +456,6 @@
   <string name="log_share_failed">Could not share the log from this device.</string>
   <string name="category_voice">Voice</string>
   <string name="category_app">More</string>
-  <string name="category_punctuation">Punctuation</string>
   <string name="category_capitals">Capital letters</string>
   <string name="setting_numbers_language">Numbers and times</string>
   <string name="numbers_language_auto">Automatic</string>
@@ -480,8 +475,6 @@
   <string name="setting_follow_keyboard_language">Follow keyboard language</string>
   <string name="setting_follow_keyboard_language_summary">Typed letters use the keyboard\'s language</string>
 
-  <!-- Test voice playback feedback -->
-  <string name="test_voice_playing">Playing sample…</string>
 
   <!-- Shown while the engine loads its voices on first open -->
   <string name="settings_loading">Loading voices…</string>
@@ -493,12 +486,14 @@
   <!-- Language picker: empty search result + long-press sample hint -->
   <string name="languages_no_match">No languages match this search.</string>
   <string name="languages_sample_hint">Touch and hold a language to hear a sample.</string>
-  <string name="language_sample_playing">Playing %1$s sample…</string>
 
   <!-- Settings search -->
   <string name="search_settings_title">Search settings</string>
   <string name="search_settings_hint">Search settings</string>
-  <string name="search_results_title">Search results</string>
+  <plurals name="search_results_count">
+    <item quantity="one">%1$d search result</item>
+    <item quantity="other">%1$d search results</item>
+  </plurals>
   <string name="search_no_match">No settings match this search.</string>
   <string name="search_not_ready">Settings are still loading.</string>
 

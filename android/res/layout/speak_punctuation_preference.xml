@@ -30,17 +30,6 @@
                 android:orientation="vertical"
                 android:padding="@dimen/content_gap">
 
-                <!-- Section header -->
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/content_gap"
-                    android:accessibilityHeading="true"
-                    android:text="@string/category_punctuation"
-                    android:textAppearance="?attr/textAppearanceLabelLarge"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:textStyle="bold" />
-
                 <!-- Radio options with descriptions -->
                 <RadioGroup
                     android:id="@+id/punctuation_radio_group"
@@ -69,16 +58,13 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Custom characters field (initially disabled) -->
+        <!-- Custom characters field (shown for Custom only) -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/punctuation_characters_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/punctuation_characters"
-            app:helperText="@string/punctuation_custom_desc"
-            app:helperTextEnabled="true"
             android:minHeight="48dp"
-            android:enabled="false"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
             <com.google.android.material.textfield.TextInputEditText

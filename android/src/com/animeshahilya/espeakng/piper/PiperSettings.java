@@ -535,6 +535,7 @@ public final class PiperSettings {
     // user several levels up). Dialogs remain only to confirm or pick a value.
 
     private static final String KEY_PROGRESS = "piper_page_progress";
+    private static final String KEY_DOWNLOAD_ROW = "piper_row_download";
 
     /** Last download milestone announced per voice (25/50/75%), so progress ticks announce once each. */
     private static final Map<String, Integer> MILESTONES = new HashMap<>();
@@ -575,7 +576,15 @@ public final class PiperSettings {
     /** Rebuilds a page and lands focus back on {@code key}'s row (or the first row). */
     private static void rebuildAndRefocus(SettingsFragment f, PreferenceScreen s, String key) {
         onShown(s);
-        if (f != null && f.isAdded()) {
+        refocusIfShown(f, s, key);
+    }
+
+    /**
+     * A rebuilt page has new rows, so the one TalkBack was on is gone: land on
+     * {@code key}'s (or the first), unless the user has left the page.
+     */
+    private static void refocusIfShown(SettingsFragment f, PreferenceScreen s, String key) {
+        if (f != null && f.isAdded() && f.getPreferenceScreen() == s) {
             f.refocusKey(key);
         }
     }
@@ -676,13 +685,12 @@ public final class PiperSettings {
                     screen.addPreference(row(context, null, context.getString(R.string.piper_catalog_failed),
                             context.getString(R.string.piper_tap_to_retry),
                             () -> loadCatalog(f, screen, prefs, true)));
-                    f.announce(context.getString(R.string.piper_catalog_failed));
+                    refocusIfShown(f, screen, null);
                     return;
                 }
                 sCatalog = result;
                 buildLanguages(f, screen, prefs);
-                f.announce(context.getResources().getQuantityString(
-                        R.plurals.piper_voice_count, result.size(), result.size()));
+                refocusIfShown(f, screen, null);
             });
         });
     }
@@ -871,16 +879,16 @@ public final class PiperSettings {
                         context.getString(R.string.piper_action_cancel_download), () -> EspeakApp.runAsync(() -> {
                             PiperDownloads.cancel(context.getApplicationContext(), storage, v.key);
                             new Handler(Looper.getMainLooper()).post(() -> {
-                                onShown(s);
+                                rebuildAndRefocus(f, s, KEY_DOWNLOAD_ROW);
                                 f.announce(context.getString(R.string.piper_download_cancelled));
                             });
                         })));
                 return;
             }
-            s.addPreference(row(context, null, context.getString(R.string.piper_download_row,
+            s.addPreference(row(context, KEY_DOWNLOAD_ROW, context.getString(R.string.piper_download_row,
                     Formatter.formatShortFileSize(context, downloadBytes(context, v))),
                     context.getString(R.string.piper_download_row_summary),
-                    () -> startDownload(context, v, () -> onShown(s))));
+                    () -> startDownload(context, v, () -> rebuildAndRefocus(f, s, KEY_PROGRESS))));
         }, s -> {
             final Preference p = s.findPreference(KEY_PROGRESS);
             if (p == null) {
@@ -892,7 +900,7 @@ public final class PiperSettings {
                 announceMilestone(f, context, v.key);
             } else {
                 MILESTONES.remove(v.key);
-                onShown(s); // finished or failed: show what the voice is now
+                rebuildAndRefocus(f, s, "piper_row_test"); // finished or failed: show what the voice is now
             }
         }), v.key);
     }
@@ -1006,7 +1014,6 @@ public final class PiperSettings {
             try {
                 if (player[0].isPlaying()) {
                     releasePlayer(player);
-                    toast(context.getApplicationContext(), context.getString(R.string.test_voice_stopped));
                     return;
                 }
             } catch (Exception ignored) {
@@ -1017,7 +1024,8 @@ public final class PiperSettings {
         if (url == null) {
             return;
         }
-        toast(context.getApplicationContext(), context.getString(R.string.test_voice_playing));
+        // It streams, so there is a wait to explain.
+        toast(context.getApplicationContext(), context.getString(R.string.piper_test_loading, v.displayName()));
         try {
             final MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -1126,7 +1134,6 @@ public final class PiperSettings {
         final android.widget.EditText search = SettingsDialogs.labeledInput(context, content,
                 context.getString(R.string.piper_speaker_search_hint), null, null,
                 android.text.InputType.TYPE_CLASS_TEXT);
-        search.setContentDescription(context.getString(R.string.piper_speaker_search_hint));
         final android.widget.ListView list = new android.widget.ListView(context);
         list.setChoiceMode(android.widget.ListView.CHOICE_MODE_SINGLE);
         list.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
@@ -1247,7 +1254,6 @@ public final class PiperSettings {
                     toast(context.getApplicationContext(), msg);
                     new Handler(Looper.getMainLooper()).post(() -> {
                         if (f.isAdded()) {
-                            f.announce(msg);
                             f.popToParent();
                         }
                     });
@@ -1272,7 +1278,6 @@ public final class PiperSettings {
             if (sTestTrack != null && sTestTrack.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) {
                 stopPlayback();
                 if (toggle) {
-                    toast(app, app.getString(R.string.test_voice_stopped));
                     return;
                 }
             }
@@ -1280,8 +1285,6 @@ public final class PiperSettings {
         if (PiperEngine.get().getLoaded(voice.key) == null) {
             Toast.makeText(app, app.getString(R.string.piper_test_loading, voice.config.displayName()),
                     Toast.LENGTH_SHORT).show();
-        } else {
-            Toast.makeText(app, app.getString(R.string.test_voice_playing), Toast.LENGTH_SHORT).show();
         }
         EspeakApp.runAsync(() -> {
             try {

@@ -16,6 +16,7 @@
 
 package com.animeshahilya.espeakng.ui.preference;
 
+import com.animeshahilya.espeakng.ui.SettingsDialogs;
 import com.animeshahilya.espeakng.ui.SpeechPreview;
 
 import android.app.Dialog;
@@ -132,39 +133,13 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
             }
         };
         mListView.setAdapter(mAdapter);
-        // A row with its own delegate doesn't get ListView's, which is what
-        // makes a row clickable for TalkBack and runs its actions; so this one
-        // does both, plus naming the touch-and-hold sample.
-        mItemDelegate = new androidx.core.view.AccessibilityDelegateCompat() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host,
-                    androidx.core.view.accessibility.AccessibilityNodeInfoCompat info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClickable(true);
-                info.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK);
-                info.addAction(new androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat(
-                        androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
-                        getContext().getString(R.string.piper_play_sample)));
-            }
-
-            @Override
-            public boolean performAccessibilityAction(View host, int action, Bundle args) {
-                final int position = mListView.getPositionForView(host);
-                if (position != ListView.INVALID_POSITION) {
-                    if (action == androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_CLICK) {
-                        return mListView.performItemClick(host, position, mAdapter.getItemId(position));
+        mItemDelegate = new com.animeshahilya.espeakng.ui.ListRowActions(mListView, 0)
+                .add(getString(R.string.piper_play_sample), position -> {
+                    final LangEntry item = mAdapter.getItem(position);
+                    if (item != null) {
+                        playLanguageSample(preference, item);
                     }
-                    if (action == androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_LONG_CLICK) {
-                        final LangEntry item = mAdapter.getItem(position);
-                        if (item != null) {
-                            playLanguageSample(preference, item);
-                            return true;
-                        }
-                    }
-                }
-                return super.performAccessibilityAction(host, action, args);
-            }
-        };
+                });
 
         mListView.setOnItemClickListener((parent, view, position, id) -> {
             LangEntry item = mAdapter.getItem(position);
@@ -174,8 +149,6 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
                 } else {
                     mCurrentSelected.remove(item.value);
                 }
-                // The badge is a live region: each toggle refreshes the
-                // selected total, so TalkBack never has to recount by ear.
                 updateSelectedBadge();
             }
         });
@@ -204,22 +177,17 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
 
         syncListViewCheckedState();
 
-        // Explicit label: the floating hint alone is not guaranteed to be
-        // merged as the field's label by every TalkBack/Material pairing.
-        if (searchInput != null && getContext() != null) {
-            searchInput.setContentDescription(getContext().getString(R.string.languages_search_hint));
-        }
         mCountView = mDialogView.findViewById(R.id.languages_count);
         mFilterCountView = mDialogView.findViewById(R.id.languages_filter_count);
         final View emptyView = mDialogView.findViewById(R.id.languages_empty_view);
         updateSelectedBadge();
-        // The count badge is a live region: update it once typing pauses,
+        // The match count is a live region: update it once typing pauses,
         // not per keystroke, so "h-i-n-d-i" does not chatter five times.
         final Handler countHandler = new Handler(Looper.getMainLooper());
         final Runnable[] pendingCount = new Runnable[1];
 
         if (searchInput != null) {
-            com.animeshahilya.espeakng.ui.SettingsDialogs.hideKeyboardOnDone(searchInput);
+            SettingsDialogs.hideKeyboardOnDone(searchInput);
             searchInput.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
@@ -265,11 +233,6 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         Button buttonSelectAll = mDialogView.findViewById(R.id.button_select_all);
         Button buttonDeselectAll = mDialogView.findViewById(R.id.button_deselect_all);
 
-        // Bulk selection must reach TalkBack through the live count region
-        // (languages_count): the checkboxes change en masse without individual
-        // state announcements, and the old announceForAccessibility-only path
-        // left the visible count stale. Selection summary uses the same plural
-        // the preference row itself shows.
         if (buttonSelectAll != null) {
             buttonSelectAll.setOnClickListener(v -> setAll(true));
         }
@@ -287,9 +250,9 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         }
         Set<String> selections = collectSelections();
         if (selections.isEmpty()) {
-            // A 2-second Toast is easy to miss by ear: the badge (a live
-            // region) also carries the guard until the next toggle, so it
-            // can be re-read. The dialog stays open either way.
+            // A 2-second Toast is easy to miss by ear: the badge also
+            // carries the guard until the next toggle, so it can be re-read.
+            // The dialog stays open either way.
             if (mCountView != null && getContext() != null) {
                 mCountView.setText(getContext().getString(R.string.espeak_supported_languages_guard));
             }
@@ -322,9 +285,6 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         } catch (Exception e) {
             return;
         }
-        Toast.makeText(getContext(),
-                getContext().getString(R.string.language_sample_playing, label),
-                Toast.LENGTH_SHORT).show();
         SpeechPreview.speakPreviewInLanguage(getContext(), sample,
                 locale != null ? locale : Locale.getDefault(), "language_sample");
     }
@@ -342,8 +302,9 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
     /**
      * Sets or clears the languages currently shown (the adapter's filtered
      * list): with a search active, "Select all" must not also select the
-     * hundred hidden rows, nor "Deselect all" silently clear them. The
-     * badge then announces the true selected total.
+     * hundred hidden rows, nor "Deselect all" silently clear them. Many
+     * rows change at once, so the new total is said; one toggled row says its
+     * own state.
      */
     private void setAll(boolean checked) {
         for (int i = 0; i < mAdapter.getCount(); i++) {
@@ -359,6 +320,7 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
         }
         syncListViewCheckedState();
         updateSelectedBadge();
+        SettingsDialogs.announceLive(mFilterCountView, mCountView.getText());
     }
 
     /** The badge's one meaning: how many languages are selected, of how many exist. */

@@ -25,7 +25,6 @@ import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.R;
@@ -47,15 +46,14 @@ public final class SpeechPreview {
     /**
      * Speaks {@code text} through the lazily-initialized preview engine.
      * If speech is already playing, stops it so the user can easily cancel playback.
+     * No message: TalkBack read it over the sample.
      */
     public static void speakPreview(final Context context, final String text,
             final String utteranceId) {
         if (sTts != null && sTts.isSpeaking()) {
             sTts.stop();
-            Toast.makeText(context, R.string.test_voice_stopped, Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(context, R.string.test_voice_playing, Toast.LENGTH_SHORT).show();
         ensurePreviewEngine(context, () -> {
             if (sTts != null) {
                 sTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);

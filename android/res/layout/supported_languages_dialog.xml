@@ -43,8 +43,7 @@
         android:paddingBottom="@dimen/chip_pad_v"
         android:textAppearance="?attr/textAppearanceLabelSmall"
         android:textColor="?attr/colorOnSurfaceVariant"
-        android:background="@drawable/badge_chip_background"
-        android:accessibilityLiveRegion="polite" />
+        android:background="@drawable/badge_chip_background" />
 
     <!-- Touch-and-hold discovery: one quiet stop, not announced repeatedly. -->
     <TextView
@@ -108,7 +107,7 @@
             android:paddingTop="@dimen/tight_gap"
             android:paddingBottom="@dimen/tight_gap" />
 
-        <!-- No-match state: polite live region, like the dictionary's. -->
+        <!-- No-match state; the match count below says it to TalkBack. -->
         <TextView
             android:id="@+id/languages_empty_view"
             android:layout_width="match_parent"
@@ -118,7 +117,6 @@
             android:text="@string/languages_no_match"
             android:textAppearance="?attr/textAppearanceBodyMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:accessibilityLiveRegion="polite"
             android:visibility="gone" />
 
     </FrameLayout>
