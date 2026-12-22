@@ -18,7 +18,6 @@
 
 package com.animeshahilya.espeakng.ui;
 import com.animeshahilya.espeakng.R;
-import com.animeshahilya.espeakng.text.AsciiUtils;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.text.UserDictionary;
@@ -173,8 +172,8 @@ public final class UserDictionaryScreen {
         final List<String> lowerPatterns = new ArrayList<>(rules.size());
         final List<String> lowerReplacements = new ArrayList<>(rules.size());
         for (UserDictionary r : rules) {
-            lowerPatterns.add(AsciiUtils.toAsciiLowerCase(r.getPattern()));
-            lowerReplacements.add(AsciiUtils.toAsciiLowerCase(r.getReplacement()));
+            lowerPatterns.add(r.getPattern().toLowerCase(java.util.Locale.ROOT));
+            lowerReplacements.add(r.getReplacement().toLowerCase(java.util.Locale.ROOT));
         }
 
         // Preview, edit and delete straight from TalkBack's actions menu, too.
@@ -256,7 +255,7 @@ public final class UserDictionaryScreen {
         lvRules.setAdapter(listAdapter);
 
         final Runnable updateList = () -> {
-            String q = etSearch.getText() != null ? AsciiUtils.toAsciiLowerCase(etSearch.getText().toString().trim()) : "";
+            String q = etSearch.getText() != null ? etSearch.getText().toString().trim().toLowerCase(java.util.Locale.ROOT) : "";
             String filter = filterValueFor(filterValues, filterPos[0]);
 
             viewToReal.clear();

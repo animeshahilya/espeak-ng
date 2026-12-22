@@ -132,6 +132,7 @@ class Spellout:
 
 	def __init__(self, description):
 		self.sets = {}
+		self.point = None  # the word for the decimal point
 		current = None
 		for chunk in description.split(";"):
 			s = chunk.strip()
@@ -147,6 +148,9 @@ class Spellout:
 				continue
 			key = s[:colon]
 			text = s[colon + 1:].strip()
+			if key == "x.x" and text.startswith("<<") and text.endswith(">>") and len(text) > 4:
+				self.point = text[2:-2].strip()
+				continue
 			slash = key.find("/")
 			try:
 				base = int(key if slash < 0 else key[:slash])
@@ -236,7 +240,7 @@ def _english_words(n):
 
 
 _HINDI_NUMBERS = frozenset({"bho", "bh", "brx", "doi", "hne", "mag", "mai", "sa"})
-_DIGITS_RE = re.compile(r"\d+(?:,\d{2,3})*")
+_DIGITS_RE = re.compile(r"(\d+(?:,\d{2,3})*)((?:\.\d+)*)")
 _WS_RUN_RE = re.compile(r"\s+")
 _NUMBER_CACHE = {}
 _NUMBER_LOCK = threading.Lock()
@@ -252,9 +256,10 @@ def number_words(language, data_dir=None):
 		if key in _NUMBER_CACHE:
 			return _NUMBER_CACHE[key]
 	fmt = None
+	point = None
 	root = None
 	if base == "en":
-		fmt = _english_words
+		fmt, point = _english_words, "point"
 	else:
 		rule_lang = "hi" if base in _HINDI_NUMBERS else base
 		root = find_data_dir(data_dir)
@@ -266,6 +271,7 @@ def number_words(language, data_dir=None):
 						sp = Spellout(f.read())
 					if "%spellout-numbering" in sp.sets:
 						fmt = lambda n, _sp=sp: _sp.format(n, "%spellout-numbering")
+						point = sp.point
 				except Exception:
 					fmt = None
 	if fmt is None:
@@ -282,19 +288,28 @@ def number_words(language, data_dir=None):
 			return None
 		changed = False
 
-		def sub(m):
+		def words(number):
 			nonlocal changed
-			raw = m.group(0).replace(",", "")
+			raw = number.replace(",", "")
 			if len(raw) > 15:
-				return m.group(0)
+				return None
 			try:
 				w = fmt(int(raw))
 			except Exception:
-				return m.group(0)
+				return None
 			if not w or any(ch.isdigit() for ch in w):
-				return m.group(0)
+				return None
 			changed = True
-			return f" {w} "
+			return w
+
+		def sub(m):
+			# "3.5" has a point; "1.2.3" (a version, a date) is numbers with dots between.
+			rest = m.group(2).split(".")[1:]
+			if len(rest) == 1 and point:
+				said = [words(m.group(1))] + [words(d) for d in rest[0]]
+				if None not in said:
+					return " " + " ".join([said[0], point] + said[1:]) + " "
+			return " " + " . ".join(words(n) or n for n in [m.group(1)] + rest) + " "
 
 		out = _DIGITS_RE.sub(sub, text)
 		return _WS_RUN_RE.sub(" ", out).strip() if changed else text

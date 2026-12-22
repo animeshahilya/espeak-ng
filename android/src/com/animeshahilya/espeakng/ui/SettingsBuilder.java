@@ -114,7 +114,8 @@ public final class SettingsBuilder {
         int current = defaultVal;
         if (value != null) {
             try {
-                current = Integer.parseInt(value);
+                current = Math.max(parameter.getMinValue(),
+                        Math.min(parameter.getMaxValue(), Integer.parseInt(value)));
             } catch (NumberFormatException e) {
                 // Malformed value - fall back to default
             }

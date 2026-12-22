@@ -157,15 +157,19 @@ public final class TextPreprocessor {
 
     private static final Pattern BANKING_SLASH_TXN =
             Pattern.compile("(?i)\\b(UPI|TXN|REF|IMPS|NEFT|RTGS)/([A-Za-z0-9/]+)");
+    /** A scale word right after an amount: "rupees" goes after it ("₹5 लाख"). */
+    private static final String AMOUNT_UNITS = "k|l|lacs?|lakhs?|cr|crores?|thousand|hazar|million|billion"
+            + "|लाख|करो(?:\\x{95C}|ड\\x{93C}?)|कोटी|ह(?:\\x{95B}|ज\\x{93C}?)ार|अरब";
     private static final Pattern CURRENCY_PREFIX =
-            Pattern.compile("(?i)(?:₹\\s*|\\b(?:Rs\\.?|Re\\.?|INR)\\s*)([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)(?:\\s*(k|l|lac|lakhs?|cr|crores?))?\\b(?:\\s*(?:/-|/=|--))?");
+            Pattern.compile("(?i)(?:₹\\s*|\\b(?:Rs\\.?|Re\\.?|INR)\\s*)([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)(?:\\s*("
+                    + AMOUNT_UNITS + "))?(?![\\p{L}\\p{M}\\p{N}_])(?:\\s*(?:/-|/=|--))?");
     private static final Pattern INDIAN_NUMBER_COMMAS =
-            Pattern.compile("\\b(\\d{1,2}(?:,\\d{2})+),(\\d{3})\\b");
+            Pattern.compile("\\b(\\d{1,2}(?:,\\d{2})+,\\d{3})(\\.\\d+)?\\b");
     private static final Pattern SHORTHAND_THOUSAND =
             Pattern.compile("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*k\\b");
     // Capital L only: a bare lowercase "l" is litres ("2 l of water").
     private static final Pattern SHORTHAND_LAKH =
-            Pattern.compile("\\b(\\d+(?:\\.\\d+)?)\\s*(?:L|(?i:lac|lakhs?))\\b");
+            Pattern.compile("\\b(\\d+(?:\\.\\d+)?)\\s*(?:L|(?i:lacs?|lakhs?))\\b");
     private static final Pattern SHORTHAND_CRORE =
             Pattern.compile("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(?:cr|crore|crores)\\b");
     private static final Pattern SLASH_RUN =
@@ -1127,7 +1131,7 @@ public final class TextPreprocessor {
     private static final Pattern MD_INLINE_CODE = Pattern.compile("`([^`]+)`");
     private static final Pattern MD_BOLD = Pattern.compile("\\*\\*([^*\n]+)\\*\\*");
     private static final Pattern MD_STRIKE = Pattern.compile("~~([^~\n]+)~~");
-    private static final Pattern MD_ITALIC = Pattern.compile("(?<!\\*)\\*(\\S(?:[^*\n]*\\S)?)\\*(?!\\*)");
+    private static final Pattern MD_ITALIC = Pattern.compile("(?<![*\\p{L}\\p{M}\\p{N}])\\*(\\S(?:[^*\n]*\\S)?)\\*(?![*\\p{L}\\p{N}])");
 
     public static boolean containsMarkdown(String text) {
         if (text == null || text.length() < 2) return false;
@@ -1343,13 +1347,13 @@ public final class TextPreprocessor {
                 devanagari ? "पैसा" : "paisa", devanagari ? "पैसे" : "paise");
     }
 
-    public static String indianRupeeAmountToWords(String amount, boolean devanagari) {
+    public static String indianRupeeAmountToWords(String amount, boolean devanagari, boolean marathi) {
         if (amount == null || amount.isEmpty()) return devanagari ? " रुपये" : " rupees";
         int dot = amount.indexOf('.');
         String intPart = dot >= 0 ? amount.substring(0, dot) : amount;
         String fracPart = dot >= 0 ? amount.substring(dot + 1) : "";
         String intWords = intPart.contains(",")
-                ? indianGroupedNumberToWords(intPart, devanagari)
+                ? indianGroupedNumberToWords(intPart, devanagari, marathi)
                 : intPart.replace(",", "");
         if (intWords.isEmpty()) intWords = "0";
 
@@ -1377,7 +1381,7 @@ public final class TextPreprocessor {
         // paise is -1 for 3+ digit fractions, so the branch below used to
         // win and produced "10 rupees.567".
         if (fracPart.length() > 2) {
-            return intWords + "." + fracPart + " " + rupeesWord;
+            return intPart.replace(",", "") + "." + fracPart + " " + rupeesWord;
         }
         StringBuilder out = new StringBuilder(intWords).append(' ').append(rupeesWord);
         if (paise > 0) {
@@ -1395,8 +1399,10 @@ public final class TextPreprocessor {
             unitWord = devanagari ? (marathi ? "हजार" : "हज़ार") : "thousand";
         } else if (u == 'l') {
             unitWord = devanagari ? "लाख" : "lakh";
-        } else {
+        } else if (u == 'c') {
             unitWord = devanagari ? (marathi ? "कोटी" : "करोड़") : "crore";
+        } else {
+            unitWord = unit; // written out already
         }
         String rupeesWord = devanagari ? "रुपये" : "rupees";
         return amount + " " + unitWord + " " + rupeesWord;
@@ -1451,13 +1457,15 @@ public final class TextPreprocessor {
                 String unit = currMatcher.group(2);
                 return (unit != null && !unit.isEmpty())
                         ? indianRupeeShorthandToWords(amount, unit, devanagari, marathi)
-                        : indianRupeeAmountToWords(amount, devanagari);
+                        : indianRupeeAmountToWords(amount, devanagari, marathi);
             });
         }
 
         if (text.indexOf(',') >= 0) {
             text = AsciiUtils.replaceMatches(INDIAN_NUMBER_COMMAS, text, numMatcher ->
-                    indianGroupedNumberToWords(numMatcher.group(0), devanagari, marathi));
+                    // "1 lakh.50" is no number: one with decimals keeps its digits.
+                    numMatcher.group(2) != null ? numMatcher.group(0).replace(",", "")
+                            : indianGroupedNumberToWords(numMatcher.group(1), devanagari, marathi));
         }
 
         if (hasDigit) {
@@ -1631,23 +1639,47 @@ public final class TextPreprocessor {
         return out.toString();
     }
 
+    /**
+     * Whether "Ignore emoji" drops this character: ©, °, ℃ or ㎏ are text unless
+     * an emoji variation selector follows, and so are digits in a keycap.
+     */
+    private static boolean isIgnoredEmoji(int codePoint, int next) {
+        if (codePoint >= 0x1F000) {
+            return isEmojiCodePoint(codePoint);
+        }
+        final int type = Character.getType(codePoint);
+        if (next == 0xFE0F && (type == Character.OTHER_SYMBOL || type == Character.MATH_SYMBOL)) {
+            return true;
+        }
+        return (codePoint >= 0x2300 && codePoint <= 0x27BF || codePoint >= 0x2B00 && codePoint <= 0x2BFF)
+                ? isEmojiCodePoint(codePoint)
+                : codePoint == 0x3030 || codePoint == 0x303D || codePoint == 0x3297 || codePoint == 0x3299;
+    }
+
     public static String filterEmojis(String text) {
         if (text == null || text.isEmpty()) {
             return text;
         }
         final StringBuilder sb = new StringBuilder(text.length());
         final int len = text.length();
-        int prevRaw = -1;
+        // A joiner belongs to an emoji only after one: Sinhala, Hindi and
+        // Marathi conjuncts are written with the same character.
+        boolean afterEmoji = false;
+        boolean afterJoiner = false;
         for (int i = 0; i < len; ) {
             final int codePoint = text.codePointAt(i);
-            if (!isEmojiCodePoint(codePoint) && !isEmojiJoiner(codePoint)
-                    && !isRegionalIndicator(codePoint) && prevRaw != 0x200D) {
-                sb.appendCodePoint(codePoint);
-            } else {
-                sb.append(' ');
-            }
-            prevRaw = codePoint;
             i += Character.charCount(codePoint);
+            final int next = i < len ? text.codePointAt(i) : 0;
+            final boolean drop = afterJoiner || isIgnoredEmoji(codePoint, next)
+                    || codePoint == 0xFE0F || codePoint == 0x20E3
+                    || afterEmoji && isEmojiJoiner(codePoint);
+            if (drop) {
+                sb.append(' ');
+            } else {
+                sb.appendCodePoint(codePoint);
+            }
+            afterJoiner = afterEmoji && codePoint == 0x200D;
+            afterEmoji = drop;
         }
         return sb.toString();
     }

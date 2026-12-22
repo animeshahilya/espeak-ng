@@ -37,6 +37,8 @@ final class Spellout {
     }
 
     private final Map<String, List<Rule>> sets = new HashMap<>();
+    /** The word for the decimal point, or null. */
+    private String mPoint;
 
     Spellout(String description) {
         List<Rule> current = null;
@@ -54,6 +56,10 @@ final class Spellout {
             }
             final String key = s.substring(0, colon);
             final String text = s.substring(colon + 1).trim();
+            if (key.equals("x.x") && text.startsWith("<<") && text.endsWith(">>") && text.length() > 4) {
+                mPoint = text.substring(2, text.length() - 2).trim();
+                continue;
+            }
             final int slash = key.indexOf('/');
             final long base;
             final long radix;
@@ -78,6 +84,18 @@ final class Spellout {
             current.add(new Rule(base, radix, head + (bar < 0 ? "" : inside.substring(bar + 1)) + tail));
             current.add(new Rule(base + 1, radix, head + (bar < 0 ? inside : inside.substring(0, bar)) + tail));
         }
+    }
+
+    /** A decimal number as CLDR reads it: whole part, point word, each digit; null without a point word. */
+    String formatDecimal(long whole, String fraction, String set) {
+        if (mPoint == null) {
+            return null;
+        }
+        final StringBuilder out = new StringBuilder(format(whole, set)).append(' ').append(mPoint);
+        for (int i = 0; i < fraction.length(); i++) {
+            out.append(' ').append(format(fraction.charAt(i) - '0', set));
+        }
+        return out.toString();
     }
 
     /** The number in words by the named public rule set; null if it is missing. */

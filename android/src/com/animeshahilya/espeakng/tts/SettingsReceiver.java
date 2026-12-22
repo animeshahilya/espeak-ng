@@ -57,11 +57,10 @@ import java.util.Map;
 public class SettingsReceiver extends BroadcastReceiver {
     private static final String TAG = "SettingsReceiver";
     public static final String ACTION = "com.animeshahilya.espeakng.SET_SETTINGS";
-    /** eSpeak's own defaults, for a relative change to a setting never saved. */
-    private static final int DEFAULT_RATE = 175;
-    private static final int DEFAULT_PITCH = 50;
     private static final int DEFAULT_VOLUME = 100;
+    /** The Speed slider's range; rate boost multiplies what is stored. */
     private static final int MIN_RATE = 80;
+    private static final int MAX_RATE = 450;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -98,11 +97,12 @@ public class SettingsReceiver extends BroadcastReceiver {
             final String value = e.getValue().trim();
             switch (e.getKey()) {
                 case "rate":
-                    applied += number(editor, prefs, VoiceSettings.PREF_RATE, value, DEFAULT_RATE,
-                            MIN_RATE, 450 * VoiceSettings.RATE_BOOST_MULTIPLIER_MAX);
+                    applied += number(editor, prefs, VoiceSettings.PREF_RATE, value, VoiceSettings.DEFAULT_RATE,
+                            MIN_RATE, MAX_RATE);
                     break;
                 case "pitch":
-                    applied += number(editor, prefs, VoiceSettings.PREF_PITCH, value, DEFAULT_PITCH, 0, 100);
+                    applied += number(editor, prefs, VoiceSettings.PREF_PITCH, value, VoiceSettings.DEFAULT_PITCH,
+                            0, 100);
                     break;
                 case "volume":
                     applied += number(editor, prefs, VoiceSettings.PREF_VOLUME, value, DEFAULT_VOLUME, 0, 200);

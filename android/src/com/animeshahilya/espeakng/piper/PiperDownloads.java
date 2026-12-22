@@ -1286,8 +1286,11 @@ public final class PiperDownloads {
             }
             final String name = f.getName().toLowerCase(Locale.ROOT);
             if (name.endsWith(".tmp")) {
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
+                // A fresh one may be another voice's file being written right now.
+                if (System.currentTimeMillis() - f.lastModified() > 60 * 60 * 1000L) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                }
                 continue;
             }
             final int dot = name.indexOf('.');

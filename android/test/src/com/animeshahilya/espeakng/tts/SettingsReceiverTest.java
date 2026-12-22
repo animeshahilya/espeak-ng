@@ -71,6 +71,14 @@ public class SettingsReceiverTest {
         SettingsReceiver.apply(prefs(values), extras("rate", "+25", "volume", "-30"));
         assertEquals("225", values.get(VoiceSettings.PREF_RATE));
         assertEquals("70", values.get(VoiceSettings.PREF_VOLUME)); // from the default 100
+        values.clear();
+        SettingsReceiver.apply(prefs(values), extras("rate", "+10", "pitch", "+5"));
+        assertEquals("201", values.get(VoiceSettings.PREF_RATE));
+        assertEquals("45", values.get(VoiceSettings.PREF_PITCH));
+        // No further than the slider goes, or "-10" would have nothing to undo.
+        values.put(VoiceSettings.PREF_RATE, "445");
+        SettingsReceiver.apply(prefs(values), extras("rate", "+10"));
+        assertEquals("450", values.get(VoiceSettings.PREF_RATE));
     }
 
     @Test

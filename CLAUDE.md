@@ -70,7 +70,7 @@ All from `android/`:
 # Build release APK (signed if android/keystore.properties exists, unsigned otherwise)
 ./gradlew assembleRelease
 
-# Run JVM unit tests (no device required, 59 test classes)
+# Run JVM unit tests (no device required, 63 test classes)
 ./gradlew testDebugUnitTest
 
 # Run on-device instrumentation tests (requires connected device/emulator, 43 classes / ~210 tests)
@@ -397,7 +397,7 @@ words would replace running text). The native engine is forced to `PUNCT_NONE` o
 - **UnicodeNormalization** — NFKC normalization of synthesis input (stylized Unicode → plain text) with a normalized→original offset map for `rangeStart()` word boundaries
 - **VoiceSettings** — SharedPreferences wrapper for rate, pitch, volume, punctuation, variant; also the sleep timer's stop time (reading apps stop, the screen reader never does), what's-new seen version. Reads through **TolerantPreferences**: a setting stored with the wrong type reads as its default instead of throwing ClassCastException out of `onSynthesizeText` (which silenced every utterance). TtsService and EspeakApp's startup reads use it too
 - **LanguageSettings** — Filters available voices by user-selected languages; favorite voices pin to the top of `onGetVoices()` order
-- **UserDictionaryManager** / **UserDictionary** — `.dic` import/export follows NVDA's columns (pattern, replacement, comment, case, type 0 anywhere / 1 regex / 2 whole word); this app's extra fields (section, language, phonemes) ride in the comment as `eSpeakAndroid {json}`, so an export imports back unchanged (`DicFormatTest`). Regular expressions are compiled with resilient ICU regex error handling to ensure invalid syntax never crashes speech synthesis. The backtracking-engine fallback (`SafeRegex`, for lookarounds/`\b`) also refuses an exact `{n}` on a group and more than three alternation-containing groups - `(a|aa){30}` and `(a|aa)×4` froze speech through an imported rule - and rule application stops expanding past the request cap (`$0$0` chains). On load, one non-object element no longer fails the whole dictionary, a failed JSON import never overwrites the file, and restore clears the load-failed flag so it can actually persist.
+- **UserDictionaryManager** / **UserDictionary** — `.dic` import/export (`NvdaDic`) is NVDA's own format: a rule is four tab-separated columns (pattern, replacement, case, type 0 anywhere / 1 regex / 2 whole word / 3-6 the newer kinds), its comment a `#` line above it, a literal `#` written `\#`; this app's extra fields (section, language, phonemes) ride in an `#eSpeakAndroid {json}` line, so an export imports back unchanged (`NvdaDicTest`). Older five-column exports still import. Regular expressions are compiled with resilient ICU regex error handling to ensure invalid syntax never crashes speech synthesis. The backtracking-engine fallback (`SafeRegex`, for lookarounds/`\b`) also refuses an exact `{n}` on a group and more than three alternation-containing groups - `(a|aa){30}` and `(a|aa)×4` froze speech through an imported rule - and rule application stops expanding past the request cap (`$0$0` chains). On load, one non-object element no longer fails the whole dictionary, a failed JSON import never overwrites the file, and restore clears the load-failed flag so it can actually persist.
 - Perf notes: dictionary search debounces 200ms with precomputed lowercase + lazy row labels (large imports filter per keystroke otherwise); `TtsService` chunks are one `SynthUnit` list, not parallel arrays; debug builds run StrictMode (log-only) to catch main-thread IO regressions; the settings screen shows a loading row until the engine tree lands. Cold start (2026-10-20, Pixel 8, release-like build): `EspeakApp.onCreate` starts two background tasks at process start - `warmUpText` (preprocessor patterns, the system language's NVDA symbols, user dictionary, emoji) and `SpeechSynthesis.prewarm` (native engine + voice list, both process-wide) - so `TtsService.onCreate` finds the engine ready (~16 -> ~2 ms on its main thread) and the first request no longer waits for the symbol tables behind the natural-voice housekeeping (preprocess 32 -> 4 ms). Service start to first audio ~100 -> 74 ms; what is left is mostly the framework's own `TextToSpeechService.onCreate` (~28 ms) and native synthesis (~8 ms). Measure with a non-debuggable, `-O3 -DNDEBUG` debug build (`cmd package compile -m speed -f`), `ANDROID_SERIAL` pinned, app force-stopped before each `EspeakLatencyDeviceTest#aColdStart`
 - **VoiceProfile** — Named preset files (variant, rate, pitch, punctuation) via SAF; unknown keys ignored both directions
 - **CheckVoiceData** — Intent handler that verifies voice data files exist on device
@@ -645,7 +645,7 @@ done, cancel), not yet inside a real NVDA.
 android/
 ├── src/com/animeshahilya/espeakng/   # Java: 6 root classes + text/ tts/ piper/ ui/ util/ (see Key Classes)
 │   └── ui/preference/                # Custom preference widgets (14 classes)
-├── test/                             # Host JVM unit tests (59 classes)
+├── test/                             # Host JVM unit tests (63 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
 ├── eSpeakTests/                      # On-device instrumentation tests (43 classes, ~210 tests)
@@ -669,12 +669,12 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 59 classes (513 tests in total) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 63 classes (~550 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
 - `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `VoiceEngineRegistryTest`, `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
 - `piper/`: phonemes/id encoding, split, alignment, audio, catalog, compact policy, phrase cache, shared models, model files
-- `ui/`: `DicFormatTest`
+- `ui/`: `UserDictionaryScreenTest`
 
 They read `data/` from the source tree, declared as the test task's input
 (build.gradle `unitTests.all`) so a data-only change reruns them;

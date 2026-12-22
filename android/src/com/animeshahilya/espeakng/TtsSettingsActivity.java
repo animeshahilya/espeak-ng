@@ -82,6 +82,7 @@ public class TtsSettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        SettingsFragment.dropRestoredDialog(this);
 
         // Migrate old eyes-free settings to the new settings:
 

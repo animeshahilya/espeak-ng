@@ -833,7 +833,7 @@ public final class PiperEngine {
     }
 
     private static final java.util.regex.Pattern DIGITS =
-            java.util.regex.Pattern.compile("\\p{Nd}+(?:,\\p{Nd}{2,3})*");
+            java.util.regex.Pattern.compile("(\\p{Nd}+(?:,\\p{Nd}{2,3})*)((?:\\.\\p{Nd}+)*)");
     private static final java.util.regex.Pattern HAS_DIGIT =
             java.util.regex.Pattern.compile(".*\\d.*");
     private static final java.util.regex.Pattern HAS_SEVEN =
@@ -870,11 +870,11 @@ public final class PiperEngine {
             java.util.Arrays.asList("bho", "brx", "doi", "hne", "mag", "mai", "sa"));
 
     private static java.util.function.UnaryOperator<String> buildNumberWords(String language) {
-        final java.util.function.LongFunction<String> format;
+        final Words format;
         try {
             format = spellout(language);
             // Without rules for the language ICU falls back to English words (or digits).
-            final String seven = format == null ? null : format.apply(7L);
+            final String seven = format == null ? null : format.of(7L, null);
             if (seven == null || HAS_DIGIT.matcher(seven).matches()
                     || (!"en".equals(language) && HAS_SEVEN.matcher(seven).matches())) {
                 return NO_NUMBER_WORDS;
@@ -887,18 +887,21 @@ public final class PiperEngine {
                 return null;
             }
             final String out = com.animeshahilya.espeakng.text.AsciiUtils.replaceMatches(DIGITS, s, m -> {
-                final String digits = m.group().replace(",", "");
-                String words;
-                try {
-                    if (digits.length() > 15) {
-                        words = m.group();
-                    } else {
-                        words = format.apply(Long.parseLong(toAscii(digits)));
+                // "3.5" has a point; "1.2.3" (a version, a date) is numbers with dots between.
+                final String[] parts = m.group(2).split("\\.");
+                if (parts.length == 2) {
+                    final String decimal = inWords(format, m.group(1), toAscii(parts[1]));
+                    if (decimal != null) {
+                        return " " + decimal + " ";
                     }
-                } catch (RuntimeException e) {
-                    words = m.group();
                 }
-                return " " + words + " ";
+                final StringBuilder all = new StringBuilder(" ");
+                for (int i = 0; i < Math.max(parts.length, 1); i++) {
+                    final String part = i == 0 ? m.group(1) : parts[i];
+                    final String words = inWords(format, part, null);
+                    all.append(i == 0 ? "" : ". ").append(words == null ? part : words).append(' ');
+                }
+                return all.toString();
             });
             // No digits: replaceMatches returns the same instance, and the
             // text goes back exactly as it arrived (no trim).
@@ -906,18 +909,38 @@ public final class PiperEngine {
         };
     }
 
+    /** A number in words; {@code fraction} is its digits after the point, or null. */
+    private interface Words {
+        String of(long whole, String fraction);
+    }
+
+    /** Null when the number is too long or cannot be worded. */
+    private static String inWords(Words format, String number, String fraction) {
+        final String digits = toAscii(number.replace(",", ""));
+        if (digits.length() + (fraction == null ? 0 : fraction.length()) > 15) {
+            return null;
+        }
+        try {
+            return format.of(Long.parseLong(digits), fraction);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     /** The bundled CLDR rules for the language, else the phone's ICU; null if neither loads. */
-    private static java.util.function.LongFunction<String> spellout(String language) {
+    private static Words spellout(String language) {
         final String rules = bundledRules(HINDI_NUMBERS.contains(language) ? "hi" : language);
         if (rules != null) {
             final Spellout f = new Spellout(rules); // immutable, thread-safe
-            return n -> f.format(n, "%spellout-numbering");
+            return (n, fraction) -> fraction == null ? f.format(n, "%spellout-numbering")
+                    : f.formatDecimal(n, fraction, "%spellout-numbering");
         }
         final android.icu.text.MessageFormat f = new android.icu.text.MessageFormat("{0,spellout}",
                 new android.icu.util.ULocale(language));
-        return n -> {
+        return (n, fraction) -> {
+            final Number number = fraction == null ? (Number) n : (Number) Double.valueOf(n + "." + fraction);
             synchronized (f) {
-                return f.format(new Object[] {n});
+                return f.format(new Object[] {number});
             }
         };
     }

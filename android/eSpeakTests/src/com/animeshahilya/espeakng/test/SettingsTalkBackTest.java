@@ -25,6 +25,7 @@ import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.text.UserDictionary;
 import com.animeshahilya.espeakng.text.UserDictionaryManager;
+import com.animeshahilya.espeakng.ui.SettingsFragment;
 import com.animeshahilya.espeakng.ui.UserDictionaryScreen;
 
 import org.junit.After;
@@ -223,7 +224,13 @@ public class SettingsTalkBackTest {
         assertNotNull(before);
         assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD));
         mInstrumentation.waitForIdleSync();
-        final AccessibilityNodeInfo after = await(slider);
+        // The value reaches accessibility services a moment after the action returns.
+        final long end = SystemClock.uptimeMillis() + 3000;
+        AccessibilityNodeInfo after = await(slider);
+        while (before.equals(stateOf(after)) && SystemClock.uptimeMillis() < end) {
+            SystemClock.sleep(50);
+            after = await(slider);
+        }
         assertNotEquals(before, stateOf(after));
         assertNotEquals(stored, TtsSettingsActivity.getPrefs().getString("espeak_pitch", null));
         click(after);
@@ -265,6 +272,34 @@ public class SettingsTalkBackTest {
         assertNull(find(mUi.getRootInActiveWindow(), field));
         assertTrue(custom.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         assertNotNull(await(field));
+    }
+
+    /** A row another setting hides opens its page, with "Show advanced options" on or off. */
+    @Test
+    public void searchFindsARowAnotherSettingHides() {
+        TtsSettingsActivity.getPrefs().edit().remove("espeak_digit_grouping").commit();
+        final SettingsFragment settings = (SettingsFragment) ((TtsSettingsActivity) mActivity)
+                .getSupportFragmentManager().findFragmentById(android.R.id.content);
+        mInstrumentation.runOnMainSync(() ->
+                settings.setSearchQuery(mContext.getString(R.string.setting_digit_threshold), true));
+        click(await(withText(R.string.setting_digit_threshold)));
+        await(withText(R.string.setting_digit_grouping));
+        SystemClock.sleep(2000);
+        assertFalse(mActivity.isDestroyed()); // it used to restart without end
+    }
+
+    /** Android ended the app behind an open dialog: coming back must not crash. */
+    @Test
+    public void openDialogSurvivesTheActivityBeingRemade() {
+        click(await(withText(R.string.screen_numbers_title)));
+        click(await(withText(R.string.category_number_everyday)));
+        await(n -> "OK".contentEquals(n.getText() == null ? "" : n.getText()));
+        final Instrumentation.ActivityMonitor remade =
+                mInstrumentation.addMonitor(TtsSettingsActivity.class.getName(), null, false);
+        mInstrumentation.runOnMainSync(mActivity::recreate);
+        mActivity = mInstrumentation.waitForMonitorWithTimeout(remade, TIMEOUT_MS);
+        assertNotNull(mActivity);
+        await(withText(R.string.category_number_everyday));
     }
 
     /** Rows of switches: each one a check box TalkBack can step to, and OK keeps the ticks. */

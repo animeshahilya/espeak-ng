@@ -626,6 +626,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
+    private boolean advancedShown() {
+        return EspeakApp.prefs(requireContext()).getBoolean(VoiceSettings.PREF_SHOW_ADVANCED, false);
+    }
+
     private void walkSearchTree(androidx.preference.PreferenceGroup group,
             List<String> chain, CharSequence crumb) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
@@ -826,7 +830,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (target != null && !target.isVisible()) {
             hidden = true;
         }
-        if (hidden) {
+        // Still hidden with advanced options on, the row belongs to another
+        // setting that is off (digit group size without digit grouping): its
+        // page opens instead. Recreating for it again would never end.
+        if (hidden && !advancedShown()) {
             // Advanced options are off: turn them on, rebuild, and finish
             // this navigation once the new tree is ready (pending target
             // survives the recreation in saved state).
@@ -928,6 +935,19 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             return;
         }
         super.onDisplayPreferenceDialog(preference);
+    }
+
+    /**
+     * A dialog brought back with the activity (Android ended the app behind it)
+     * comes before the settings it edits, which load in the background: without
+     * its row it crashed. Called before the restored views are made.
+     */
+    public static void dropRestoredDialog(androidx.fragment.app.FragmentActivity activity) {
+        final androidx.fragment.app.FragmentManager fragments = activity.getSupportFragmentManager();
+        final androidx.fragment.app.Fragment dialog = fragments.findFragmentByTag(DIALOG_FRAGMENT_TAG);
+        if (dialog != null) {
+            fragments.beginTransaction().remove(dialog).commitNow();
+        }
     }
 
     // Single choke point for the custom dialogs above. setTargetFragment

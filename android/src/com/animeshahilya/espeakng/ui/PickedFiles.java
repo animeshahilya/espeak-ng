@@ -44,6 +44,7 @@ import com.animeshahilya.espeakng.util.FileUtils;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 
 /**
@@ -107,11 +108,20 @@ public final class PickedFiles {
         writePicked(activity, uri, what, write, doneRes, failedRes, null);
     }
 
+    /** Plain "w" leaves the end of a longer old file behind; a few providers know no other mode. */
+    private static OutputStream openToWrite(Activity activity, Uri uri) throws IOException {
+        try {
+            return activity.getContentResolver().openOutputStream(uri, "wt");
+        } catch (IOException | RuntimeException e) {
+            return activity.getContentResolver().openOutputStream(uri);
+        }
+    }
+
     /** As above, with {@code after} run on the main thread after the outcome toast. */
     public static void writePicked(Activity activity, Uri uri, String what, WritePicked write,
                                     int doneRes, int failedRes, Runnable after) {
         runInBackground(() -> {
-            try (OutputStream out = activity.getContentResolver().openOutputStream(uri)) {
+            try (OutputStream out = openToWrite(activity, uri)) {
                 if (out == null) {
                     return false;
                 }

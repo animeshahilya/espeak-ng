@@ -23,7 +23,6 @@ import android.content.Context;
 import android.util.Log;
 
 import org.json.JSONArray;
-import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -334,7 +333,7 @@ public class UserDictionaryManager {
 
     /**
      * Imports rules from an NVDA .dic file stream or JSON file stream.
-     * NVDA syntax: pattern\tsubstitution\tcomment\tcaseSensitive(0/1)\tregex(0/1)
+     * {@link NvdaDic} has the .dic format.
      * Streaming: processes line-by-line without holding the whole file in
      * memory twice, so massive word lists (100k+ entries) import without
      * crashing. JSON arrays are still parsed as one document (org.json has
@@ -354,6 +353,7 @@ public class UserDictionaryManager {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8), 32768)) {
             String firstLine = reader.readLine();
             if (firstLine == null) return 0;
+            if (firstLine.startsWith("\uFEFF")) firstLine = firstLine.substring(1);
             String firstTrim = firstLine.trim();
             boolean looksJson = firstTrim.startsWith("[");
             if (looksJson) {
@@ -402,9 +402,10 @@ public class UserDictionaryManager {
 
             // NVDA .dic format, truly streaming line-by-line.
             List<UserDictionary> batch = new ArrayList<>(1024);
+            final NvdaDic.Reader dic = new NvdaDic.Reader();
             String raw = firstLine;
             do {
-                UserDictionary rule = parseDicLine(raw);
+                UserDictionary rule = dic.read(raw);
                 if (rule != null && rule.isValid()) {
                     batch.add(rule);
                     if (batch.size() >= 2000) {
@@ -426,103 +427,6 @@ public class UserDictionaryManager {
             Log.e(TAG, "Failed to import dictionary", e);
         }
         return added;
-    }
-
-    /** NVDA .dic match types (the fifth column). */
-    private static final String DIC_ANYWHERE = "0";
-    private static final String DIC_REGEX = "1";
-    private static final String DIC_WORD = "2";
-    /** Comment written on export; this app's extra fields follow it as JSON. */
-    private static final String DIC_COMMENT = "eSpeakAndroid";
-
-    /**
-     * One NVDA .dic line (pattern, replacement, comment, case sensitive, match
-     * type; tab separated) or a plain "word=replacement" line. Null for
-     * blanks, comments and lines with no usable pattern. A comment this app
-     * wrote carries the fields NVDA's format has no column for (section,
-     * language, phonemes), so an export imports back unchanged.
-     */
-    public static UserDictionary parseDicLine(String raw) {
-        String l = raw.trim();
-        if (l.isEmpty() || l.startsWith("#")) return null;
-        String[] parts = raw.split("\t", -1);
-        String pattern;
-        String replacement;
-        boolean caseSensitive = false;
-        boolean isRegex = false;
-        boolean wholeWord = true;
-        JSONObject extras = null;
-        if (parts.length >= 2) {
-            pattern = parts[0].trim();
-            replacement = parts[1].replace("\r", "").replace("\n", "");
-            if (parts.length >= 3) {
-                final String comment = parts[2].trim();
-                final int brace = comment.indexOf('{');
-                if (comment.startsWith(DIC_COMMENT) && brace > 0) {
-                    try {
-                        extras = new JSONObject(comment.substring(brace));
-                    } catch (Exception ignored) {
-                        // Someone else's comment that happens to start the same way.
-                    }
-                }
-            }
-            if (parts.length >= 4) caseSensitive = "1".equals(parts[3].trim());
-            if (parts.length >= 5) {
-                final String type = parts[4].trim();
-                isRegex = DIC_REGEX.equals(type);
-                wholeWord = DIC_WORD.equals(type);
-            }
-        } else if (raw.contains("=")) {
-            // Tolerate simple "word=replacement" lists too.
-            int eq = raw.indexOf('=');
-            pattern = raw.substring(0, eq).trim();
-            replacement = raw.substring(eq + 1).replace("\r", "").replace("\n", "");
-        } else {
-            return null;
-        }
-        if (pattern.isEmpty()) return null;
-        final UserDictionary rule = new UserDictionary(pattern, replacement, caseSensitive, isRegex, wholeWord,
-                extras != null ? extras.optString("language", "") : "",
-                extras != null ? extras.optString("category", UserDictionary.CATEGORY_MAIN)
-                        : UserDictionary.CATEGORY_MAIN,
-                extras != null ? extras.optString("phonemes", "") : "");
-        if (extras != null) {
-            rule.setReadIn(extras.optString("readIn", ""));
-        }
-        return rule;
-    }
-
-    /** One rule as a .dic line; tabs and line breaks inside it would split the line. */
-    public static String toDicLine(UserDictionary rule) {
-        String comment = DIC_COMMENT;
-        try {
-            final JSONObject extras = new JSONObject();
-            if (!UserDictionary.CATEGORY_MAIN.equals(rule.getCategory())) {
-                extras.put("category", rule.getCategory());
-            }
-            if (!rule.getLanguage().isEmpty()) {
-                extras.put("language", rule.getLanguage());
-            }
-            if (!rule.getPhonemes().isEmpty()) {
-                extras.put("phonemes", rule.getPhonemes());
-            }
-            if (!rule.getReadIn().isEmpty()) {
-                extras.put("readIn", rule.getReadIn());
-            }
-            if (extras.length() > 0) {
-                comment += " " + extras;
-            }
-        } catch (org.json.JSONException ignored) {
-            // Only strings go in; cannot happen.
-        }
-        return field(rule.getPattern()) + "\t" + field(rule.getReplacement()) + "\t"
-                + field(comment) + "\t" + (rule.isCaseSensitive() ? "1" : "0") + "\t"
-                + (rule.isRegex() ? DIC_REGEX : rule.isWholeWord() ? DIC_WORD : DIC_ANYWHERE) + "\n";
-    }
-
-    private static String field(String s) {
-        if (s == null) return "";
-        return s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ');
     }
 
     public List<UserDictionary> getRulesByCategory(String category) {
@@ -572,9 +476,10 @@ public class UserDictionaryManager {
      */
     public synchronized void exportToStream(OutputStream os) throws java.io.IOException {
         try (Writer writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)) {
-            writer.write("# Speech dictionary file exported from eSpeak NG Android\n");
+            // NVDA adds the comment lines up to a blank one to the rule after them.
+            writer.write("#Speech dictionary file exported from eSpeak NG Android\n\n");
             for (UserDictionary rule : mRules) {
-                writer.write(toDicLine(rule));
+                writer.write(NvdaDic.write(rule));
             }
             writer.flush();
         }

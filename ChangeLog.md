@@ -25,6 +25,8 @@ The espeak-ng project is a fork of the espeak project.
    *  Arabic voices that add vowel marks start speaking sooner and use less battery.
    *  An imported Google voice for Kannada now says its "r" sounds correctly.
    *  Indian languages: a pause is no longer lost when there is no space after the full stop.
+   *  Indian languages: 3.14 is read with its decimal point, not as two numbers.
+   *  Downloading two voices at once no longer makes one of them fail.
    *  Your natural voices are no longer replaced by eSpeak after you leave the app's settings, or for short words like "है" inside a sentence.
    *  Read Hinglish: names and English phrases stay in the English voice, and a first name and surname are read by the same voice.
 *  **Languages**:
@@ -34,9 +36,19 @@ The espeak-ng project is a fork of the espeak project.
    *  Back now works in the rule editor, and asks before losing your changes.
    *  Long text without punctuation is read to the end; some words used to be left out.
    *  Specially made text can no longer crash speech.
+   *  Dictionaries now move between NVDA and the app in both directions, with their comments and rule types intact.
+   *  Rupee amounts with a word after them, like ₹5 लाख or ₹2 crore, are read properly.
+   *  "Ignore emoji" no longer drops signs like © and °, or breaks some Indian letters.
+   *  2*3*4 keeps its multiplication signs.
+   *  Searching the settings for something hidden by another setting no longer makes the screen restart again and again.
+   *  Coming back to the app with a list of switches open no longer closes it.
+   *  Dictionary search finds capital letters in every alphabet.
+   *  Saving over a longer backup or dictionary file no longer damages it.
+   *  Tasker: "+10" now works from the start, before you have changed the speed or pitch yourself.
 *  **NVDA add-on**:
    *  Has the same speech fixes, including names, Kannada and missing pauses, and is safer with very long names and words.
    *  "Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off, as in the app.
+   *  Indian natural voices say the point in numbers like 3.14.
 
 ### 2.18 (Android and NVDA add-on)
 

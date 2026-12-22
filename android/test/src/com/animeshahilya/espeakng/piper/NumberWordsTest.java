@@ -59,6 +59,14 @@ public class NumberWordsTest {
     public void naturalVoicesGetWordsNotDigits() {
         assertEquals("ಸಮಯ ಹತ್ತು : ಮೂವತ್ತು", PiperEngine.numberWords("kn").apply("ಸಮಯ 10:30"));
         assertEquals("एक लाख रुपये", PiperEngine.numberWords("hi").apply("1,00,000 रुपये"));
+        // A decimal point is a word, not the end of a sentence.
+        assertEquals("तीन दशमलव एक चार मीटर", PiperEngine.numberWords("hi").apply("3.14 मीटर"));
+        assertEquals("এক দশমিক শূন্য পাঁচ", PiperEngine.numberWords("bn").apply("১.০৫"));
+        for (String language : LANGUAGES) {
+            assertFalse(language, PiperEngine.numberWords(language).apply("2.5").contains("."));
+        }
+        assertEquals("एक . दो . तीन", PiperEngine.numberWords("hi").apply("1.2.3"));
+        assertEquals("दो.", PiperEngine.numberWords("hi").apply("2.").replace(" ", ""));
         // Devanagari languages eSpeak lacks read numbers as its Hindi stand-in did.
         assertEquals("दो सौ पचास", PiperEngine.numberWords("mai").apply("२५०"));
     }

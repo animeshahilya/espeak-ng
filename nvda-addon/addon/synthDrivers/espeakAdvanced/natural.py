@@ -2023,11 +2023,8 @@ class Engine:
 			self.runtime_loaded = True
 			return
 		# A truncated/corrupt DLL (crash mid-download, antivirus) would fail
-		# every load forever: delete it, fetch it again and retry once.
-		try:
-			os.remove(self.store.runtime)
-		except OSError:
-			pass
+		# every load forever: ensure_runtime fetches a damaged one again (and
+		# keeps a sound one, or a PC that refuses it would download it each time).
 		self.store.ensure_runtime()
 		err = ctypes.create_string_buffer(_ERR)
 		if self.nv.nv_ort_load(self.store.runtime, err, _ERR) != 0:

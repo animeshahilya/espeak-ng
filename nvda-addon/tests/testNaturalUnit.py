@@ -1120,6 +1120,11 @@ class ParityFeaturesTests(unittest.TestCase):
 		self.assertIn("सेब", hi_words("25 सेब"))
 		self.assertNotIn("25", hi_words("25 सेब"))
 		self.assertEqual("twenty five apples", en_words("25 apples"))
+		# A decimal point is a word; "1.2.3" keeps its dots.
+		self.assertEqual("तीन दशमलव एक चार मीटर", hi_words("3.14 मीटर"))
+		self.assertEqual("three point five", en_words("3.5"))
+		self.assertEqual("एक . दो . तीन", hi_words("1.2.3"))
+		self.assertEqual("दो .", hi_words("2."))
 		# Tashkeel vowel detection & windowing
 		self.assertTrue(naturalText.Tashkeel.is_vowelled("مَرْحَبًا"))
 		self.assertFalse(naturalText.Tashkeel.is_vowelled("مرحبا"))

@@ -42,7 +42,7 @@ public class ReadInTest {
         final UserDictionary rule = new UserDictionary("Paris", "", false, false, true);
         rule.setReadIn("fra");
         assertEquals("fra", UserDictionary.fromJson(rule.toJson()).getReadIn());
-        final UserDictionary back = UserDictionaryManager.parseDicLine(UserDictionaryManager.toDicLine(rule).trim());
+        final UserDictionary back = NvdaDicTest.back(rule);
         assertEquals("fra", back.getReadIn());
         assertTrue(back.apply("Paris").startsWith(ReadIn.open("fra")));
         // Saved before the field existed: the usual voice.

@@ -595,7 +595,8 @@ deleted to free space.
   NFC letters lower-cased, decomposing only letters the voice lacks
   (`PiperPhonemes.textTokens`): plain NFD split Bengali/Tamil vowel signs
   the voices were trained on composed. Digits become words in the voice's
-  language (`PiperEngine.numberWords`): Indian languages through CLDR's
+  language (`PiperEngine.numberWords`), a decimal point included ("3.14" is
+  "तीन दशमलव एक चार"; "1.2.3" keeps its dots): Indian languages through CLDR's
   spell-out rules bundled in `data/numbers/` (bn gu hi kn ml mr ne pa ta te;
   `tools/update_number_words.py`, CLDR main 8ed39456 - the Indian rules came
   after release 48.2; read by `RuleBasedNumberFormat`, checked by

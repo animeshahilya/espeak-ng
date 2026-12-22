@@ -94,6 +94,9 @@ public class PiperSharedModelsTest {
         Files.write(dropOnnx.toPath(), new byte[]{4});
         Files.write(dropEnc.toPath(), new byte[]{5});
         Files.write(tmpFile.toPath(), new byte[]{6});
+        assertTrue(tmpFile.setLastModified(System.currentTimeMillis() - 2 * 60 * 60 * 1000L));
+        final File beingWritten = new File(sharedDir, "other.onnx.tmp");
+        Files.write(beingWritten.toPath(), new byte[]{6});
 
         PiperDownloads.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep));
 
@@ -103,6 +106,7 @@ public class PiperSharedModelsTest {
         assertFalse(dropOnnx.exists());
         assertFalse(dropEnc.exists());
         assertFalse(tmpFile.exists());
+        assertTrue(beingWritten.exists());
 
         // Other runtimes' copies go once this runtime's exists (newer ones too:
         // a test build may have run); a copy with no current twin stays.
