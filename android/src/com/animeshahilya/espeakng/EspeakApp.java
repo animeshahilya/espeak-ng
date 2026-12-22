@@ -375,7 +375,8 @@ public class EspeakApp extends Application {
                 VoiceSettings.PREF_READ_SUB_SUPER, VoiceSettings.PREF_READ_ORDINALS,
                 VoiceSettings.PREF_FORCE_RATE, VoiceSettings.PREF_FORCE_PITCH, VoiceSettings.PREF_FORCE_VOLUME,
                 VoiceSettings.PREF_ALLOW_OTHER_APPS, VoiceSettings.PREF_DETECT_LATIN_LANGUAGES,
-                VoiceSettings.PREF_DETECT_SCRIPT_LANGUAGES, VoiceSettings.PREF_FOLLOW_KEYBOARD_LANGUAGE}) {
+                VoiceSettings.PREF_DETECT_SCRIPT_LANGUAGES, VoiceSettings.PREF_FOLLOW_KEYBOARD_LANGUAGE,
+                com.animeshahilya.espeakng.piper.PiperVoiceStore.PREF_NATURAL_ONLY}) {
             try {
                 if (s.getBoolean(key, false)) return true;
             } catch (ClassCastException e) {

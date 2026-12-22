@@ -537,12 +537,42 @@ def phrase_pauses(text, lang):
 	return "".join(out) if shift else text
 
 
+# ---- Sentences without a space (TextPreprocessor.separateIndicSentences) ----
+
+_INDIC = "[\u0900-\u0963\u0970-\u0dff]"
+_INDIC_SENTENCE_JOIN = re.compile("(" + _INDIC + "+)([.!?]+)(?=" + _INDIC + r"+(\.?))")
+_SHORT_ENDINGS = frozenset("है हैं हूँ हूं हो था थी थे थीं दो लो".split())
+
+
+def _syllables(word):
+	"""Letters that carry a vowel: a consonant with a virama after it does not."""
+	return sum(
+		ch.isalpha() and not (after == "\u0dca" or (after <= "\u0d7f" and ord(after) & 0x7F == 0x4D))
+		for ch, after in zip(word, word[1:] + " ")
+	)
+
+
+def separate_indic_sentences(text):
+	"""Puts the space back after a sentence's end in Indian scripts ("వెళ్ళాను.తర్వాత"),
+	where eSpeak would read on without a pause; initials (one syllable) stay."""
+
+	def spaced(m):
+		if m[2] == ".":
+			n = _syllables(m[1])
+			if (m[3] and n < 3) or (n < 2 and m[1] not in _SHORT_ENDINGS):
+				return m[0]
+		return m[0] + " "
+
+	return _INDIC_SENTENCE_JOIN.sub(spaced, text)
+
+
 # ---- Hinglish Reader (HinglishReader.java) ----
 
 
 class HinglishReader:
 	_hindi = None
 	_shared = None
+	_grammar = frozenset()
 	_lock = threading.Lock()
 	_GLUE = frozenset("0123456789_@/\\#=&")
 	_SENT_RE = re.compile(r"[^.!?\r\n।॥؟۔。？！‽]+[.!?\r\n।॥؟۔。？！‽]?")
@@ -555,7 +585,7 @@ class HinglishReader:
 		with cls._lock:
 			if cls._hindi is not None:
 				return cls._hindi, cls._shared
-			hindi, shared = {}, {}
+			hindi, shared, grammar = {}, {}, set()
 			root = find_data_dir(data_dir)
 			if root is None:
 				# No data yet (startup race): do not cache the empty tables
@@ -569,10 +599,41 @@ class HinglishReader:
 							parts = line.rstrip("\r\n").split("\t")
 							if len(parts) >= 3 and parts[0] and parts[1]:
 								(shared if parts[2].startswith("1") else hindi)[parts[0]] = parts[1]
+								if parts[2].startswith("2"):
+									grammar.add(parts[0])
 				except OSError:
 					pass
+			cls._grammar = grammar
 			cls._hindi, cls._shared = hindi, shared
 			return hindi, shared
+
+	@classmethod
+	def _is_hindi(cls, seg, hindi, shared):
+		"""By its grammar words; names and borrowed words in the list prove nothing (HinglishReader.isHindi)."""
+		proof = hindi_words = other_words = words = 0
+		all_capitalised = True
+		for m in cls._WORD_RE.finditer(seg):
+			tok = m.group(0)
+			if len(tok) >= 2 and tok.isupper():
+				continue
+			capitalised = tok[0].isupper()
+			name = capitalised and words > 0
+			words += 1
+			all_capitalised = all_capitalised and capitalised
+			k = tok.lower()
+			if k in cls._grammar:
+				proof += 1
+			elif not name and k in hindi:
+				hindi_words += 1
+			elif not name and k not in shared:
+				other_words += 1
+		if words < 2:
+			return False
+		if all_capitalised:
+			return proof >= 2
+		if proof:
+			return proof + hindi_words >= other_words
+		return hindi_words >= 3 and hindi_words > other_words
 
 	@classmethod
 	def process(cls, text, data_dir=None):
@@ -590,30 +651,39 @@ class HinglishReader:
 			out.append(text[prev_end:sent_m.start()])
 			prev_end = sent_m.end()
 			seg = sent_m.group(0)
-			hindi_words = other_words = words = 0
-			for m in cls._WORD_RE.finditer(seg):
-				tok = m.group(0)
-				if len(tok) >= 2 and tok.isupper():
-					continue
-				words += 1
-				k = tok.lower()
-				if k in hindi:
-					hindi_words += 1
-				elif k not in shared:
-					other_words += 1
-			if not ((hindi_words >= 2 or (hindi_words == 1 and words >= 2)) and hindi_words >= other_words):
+			if not cls._is_hindi(seg, hindi, shared):
 				out.append(seg)
 				continue
 
-			def repl(m):
+			def word(m, seg=seg):
 				tok = m.group(0)
 				if len(tok) >= 2 and tok.isupper():
-					return tok
+					return None
 				s_i, e_i = m.start(), m.end()
 				if (s_i > 0 and seg[s_i - 1] in cls._GLUE) or (e_i < len(seg) and seg[e_i] in cls._GLUE):
-					return tok
+					return None
 				k = tok.lower()
-				return hindi.get(k) or shared.get(k) or tok
+				return hindi.get(k) or shared.get(k)
+
+			# A name of several words is read by one voice: whole or not at all.
+			keep = set()
+			name = []
+			for m in [*cls._WORD_RE.finditer(seg), None]:
+				part = (
+					m is not None
+					and m.group(0)[0].isupper()
+					and not (len(m.group(0)) >= 2 and m.group(0).isupper())
+					and m.group(0).lower() not in cls._grammar
+				)
+				if name and not (part and seg[name[-1].end():m.start()] == " "):
+					if len(name) > 1 and any(word(n) is None for n in name):
+						keep.update(n.start() for n in name)
+					name = []
+				if part:
+					name.append(m)
+
+			def repl(m):
+				return m.group(0) if m.start() in keep else word(m) or m.group(0)
 
 			out.append(cls._WORD_RE.sub(repl, seg))
 		out.append(text[prev_end:])

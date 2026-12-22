@@ -530,6 +530,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return "math fractions subscript superscript dimensions temperature roman numerals ordinals";
             case "espeak_force_set":
                 return "keep lock force rate speed pitch volume apps";
+            case "piper_natural_only":
+                return "turn off disable espeak";
+            case "piper_engines":
+                return "piper tiny voca kitten paradee pocket syspin rasa kokoro hide voices";
             case "espeak_opt_parts":
                 return "warmth clarity buzz loudness limiter distortion clicks";
             case "show_advanced":

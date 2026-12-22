@@ -37,13 +37,14 @@ END = r"(?![\p{L}\p{M}ː])"
 FLAP = [("ɽʱ", "r.h"), ("ɽ", "r."), ("ʱ", "ʰ")]
 
 
-RULES = {lang: FLAP for lang in "pa gu mr or as sd bn kn ta si kok bpy".split()}
+RULES = {lang: FLAP for lang in "pa gu mr or as sd bn ta si kok bpy".split()}
 RULES.update({
     "hi": FLAP + [("æ", "ɛ")],
     "ur": FLAP + [("ɾ", "r"), ("ɑ", "a"), ("ɳ", "n"), ("ŋ", "n")],
     "ml": [("ɻ", "r.")] + FLAP,
     "ne": [("ɽʱ", "ɖʰ"), ("ɽ", "ɖ"), ("dzʱ", "ɟʰ"), ("dz", "ɟ"), ("tsʰ", "cʰ"), ("ts", "c"),
            ("ʱ", "ʰ")],
+    "kn": FLAP + [("ɾ", "ɹ")],
     "te": [("ŋ", "n"), ("ɲ", "n")],
     "ar": [("ðˤ", "ð")],
     "sv:old": [("ɧ", "sx"), ("ɳ", "rn"), ("ɭ", "rl"), ("ɖ", "rd"), ("ʈ", "t")],

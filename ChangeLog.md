@@ -16,7 +16,17 @@ The espeak-ng project is a fork of the espeak project.
    *  Samples are no longer talked over by "Playing sample".
    *  Settings rows say their position in the list.
    *  Dictionary rules are read more briefly, and can be previewed, edited or deleted from the actions menu.
+   *  Lists of switches, like Everyday numbers and Sound enhancement parts, are now plain check boxes; TalkBack called them radio buttons, and some people could not swipe past the first one.
    *  After downloading a voice or refreshing the voice list, TalkBack stays on the page instead of losing its place.
+*  **Natural voices**:
+   *  New "Voice engines" choice: turn off the kinds of voices you do not want, and the download list gets shorter. Nothing is removed, and voices you already have keep speaking.
+   *  New advanced option "Natural voices only" turns eSpeak off, for single letters too. eSpeak then reads only languages that have no natural voice, or steps in if a natural voice fails. It cannot be turned on while eSpeak is your default voice.
+   *  The voice lists now start with the most accurate voices. For English the recommended voice is now tiny-voca, which is also small and quick.
+   *  Arabic voices that add vowel marks start speaking sooner and use less battery.
+   *  An imported Google voice for Kannada now says its "r" sounds correctly.
+   *  Indian languages: a pause is no longer lost when there is no space after the full stop.
+   *  Your natural voices are no longer replaced by eSpeak after you leave the app's settings, or for short words like "है" inside a sentence.
+   *  Read Hinglish: names and English phrases stay in the English voice, and a first name and surname are read by the same voice.
 *  **Languages**:
    *  The app's settings are now in Hindi.
 *  **Fixes**:
@@ -25,7 +35,8 @@ The espeak-ng project is a fork of the espeak project.
    *  Long text without punctuation is read to the end; some words used to be left out.
    *  Specially made text can no longer crash speech.
 *  **NVDA add-on**:
-   *  Has the same speech fixes, and is safer with very long names and words.
+   *  Has the same speech fixes, including names, Kannada and missing pauses, and is safer with very long names and words.
+   *  "Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off, as in the app.
 
 ### 2.18 (Android and NVDA add-on)
 

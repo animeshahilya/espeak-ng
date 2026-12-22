@@ -460,6 +460,9 @@ class SynthDriver(_driver.SynthDriver):
 			if k in self._store.voices and v in VOICE_SPEEDS}
 		self._speaker = {k: v for k, v in dict_field("speaker").items()
 			if k in self._store.voices and isinstance(v, int) and not isinstance(v, bool) and v >= 0}
+		self._naturalOnly = data.get("naturalOnly") is True
+		hidden = data.get("hiddenEngines")
+		self._hiddenEngines = [e for e in hidden if isinstance(e, str)] if isinstance(hidden, list) else []
 		self._applyScriptLanguages()
 		self.preload()
 
@@ -501,11 +504,13 @@ class SynthDriver(_driver.SynthDriver):
 					"whenMixed": self._whenMixed,
 					"voiceSpeed": self._voiceSpeed,
 					"speaker": self._speaker,
+					"hiddenEngines": self._hiddenEngines,
+					"naturalOnly": self._naturalOnly,
 				}, f, indent="\t")
 			os.replace(tmp, self._settingsPath())
 
 	def naturalOption(self, name):
-		"""style, switchLanguages, voiceSpeed (dict) or speaker (dict): the panel's choices."""
+		"""style, switchLanguages, hiddenEngines (list), voiceSpeed (dict) or speaker (dict): the panel's choices."""
 		value = getattr(self, "_" + name)
 		return dict(value) if isinstance(value, dict) else value
 
@@ -592,6 +597,10 @@ class SynthDriver(_driver.SynthDriver):
 	def _voiceFor(self, language):
 		"""The installed natural voice chosen for a language, or None."""
 		return self._keyUsable(self._assigned.get(self._naturalModule.family(language)))
+
+	def naturalOnlyAllowed(self):
+		"""Whether a natural voice, not eSpeak, reads the synthesizer's own language."""
+		return self._voiceFor(self._language) is not None
 
 	def _readsLetters(self, key):
 		if key not in self._configs:
@@ -696,6 +705,8 @@ class SynthDriver(_driver.SynthDriver):
 		lastNaturalText = [None]
 		language = None
 		characters = False
+		# "Natural voices only": never while eSpeak is the default voice.
+		only = getattr(self, "_naturalOnly", False) and self.naturalOnlyAllowed()
 		prosody = {}
 
 		def flushEspeak():
@@ -744,7 +755,8 @@ class SynthDriver(_driver.SynthDriver):
 				language = item.lang
 			elif isinstance(item, CharacterModeCommand):
 				characters = item.state
-				toEspeak(language, item)
+				if espeak or not only:
+					toEspeak(language, item)
 			elif isinstance(item, (PitchCommand, RateCommand, VolumeCommand)):
 				if item.multiplier == 1:
 					prosody.pop(item.settingName, None)
@@ -754,7 +766,7 @@ class SynthDriver(_driver.SynthDriver):
 					toEspeak(espeakLang[0], item)
 			elif isinstance(item, str):
 				base = language or self._language
-				if characters:
+				if characters and not only:
 					toEspeak(language, item)
 					continue
 				if not item.strip():
@@ -770,13 +782,16 @@ class SynthDriver(_driver.SynthDriver):
 					else:
 						toEspeak(espeakLang[0] if espeak else language, item)
 					continue
-				if getattr(self, "_espeakForCharacters", True) and _isLoneCharacter(item):
+				if not only and getattr(self, "_espeakForCharacters", True) and _isLoneCharacter(item):
 					toEspeak(language, item)
+					continue
+				if only and _isLoneCharacter(item) and not any(ch.isalnum() for ch in item):
+					toEspeak(language, item)  # a mark or symbol by itself: a natural voice has no sound for it
 					continue
 				base_key = self._voiceFor(base)
 				letters_only = bool(base_key and self._readsLetters(base_key))
 				runs = natural.script_runs(
-					item,
+					natural.separate_indic_sentences(item),
 					base,
 					sensitivity=getattr(self, "_switchingSensitivity", "words"),
 					script_choices=getattr(self, "_scriptLanguages", None),
@@ -790,6 +805,8 @@ class SynthDriver(_driver.SynthDriver):
 						key = self._voiceFor(runLang)
 					else:
 						mixed_rule = when_mixed.get(runLang, "")
+						if only and mixed_rule == "espeak":
+							mixed_rule = ""
 						if mixed_rule == "espeak":
 							key = None
 						elif mixed_rule == "surrounding":
@@ -801,6 +818,8 @@ class SynthDriver(_driver.SynthDriver):
 							key = self._keyUsable(mixed_rule) or self._voiceFor(runLang)
 						else:
 							key = self._voiceFor(runLang) if self._switchLanguages else None
+					if key is None and only and not letters_only:
+						key = base_key
 					lang = language if same else runLang
 					if key is None:
 						# A run in another script with no natural voice: eSpeak in its

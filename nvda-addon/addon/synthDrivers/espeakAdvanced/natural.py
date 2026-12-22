@@ -37,6 +37,7 @@ except ImportError:
 	import naturalText
 
 phrase_pauses = naturalText.phrase_pauses
+separate_indic_sentences = naturalText.separate_indic_sentences
 hinglish_process = naturalText.HinglishReader.process
 
 FLOAT, INT64 = 1, 7
@@ -211,6 +212,7 @@ _SPELLINGS = {
 	"ur": _FLAP + ["ɾ", "r", "ɑ", "a", "ɳ", "n", "ŋ", "n"],
 	"ml": ["ɻ", "r."] + _FLAP,
 	"ne": ["ɽʱ", "ɖʰ", "ɽ", "ɖ", "dzʱ", "ɟʰ", "dz", "ɟ", "tsʰ", "cʰ", "ts", "c", "ʱ", "ʰ"],
+	"kn": _FLAP + ["ɾ", "ɹ"],
 	"te": ["ŋ", "n", "ɲ", "n"],
 	"ar": ["ðˤ", "ð"],
 	"sv:old": ["ɧ", "sx", "ɳ", "rn", "ɭ", "rl", "ɖ", "rd", "ʈ", "t"],
@@ -219,7 +221,7 @@ _SPELLINGS = {
 		"i(?=[ˈˌ]?[aeoɔɛɐə])", "j"],
 	"de:old": ["ʏ", "y", "ʊɐ", "??"],
 }
-for _lang in ("pa", "gu", "mr", "or", "as", "sd", "bn", "kn", "ta", "si", "kok", "bpy"):
+for _lang in ("pa", "gu", "mr", "or", "as", "sd", "bn", "ta", "si", "kok", "bpy"):
 	_SPELLINGS[_lang] = _FLAP
 # Plain-text spellings are literal; the others are regular expressions.
 _REGEX = {"uk:old", "ca:old"}
@@ -779,7 +781,7 @@ class PiperVoice(Voice):
 					tpath = None
 				if tpath and os.path.isfile(tpath):
 					try:
-						self.tashkeel = opener(self.nv, tpath, threads, None, False)
+						self.tashkeel = opener(self.nv, tpath, 1, None, False)  # more threads are slower
 					except Exception:
 						self.tashkeel = None
 			if config.kind == "lithuanian":

@@ -366,7 +366,7 @@ public final class PiperPhonemes {
     }
 
     static {
-        for (String lang : new String[] {"pa", "gu", "mr", "or", "as", "sd", "bn", "kn", "ta",
+        for (String lang : new String[] {"pa", "gu", "mr", "or", "as", "sd", "bn", "ta",
                 "si", "kok", "bpy"}) {
             put(lang, FLAP);
         }
@@ -375,6 +375,7 @@ public final class PiperPhonemes {
         put("ml", new String[] {"ɻ", "r."}, FLAP);                    // ഴ
         put("ne", new String[] {"ɽʱ", "ɖʰ", "ɽ", "ɖ", "dzʱ", "ɟʰ", "dz", "ɟ", "tsʰ", "cʰ",
                 "ts", "c", "ʱ", "ʰ"});
+        put("kn", FLAP, new String[] {"ɾ", "ɹ"});                    // ರ: Google's voice learned upstream's ɹ
         put("te", new String[] {"ŋ", "n", "ɲ", "n"});                  // పంక్తి
         put("ar", new String[] {"ðˤ", "ð"});                    // upstream IPA for zah (2026-12-11); trained voices heard ð
         put("sv:old", new String[] {"ɧ", "sx", "ɳ", "rn", "ɭ", "rl", "ɖ", "rd", "ʈ", "t"});

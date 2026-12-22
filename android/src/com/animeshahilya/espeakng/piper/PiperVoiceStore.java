@@ -59,6 +59,8 @@ public final class PiperVoiceStore {
     public static final String PREF_VOICE_PREFIX = "piper_voice_";
     /** Keep single letters (character navigation, spelling) on eSpeak. */
     public static final String PREF_ESPEAK_FOR_CHARACTERS = "piper_espeak_for_characters";
+    /** Default off; see {@link #naturalOnly}. */
+    public static final String PREF_NATURAL_ONLY = "piper_natural_only";
     /** Natural-voice speed relative to the eSpeak rate, percent. */
     public static final String PREF_SPEED = "piper_speed";
     /** Speaker of multi-speaker voices: "piper_speaker_" + key -> id. */
@@ -470,6 +472,20 @@ public final class PiperVoiceStore {
         final String key = assignedKey(prefs, languageKey);
         return key == null || PiperCrashGuard.isSuspended(prefs, key) ? null
                 : find(storageContext, key);
+    }
+
+    /**
+     * "Natural voices only": eSpeak reads nothing a natural voice can. Only
+     * while the phone's own language has a natural voice: with eSpeak as the
+     * default voice there would be nothing left to speak.
+     */
+    public static boolean naturalOnly(Context storageContext, SharedPreferences prefs) {
+        return prefs.getBoolean(PREF_NATURAL_ONLY, false) && hasDefaultNatural(storageContext, prefs);
+    }
+
+    /** Whether a natural voice, not eSpeak, reads the phone's own language. */
+    static boolean hasDefaultNatural(Context storageContext, SharedPreferences prefs) {
+        return assignedFor(storageContext, prefs, languageKey(Locale.getDefault())) != null;
     }
 
     public static boolean espeakForCharacters(SharedPreferences prefs) {

@@ -205,6 +205,19 @@ deleted to free space.
 - **Word timing.** Exact from the model's durations when the IPA words pair
   up one to one with the text's words, else proportional
   (`PiperAudio.alignedWordFrames` / `estimateWordFrames`).
+- **Settings closed is not low memory** (2026-12-22): `TRIM_MEMORY_UI_HIDDEN`
+  used to unload every voice but the newest, so after leaving the settings
+  other languages went to eSpeak until they loaded again.
+- **Kannada r** (2026-12-22): eSpeak here writes ರ as ɾ; rhasspy's
+  `kn_IN-google-medium` (not in our list, people import it) learned ɹ and never
+  heard ɾ, 4% of all its sounds. The `kn` rule puts ɹ back: IndicConformer,
+  18 texts, 12.1 -> 1.7% (speakers 1 and 20: 1.9, 0.9). The Google te/ta/gu voices
+  heard almost no commas; Telugu's comma pause is 80 ms against Kannada's 100.
+- **Sentences without a space** (2026-12-22, Telugu tester): eSpeak ends a
+  sentence only before a space, so "వెళ్ళాను.తర్వాత" ran on with no pause.
+  `TextPreprocessor.separateIndicSentences` puts the space back for Indian
+  scripts (natural voices, and Indian languages on eSpeak); one-syllable words
+  before the stop are initials or abbreviations and stay.
 - **Never silent.** `TtsService` only uses a model that is already loaded
   (`PiperEngine.getLoaded`); otherwise it speaks with eSpeak and calls
   `preload()`. One bounded exception (2026-12-11, user reports): a request
@@ -215,7 +228,18 @@ deleted to free space.
   starts a load, never waits past the deadline or a stop. Models preload
   on `onLoadLanguage/onLoadVoice`, on settings change and at service start
   (system language, recent voices, then every other assigned language that
-  fits). Voices kept loaded (LRU)
+  fits).
+  **Natural voices only** (`piper_natural_only`, 2026-12-22, user; advanced, off
+  by default) turns eSpeak off wherever a natural voice can read: letters,
+  capitals, "eSpeak only" apps and cards, and words of a language with no natural
+  voice (the voice around them reads them, `RunPlan.withoutEspeak`). The request
+  then starts the load itself and waits up to 5 s. It works only while the phone's
+  own language has a usable natural voice (`PiperVoiceStore.naturalOnly`, checked
+  on every request, so a deleted or suspended voice brings eSpeak back); the row is
+  locked otherwise. eSpeak still reads SSML, whole texts in a language with no
+  natural voice, what a letter-reading (SYSPIN/Rasa) voice cannot, and anything a
+  natural voice fails on. The add-on has it in the Voice engines dialog
+  (`naturalOnly`), tied to the synthesizer's language. Voices kept loaded (LRU)
   follow `PiperDevice`'s tier: 3 on flagships (Media Performance Class or
   7+ GB), 2 mid-range, 1 on low-RAM phones; `onTrimMemory` keeps only the
   current one. A failed load is not retried for 60 s. Loads (including the
@@ -273,6 +297,20 @@ deleted to free space.
   recommended" (`PiperDownloads.recommended`, `PiperSettings.recommendedKey`);
   if it is slow, the next graded one; ungraded languages recommend none.
   Enhanced voices no longer say "recommended for this phone" themselves.
+  **Voice engines** (2026-12-22, user: a better graded voice gets the
+  recommended spot, nothing is removed, engines can be switched off to keep the
+  lists short): Natural voices -> Voice engines, a `SwitchSetPreference` over
+  `piper_engine_<engine>` (`PiperDownloads.ENGINES`, all on by default).
+  `PiperDownloads.engine` tells a voice's engine from its key and model path;
+  the add-on's `naturalStore.engine` must match. Off only leaves the voice out
+  of the download lists: a downloaded one stays listed and keeps speaking, every
+  language stays listed, "Show N more voices" brings the rest back for that
+  visit, and "recommended" goes to the best graded voice of the engines that are
+  on. Kept voices are listed in their graded order, not by name. A new engine
+  needs an entry in `ENGINES`, `arrays.xml`, the message text (Hindi too) and the
+  add-on. English order from one run of 80 labels and sentences
+  (character errors): tiny-voca 2.7 / 3.2%, Kitten Vincent 4.0, HFC 5.6, Amy
+  5.8. Pocket was not in that run, so it keeps its place among the Kitten voices.
   Tamil (Rasa male 1.9% vs female 4.5%) and Kannada (Chetan 1.9 vs Spoorthi
   2.4) were reordered by that day's IndicConformer grading
   (scratch/voice-eval refresh/ninada.json).
@@ -310,7 +348,8 @@ deleted to free space.
   कि/क्ष/क्/ड़ reached the natural voices, which garble a lone syllable
   (user report, 2026-10-08). A lone letter run inside a mixed request
   (TalkBack's "क्ष, deleted" with an English UI) stays with eSpeak too
-  (`TtsService.isLoneLetter`), and a half letter is named ("क हलन्त") where
+  (`RunPlan.isLoneLetter`) - but not a word of one syllable in a sentence
+  ("है" in "Meeting है", `isWordOfOneSyllable`; tester report, 2026-12-22) - and a half letter is named ("क हलन्त") where
   eSpeak alone said a 0.07 s click. Verified on a Pixel 8 by logging the
   route each request took. Capitals (2026-12-11, user report): eSpeak's
   Capitals parameter lives in its wavegen, so a capital read by a natural

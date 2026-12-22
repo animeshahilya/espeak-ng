@@ -23,7 +23,10 @@ import ui
 import wx
 from gui import guiHelper
 from gui.settingsDialogs import NVDASettingsDialog, SettingsPanel
+from gui.nvdaControls import CustomCheckListBox
 from logHandler import log
+
+from .naturalStore import ENGINES
 
 addonHandler.initTranslation()
 
@@ -264,6 +267,57 @@ class _MixedOptionsDialog(wx.Dialog):
 			_driver.setNaturalOption("scriptLanguages", chosen or None, sk)
 
 
+class _EnginesDialog(wx.Dialog):
+	"""Which voice engines the voice list offers."""
+
+	def __init__(self, parent):
+		# Translators: title of a dialog opened from the natural voices panel.
+		super().__init__(parent, title=_("Voice engines"))
+		helper = guiHelper.BoxSizerHelper(self, orientation=wx.VERTICAL)
+		text = helper.addItem(wx.StaticText(self, label=_(
+			# Translators: help in the voice engines dialog. The names are voice engines.
+			"Voices of an engine you turn off leave the voice list. Voices you already have keep "
+			"speaking. Piper has the most languages. tiny-voca and Paradee are quick and clear. "
+			"Kitten and Pocket sound more expressive but start slower. SYSPIN and Rasa are for "
+			"Indian languages.",
+		)))
+		text.Wrap(self.FromDIP(480))
+		self.engines = helper.addLabeledControl(
+			# Translators: label of the check list in the voice engines dialog.
+			_("&Engines in the voice list:"), CustomCheckListBox, choices=list(ENGINES.values()),
+		)
+		hidden = _driver.naturalOption("hiddenEngines")
+		self.engines.CheckedItems = [i for i, e in enumerate(ENGINES) if e not in hidden]
+		self.engines.SetSelection(0)
+		self.only = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox in the voice engines dialog.
+			"Natural voices &only (eSpeak off; it still reads languages with no natural voice)",
+		)))
+		self.only.SetValue(_driver.naturalOption("naturalOnly") and _driver.naturalOnlyAllowed())
+		self.only.Bind(wx.EVT_CHECKBOX, self._onOnly)
+		helper.addDialogDismissButtons(self.CreateButtonSizer(wx.OK | wx.CANCEL))
+		self.SetSizerAndFit(helper.sizer)
+		self.CenterOnParent()
+		self.engines.SetFocus()
+
+	def _onOnly(self, event):
+		if self.only.GetValue() and not _driver.naturalOnlyAllowed():
+			self.only.SetValue(False)
+			# Not greyed out: Tab would skip it and nobody would hear why.
+			# Translators: said when eSpeak cannot be turned off. {language}: a language name.
+			gui.messageBox(_(
+				"eSpeak is your default voice, so it cannot be turned off. "
+				"Download and choose a natural voice for {language} first.",
+			).format(language=_languageName(_driver._naturalModule.family(_driver._language))),
+				# Translators: title of a message box.
+				_("Voice engines"), wx.OK | wx.ICON_INFORMATION, self)
+
+	def apply(self):
+		_driver.setNaturalOption("naturalOnly", self.only.GetValue())
+		checked = self.engines.CheckedItems
+		_driver.setNaturalOption("hiddenEngines", [e for i, e in enumerate(ENGINES) if i not in checked])
+
+
 class NaturalVoicesPanel(SettingsPanel):
 	# Translators: a category in NVDA's settings, shown while eSpeak NG Advanced speaks.
 	title = _("Natural voices ({product})").format(product=_PRODUCT)
@@ -354,6 +408,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		more = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		# Translators: open mixed-language switching & script options dialog.
 		self.mixedBtn = more.addButton(self, label=_("&Mixed-language options..."))
+		# Translators: a button in the natural voices panel: which voice engines the list offers.
+		self.enginesBtn = more.addButton(self, label=_("Voice en&gines..."))
 		# Translators: a button in the natural voices panel.
 		self.delete = more.addButton(self, label=_("De&lete voice"))
 		# Translators: a button in the natural voices panel.
@@ -362,6 +418,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.download.Bind(wx.EVT_BUTTON, self._onDownload)
 		self.importBtn.Bind(wx.EVT_BUTTON, self._onImport)
 		self.mixedBtn.Bind(wx.EVT_BUTTON, self._onMixedOptions)
+		self.enginesBtn.Bind(wx.EVT_BUTTON, self._onEngines)
 		self.listen.Bind(wx.EVT_BUTTON, self._onListen)
 		self.use.Bind(wx.EVT_BUTTON, self._onUse)
 		self.espeak.Bind(wx.EVT_BUTTON, self._onEspeak)
@@ -401,12 +458,13 @@ class NaturalVoicesPanel(SettingsPanel):
 		if code not in self.languages and self.languages:
 			code = self.languages[0]
 		chosen = _driver.assigned().get(code)
-		rec = store.recommended(code) if hasattr(store, "recommended") else None
-		self.keys = store.voice_keys(code) if hasattr(store, "voice_keys") else list(store.languages.get(code, ()))
+		hidden = _driver.naturalOption("hiddenEngines")
+		rec = store.recommended(code, hidden)
+		self.keys = store.offered(code, hidden)
 		labels = []
-		for i, key in enumerate(self.keys):
+		for key in self.keys:
 			notes = []
-			if key == rec or (rec is None and i == 0 and store.voices.get(key, {}).get("kept")):
+			if key == rec:
 				# Translators: the voice that reads a language best, in the natural voices panel.
 				notes.append(_("recommended"))
 			if key == chosen:
@@ -422,6 +480,11 @@ class NaturalVoicesPanel(SettingsPanel):
 				# Translators: how much a voice download is, in the natural voices panel.
 				notes.append(_("{size} MB").format(size=max(1, round(store.download_bytes(key) / 1e6))))
 			labels.append(f"{_voiceName(key)} ({', '.join(notes)})")
+		missing = len(store.voice_keys(code)) - len(self.keys)
+		if missing:
+			self.keys.append(None)  # a line of text, no voice: every button is off on it
+			# Translators: last line of the voice list. {count}: how many voices are not listed.
+			labels.append(_("Not listed, from voice engines you turned off: {count}").format(count=missing))
 		selected = self.voices.GetSelection()
 		self.voices.Set(labels)
 		if self.keys:
@@ -618,6 +681,17 @@ class NaturalVoicesPanel(SettingsPanel):
 		try:
 			if dlg.ShowModal() == wx.ID_OK:
 				dlg.apply()
+				self._refresh()
+		finally:
+			dlg.Destroy()
+
+	@_needsDriver
+	def _onEngines(self, event):
+		dlg = _EnginesDialog(self)
+		try:
+			if dlg.ShowModal() == wx.ID_OK:
+				dlg.apply()
+				self._lastCode = None  # a shorter list: back to the voice in use
 				self._refresh()
 		finally:
 			dlg.Destroy()

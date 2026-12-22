@@ -13,7 +13,9 @@ import java.util.List;
  * voice when one is chosen and already loaded, else to the eSpeak voice that
  * reads that language; neighbouring runs with the same reader are one
  * segment. A lone letter stays with eSpeak (natural voices garble a lone
- * syllable: TalkBack's "क्ष, deleted" with an English UI). A language's card
+ * syllable: TalkBack's "क्ष, deleted" with an English UI), but not a word of
+ * one syllable inside a sentence ("है" in "Meeting है": {@link #isWordOfOneSyllable}).
+ * A language's card
  * can choose another reader for its runs inside other text
  * ({@link Readers#whenMixed}).
  *
@@ -52,6 +54,18 @@ public final class RunPlan {
     public static final String MIXED_ESPEAK = "espeak";
     /** No switch: the voice reading the request's own language reads it too. */
     public static final String MIXED_SURROUNDING = "surrounding";
+
+    /**
+     * {@link Readers#whenMixed} under "Natural voices only": a language with
+     * no natural voice ready for it is read by the voice around it, as long
+     * as that voice reads other scripts.
+     */
+    public static String withoutEspeak(String mixed, boolean hasNatural, boolean ownReadsOthers) {
+        if (!mixed.isEmpty() && !MIXED_ESPEAK.equals(mixed)) {
+            return mixed;
+        }
+        return hasNatural || !ownReadsOthers ? MIXED_DEFAULT : MIXED_SURROUNDING;
+    }
 
     /** A part of the text and its reader: {@code naturalKey} when a natural voice reads it, else {@code espeakVoice}. */
     public static final class Segment<V> {
@@ -95,10 +109,11 @@ public final class RunPlan {
                                            boolean espeakLetters, boolean mayPreload) {
         final String ownKey = readers.naturalFor(own);
         final List<Segment<V>> out = new ArrayList<>();
-        for (LanguageRuns.Run run : runs) {
+        for (int i = 0; i < runs.size(); i++) {
+            final LanguageRuns.Run run = runs.get(i);
             String language = run.language;
             final String chosen;
-            if (espeakLetters && isLoneLetter(run.text)) {
+            if (espeakLetters && isLoneLetter(run.text) && !isWordOfOneSyllable(runs, i)) {
                 chosen = null;
             } else if (language.equals(own)) {
                 chosen = ownKey;
@@ -135,6 +150,41 @@ public final class RunPlan {
             }
         }
         return out;
+    }
+
+    /**
+     * Whether a lone letter is a word of the sentence, not a letter TalkBack
+     * names: a syllable with its vowel sign ("है", "की", "को") that only
+     * spaces part from the words around it, or any lone letter when its
+     * language has a longer word elsewhere in the text.
+     */
+    private static boolean isWordOfOneSyllable(List<LanguageRuns.Run> runs, int index) {
+        final LanguageRuns.Run run = runs.get(index);
+        for (LanguageRuns.Run other : runs) {
+            if (other != run && other.language.equals(run.language) && other.text.codePoints().anyMatch(Character::isLetter)
+                    && !isLoneLetter(other.text)) {
+                return true;
+            }
+        }
+        final String before = index > 0 ? runs.get(index - 1).text : "";
+        final String after = index + 1 < runs.size() ? runs.get(index + 1).text : "";
+        final String around = before + run.text + after;
+        final int from = before.length() + run.text.length() - run.text.stripLeading().length();
+        final int to = before.length() + run.text.stripTrailing().length();
+        final boolean vowelSign = run.text.codePoints()
+                .anyMatch(cp -> Character.getType(cp) == Character.COMBINING_SPACING_MARK
+                        || Character.getType(cp) == Character.NON_SPACING_MARK);
+        return vowelSign && (touchesWord(around, from, -1) || touchesWord(around, to, 1));
+    }
+
+    /** Whether the next thing from {@code i} in this direction, past spaces, is a letter or digit. */
+    private static boolean touchesWord(String text, int i, int step) {
+        for (int k = step < 0 ? i - 1 : i; k >= 0 && k < text.length(); k += step) {
+            if (!Character.isWhitespace(text.charAt(k))) {
+                return Character.isLetterOrDigit(text.charAt(k)) || isLetterOrMark(text.charAt(k));
+            }
+        }
+        return false;
     }
 
     /**

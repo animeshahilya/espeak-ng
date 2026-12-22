@@ -193,6 +193,18 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
+			self.assertEqual("en_US-tiny_voca_assistant_m-medium", store.recommended("en"))
+			self.assertEqual("en_US-kitten_vincent-medium", store.recommended("en", ["tiny_voca"]))
+			self.assertIsNone(store.recommended("ckb", ["piper"]))
+			self.assertEqual([], store.offered("ckb", ["piper"]))
+			self.assertEqual(store.voice_keys("en"), store.offered("en", []))
+			with mock.patch.object(store, "is_installed", lambda key: key == "en_US-kitten_max-medium"):
+				listed = store.offered("en", ["kitten", "pocket"])
+			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
+			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
+			self.assertEqual(
+				{"letters": 30, "tiny_voca": 34, "kitten": 26, "paradee": 6, "pocket": 21},
+				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			self.assertIn("speaker_7.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
 			self.assertIn("speaker_1.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
 			pocket = next((k for k, v in store.voices.items() if v.get("extra_files") and "pocket" in k), None)
@@ -493,6 +505,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		wx_mod.Dialog = object
 		gui_mod = types.ModuleType("gui")
 		gui_mod.guiHelper = types.SimpleNamespace()
+		gui_mod.nvdaControls = types.SimpleNamespace(CustomCheckListBox=object)
 		gui_mod.settingsDialogs = types.SimpleNamespace(SettingsPanel=object, NVDASettingsDialog=object)
 		ui_mod = types.ModuleType("ui")
 		lang_mod = types.ModuleType("languageHandler")
@@ -511,6 +524,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			"wx": wx_mod,
 			"gui": gui_mod,
 			"gui.guiHelper": gui_mod.guiHelper,
+			"gui.nvdaControls": gui_mod.nvdaControls,
 			"gui.settingsDialogs": gui_mod.settingsDialogs,
 			"ui": ui_mod,
 			"languageHandler": lang_mod,
@@ -772,6 +786,36 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertEqual(1, len(plan3.parts))
 		self.assertIsInstance(plan3.parts[0], list)
 		self.assertEqual("hi", plan3.parts[0][1][0][1])
+
+	def test_natural_only_keeps_espeak_out(self):
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule = natural
+		drv._generation = 1
+		drv._language = "en"
+		drv._switchLanguages = True
+		voices = {"en": "en_US-emma_f2-medium", "te": "te_IN-google-medium"}
+		drv._voiceFor = lambda lang: voices.get(natural.family(lang))
+		drv._readsLetters = lambda k: False
+		drv._whenMixed = {"te": "espeak"}
+
+		def readers(sequence):
+			return [p[0] if isinstance(p, list) else "espeak" for p in drv._plan(sequence).parts]
+
+		mixed = ["Hello నమస్కారం and शुक्रिया"]
+		letter = [cmds.CharacterModeCommand(True), "a", cmds.CharacterModeCommand(False)]
+		self.assertIn("espeak", readers(mixed))
+		self.assertEqual(["espeak"], readers(letter))
+		drv._naturalOnly = True
+		# Telugu by its own voice; Hindi, which has none, by the voice around it.
+		self.assertEqual([voices["en"], voices["te"], voices["en"]], readers(mixed))
+		self.assertEqual([voices["en"]], readers(letter))
+		self.assertEqual(["espeak"], readers(["\u0941"]))
+		self.assertEqual(["espeak"], readers([cmds.LangChangeCommand("fr"), "bonjour monsieur"]))
+		# eSpeak is the default voice: the choice does nothing.
+		del voices["en"]
+		self.assertFalse(drv.naturalOnlyAllowed())
+		self.assertIn("espeak", readers(mixed))
 
 	def test_plan_keeps_whitespace_and_merges_adjacent_natural_entries(self):
 		import types
@@ -1352,6 +1396,29 @@ class AuditFixTests(unittest.TestCase):
 		chunks = pv.chunks(long_text.strip())
 		self.assertGreater(len(chunks), 1)
 		self.assertTrue(all(len(c) <= 270 for c, _e in chunks))
+
+	def test_indic_sentences_without_a_space_are_separated(self):
+		from naturalText import separate_indic_sentences
+		for text, expected in (
+			("నేను వెళ్ళాను.తర్వాత తిన్నాను.", "నేను వెళ్ళాను. తర్వాత తిన్నాను."),
+			("వచ్చారా?మాట్లాడారు!సరే", "వచ్చారా? మాట్లాడారు! సరే"),
+			("वह घर गया है.फिर सो गया", "वह घर गया है. फिर सो गया"),
+			("ಅವನು ಬಂದನು.ನಂತರ ಹೋದನು", "ಅವನು ಬಂದನು. ನಂತರ ಹೋದನು"),
+			# Initials, abbreviations, numbers and other scripts stay.
+			("ఎన్.టి.రామారావు", "ఎన్.టి.రామారావు"),
+			("डॉ.राम एम.ए. पास", "डॉ.राम एम.ए. पास"),
+			("எம்.ஜி.ஆர்", "எம்.ஜி.ஆர்"),
+			("5.5 शाम.com file.txt", "5.5 शाम.com file.txt"),
+		):
+			self.assertEqual(expected, separate_indic_sentences(text))
+
+	def test_hinglish_leaves_names_to_one_voice(self):
+		from naturalText import HinglishReader
+		for text in ("Pooja Hegde", "priya verma", "Call Priya", "Bank of Baroda", "new message from kavita"):
+			self.assertEqual(text, HinglishReader.process(text))
+		self.assertEqual("मैं ऑफिस जा रहा हूं", HinglishReader.process("main office ja raha hoon"))
+		self.assertEqual("Pooja Hegde कल आयेगी क्या", HinglishReader.process("Pooja Hegde kal aayegi kya"))
+		self.assertEqual("सुनीता देवी का नंबर भेजो", HinglishReader.process("Sunita Devi ka number bhejo"))
 
 	def test_hinglish_keeps_repeated_punctuation(self):
 		import re as _re

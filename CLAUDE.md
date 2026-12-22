@@ -211,7 +211,8 @@ topic: **read the topic's entry before changing it.** The rules that must hold:
 
 - **Never silent.** `TtsService` uses only a model already loaded; otherwise
   eSpeak speaks while it loads. The one wait, for a load already in flight, is
-  capped at 1200 ms (`PiperEngine.awaitLoaded`).
+  capped at 1200 ms (`PiperEngine.awaitLoaded`), or 5 s when the user turned
+  eSpeak off ("Natural voices only", which needs a natural default voice).
 - **Off means off**: `resolve()` returns null and ONNX Runtime is never loaded.
 - **Never on the speech path: the network.** `INTERNET` is for the voice list,
   samples, downloads and the update check. Do not bring back
@@ -406,7 +407,7 @@ words would replace running text). The native engine is forced to `PUNCT_NONE` o
 - **Piper\*** — natural voices (see docs/natural-voices.md): `PiperEngine` (model cache + text->audio), `PiperModel` (ORT sessions and inference), `ModelFiles` (optimized and shared model copies on disk), `PiperPhonemes` (records -> chunks -> ids), `PiperAudio` (PCM post-processing, word timing), `PiperVoiceConfig` (`.onnx.json`), `PiperVoiceStore` (installed voices + per-language prefs), `PiperDownloads`/`PiperDownloadReceiver` (catalog, DownloadManager, verify/install), `PiperSettings` (the settings page). Everything except the store/downloads/settings is Android-free and unit-tested on the JVM.
 - **NumberReading (everyday + STEM)** — besides money/digit grouping/codes, opt-in rows for phone numbers, dates, maths, fractions, sub/superscripts, dimensions and Roman numerals (`espeak_read_*`, all default false, on the Numbers page with a live preview)
 - **TechWordsNormalizer** — spells tech acronyms and brand names (OTP -> "O T P", ATMs -> "A-T M's", PhonePe -> "Phone Pay"); always on for natural voices, opt-in for eSpeak (see "Acronyms, app names, phone numbers")
-- **HinglishReader** — Latin-script Hindi read as Hindi on English voices (Dakshina lexicon, `data/hinglish/`), decided per sentence; never a lone word
+- **HinglishReader** — Latin-script Hindi read as Hindi on English voices (Dakshina lexicon, `data/hinglish/`), decided per sentence by its Hindi grammar words (flag 2 in `hi.tsv`), as names and borrowed words are in the list too; a name of several words is converted whole or not at all; never a lone word
 - **LanguageRuns** fast path and sensitivity — text wholly in the speaking language's own (unambiguous) script skips the resolver/classifier; `espeak_switching_sensitivity` = words (default, unchanged behaviour) / phrases (absorbs one-word foreign runs) / sentences
 - **AudioOptimizer** — opt-in DSP on PCM in `TtsAudioDispatcher` (`espeak_audio_optimizer_level`, default "off"; per-module `espeak_opt_*` toggles: glottal tilt, ZCR sibilant bypass, warmth, presence, leveler, limiter, de-clicker; in-app preview). Changes audio, so a profile is a listening decision, never a default - NVDA parity
 - **AppCards** (Speech by app, 2026-10-21) — per calling app (`SynthesisRequest.getCallerUid()` -> `callerPackage`; this app's own uid is never a caller) speed/pitch/volume 50-200%, punctuation preset and "eSpeak only", stored `app_<package>_<field>` like the language cards and applied through `VoiceSettings.setCaller` (`appFactor`, punctuation getters, `isAppEspeakOnly`) in `RequestSettings.effectiveRate/effectiveVolume` and both pitch sites. Unset = unchanged (NVDA parity). A shared uid's card is "android" if listed, else the first package alphabetically (uid 1000's first package on a Pixel is Pixel Camera Services; Settings' "Play" comes from it). Apps that spoke are listed from `espeak_apps_seen` (device-local, not backed up). Pixel 8: the Settings sample with a 200% card 33785 -> 20370 frames

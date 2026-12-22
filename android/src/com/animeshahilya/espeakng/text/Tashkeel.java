@@ -226,6 +226,9 @@ public final class Tashkeel {
             OrtSession s = sSessions.get(model.getAbsolutePath());
             if (s == null) {
                 try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
+                    // Its steps run one after another: more threads only wait for each other
+                    // (PC: every core 400 ms and 2900 ms of CPU, one 225 and 220, same marks).
+                    options.setIntraOpNumThreads(1);
                     s = OrtEnvironment.getEnvironment().createSession(model.getAbsolutePath(), options);
                 }
                 sSessions.put(model.getAbsolutePath(), s);

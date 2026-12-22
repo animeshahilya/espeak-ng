@@ -400,7 +400,7 @@ public final class PiperDownloads {
     /**
      * Every voice stays listed (user, 2026-11-16: "no voice should be hidden"),
      * except in {@link #ONLY_KEPT} languages; within a language, the ones its
-     * ASR grading kept come first, the rest in their usual order. Pure for JVM tests.
+     * ASR grading kept come first, best graded on top, the rest in their usual order. Pure for JVM tests.
      */
     public static List<CatalogVoice> keptFirst(List<CatalogVoice> voices, Map<String, java.util.Set<String>> kept) {
         final List<CatalogVoice> out = new ArrayList<>(voices);
@@ -414,9 +414,31 @@ public final class PiperDownloads {
         // Stable: languages keep their order, and so do voices within each group.
         Collections.sort(out, (a, b) -> {
             final int d = families.indexOf(a.family) - families.indexOf(b.family);
-            return d != 0 ? d : Boolean.compare(!isKept(a, kept), !isKept(b, kept));
+            return d != 0 ? d : Integer.compare(rank(a, kept), rank(b, kept));
         });
         return out;
+    }
+
+    private static int rank(CatalogVoice v, Map<String, java.util.Set<String>> kept) {
+        final java.util.Set<String> keys = kept.get(v.family);
+        final int i = keys == null ? -1 : new ArrayList<>(keys).indexOf(v.key);
+        return i < 0 ? Integer.MAX_VALUE : i;
+    }
+
+    /** "piper_engine_" + one of {@link #ENGINES}: whether its voices are offered for download (default on). */
+    public static final String PREF_ENGINE = "piper_engine_";
+    /** The kinds of natural voice, as {@link #engine} names them; res/values/arrays.xml lists the same. */
+    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "paradee", "pocket", "letters"};
+
+    /** Which of {@link #ENGINES} a voice belongs to: the voice names say it, SYSPIN and Rasa models are vits-*. */
+    static String engine(CatalogVoice v) {
+        final int dash = v.key.indexOf('-');
+        final String name = v.key.substring(dash + 1);
+        return name.startsWith("tiny_") || name.startsWith("emma") ? "tiny_voca"
+                : name.startsWith("kitten_") ? "kitten"
+                : name.startsWith("paradee_") ? "paradee"
+                : name.startsWith("pocket_") ? "pocket"
+                : isLetterVoice(v) ? "letters" : "piper";
     }
 
     /**

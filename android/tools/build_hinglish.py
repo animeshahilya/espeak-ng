@@ -9,10 +9,12 @@ leaving out the official test sentences so they stay usable for scoring.
 
 English words come from CMUdict: a Latin spelling that is also an English
 word ("main", "to", "ho") is flagged 1, and the app only converts those in
-a sentence that is mostly Hindi.
+a sentence that is mostly Hindi. Hindi grammar words ("hai", "kya", "mera")
+are flagged 2: they are what proves a sentence Hindi. Names and borrowed words
+are in the list too ("priya", "office"), so on their own they prove nothing.
 
 Usage: build_hinglish.py DAKSHINA_HI_DIR CMUDICT OUT_TSV [--min-count N]
-Output lines: roman<TAB>devanagari<TAB>0|1, sorted.
+Output lines: roman<TAB>devanagari<TAB>0|1|2, sorted.
 """
 import argparse
 import collections
@@ -33,6 +35,34 @@ CHAT_WORDS = {
     "pta": "पता", "bht": "बहुत", "bohot": "बहुत", "acha": "अच्छा", "accha": "अच्छा",
     "thik": "ठीक", "theek": "ठीक", "abhi": "अभी", "kyu": "क्यों", "kyun": "क्यों",
 }
+
+# Pronouns, postpositions, auxiliaries, the commonest verbs and adverbs.
+GRAMMAR = frozenset((
+    "है हैं था थी थे हो हूँ हूं होता होती होते होगा होगी होंगे हुआ हुई हुए का की के को से में पर ने "
+    "तक और या तो भी ही नहीं नही ना मत क्या क्यों कैसे कैसा कैसी कब कहां कहाँ कौन कितना कितने कितनी "
+    "किस किसी किसने कोई कुछ सब सभी मैं मैंने मुझे मुझको मेरा मेरी मेरे हम हमने हमें हमको हमारा हमारी "
+    "हमारे तू तूने तुझे तेरा तेरी तेरे तुम तुमने तुम्हें तुम्हारा तुम्हारी तुम्हारे आप आपने आपको "
+    "आपका आपकी आपके वह वो उस उसे उसने उसका उसकी उसके उन उन्हें उन्होंने उनका उनकी उनके यह ये इस इसे "
+    "इसने इसका इसकी इसके इन इन्हें इनका इनकी इनके जो जिस जिसे जिसने जिसका जिसकी जिसके अपना अपनी अपने "
+    "कर करो करना करने करता करती करते करके किया की किए करेंगे करेगा करेगी करूंगा करूंगी रहा रही रहे "
+    "रहो गया गई गए जा जाओ जाना जाने जाता जाती जाते जाएगा जाएगी आ आओ आना आने आता आती आते आया आई आए "
+    "आएगा आएगी दो देना दिया दी दिए देता देते लो लेना लिया ली लिए लेते बोल बोलो बोला बताओ बताना सकता "
+    "सकती सकते चाहिए चाहता चाहती चल चलो चला चलते हुं अब अभी यहां यहाँ वहां वहाँ इधर उधर जब तब फिर "
+    "लेकिन मगर क्योंकि इसलिए अगर बहुत ज्यादा कम ठीक अच्छा वाला वाली वाले साथ बाद पहले जैसे ऐसा ऐसे "
+    "वैसे सिर्फ बस कल आज "
+).split())
+# Spellings of those that are everyday English, or a name, too: no proof.
+NOT_PROOF = frozenset(
+    "ab aru ate aura ayr bad bas bata bol bola bus dee dena di do en eye fir gae gai ham hi hian ho hum hun"
+    " idhar in is isa ise ja jaba jana jane je jo k kam kama kara kaun kee kis kr lee lena li lie liye lo low"
+    " magar main maine mary mat me mem men mere mn ne par para pr sab sat sath se tab tak taka tera teri the"
+    " thee tha to tu tune un una us usa use vale vali veh vo wale wali wah wo ya ye".split())
+
+
+def flag(roman, native, english):
+    if native in GRAMMAR and roman not in NOT_PROOF:
+        return "2"
+    return "1" if roman in english else "0"
 
 
 def aligned_sentences(path):
@@ -97,7 +127,7 @@ def build(hi_dir, cmudict, min_count):
         native, n = natives.most_common(1)[0]
         if sum(natives.values()) < min_count or not native:
             continue
-        rows.append((roman, native, "1" if roman in english else "0"))
+        rows.append((roman, native, flag(roman, native, english)))
     return sorted(rows)
 
 
@@ -112,7 +142,7 @@ def main():
     with open(args.out, "w", encoding="utf-8", newline="\n") as f:
         for row in rows:
             f.write("\t".join(row) + "\n")
-    print(f"{len(rows)} words ({sum(r[2] == '1' for r in rows)} also English)", file=sys.stderr)
+    print(f"{len(rows)} words ({sum(r[2] == '1' for r in rows)} also English, {sum(r[2] == '2' for r in rows)} grammar)", file=sys.stderr)
 
 
 if __name__ == "__main__":

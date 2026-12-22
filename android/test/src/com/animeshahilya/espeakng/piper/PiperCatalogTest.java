@@ -278,7 +278,6 @@ public class PiperCatalogTest {
         assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
         // Kitten Nano kitten-v2 graded first (PC, 2026-11-30): en Vincent 2.5% vs HFC 6.2%,
         // de Lukas 9.6% vs Thorsten 14.2%, pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
-        assertEquals("en_US-kitten_vincent-medium", keptAsset().get("en").iterator().next());
         assertEquals("de_DE-kitten_lukas-medium", keptAsset().get("de").iterator().next());
         assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
         assertEquals("it_IT-kitten_davide-medium", keptAsset().get("it").iterator().next());
@@ -315,10 +314,35 @@ public class PiperCatalogTest {
         // Every voice stays; within Hindi the kept one first, the rest in order.
         assertEquals(java.util.Arrays.asList("bho_IN-kajal-medium", "hi_IN-rohan-medium",
                 "hi_IN-pratham-medium", "hi_IN-arjun-medium"), out);
+        // Several kept ones stand in their graded order, not by name.
+        assertEquals(java.util.Arrays.asList("hi_IN-rohan-medium", "hi_IN-arjun-medium", "hi_IN-pratham-medium"),
+                PiperDownloads.keptFirst(in.subList(1, 4), PiperDownloads.parseKept(
+                        "{\"hi\": [\"hi_IN-rohan-medium\", \"hi_IN-arjun-medium\"]}"))
+                        .stream().map(v -> v.key).collect(java.util.stream.Collectors.toList()));
+        // English: tiny-voca read best in one run with every other engine (2026-12-22).
+        assertEquals("en_US-tiny_voca_assistant_m-medium", keptAsset().get("en").iterator().next());
         // No cap on kept voices per language: the first is the recommended one.
         // Indian English Rahul and Kannada's SYSPIN pair stay (users asked back).
         assertTrue(keptAsset().get("en").contains("en_IN-rahul-medium"));
         assertTrue(keptAsset().get("kn").contains("kn_IN-vikram-medium"));
+    }
+
+    /** Voice engines: every bundled voice falls under the switch that names it. */
+    @Test
+    public void everyVoiceHasItsEngine() throws Exception {
+        final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+        final List<PiperDownloads.CatalogVoice> voices = new java.util.ArrayList<>();
+        for (String asset : new String[] {PiperDownloads.EXTRA_CATALOG_ASSET, PiperDownloads.POCKET_CATALOG_ASSET}) {
+            voices.addAll(PiperDownloads.parseCatalog(new String(java.nio.file.Files.readAllBytes(
+                    java.nio.file.Paths.get("assets", asset)), "UTF-8"), true));
+        }
+        for (PiperDownloads.CatalogVoice v : voices) {
+            counts.merge(PiperDownloads.engine(v), 1, Integer::sum);
+        }
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperDownloads.ENGINES)), counts.keySet());
+        assertEquals(34, (int) counts.get("tiny_voca"));
+        assertEquals(30, (int) counts.get("letters"));
+        assertEquals(6, (int) counts.get("paradee"));
     }
 
     /** The update that removed QNN: which voice folders and NPU files go. */

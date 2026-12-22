@@ -266,4 +266,32 @@ public class SettingsTalkBackTest {
         assertTrue(custom.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         assertNotNull(await(field));
     }
+
+    /** Rows of switches: each one a check box TalkBack can step to, and OK keeps the ticks. */
+    @Test
+    public void switchRowsAreCheckBoxesInOrder() {
+        TtsSettingsActivity.getPrefs().edit().putBoolean("espeak_read_dates", false).commit();
+        click(await(withText(R.string.screen_numbers_title)));
+        click(await(withText(R.string.category_number_everyday)));
+        final String[] labels = mContext.getResources().getStringArray(R.array.read_everyday_entries);
+        await(n -> labels[0].contentEquals(n.getText() == null ? "" : n.getText()));
+        final AccessibilityNodeInfo list = find(mUi.getRootInActiveWindow(),
+                n -> n.getCollectionInfo() != null && n.getChildCount() == labels.length);
+        assertNotNull(list);
+        for (int i = 0; i < labels.length; i++) {
+            final AccessibilityNodeInfo row = list.getChild(i);
+            assertEquals("android.widget.CheckBox", row.getClassName().toString());
+            assertEquals(labels[i], row.getText().toString());
+            assertEquals(i, row.getCollectionItemInfo().getRowIndex());
+            assertTrue(row.isFocusable() && row.isClickable() && row.isVisibleToUser());
+        }
+        assertTrue(list.getChild(labels.length - 1).performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        click(await(n -> "OK".contentEquals(n.getText() == null ? "" : n.getText())));
+        final long end = SystemClock.uptimeMillis() + 3000;
+        while (!TtsSettingsActivity.getPrefs().getBoolean("espeak_read_dates", false)
+                && SystemClock.uptimeMillis() < end) {
+            SystemClock.sleep(50);
+        }
+        assertTrue(TtsSettingsActivity.getPrefs().getBoolean("espeak_read_dates", false));
+    }
 }

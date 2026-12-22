@@ -56,6 +56,17 @@ public class RunPlanTest {
         return sb.toString().trim();
     }
 
+    /** "Natural voices only": eSpeak's runs go to their natural voice, or to the voice around them. */
+    @Test
+    public void withoutEspeakTheSurroundingVoiceReadsTheRest() {
+        assertEquals(RunPlan.MIXED_SURROUNDING, RunPlan.withoutEspeak(RunPlan.MIXED_DEFAULT, false, true));
+        assertEquals(RunPlan.MIXED_SURROUNDING, RunPlan.withoutEspeak(RunPlan.MIXED_ESPEAK, false, true));
+        assertEquals(RunPlan.MIXED_DEFAULT, RunPlan.withoutEspeak(RunPlan.MIXED_ESPEAK, true, true));
+        // A letter-reading voice would leave the words out: eSpeak keeps them.
+        assertEquals(RunPlan.MIXED_DEFAULT, RunPlan.withoutEspeak(RunPlan.MIXED_DEFAULT, false, false));
+        assertEquals("te_IN-google-medium", RunPlan.withoutEspeak("te_IN-google-medium", false, true));
+    }
+
     @Test
     public void ownNaturalVoiceLoadedReadsEverything() {
         final Fake f = new Fake();
@@ -112,6 +123,29 @@ public class RunPlanTest {
         // Setting off ("eSpeak for single letters"): the natural voice reads it.
         assertEquals("N:priya@0[क्ष] N:amy@3[, deleted]",
                 describe(RunPlan.plan(text, "eng", f, false, true)));
+    }
+
+    @Test
+    public void wordOfOneSyllableInASentenceKeepsItsNaturalVoice() {
+        final Fake f = new Fake();
+        f.chosen.put("hin", "priya");
+        f.chosen.put("eng", "amy");
+        f.loaded.add("priya");
+        f.loaded.add("amy");
+        assertEquals("N:amy@0[Meeting ] N:priya@8[है]",
+                describe(RunPlan.plan(runs("eng", "Meeting ", "hin", "है"), "hin", f, true, true)));
+        assertEquals("N:amy@0[Office ] N:priya@7[में ] N:amy@11[meeting ] N:priya@19[है।]",
+                describe(RunPlan.plan(runs("eng", "Office ", "hin", "में ", "eng", "meeting ", "hin", "है।"),
+                        "eng", f, true, true)));
+        // A longer Hindi word elsewhere: the bare "व" is a word too.
+        assertEquals("N:priya@0[राम ] N:amy@4[sir ] N:priya@8[व ] N:amy@10[madam]",
+                describe(RunPlan.plan(runs("hin", "राम ", "eng", "sir ", "hin", "व ", "eng", "madam"),
+                        "hin", f, true, true)));
+        // Still letters: what TalkBack names when typing and deleting.
+        assertEquals("E:espeak-hin@0[कि] N:amy@2[, deleted]",
+                describe(RunPlan.plan(runs("hin", "कि", "eng", ", deleted"), "eng", f, true, true)));
+        assertEquals("E:espeak-hin@0[क ] N:amy@2[deleted]",
+                describe(RunPlan.plan(runs("hin", "क ", "eng", "deleted"), "eng", f, true, true)));
     }
 
     @Test

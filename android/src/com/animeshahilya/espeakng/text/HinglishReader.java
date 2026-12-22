@@ -5,7 +5,9 @@ import android.util.Log;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Opt-in (beta): reads Hindi typed in Latin letters ("aap kaise ho") with
@@ -17,13 +19,15 @@ import java.util.Map;
  * Latin spelling to its most attested Devanagari word, flagged when the
  * spelling is also an English word ("main", "to", "ho").
  *
- * Decided per sentence: it is read as Hindi when it has at least two
- * Hindi-only words ("kaise"), or one plus another word, and no more words
- * outside the list (English, names) than Hindi-only ones. A lone word is
- * never enough, so an English label like "Emoji" stays English. In a Hindi
- * sentence every listed word is converted; other sentences are untouched.
- * Scored on Dakshina's 5,000 held-out test sentences: 78.5% of Hindi words
- * sound right, 4.9% wrong; 0.32% of 145,000 words of English prose changed.
+ * Decided per sentence, by its grammar words ("hai", "ka", "kaise", flagged
+ * in the list): the list also has names and borrowed words ("priya", "call",
+ * "office"), and those counted as proof before, so "Call Priya" was read as
+ * Hindi and "Pooja Hegde" had a Hindi first name and an English surname. A
+ * sentence without a grammar word needs three other Hindi words; a title or
+ * a name (every word capitalised) needs two grammar words. Words outside the
+ * list count against, except capitalised ones inside the sentence (names).
+ * In a Hindi sentence every listed word is converted, but a name of several
+ * words is read by one voice: converted whole or left whole.
  */
 public final class HinglishReader {
     private static final String TAG = "HinglishReader";
@@ -31,6 +35,8 @@ public final class HinglishReader {
 
     private static volatile Map<String, String> sHindi;
     private static volatile Map<String, String> sShared;
+    /** Grammar words: the proof that a sentence is Hindi. All are in {@link #sHindi} too. */
+    private static volatile Set<String> sGrammar;
 
     private HinglishReader() {
     }
@@ -50,7 +56,8 @@ public final class HinglishReader {
                 return;
             }
             final Map<String, String> hindi = new HashMap<String, String>(32768);
-            final Map<String, String> shared = new HashMap<String, String>(4096);
+            final Map<String, String> shared = new HashMap<String, String>(8192);
+            final Set<String> grammar = new HashSet<String>(512);
             if (BundledData.ready()) {
                 try (BufferedReader in = BundledData.reader(FILE)) {
                     String line;
@@ -62,13 +69,18 @@ public final class HinglishReader {
                         }
                         final String roman = line.substring(0, a);
                         final String deva = line.substring(a + 1, b);
-                        (line.charAt(b + 1) == '1' ? shared : hindi).put(roman, deva);
+                        final char flag = line.charAt(b + 1);
+                        (flag == '1' ? shared : hindi).put(roman, deva);
+                        if (flag == '2') {
+                            grammar.add(roman);
+                        }
                     }
                 } catch (IOException | RuntimeException e) {
                     Log.e(TAG, "Hinglish word list unavailable", e);
                 }
             }
             sShared = shared;
+            sGrammar = grammar;
             sHindi = hindi;
         }
     }
@@ -80,6 +92,7 @@ public final class HinglishReader {
         load();
         final Map<String, String> hindi = sHindi;
         final Map<String, String> shared = sShared;
+        final Set<String> grammar = sGrammar;
         if (hindi == null || hindi.isEmpty()) {
             return text;
         }
@@ -94,61 +107,43 @@ public final class HinglishReader {
             if (end < len) {
                 end++; // keep the terminator with its sentence
             }
-            convertSentence(text, start, end, hindi, shared, out);
+            convertSentence(text, start, end, hindi, shared, grammar, out);
             start = end;
         }
         return out.toString();
     }
 
     private static void convertSentence(String text, int from, int to, Map<String, String> hindi,
-                                        Map<String, String> shared, StringBuilder out) {
-        // First pass: how Hindi is this sentence? Hindi-only words vote for,
-        // words not in the list at all (English, names, brands) vote against.
-        int hindiWords = 0;
-        int otherWords = 0;
-        int words = 0;
-        for (int i = from; i < to; ) {
-            if (!AsciiUtils.isAsciiLetter(text.charAt(i))) {
-                i++;
-                continue;
-            }
-            int j = i;
-            while (j < to && AsciiUtils.isAsciiLetter(text.charAt(j))) j++;
-            if (!isAcronym(text, i, j)) {
-                words++;
-                final String key = AsciiUtils.toAsciiLowerCase(text, i, j);
-                if (hindi.containsKey(key)) {
-                    hindiWords++;
-                } else if (!shared.containsKey(key)) {
-                    otherWords++;
-                }
-            }
-            i = j;
-        }
-        final boolean mostlyHindi = (hindiWords >= 2 || (hindiWords == 1 && words >= 2))
-                && hindiWords >= otherWords;
-        if (!mostlyHindi) {
+                                        Map<String, String> shared, Set<String> grammar, StringBuilder out) {
+        if (!isHindi(text, from, to, hindi, shared, grammar)) {
             out.append(text, from, to);
             return;
         }
-
         for (int i = from; i < to; ) {
-            final char c = text.charAt(i);
-            if (!AsciiUtils.isAsciiLetter(c)) {
-                out.append(c);
-                i++;
+            if (!AsciiUtils.isAsciiLetter(text.charAt(i))) {
+                out.append(text.charAt(i++));
                 continue;
             }
-            int j = i;
-            while (j < to && AsciiUtils.isAsciiLetter(text.charAt(j))) j++;
-            String deva = null;
-            if (!isAcronym(text, i, j) && !touchesDigitOrSymbol(text, i, j)) {
-                final String key = AsciiUtils.toAsciiLowerCase(text, i, j);
-                deva = hindi.get(key);
-                if (deva == null) {
-                    deva = shared.get(key);
+            final int j = wordEnd(text, i, to);
+            final int name = nameEnd(text, i, to, grammar);
+            if (name > j) {
+                final StringBuilder whole = new StringBuilder();
+                for (int k = i; k < name; ) {
+                    final int e = wordEnd(text, k, name);
+                    final String deva = e > k ? hindiFor(text, k, e, hindi, shared) : null;
+                    if (e > k && deva == null) {
+                        whole.setLength(0);
+                        whole.append(text, i, name);
+                        break;
+                    }
+                    whole.append(e > k ? deva : text.substring(k, k + 1));
+                    k = Math.max(e, k + 1);
                 }
+                out.append(whole);
+                i = name;
+                continue;
             }
+            final String deva = hindiFor(text, i, j, hindi, shared);
             if (deva != null) {
                 out.append(deva);
             } else {
@@ -156,6 +151,79 @@ public final class HinglishReader {
             }
             i = j;
         }
+    }
+
+    private static boolean isHindi(String text, int from, int to, Map<String, String> hindi,
+                                   Map<String, String> shared, Set<String> grammar) {
+        int proof = 0;
+        int hindiWords = 0;
+        int otherWords = 0;
+        int words = 0;
+        boolean allCapitalised = true;
+        for (int i = from; i < to; ) {
+            if (!AsciiUtils.isAsciiLetter(text.charAt(i))) {
+                i++;
+                continue;
+            }
+            final int j = wordEnd(text, i, to);
+            if (!isAcronym(text, i, j)) {
+                final boolean capitalised = isCapitalised(text, i);
+                final boolean name = capitalised && words > 0;
+                words++;
+                allCapitalised &= capitalised;
+                final String key = AsciiUtils.toAsciiLowerCase(text, i, j);
+                if (grammar.contains(key)) {
+                    proof++;
+                } else if (!name && hindi.containsKey(key)) {
+                    hindiWords++;
+                } else if (!name && !shared.containsKey(key)) {
+                    otherWords++;
+                }
+            }
+            i = j;
+        }
+        if (words < 2) {
+            return false;
+        }
+        if (allCapitalised) {
+            return proof >= 2;
+        }
+        return proof > 0 ? proof + hindiWords >= otherWords : hindiWords >= 3 && hindiWords > otherWords;
+    }
+
+    private static int wordEnd(String text, int i, int to) {
+        while (i < to && AsciiUtils.isAsciiLetter(text.charAt(i))) i++;
+        return i;
+    }
+
+    private static boolean isCapitalised(String text, int i) {
+        return text.charAt(i) >= 'A' && text.charAt(i) <= 'Z';
+    }
+
+    /** The end of the name starting at {@code i}: capitalised words one space apart, no grammar words or acronyms. */
+    private static int nameEnd(String text, int i, int to, Set<String> grammar) {
+        int end = i;
+        for (int k = i; k < to && isCapitalised(text, k); ) {
+            final int e = wordEnd(text, k, to);
+            if (isAcronym(text, k, e) || grammar.contains(AsciiUtils.toAsciiLowerCase(text, k, e))) {
+                break;
+            }
+            end = e;
+            k = e + 1;
+            if (e >= to || text.charAt(e) != ' ') {
+                break;
+            }
+        }
+        return end;
+    }
+
+    private static String hindiFor(String text, int i, int j, Map<String, String> hindi, Map<String, String> shared) {
+        if (isAcronym(text, i, j) || touchesDigitOrSymbol(text, i, j)) {
+            return null;
+        }
+        final String key = AsciiUtils.toAsciiLowerCase(text, i, j);
+        final String deva = hindi.get(key);
+        return deva != null ? deva : shared.get(key);
     }
 
     /**

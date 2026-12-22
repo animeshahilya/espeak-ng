@@ -239,6 +239,24 @@ public class TextSanitizeTest {
     }
 
     @Test
+    public void indicSentencesWithoutASpaceAreSeparated() {
+        final String[][] cases = {
+                {"నేను వెళ్ళాను.తర్వాత తిన్నాను.", "నేను వెళ్ళాను. తర్వాత తిన్నాను."},
+                {"వచ్చారా?మాట్లాడారు!సరే", "వచ్చారా? మాట్లాడారు! సరే"},
+                {"वह घर गया है.फिर सो गया", "वह घर गया है. फिर सो गया"},
+                {"ಅವನು ಬಂದನು.ನಂತರ ಹೋದನು", "ಅವನು ಬಂದನು. ನಂತರ ಹೋದನು"},
+                // Initials, abbreviations, numbers and other scripts stay.
+                {"ఎన్.టి.రామారావు", "ఎన్.టి.రామారావు"},
+                {"डॉ.राम एम.ए. पास", "डॉ.राम एम.ए. पास"},
+                {"எம்.ஜி.ஆர்", "எம்.ஜி.ஆர்"},
+                {"5.5 शाम.com file.txt", "5.5 शाम.com file.txt"},
+        };
+        for (String[] c : cases) {
+            assertEquals(c[1], TextPreprocessor.separateIndicSentences(c[0]));
+        }
+    }
+
+    @Test
     public void testScriptPunctuationSeparation() {
         // Arabic and Urdu punctuation: comma, semicolon, question mark and Urdu full stop
         assertEquals("مرحبا، بك", TextPreprocessor.preprocessScriptPunctuation("مرحبا،بك"));

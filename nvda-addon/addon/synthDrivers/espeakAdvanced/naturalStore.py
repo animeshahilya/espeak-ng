@@ -329,6 +329,25 @@ def _write_json_atomic(path, obj):
 		raise
 
 
+# The kinds of natural voice, as the app's PiperDownloads.ENGINES.
+ENGINES = {
+	"piper": "Piper", "tiny_voca": "tiny-voca", "kitten": "Kitten", "paradee": "Paradee",
+	"pocket": "Pocket", "letters": "SYSPIN and Rasa",
+}
+
+
+def engine(key, entry):
+	"""Which of ENGINES a catalog voice belongs to, as the app's PiperDownloads.engine."""
+	name = key.partition("-")[2]
+	for prefix, kind in (
+		("tiny_", "tiny_voca"), ("emma", "tiny_voca"), ("kitten_", "kitten"),
+		("paradee_", "paradee"), ("pocket_", "pocket"),
+	):
+		if name.startswith(prefix):
+			return kind
+	return "letters" if any("/vits-" in path for path in entry.get("files", ())) else "piper"
+
+
 class Store:
 	"""Downloaded voices and the runtime under one folder."""
 
@@ -355,7 +374,6 @@ class Store:
 		self.languages = data["languages"]  # language code -> [keys], best first
 		self.voices = data["voices"]  # key -> entry
 		self.samples = data.get("samples", {})  # language code -> a sentence for Listen
-		self._recommended = data.get("recommended", {})
 		self._catalog_keys = frozenset(self.voices)
 		self._catalog_languages = {k: list(v) for k, v in self.languages.items()}
 		self._lock = self._lock_for_root(root)
@@ -425,9 +443,20 @@ class Store:
 		if key not in self.languages[fam]:
 			self.languages[fam].append(key)
 
-	def recommended(self, lang):
-		"""Top graded voice key for a language, matching Android's recommendation."""
-		return self._recommended.get(lang)
+	def recommended(self, lang, hidden=()):
+		"""The best graded voice of a language, from the engines not in hidden, as on Android."""
+		for key in self.voice_keys(lang):
+			entry = self.voices[key]
+			if entry.get("kept") and engine(key, entry) not in hidden:
+				return key
+		return None
+
+	def offered(self, lang, hidden):
+		"""A language's voices to list: those of engines not in hidden, and every one on this computer."""
+		return [
+			key for key in self.voice_keys(lang)
+			if engine(key, self.voices[key]) not in hidden or self.is_installed(key)
+		]
 
 	def language_name(self, code):
 		"""English name of a catalog language from its bundled entries, or code."""

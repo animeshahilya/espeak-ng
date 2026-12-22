@@ -250,7 +250,7 @@ def write_catalog():
 	entries = {**load("extra_voices.json"), **load("pocket_voices.json")}
 	kept = load("kept_voices.json")
 	kept_set = {k for keys in kept.values() for k in keys}
-	languages, voices, recommended = {}, {}, {}
+	languages, voices = {}, {}
 
 	def add_entry(lang, key):
 		entry = entries.get(key)
@@ -275,8 +275,6 @@ def write_catalog():
 			languages[lang].append(key)
 
 	for lang, keys in kept.items():
-		if keys:
-			recommended[lang] = keys[0]
 		for key in keys + EXTRA_KEYS.get(lang, []):
 			add_entry(lang, key)
 	for key in sorted(entries):
@@ -288,16 +286,13 @@ def write_catalog():
 		if lang in ONLY_KEPT and key not in kept_set:
 			continue
 		add_entry(lang, key)
-	for lang, key in recommended.items():
-		if key not in voices:
-			sys.exit(f"recommended voice {key} for {lang} was not catalogued")
 	drop_missing_samples(voices)
 	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items() if keys}
 	dest = os.path.join(PACKAGE, "naturalVoices.json")
 	tmp = dest + ".tmp"
 	with open(tmp, "w", encoding="utf-8", newline="\n") as f:
 		json.dump(
-			{"languages": languages, "voices": voices, "samples": samples, "recommended": recommended},
+			{"languages": languages, "voices": voices, "samples": samples},
 			f, ensure_ascii=False, indent="\t", sort_keys=True,
 		)
 		f.write("\n")

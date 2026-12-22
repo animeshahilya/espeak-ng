@@ -774,6 +774,7 @@ public final class SettingsBuilder {
             VoiceSettings.PREF_EXPAND_ABBREVIATIONS, VoiceSettings.PREF_NORMALIZE_TECH_WORDS,
             VoiceSettings.PREF_SPLIT_CAMEL_CASE,
             "sub_number_reading", "sub_mixed_languages", "sub_app_cards",
+            com.animeshahilya.espeakng.piper.PiperVoiceStore.PREF_NATURAL_ONLY,
             "category_preset_list", "action_save_profile", "action_load_profile",
             "action_import_voice", "action_export_log",
     };

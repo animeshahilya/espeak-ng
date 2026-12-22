@@ -311,6 +311,9 @@ public class TtsService extends TextToSpeechService {
      */
     private static final long NATURAL_WAIT_MS = 1200;
 
+    /** The same wait under "Natural voices only", where the request also starts the load. */
+    private static final long NATURAL_ONLY_WAIT_MS = 5000;
+
     /** Shared natural-load wait deadline for the request being synthesized. */
     private long mNaturalWaitDeadlineNanos;
 
@@ -1368,6 +1371,11 @@ public class TtsService extends TextToSpeechService {
 
         final PiperVoiceStore.Installed natural = isSsml ? null
                 : PiperVoiceStore.resolve(mStorageContext, prefs, voice);
+        final boolean naturalOnly = PiperVoiceStore.naturalOnly(mStorageContext, prefs);
+        if (naturalOnly && natural != null) {
+            mNaturalWaitDeadlineNanos += (NATURAL_ONLY_WAIT_MS - NATURAL_WAIT_MS) * 1_000_000L;
+            mPiper.preload(natural.key, natural.model(), natural.config);
+        }
         final String originalText = text;
         TextPreprocessor.Result prep = TextPreprocessor.process(
                 text, voice, settings, isSsml, offsetMap, mStorageContext, natural != null);
@@ -1386,11 +1394,11 @@ public class TtsService extends TextToSpeechService {
         // path could only prefix the English word, read with that voice's
         // phonemes. eSpeak says "capital" in the voice's own language (as
         // without natural voices), so it reads such a letter.
-        final boolean espeakSaysCapital = singleCapital && natural != null
+        final boolean espeakSaysCapital = !naturalOnly && singleCapital && natural != null
                 && settings.getCapitals() == 2 && !"eng".equals(natural.languageKey());
         final boolean espeakOnly = isSsml || !PiperVoiceStore.isEnabled(prefs) || voice.isScriptVariant()
-                || settings.isAppEspeakOnly()
-                || (isSingleCharacterUtterance && PiperVoiceStore.espeakForCharacters(prefs))
+                || (!naturalOnly && settings.isAppEspeakOnly())
+                || (!naturalOnly && isSingleCharacterUtterance && PiperVoiceStore.espeakForCharacters(prefs))
                 || espeakSaysCapital;
         // Language detection also works with eSpeak alone: "Detect the
         // language of each sentence" (Arabic, Cyrillic, Bengali, Devanagari
@@ -2061,6 +2069,10 @@ public class TtsService extends TextToSpeechService {
         // with the capitals wait above): the total wait is NATURAL_WAIT_MS,
         // not per call site.
         final long waitDeadlineNanos = mNaturalWaitDeadlineNanos;
+        // A one-voice phone still loading this language's own natural voice
+        // must not evict it for another language's.
+        final boolean mayPreload = mPiper.keepsSeveralLoaded() || ownNatural == null;
+        final boolean naturalOnly = ownNatural != null && PiperVoiceStore.naturalOnly(mStorageContext, prefs);
         final RunPlan.Readers<Voice> readers = new RunPlan.Readers<Voice>() {
             @Override
             public String naturalFor(String language) {
@@ -2080,6 +2092,9 @@ public class TtsService extends TextToSpeechService {
             public boolean isLoaded(String key) {
                 if (mPiper.getLoaded(key) != null) {
                     return true;
+                }
+                if (naturalOnly && mayPreload) {
+                    preload(key);
                 }
                 // A voice whose load is already in flight (bind, assignment,
                 // an earlier run) gets a bounded chance to finish before
@@ -2111,14 +2126,18 @@ public class TtsService extends TextToSpeechService {
                 if (espeakOnly || language.equals(readIn[0])) {
                     return RunPlan.MIXED_DEFAULT;
                 }
-                final String mixed = LanguageCards.whenMixed(prefs, language);
+                final boolean ownReadsOthers = ownNatural == null || ownNatural.config.usesEspeak();
+                String mixed = LanguageCards.whenMixed(prefs, language);
+                if (naturalOnly) {
+                    mixed = RunPlan.withoutEspeak(mixed, mayPreload && naturalFor(language) != null, ownReadsOthers);
+                }
                 if (mixed.isEmpty() || RunPlan.MIXED_ESPEAK.equals(mixed)) {
                     return mixed;
                 }
                 if (RunPlan.MIXED_SURROUNDING.equals(mixed)) {
                     // A letter-reading voice (SYSPIN/Rasa) cannot read another
                     // script: its words would go unspoken.
-                    return ownNatural == null || ownNatural.config.usesEspeak()
+                    return ownReadsOthers
                             ? mixed : RunPlan.MIXED_DEFAULT;
                 }
                 final PiperVoiceStore.Installed v = PiperCrashGuard.isSuspended(prefs, mixed) ? null
@@ -2130,10 +2149,7 @@ public class TtsService extends TextToSpeechService {
                 return v.key;
             }
         };
-        // A one-voice phone still loading this language's own natural voice
-        // must not evict it for another language's.
-        final boolean mayPreload = mPiper.keepsSeveralLoaded() || ownNatural == null;
-        final boolean espeakLetters = PiperVoiceStore.espeakForCharacters(prefs);
+        final boolean espeakLetters = !naturalOnly && PiperVoiceStore.espeakForCharacters(prefs);
         final List<SynthUnit> out = new ArrayList<>();
         for (SynthUnit unit : units) {
             if (unit.isEarcon()) {

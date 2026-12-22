@@ -195,6 +195,23 @@
     <item>espeak_opt_limiter</item>
     <item>espeak_opt_declicker</item>
   </string-array>
+  <!-- PiperDownloads.ENGINES -->
+  <string-array name="piper_engine_entries" translatable="false">
+    <item>Piper</item>
+    <item>tiny-voca</item>
+    <item>Kitten</item>
+    <item>Paradee</item>
+    <item>Pocket</item>
+    <item>SYSPIN and Rasa</item>
+  </string-array>
+  <string-array name="piper_engine_values" translatable="false">
+    <item>piper_engine_piper</item>
+    <item>piper_engine_tiny_voca</item>
+    <item>piper_engine_kitten</item>
+    <item>piper_engine_paradee</item>
+    <item>piper_engine_pocket</item>
+    <item>piper_engine_letters</item>
+  </string-array>
   <string-array name="read_everyday_entries" translatable="false">
     <item>@string/setting_read_money</item>
     <item>@string/setting_read_phone_numbers</item>

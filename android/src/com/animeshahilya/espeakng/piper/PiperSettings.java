@@ -75,6 +75,7 @@ public final class PiperSettings {
     private static final String KEY_SWITCHING_CATEGORY = "category_natural_switching";
     private static final String KEY_DOWNLOAD = "action_piper_download";
     private static final String KEY_MANAGE = "action_piper_manage";
+    private static final String KEY_ENGINES = "piper_engines";
     private static final String KEY_IMPORT = "action_piper_import";
     private static final long PROGRESS_POLL_MS = 1500;
     private static final Handler POLL_HANDLER = new Handler(Looper.getMainLooper());
@@ -114,7 +115,7 @@ public final class PiperSettings {
 
     /** Shows or hides everything that only matters while natural voices are on. */
     private static void applyNaturalVisibility(PreferenceScreen screen, boolean on) {
-        for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT,
+        for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT, KEY_ENGINES,
                 KEY_SCREEN_READER_CATEGORY, KEY_SWITCHING_CATEGORY}) {
             final Preference p = screen.findPreference(key);
             if (p != null) {
@@ -141,6 +142,15 @@ public final class PiperSettings {
                 openManage(f, prefs);
                 return true;
             });
+        }
+        final com.animeshahilya.espeakng.ui.preference.SwitchSetPreference engines =
+                screen.findPreference(KEY_ENGINES);
+        if (engines != null) {
+            final String[] keys = new String[PiperDownloads.ENGINES.length];
+            for (int i = 0; i < keys.length; i++) {
+                keys[i] = PiperDownloads.PREF_ENGINE + PiperDownloads.ENGINES[i];
+            }
+            engines.setDefaultOn(keys);
         }
         final Preference importVoice = screen.findPreference(KEY_IMPORT);
         if (importVoice != null && context instanceof android.app.Activity) {
@@ -386,6 +396,8 @@ public final class PiperSettings {
                 return entry;
             });
             row.setOnPreferenceChangeListener((p, value) -> {
+                // Once stored: the phone's own language may have come from or gone to eSpeak.
+                new Handler(Looper.getMainLooper()).post(() -> applyNaturalOnly(context, screen, prefs));
                 final PiperVoiceStore.Installed chosen =
                         PiperVoiceStore.find(storage(context), String.valueOf(value));
                 if (chosen != null) {
@@ -409,6 +421,7 @@ public final class PiperSettings {
             }
         }
 
+        applyNaturalOnly(context, screen, prefs);
         final Preference manage = screen.findPreference(KEY_MANAGE);
         if (manage != null) {
             manage.setSummary(installed.isEmpty()
@@ -417,6 +430,33 @@ public final class PiperSettings {
                             installed.size(), installed.size(), Formatter.formatShortFileSize(context, bytes)));
         }
         updateProgress(context, screen);
+    }
+
+    /**
+     * "Natural voices only" is locked, and off, while eSpeak reads the
+     * phone's own language; its summary says which. On, eSpeak's single
+     * letters row has nothing left to do.
+     */
+    private static void applyNaturalOnly(Context context, PreferenceScreen screen, SharedPreferences prefs) {
+        final androidx.preference.TwoStatePreference only = screen.findPreference(PiperVoiceStore.PREF_NATURAL_ONLY);
+        final Preference letters = screen.findPreference(PiperVoiceStore.PREF_ESPEAK_FOR_CHARACTERS);
+        if (only == null || letters == null) {
+            return;
+        }
+        final boolean allowed = PiperVoiceStore.hasDefaultNatural(storage(context),
+                com.animeshahilya.espeakng.util.TolerantPreferences.of(prefs));
+        only.setEnabled(allowed);
+        only.setSummary(allowed ? context.getString(R.string.setting_piper_natural_only_summary)
+                : context.getString(R.string.setting_piper_natural_only_locked,
+                        languageName(Locale.getDefault().getLanguage())));
+        if (!allowed && PiperVoiceStore.isEnabled(prefs) && only.isChecked()) {
+            only.setChecked(false);
+        }
+        letters.setVisible(!only.isChecked());
+        only.setOnPreferenceChangeListener((p, value) -> {
+            letters.setVisible(!Boolean.TRUE.equals(value));
+            return true;
+        });
     }
 
     /** @return true while any download is running (keep polling). */
@@ -494,6 +534,21 @@ public final class PiperSettings {
     private static Map<String, java.util.Set<String>> sKept;
 
     /**
+     * Whether the lists offer a voice: its engine is on (Voice engines), or it
+     * is on the phone already - turning an engine off only tidies the lists.
+     */
+    private static boolean isOffered(Context context, PiperDownloads.CatalogVoice v) {
+        return isEngineOn(v) || PiperVoiceStore.find(storage(context), v.key) != null
+                || PiperDownloads.pendingKeys(storage(context)).contains(v.key);
+    }
+
+    private static boolean isEngineOn(PiperDownloads.CatalogVoice v) {
+        return com.animeshahilya.espeakng.util.TolerantPreferences.of(
+                com.animeshahilya.espeakng.TtsSettingsActivity.getPrefs())
+                .getBoolean(PiperDownloads.PREF_ENGINE + PiperDownloads.engine(v), true);
+    }
+
+    /**
      * The voice its language recommends on this phone: the best graded one
      * that does not fall behind speech here (PiperDownloads.recommended).
      */
@@ -506,7 +561,7 @@ public final class PiperSettings {
         }
         final List<PiperDownloads.CatalogVoice> voices = new ArrayList<>();
         for (PiperDownloads.CatalogVoice v : sCatalog) {
-            if (family.equals(v.family)) {
+            if (family.equals(v.family) && isEngineOn(v)) {
                 voices.add(v);
             }
         }
@@ -534,6 +589,7 @@ public final class PiperSettings {
     // chain closed itself on every tap, and Back or Cancel then dropped the
     // user several levels up). Dialogs remain only to confirm or pick a value.
 
+    private static final String KEY_HIDDEN_VOICES = "piper_row_hidden_voices";
     private static final String KEY_PROGRESS = "piper_page_progress";
     private static final String KEY_DOWNLOAD_ROW = "piper_row_download";
 
@@ -719,13 +775,18 @@ public final class PiperSettings {
             final String title = name.equalsIgnoreCase(first.nameNative) ? name
                     : context.getString(R.string.piper_language_row, name, first.nameNative);
             int have = 0;
+            int offered = 0;
             for (PiperDownloads.CatalogVoice v : voices) {
+                if (isOffered(context, v)) {
+                    offered++;
+                }
                 if (PiperVoiceStore.find(storage, v.key) != null) {
                     have++;
                 }
             }
-            String summary = context.getResources().getQuantityString(
-                    R.plurals.piper_voice_count, voices.size(), voices.size());
+            // Every language stays listed: one whose engines are all off says so.
+            String summary = offered == 0 ? context.getString(R.string.piper_engine_all_off)
+                    : context.getResources().getQuantityString(R.plurals.piper_voice_count, offered, offered);
             if (have > 0) {
                 summary = context.getString(R.string.piper_language_have, summary, have);
             }
@@ -741,13 +802,18 @@ public final class PiperSettings {
                                      final List<PiperDownloads.CatalogVoice> voices,
                                      final String openerKey) {
         final Context context = f.requireContext();
+        final boolean[] showAll = {false};
         open(f, newPage(f, context.getString(R.string.piper_choose_voice, languageName(voices.get(0).family)),
                 s -> {
                     s.removeAll();
+                    final List<PiperDownloads.CatalogVoice> shown = new ArrayList<>(voices);
+                    if (!showAll[0]) {
+                        shown.removeIf(v -> !isOffered(context, v));
+                    }
                     // Grouped by country under headings, the phone's country
                     // first: English alone has 40 voices.
                     final Map<String, List<PiperDownloads.CatalogVoice>> byRegion =
-                            groupBy(voices, v -> v.region != null ? v.region : "");
+                            groupBy(shown, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
                     final String home = Locale.getDefault().getCountry();
                     Collections.sort(regions, (a, b) -> a.equals(home) != b.equals(home)
@@ -769,6 +835,21 @@ public final class PiperSettings {
                             group.addPreference(row(context, v.key, v.displayName(),
                                     voiceSummary(context, v, !grouped), () -> openVoice(f, prefs, v)));
                         }
+                    }
+                    final int hidden = voices.size() - shown.size();
+                    if (hidden > 0) {
+                        s.addPreference(row(context, KEY_HIDDEN_VOICES, context.getResources().getQuantityString(
+                                R.plurals.piper_engine_hidden, hidden, hidden),
+                                context.getString(R.string.piper_engine_hidden_summary), () -> {
+                            showAll[0] = true;
+                            String first = null;
+                            for (PiperDownloads.CatalogVoice v : voices) {
+                                if (first == null && !shown.contains(v)) {
+                                    first = v.key;
+                                }
+                            }
+                            rebuildAndRefocus(f, s, first);
+                        }));
                     }
                 },
                 s -> {

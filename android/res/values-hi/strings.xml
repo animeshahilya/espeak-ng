@@ -435,6 +435,9 @@
     <item quantity="other">%1$d आवाज़ें, %2$s</item>
   </plurals>
   <string name="piper_downloading_summary">%1$s डाउनलोड हो रही है, %2$d%%</string>
+  <string name="setting_piper_natural_only">सिर्फ़ नेचुरल आवाज़ें (eSpeak बंद)</string>
+  <string name="setting_piper_natural_only_summary">तब eSpeak सिर्फ़ वे भाषाएँ पढ़ता है जिनकी नेचुरल आवाज़ नहीं है, या जब नेचुरल आवाज़ काम न करे</string>
+  <string name="setting_piper_natural_only_locked">eSpeak आपकी डिफ़ॉल्ट आवाज़ है। पहले %1$s के लिए नेचुरल आवाज़ चुनें।</string>
   <string name="setting_piper_espeak_for_characters">अकेले अक्षरों के लिए eSpeak</string>
   <string name="setting_piper_espeak_for_characters_summary">एक-एक अक्षर चलने पर अक्षर तुरंत बोले जाते हैं</string>
   <string name="setting_piper_speed">नेचुरल आवाज़ की गति</string>
@@ -445,6 +448,14 @@
   <string name="piper_speed_110">eSpeak से थोड़ी तेज़</string>
   <string name="piper_speed_125">eSpeak से तेज़</string>
   <string name="piper_speed_150">eSpeak से बहुत तेज़</string>
+  <string name="setting_piper_engines">आवाज़ के इंजन</string>
+  <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
+  <string name="piper_engine_all_off">इसकी सभी आवाज़ें आपके बंद किए इंजनों की हैं</string>
+  <string name="piper_engine_hidden_summary">आपके बंद किए इंजनों से</string>
+  <plurals name="piper_engine_hidden">
+    <item quantity="one">%d और आवाज़ दिखाएँ</item>
+    <item quantity="other">%d और आवाज़ें दिखाएँ</item>
+  </plurals>
   <string name="piper_loading_catalog">आवाज़ों की सूची लोड हो रही है…</string>
   <string name="piper_catalog_failed">आवाज़ों की सूची लोड नहीं हो सकी। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
   <string name="piper_choose_voice">%1$s की आवाज़ें</string>

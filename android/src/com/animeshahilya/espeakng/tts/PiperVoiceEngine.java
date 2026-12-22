@@ -58,7 +58,10 @@ public final class PiperVoiceEngine implements VoiceEngine {
     public void onTrimMemory(int level) {
         if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
             mPiper.trim(true);
-        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            // UI_HIDDEN only says the settings screen closed: it unloaded every
+            // voice but one, and eSpeak read the other languages after it.
             mPiper.trim(false);
         }
     }

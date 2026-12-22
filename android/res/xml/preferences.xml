@@ -89,6 +89,13 @@
             android:title="@string/setting_piper_download"
             android:summary="@string/setting_piper_download_summary"
             app:iconSpaceReserved="false" />
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="piper_engines"
+            android:title="@string/setting_piper_engines"
+            android:dialogMessage="@string/setting_piper_engines_message"
+            android:entries="@array/piper_engine_entries"
+            android:entryValues="@array/piper_engine_values"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="action_piper_import"
             android:title="@string/setting_piper_import"
@@ -103,6 +110,11 @@
           android:key="category_piper_screen_reader"
           android:title="@string/category_piper_screen_reader"
           app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            android:key="piper_natural_only"
+            android:title="@string/setting_piper_natural_only"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="piper_espeak_for_characters"
             android:title="@string/setting_piper_espeak_for_characters"

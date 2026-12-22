@@ -577,6 +577,9 @@
     <item quantity="other">%1$d voices, %2$s</item>
   </plurals>
   <string name="piper_downloading_summary">Downloading %1$s, %2$d%%</string>
+  <string name="setting_piper_natural_only">Natural voices only (eSpeak off)</string>
+  <string name="setting_piper_natural_only_summary">eSpeak then reads only languages with no natural voice, or when a natural voice fails</string>
+  <string name="setting_piper_natural_only_locked">eSpeak is your default voice. Choose a natural voice for %1$s first.</string>
   <string name="setting_piper_espeak_for_characters">eSpeak for single letters</string>
   <string name="setting_piper_espeak_for_characters_summary">Instant letters when moving by character</string>
   <string name="setting_piper_speed">Natural voice speed</string>
@@ -587,6 +590,14 @@
   <string name="piper_speed_110">A little faster than eSpeak</string>
   <string name="piper_speed_125">Faster than eSpeak</string>
   <string name="piper_speed_150">Much faster than eSpeak</string>
+  <string name="setting_piper_engines">Voice engines</string>
+  <string name="setting_piper_engines_message">Voices of an engine you turn off leave the download list. Voices you already have keep speaking.\n\nPiper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound more expressive but start slower. SYSPIN and Rasa are for Indian languages and need a fast phone.</string>
+  <string name="piper_engine_all_off">All its voices are from engines you turned off</string>
+  <string name="piper_engine_hidden_summary">From engines you turned off</string>
+  <plurals name="piper_engine_hidden">
+    <item quantity="one">Show %d more voice</item>
+    <item quantity="other">Show %d more voices</item>
+  </plurals>
   <string name="piper_loading_catalog">Loading the voice list…</string>
   <string name="piper_catalog_failed">Could not load the voice list. Check your internet connection and try again.</string>
   <string name="piper_choose_voice">Voices for %1$s</string>

@@ -24,6 +24,8 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -101,6 +103,58 @@ public final class TextPreprocessor {
         if (!containsScriptPunctuation(text)) return text;
         return SCRIPT_PUNCTUATION_BOUNDARY.matcher(text).replaceAll("$1 $2");
     }
+
+    /** The Indian scripts' letters and signs, U+0900-U+0DFF. */
+    private static final String INDIC = "[\\u0900-\\u0963\\u0970-\\u0DFF]";
+    /** A word of an Indian script, its closing . ! or ?, and the next word with no space between. */
+    private static final Pattern INDIC_SENTENCE_JOIN = Pattern.compile(
+            "(" + INDIC + "+)([.!?]+)(?=" + INDIC + "+(\\.?))");
+    /** Verbs of one syllable that end sentences in Devanagari. */
+    private static final Set<String> SHORT_ENDINGS = new java.util.HashSet<>(
+            java.util.Arrays.asList("है", "हैं", "हूँ", "हूं", "हो", "था", "थी", "थे", "थीं", "दो", "लो"));
+
+    /**
+     * Puts the space back after a sentence's end in Indian scripts
+     * ("వెళ్ళాను.తర్వాత"): eSpeak ends a sentence only before a space, so
+     * the two were read as one without a pause (Telugu tester, 2026-12-22).
+     * These scripts have no capitals to tell a new sentence by. Initials and
+     * abbreviations ("ఎన్.టి.ఆర్", "डॉ.राम") have one syllable and stay.
+     */
+    static String separateIndicSentences(String text) {
+        final Matcher m = INDIC_SENTENCE_JOIN.matcher(text);
+        StringBuilder out = null;
+        int copied = 0;
+        while (m.find()) {
+            final boolean stop = m.group(2).equals(".");
+            if (stop && (!m.group(3).isEmpty() && syllables(m.group(1)) < 3
+                    || syllables(m.group(1)) < 2 && !SHORT_ENDINGS.contains(m.group(1)))) {
+                continue;
+            }
+            if (out == null) {
+                out = new StringBuilder(text.length() + 8);
+            }
+            out.append(text, copied, m.end()).append(' ');
+            copied = m.end();
+        }
+        return out == null ? text : out.append(text, copied, text.length()).toString();
+    }
+
+    /** Letters that carry a vowel: a consonant with a virama after it does not. */
+    private static int syllables(String word) {
+        int n = 0;
+        for (int i = 0; i < word.length(); i++) {
+            if (Character.isLetter(word.charAt(i))
+                    && (i + 1 == word.length() || !isVirama(word.charAt(i + 1)))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    private static boolean isVirama(char c) {
+        return c == '\u0DCA' || (c >= '\u0900' && c <= '\u0D7F' && (c & 0x7F) == 0x4D);
+    }
+
     private static final Pattern BANKING_SLASH_TXN =
             Pattern.compile("(?i)\\b(UPI|TXN|REF|IMPS|NEFT|RTGS)/([A-Za-z0-9/]+)");
     private static final Pattern CURRENCY_PREFIX =
@@ -196,6 +250,10 @@ public final class TextPreprocessor {
 
         if (!isSsml && containsScriptPunctuation(text)) {
             text = edits.track(text, preprocessScriptPunctuation(text));
+        }
+        // Not for eSpeak in other languages: it gets the text NVDA would send.
+        if (!isSsml && (naturalVoice || isIndianLanguage(lang))) {
+            text = edits.track(text, separateIndicSentences(text));
         }
 
         UserDictionaryManager dictManager = null;
