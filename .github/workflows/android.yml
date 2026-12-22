@@ -106,6 +106,48 @@ jobs:
       - name: Run C shell and binary tests
         run: ctest --test-dir build-host --output-on-failure
 
+  native-memory:
+    runs-on: ubuntu-latest
+    name: Native C tests (AddressSanitizer)
+    timeout-minutes: 45
+    # The engine never frees everything at exit; only bad reads and writes matter here.
+    env:
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with AddressSanitizer
+        run: |
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
+            -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONIC=OFF \
+            -DUSE_SPEECHPLAYER=OFF -DUSE_KLATT=ON -DBUILD_TESTING=ON
+          cmake --build build-asan --target tests espeak-ng-bin -j
+      - name: Run C shell and binary tests
+        run: ctest --test-dir build-asan --output-on-failure
+
+  nvda-addon:
+    runs-on: windows-latest
+    name: NVDA add-on
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build the engine and voice data
+        run: python nvda-addon/buildEngine.py
+      - name: Unit tests
+        run: python nvda-addon/tests/testNaturalUnit.py
+      - name: Check the 64-bit engine
+        run: python nvda-addon/tests/checkEngine.py x64
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x86
+      - name: Check the 32-bit engine
+        run: python nvda-addon/tests/checkEngine.py x86
+
   test:
     runs-on: ubuntu-latest
     name: Instrumented tests
