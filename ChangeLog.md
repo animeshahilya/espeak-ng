@@ -7,6 +7,26 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased
+
+*  **TalkBack**:
+   *  Speed, pitch and volume can be changed right on the settings page: swipe up or down on them, without opening anything.
+   *  Pages, dialogs and values are no longer read twice, and dialogs start on their first control instead of the title.
+   *  Voice variant, language search and other fields now say what is in them, not only their name.
+   *  Samples are no longer talked over by "Playing sample".
+   *  Settings rows say their position in the list.
+   *  Dictionary rules are read more briefly, and can be previewed, edited or deleted from the actions menu.
+   *  After downloading a voice or refreshing the voice list, TalkBack stays on the page instead of losing its place.
+*  **Languages**:
+   *  The app's settings are now in Hindi.
+*  **Fixes**:
+   *  Adding or editing a dictionary rule no longer closes the app.
+   *  Back now works in the rule editor, and asks before losing your changes.
+   *  Long text without punctuation is read to the end; some words used to be left out.
+   *  Specially made text can no longer crash speech.
+*  **NVDA add-on**:
+   *  Has the same speech fixes, and is safer with very long names and words.
+
 ### 2.18 (Android and NVDA add-on)
 
 *  **Natural voices**:

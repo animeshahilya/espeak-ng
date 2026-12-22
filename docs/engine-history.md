@@ -1,0 +1,155 @@
+# Engine history: what was taken from upstream, and why
+
+Moved out of [CLAUDE.md](../CLAUDE.md). Check it before porting an upstream
+eSpeak NG fix or changing core pronunciation. Paths are relative to `android/`
+unless they start with `src/`, `dictsource/`, `phsource/` or `tests/`.
+
+### Core text, dictionary and voice updates (2026-11-14)
+
+Four commits since the 2026-10-31 revision (`b34f8ab1`, `dc99ac21`,
+`a0786998`, `9b6f6eb4`): core pronunciation and bounds fixes, voice and
+dictionary integration, and the tests around them. No Android service or
+UI behaviour changed except the new character voices.
+
+- **Stylized Latin** (`translate.c`). `NormalizeStyledLatin` maps
+  Mathematical Alphanumeric Symbols (`U+1D400`-`U+1D7FF`: 13 styles of
+  A-Z/a-z plus five sets of digits), the Letterlike Symbols that fill the
+  holes in that block (`U+2102`-`U+2134`), the compatibility script letters
+  `ℓ` (`U+2113`) and `℘` (`U+2118`), and fullwidth Latin/digits
+  (`U+FF10`-`U+FF5A`) to ASCII in `TranslateChar`. `𝐇𝐞𝐥𝐥𝐨`, `ℍ𝕖𝕝𝕝𝕠` and
+  `Ｈｅｌｌｏ` therefore reach the dictionary as "hello" instead of being
+  spelled codepoint by codepoint. Greek mathematical styles are left
+  unchanged, as are the other fullwidth forms.
+- **Clause and punctuation bounds** (`readclause.c`). Phoneme scratch
+  buffers use `N_PHONEME_BYTES` (160); decoded mnemonics and the
+  bracket-wrapped character name use `N_DECODED_PHONEMES`
+  (`N_PHONEME_BYTES * 4 + 4`) and `N_CHARNAME_BUF` (+40). `AnnouncePunctuation`
+  now receives the clause's `n_buf`, reduces repeated long emoji names to
+  one name and then to nothing rather than writing past the clause, and
+  `ReadClause` copies a symbol name only when it fits. Long Marathi,
+  Telugu, Malayalam and Georgian names had overflowed the old 74-byte
+  stack buffer and the 800-byte clause (`N_TR_SOURCE`).
+- **Dictionary and word building** (`dictionary.c`, `translateword.c`).
+  `LookupDict2` checks the untransposed `word1` for the end of a
+  one-letter word (the old code re-pointed `word` first), so `FLAG_MAX3`
+  lands on the word actually looked up. `TranslateWord3` keeps the original
+  `word_with_prefix` pointer through the spelled-leading-letters path, so
+  the retry lookup that includes the prefix no longer starts at the letter
+  that was just spoken.
+- **Decimal fractions** (`numbers.c`). The `NUM_DFRACTION_*` branch used
+  `atoi` on the whole fraction and expected `LookupNum3` to make sense of
+  any length; long fractions overflowed `atoi` and produced nonsense
+  hundreds. The suffix now comes from only the last two digits, fractions
+  up to five digits keep `LookupNum3`, and longer ones use the new
+  `LookupDecimal`, which walks them in groups of three through
+  `LookupThousands`/`LookupNum3` (fraction gender preserved, up to
+  `thousandplex` 10) with explicit size checks; if the result cannot fit,
+  eSpeak falls back to speaking single digits. Covered for Russian,
+  Italian, Hungarian and Kazakh. `ESPEAK_FALLTHROUGH` replaces the comment
+  fallthrough in the same switch. `LookupNum2`/`LookupThousands` take the
+  destination size like `LookupNum3` (their `sprintf` joins could write past
+  the 50/100-byte caller buffers for a dictionary with long number words),
+  and `TranslateNumber_1`'s opening join is `snprintf` bounded by
+  `ph_out_end` with the cursor clamped. Kurdish Kurmanji gains
+  `NUM_DECIMAL_COMMA`; Belarusian's `vowels_be` is `unsigned char` like
+  `consonants_be`, so byte-wise `SetLetterBits` reads the entries instead
+  of the padding of a `wchar_t` array.
+- **Dictionary compiler** (`compiledict.c`). `output_rule_group` strips the
+  group name only when the match string really starts with it (a rule
+  reported by `compile_rule()` may be shorter). `compile_lettergroup`
+  parses with `strtol` and clamps to `N_LETTER_GROUPS` instead of `atoi`
+  (overflow produced a negative group that passed the range check), stops
+  the directive scan at `NUL` for a last line without a newline, and breaks
+  the item loop at `NUL` instead of stepping past the input.
+- **Screen-reader pronunciation** (`dc99ac21`). Hindi and Marathi name
+  their matras when a vowel sign is read alone (`hi_list`, `mr_list`);
+  `ScriptOfLetter` plus `FLAG_NOSPACE` split at an apostrophe between two
+  scripts (`कुलदीप's`), so each side keeps its own language instead of the
+  word being spelled, and `dictionary.c` does not treat that leading
+  apostrophe as a bracket pause. Kurdish `_dpt` is `behn'ok` (the decimal
+  separator, not `xal`); Polish adds `ul. al. tel. godz. nr ok` and
+  `AGD RTV SMS MMS PKP`; Bosnian `nj` stays a digraph except across the
+  listed morpheme boundaries (`konjunktiv`, `injekcija`, `anjon`, while
+  `kanjon`, `konj`, `tanjir` keep `n^`).
+- **Voices and dictionaries** (`b34f8ab1`, `a0786998`). Swiss German
+  (`lang/gmw/de-CH`, `phsource/ph_german_ch`, `dictsource/de_ch_*`, with
+  both `language de_ch` and `dictionary de_ch`), Sardinian
+  (`lang/roa/sc`, `phsource/ph_sardinian`, `sc_{list,rules}`, Roman
+  ordinals), and Catalan Algherese/Rossellonese (`ca-al`, `ca-ro`, both
+  `phonemetable ... ca`). Hindi/Marathi add candra-a `ॲ` -> `E` and the
+  anusvara naming fixes. Upstream dictionary updates land for ku, nl, pl,
+  sl, it, en and cmn. `de_ch` and `sc` must stay in
+  `_dict_compile_list` (`cmake/data.cmake`), or the data tree has no
+  compiled `_dict` for them.
+- **Tests.** `tests/common` honours `ESPEAK_BIN` and `ESPEAK_DATA_PATH`, so
+  the shell cases can run against a host build outside the source tree.
+  New coverage: Bosnian `nj`, the Indic matras, Polish abbreviations,
+  cross-script possessives (`translate.test`), `tests/belarusian_vowels.c`,
+  Russian decimal fractions, English prefix/stylized-Latin cases, and a
+  crash vector for punctuation-name overflow. CMake registers the
+  `tests/*.test` shell cases only on UNIX (`tests/CMakeLists.txt`:
+  `if (SHELL AND UNIX)`); on Windows only the C test binary runs.
+
+### Upstream engine fixes (2026-11-16)
+
+This fork shares no git history with espeak-ng/espeak-ng (`git merge-base`
+is empty), so "commits behind upstream" counts are meaningless. Check upstream
+by content: for each upstream commit, `git show <c> -- src dictsource phsource
+espeak-ng-data | git apply --check -R` (present) or `--check` (missing). Leave
+out MBROLA, Windows-only and deleted-test files.
+
+Taken on 2026-11-16 from upstream's 2026-10/11 fixes: `a21e5a6e` (harden the
+library against unchecked copies, bad parameters and hangs, with its C bounds
+tests), `cb7ad996`, `6b96deb4`, `241ab9c6`, `446e860b`, `1555c5a9`,
+`23c44017`, `5b8a7d45`, `4aec427c`, `9eda585f`, `70091c20`, `6be74343`, the
+SSML fixes `b1327ef9`, `0cbe1340`, `b0c4ca3a`, `34de100c`, and the leak half of
+`6739057b` (`WcmdqFreePendingVoices` on stop and shutdown). Not taken from
+`6739057b`: `WcmdqReplaceLastVoice`, which collapses a new voice change into
+the last queued one. `piperPhonemizer.c` rolls back what it queued with
+`WcmdqTail`/`WcmdqDropFrom`, and a collapse into an entry from before its
+mark would survive that rollback. Where the fork already had its own,
+stricter version (dictionary loader keeping the old dictionary on a bad file,
+`InitGroups` skipping a group past `N_RULE_GROUP2`, `espeak_command.c` NULL
+checks, the voice-name suffix check), the fork's version stays and only
+upstream's extra bound was added (`length > 0x8000000` on `_dict` files).
+`ungot_string` (readclause.c) is `wchar_t` now, because `swprintf` fills it;
+as `char` with `sprintf` it cut non-ASCII characters after an `&name;`
+sequence. Also fixed on top: `AnnouncePunctuation` shortened a too-long name
+only while announcing (it had also replaced the clause-end space with a
+name), and `NUM_DFRACTION_1/5/6` stop on an empty fraction. The
+Dutch/Italian/Hindi/Kurmanji list edits were already hand-ported; only their
+test cases were added (Hindi pinned to the fork's schwa, @4).
+
+**Portuguese reverted like NVDA (2026-11-16, user's call).** Upstream
+reverted its January Portuguese update (`3fa99a2d`, #2620) after Brazilian
+users found eSpeak's Portuguese much worse, and NVDA took that revert
+(nvaccess/nvda#21077, eSpeak tag release-2026.3.1rc1). The fork's pt_list,
+pt_rules, ph_portugal, ph_pt_brazil and lang/roa/pt-BR are now upstream
+master's, byte for byte. Natural voices: the reverted rules write what
+rhasspy's 2023 eSpeak did, so the `pt-br:old`/`pt:old` respellings were
+removed (they cost exact matches, pt-br 956 -> 942 of 1479, and Faber by ASR
+11.5/12.2% without vs 13.3/12.4% with); piper 1.5 Portuguese voices, trained
+on the updated rules, now hear mismatched phonemes (1127 -> 231 of 1500
+exact), which is why the bundled Cadu and Faber are their int8-v1 copies.
+
+Host check, Windows: build with MSVC (`vcvarsall.bat x64`, `cmake -G "NMake
+Makefiles"`) and run the shell suites with `ESPEAK_BIN` pointing at a wrapper
+that passes the text through a UTF-8 file (`-f`): Windows converts argv to the
+ANSI code page, so non-ASCII test text arrives mangled. Exact WAV hashes
+(`language-phonemes`) differ on Windows (floating point) and multi-line
+expectations differ through `-f`; compare against a build of the previous
+commit rather than against the expectations.
+
+### Safety fixes (2026-12-22)
+
+Upstream #2862, #2863, PRs 2858, 2856, 2851 and #2748, each with a vector in
+`tests/crash_vectors/` or a case in `tests/translate.test`:
+
+- A clause holds `N_CLAUSE_WORDS` words (translate.h), sized from the source
+  buffer: 300 was too few for 800 characters of one-letter words, and the rest
+  were dropped without a word. `N_PHONEME_LIST` grew with it.
+- `compat/stdio.h` mapped `snprintf` to `_snprintf` on every Visual C++. That
+  leaves a cut-short text without its final 0, so the length checks did not hold
+  in the NVDA add-on's DLLs. Only compilers before 2015 get it now.
+- The pre-pause overrun (PR 2858) could not be reproduced here, even with
+  upstream's own file under AddressSanitizer; its guard is taken as a precaution.
