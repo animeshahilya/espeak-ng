@@ -578,7 +578,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		dlg = wx.FileDialog(
 			self,
 			# Translators: title of the file dialog that imports a natural voice.
-			message=_("Import a voice: an archive, or its .onnx file together with its other files"),
+			message=_("Import voices: archives, or .onnx files together with their other files"),
 			# Translators: file types in the dialog that imports a natural voice (keep the parts after |).
 			wildcard=_("Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"),
 			style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST,
@@ -603,12 +603,20 @@ class NaturalVoicesPanel(SettingsPanel):
 
 		def work():
 			try:
-				key, cfg = store.import_voice(paths, language)
-				fam = (store.voices.get(key, {}).get("language") or {}).get("family", "")
+				imported, errors = store.import_voices(paths, language)
+				if not imported:
+					if len(errors) == 1:
+						raise errors[0][1]
+					raise ValueError("; ".join(f"{name}: {e}" for name, e in errors))
+				families = [((store.voices.get(key, {}).get("language") or {}).get("family", ""), key) for key, cfg in imported]
+				fam = families[0][0]
 				def done():
 					self._importing = False
-					panel_msg = _("{voice} imported").format(voice=_voiceName(key))
-					if cfg.get("phoneme_type") == "tiny_voca":
+					panel_msg = _("{voice} imported").format(voice=", ".join(_voiceName(key) for key, cfg in imported))
+					for name, e in errors:
+						# Translators: one of several imported voice files failed.
+						panel_msg += ". " + _("{file} was not imported: {error}").format(file=name, error=e)
+					if any(cfg.get("phoneme_type") == "tiny_voca" for key, cfg in imported):
 						# Translators: follows "voice imported" for a tiny-voca voice.
 						panel_msg += ". " + _("Voices of this kind can say some words wrong, because each maker writes sounds differently.")
 					if _driver is not driver or seq != _import_seq:
@@ -616,8 +624,9 @@ class NaturalVoicesPanel(SettingsPanel):
 						# kept on disk, but this driver must not be touched.
 						ui.message(panel_msg)
 						return
-					if fam and fam not in driver.assigned():
-						driver.assign(fam, key)
+					for family, key in families:
+						if family and family not in driver.assigned():
+							driver.assign(family, key)
 					if not driver.naturalVoices:
 						driver.naturalVoices = True
 					panel = _livePanel()
@@ -997,7 +1006,7 @@ def _totalInstalledBytes(store, keys):
 		except Exception:
 			cfg = {}
 		if isinstance(cfg, dict):
-			for info in ((cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {}) or {}).values():
+			for info in naturalImport.companions(cfg).values():
 				if isinstance(info, dict):
 					md5 = info.get("md5_digest")
 					if md5:

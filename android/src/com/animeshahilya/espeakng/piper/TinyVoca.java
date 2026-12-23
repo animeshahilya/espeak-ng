@@ -61,7 +61,7 @@ final class TinyVoca {
     }
 
     /** The voice's phonemes, longest first, for greedy matching. */
-    private static List<String> keys(PiperVoiceConfig config) {
+    static List<String> keys(PiperVoiceConfig config) {
         final List<String> keys = new ArrayList<>();
         for (String k : config.phonemeIdMap.keySet()) {
             if (!k.startsWith("<") && !PiperVoiceConfig.PAD.equals(k) && !PiperVoiceConfig.BOS.equals(k)
@@ -93,6 +93,9 @@ final class TinyVoca {
      * @param wordStarts if not null, receives the id index where each word starts
      */
     static long[] ids(String ipa, PiperVoiceConfig config, List<Integer> wordStarts) {
+        if (config.tinyVocaTones != null) {
+            return TinyTonal.ids(ipa, config, wordStarts);
+        }
         final Map<String, int[]> map = config.phonemeIdMap;
         final List<String> keys = keys(config);
         final int gap = map.get(WORD_GAP)[0];

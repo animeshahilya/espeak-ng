@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(203, voices.size()); // 192 + French, Portuguese, Urdu, Turkish and Greek pairs and Natasha (fast-v1)
+        assertEquals(212, voices.size()); // 203 + Italian, Persian, Vietnamese and Japanese tiny-voca (community-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -130,7 +130,7 @@ public class PiperCatalogTest {
                 // Every model is the INT8-weight build (int8-v1; int8-v2 for the
                 // voices rhasspy retrained in 2026-11, int8-v3 for the community voices
                 // added 2026-11-19, int8-v4 for the voices rhasspy retrained again
-                // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains).
+                // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains, int8-v8 for the last seven shrunk).
                 // One version of every voice: no Compact twins listed
                 assertFalse(v.key, PiperDownloads.isCompact(v.quality));
                 assertFalse(v.key, v.modelPath.startsWith("syspin-v2/"));
@@ -146,6 +146,10 @@ public class PiperCatalogTest {
                             "fast-v1/((tiny-(voca|urdu-tts|vanya)|emma|paradee)[a-z0-9_-]*|ru_RU-natasha-medium|el_GR-rapunzelina-medium)\\.onnx"));
                     assertTrue(v.key, v.configPath.matches("[a-z]+-v\\d/" + java.util.regex.Pattern.quote(v.key)
                             + "\\.onnx\\.json"));
+                } else if (v.modelPath.startsWith("community-v1/")) {
+                    // tiny-voca from other people: one model for a language's voices, a config each
+                    assertTrue(v.key, v.modelPath.matches("community-v1/(tiny-ava-fa|vocina-it|tiny-voca-ja|tiny-voca-vi(-quynh-anh)?)\\.onnx"));
+                    assertEquals(v.key, "community-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
@@ -163,7 +167,7 @@ public class PiperCatalogTest {
                 } else {
                     // A Piper or community voice under its own key, model and
                     // config from the same release
-                    assertTrue(v.key, v.modelPath.matches("int8-v[1-7]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("int8-v[1-8]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
                     assertEquals(v.key, v.modelPath + ".json", v.configPath);
                 }
             } else {
@@ -254,7 +258,10 @@ public class PiperCatalogTest {
         // de Lukas 9.6% vs Thorsten 14.2%, pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
         assertEquals("de_DE-kitten_lukas-medium", keptAsset().get("de").iterator().next());
         assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
-        assertEquals("it_IT-kitten_davide-medium", keptAsset().get("it").iterator().next());
+        assertTrue(keptAsset().get("it").contains("it_IT-kitten_davide-medium"));
+        assertEquals("it_IT-tiny_voca_f-medium", keptAsset().get("it").iterator().next());
+        assertEquals("fa_IR-tiny_ava_mana-medium", keptAsset().get("fa").iterator().next());
+        assertEquals("vi_VN-tiny_voca_m-medium", keptAsset().get("vi").iterator().next());
         assertEquals("af_ZA-google-medium", keptAsset().get("af").iterator().next());
         assertEquals("ku_TR-berfin_renas-medium", keptAsset().get("ku").iterator().next());
         // Community tiny-voca (tinyvc-v1, 2026-12-08), graded in one run with the voices before
@@ -318,7 +325,7 @@ public class PiperCatalogTest {
             counts.merge(PiperDownloads.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperDownloads.ENGINES)), counts.keySet());
-        assertEquals(44, (int) counts.get("tiny_voca"));
+        assertEquals(53, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(6, (int) counts.get("paradee"));
     }

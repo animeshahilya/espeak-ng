@@ -436,6 +436,69 @@ def _tokens(model, names, path, meta, chosen, languages):
 	return Found(model, config, {}, key)
 
 
+def voices(paths, folder):
+	"""The picked files as [(what was picked, its files, a folder for new ones)], one per voice.
+
+	An archive that holds a whole voice stands alone; among the other files every
+	model with its own config ("x.onnx" and "x.onnx.json") is a voice, as in the
+	Android app (VoiceImport.separate)."""
+	out, loose, picked = [], [], []
+
+	def subfolder():
+		path = os.path.join(folder, str(len(os.listdir(folder))))
+		os.mkdir(path)
+		return path
+
+	def separate(files, source):
+		by_name = {os.path.basename(p).lower(): p for p in files}
+		pairs = [(m, by_name.get(os.path.basename(m).lower() + ".json")) for m in files if m.lower().endswith(".onnx")]
+		pairs = [(m, c) for m, c in pairs if c and _is_config(_read_json(c))]
+		if len(pairs) < 2:
+			out.append((source, files, subfolder()))
+			return
+		used = {p for pair in pairs for p in pair}
+		for m, c in pairs:
+			own = [by_name[n.lower()] for n in companions(_read_json(c)) if n.lower() in by_name]
+			used.update(own)
+			out.append(([m], [m, c] + own, subfolder()))
+		rest = [p for p in files if p not in used]
+		if any(p.lower().endswith(".onnx") or _is_config(_read_json(p)) for p in rest):
+			out.append((rest, rest, subfolder()))
+
+	for path in paths:
+		got = unpack([path], subfolder())
+		if got != [path] and any(p.lower().endswith(".onnx") for p in got) and len(got) > 1:
+			separate(got, [path])
+		elif not got and len(paths) > 1:
+			out.append(([path], [], subfolder()))  # nothing of a voice in it: find says so
+		else:
+			loose += got
+			picked.append(path)
+	names = [os.path.basename(p).lower() for p in loose]
+	for name in names:
+		if names.count(name) > 1:
+			raise ValueError(f"two files named {name} were selected; import them separately")
+	if loose or not out:
+		separate(loose, picked)
+	return out
+
+
+def _read_json(path):
+	if not path.lower().endswith(".json") or os.path.getsize(path) > MAX_JSON:
+		return None
+	try:
+		with open(path, encoding="utf-8") as f:
+			return json.load(f)
+	except (ValueError, OSError):
+		return None
+
+
+def companions(config):
+	"""A config's files beside the model (Pocket's, Kitten's style, the Japanese dictionary): {name: info}."""
+	files = (config.get("pocket") or config.get("kitten") or config.get("tiny_voca") or {}).get("files")
+	return files if isinstance(files, dict) else {}
+
+
 def _is_config(data):
 	return isinstance(data, dict) and any(
 		isinstance(data.get(f), dict) for f in ("phoneme_id_map", "pocket", "kitten"))
@@ -457,18 +520,18 @@ def find(paths, picked, folder, languages, chosen=None):
 		raise ValueError("no voice model (.onnx file) in what you picked")
 	own = [m for m in models if _is_config(jsons.get(by_name.get(os.path.basename(m).lower() + ".json")))]
 	if len(own) > 1:
-		raise ValueError("these files hold more than one voice; import one voice at a time")
+		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
 	model = own[0] if own else max(models, key=os.path.getsize)
 	configs = [by_name[os.path.basename(model).lower() + ".json"]] if own else [p for p, d in jsons.items() if _is_config(d)]
 	if len(configs) > 1:
-		raise ValueError("these files hold more than one voice; import one voice at a time")
+		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
 	if configs:
 		return Found(model, jsons[configs[0]], by_name)
 	inputs, outputs, meta = model_facts(model)
 	names = [os.path.basename(model), os.path.basename(picked[0])] if len(picked) == 1 else [os.path.basename(model)]
 	kitten = {"input_ids", "style", "speed"} == set(inputs)
 	if len(models) > 1 and (kitten or _TINY_VOCA <= set(inputs)):
-		raise ValueError("these files hold more than one voice; import one voice at a time")
+		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
 	if kitten:
 		return _kitten(model, names, jsons.values(), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)
 	if _TINY_VOCA <= set(inputs):

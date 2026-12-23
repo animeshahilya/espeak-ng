@@ -94,6 +94,8 @@
   "eu_ES-antton-medium"
  ],
  "fa": [
+  "fa_IR-tiny_ava_mana-medium",
+  "fa_IR-tiny_ava_parisa-medium",
   "fa_IR-ganji_adabi-medium",
   "fa_IR-ganji-medium"
  ],
@@ -135,12 +137,18 @@
   "is_IS-ugla-medium"
  ],
  "it": [
+  "it_IT-tiny_voca_f-medium",
+  "it_IT-tiny_voca_m-medium",
   "it_IT-kitten_davide-medium",
   "it_IT-serena-medium",
   "it_IT-kitten_francesca-medium",
   "it_IT-kitten_giorgio-medium",
   "it_IT-kitten_alessandro-medium",
   "it_IT-paola-medium"
+ ],
+ "ja": [
+  "ja_JP-tiny_voca_f-medium",
+  "ja_JP-tiny_voca_m-medium"
  ],
  "ka": [
   "ka_GE-natia-medium"
@@ -293,6 +301,9 @@
   "uz_UZ-cv30fd02-medium"
  ],
  "vi": [
+  "vi_VN-tiny_voca_m-medium",
+  "vi_VN-tiny_voca_f-medium",
+  "vi_VN-tiny_voca_quynh_anh-medium",
   "vi_VN-vais1000-medium"
  ],
  "zh": [

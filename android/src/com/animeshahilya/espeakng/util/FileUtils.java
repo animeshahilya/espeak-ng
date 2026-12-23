@@ -182,6 +182,11 @@ public class FileUtils {
         }
     }
 
+    public static boolean isEmptyDir(File dir) {
+        final String[] names = dir.list();
+        return names != null && names.length == 0;
+    }
+
     /** Deletes a file or a whole tree; best effort. */
     public static void deleteRecursively(File f) {
         // exists() follows links: a link whose target is gone is still deleted.

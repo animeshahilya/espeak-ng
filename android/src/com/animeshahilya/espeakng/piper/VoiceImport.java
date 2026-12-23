@@ -91,30 +91,58 @@ public final class VoiceImport {
     private VoiceImport() {
     }
 
+    /** What an import installed, and what it could not: {file, reason} for the user. */
+    public static final class Result {
+        public final List<PiperVoiceStore.Installed> voices = new java.util.ArrayList<>();
+        public final List<String[]> failed = new java.util.ArrayList<>();
+    }
+
+    /** One voice's files, unpacked, checked and given a config: ready to move into the store. */
+    private static final class Ready {
+        final File folder;
+        final String picked;
+        final Hint hint;
+        final JSONObject config;
+
+        Ready(File folder, String picked, Hint hint, JSONObject config) {
+            this.folder = folder;
+            this.picked = picked;
+            this.hint = hint;
+            this.config = config;
+        }
+    }
+
     /**
-     * Installs the voice in {@code uris} (one archive, or its files).
+     * Installs the voices in {@code uris}: archives of one voice each, or
+     * voices' files. One that fails does not stop the others.
      * Blocking: off the main thread.
      *
      * @param language the language the user said the voice speaks (ISO 639,
      *                 "hi"), used only where its files do not say; null to
      *                 refuse such a voice with {@code piper_import_language},
      *                 so the caller can ask (as VoxSherpa's import does)
-     * @return the installed voice
+     * @throws ImportException if nothing was installed, or a language must be asked first
      */
-    public static synchronized PiperVoiceStore.Installed install(Context appContext, Context storageContext,
+    public static synchronized Result install(Context appContext, Context storageContext,
                                                                  List<Uri> uris, List<String> names,
                                                                  String language)
             throws ImportException { // synchronized: one staging folder
         if (!com.animeshahilya.espeakng.BuildConfig.NATURAL_VOICES) {
             throw new ImportException(R.string.piper_import_lite, "lite build");
         }
-        final File staging = new File(PiperVoiceStore.root(storageContext), "import");
-        FileUtils.deleteRecursively(staging);
+        final File root = new File(PiperVoiceStore.root(storageContext), "import");
+        FileUtils.deleteRecursively(root);
+        final File loose = new File(root, "files");
         //noinspection ResultOfMethodCallIgnored
-        staging.mkdirs();
+        loose.mkdirs();
+        final Result result = new Result();
         try {
             final long[] budget = {MAX_BYTES};
+            final java.util.Map<File, String> voices = new java.util.LinkedHashMap<>(); // folder -> archive's name
             for (int i = 0; i < uris.size(); i++) {
+                final File staging = new File(root, "pick" + i);
+                //noinspection ResultOfMethodCallIgnored
+                staging.mkdirs();
                 final InputStream opened;
                 try {
                     opened = appContext.getContentResolver().openInputStream(uris.get(i));
@@ -127,7 +155,123 @@ public final class VoiceImport {
                         unpack(in, names.get(i), staging, budget);
                     }
                 }
+                if (onnxCount(staging) > 0 && (hasConfig(staging) || kittenVoices(staging) != null)) {
+                    for (File folder : separate(staging)) {
+                        voices.put(folder, names.get(i));
+                    }
+                } else if (uris.size() > 1 && FileUtils.isEmptyDir(staging)) {
+                    voices.put(staging, names.get(i)); // nothing of a voice in it: said, not passed over
+                } else {
+                    moveInto(staging, loose);
+                }
             }
+            final String[] rest = loose.list();
+            if (voices.isEmpty() || (rest != null && rest.length > 0)) {
+                for (File folder : separate(loose)) {
+                    voices.put(folder, uris.size() == 1 ? names.get(0) : null);
+                }
+            }
+            final List<Ready> ready = new java.util.ArrayList<>();
+            ImportException first = null;
+            for (java.util.Map.Entry<File, String> v : voices.entrySet()) {
+                try {
+                    ready.add(prepare(appContext, v.getKey(), v.getValue(), names, language));
+                } catch (ImportException e) {
+                    if (e.messageRes == R.string.piper_import_language && language == null) {
+                        throw e; // asked before anything is installed, so the retry repeats nothing
+                    }
+                    first = first != null ? first : e;
+                    result.failed.add(new String[] {nameOf(v.getKey(), v.getValue()), e.message(appContext)});
+                }
+            }
+            if (ready.isEmpty() && first != null && voices.size() == 1) {
+                throw first; // it says what is wrong itself
+            }
+            for (Ready r : ready) {
+                try {
+                    result.voices.add(store(appContext, storageContext, r));
+                } catch (ImportException e) {
+                    if (voices.size() == 1) {
+                        throw e;
+                    }
+                    result.failed.add(new String[] {r.picked, e.message(appContext)});
+                }
+            }
+            return result;
+        } catch (ImportException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Import failed", e);
+            throw new ImportException(R.string.piper_import_failed, String.valueOf(e));
+        } finally {
+            FileUtils.deleteRecursively(root);
+        }
+    }
+
+    private static void move(File from, File to) throws IOException {
+        java.nio.file.Files.move(from.toPath(), to.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    /** Moves the files in {@code from} to {@code to}; two models of one name are refused, as in one archive. */
+    private static void moveInto(File from, File to) throws IOException {
+        final File[] files = from.listFiles();
+        for (File f : files != null ? files : new File[0]) {
+            final File dest = new File(to, f.getName());
+            if (dest.exists() && !f.getName().endsWith(JSON_SUFFIX)) {
+                throw new ImportException(R.string.piper_import_several, "two files named " + f.getName());
+            }
+            move(f, dest);
+        }
+    }
+
+    /**
+     * The voices in one folder, each in a folder of its own: every model
+     * with its own config ("x.onnx" and "x.onnx.json") is one. Files that do
+     * not pair up stay together, for {@link #prepare} to take or refuse.
+     */
+    static List<File> separate(File folder) throws IOException {
+        final List<File> out = new java.util.ArrayList<>();
+        final File[] models = folder.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX)
+                && piperConfig(new File(d, n + JSON_SUFFIX)) != null);
+        if (models == null || models.length < 2) {
+            out.add(folder);
+            return out;
+        }
+        java.util.Arrays.sort(models);
+        for (File m : models) {
+            final File own = new File(folder.getParentFile(), folder.getName() + "-" + out.size());
+            if (!own.isDirectory() && !own.mkdirs()) {
+                throw new IOException("Cannot create " + own);
+            }
+            move(new File(folder, m.getName() + JSON_SUFFIX), new File(own, m.getName() + JSON_SUFFIX));
+            move(m, new File(own, m.getName()));
+            final File dictionary = new File(folder, PiperVoiceConfig.JAPANESE); // one for all Japanese voices
+            if (dictionary.isFile()) {
+                java.nio.file.Files.copy(dictionary.toPath(), new File(own, dictionary.getName()).toPath());
+            }
+            out.add(own);
+        }
+        if (onnxCount(folder) > 0 || hasConfig(folder)) {
+            out.add(folder);
+        }
+        return out;
+    }
+
+    /** What to call a voice that failed: the archive picked, else its model or config. */
+    private static String nameOf(File folder, String archive) {
+        final String[] files = folder.list();
+        if (archive != null || files == null || files.length == 0) {
+            return String.valueOf(archive);
+        }
+        java.util.Arrays.sort(files, java.util.Comparator.comparing((String n) -> !n.endsWith(ONNX_SUFFIX))
+                .thenComparing(n -> n));
+        return files[0];
+    }
+
+    /** Checks one voice's files and writes the config it will use. */
+    private static Ready prepare(Context appContext, File staging, String archive, List<String> names,
+                                 String language) throws ImportException {
+        try {
             final File model = pickModel(staging);
             final File json = model == null ? null : pickConfig(staging, model);
             final File tokens = new File(staging, TOKENS);
@@ -153,7 +297,7 @@ public final class VoiceImport {
                 throw new ImportException(R.string.piper_import_no_config, "no config or tokens",
                         model.getName());
             }
-            final String picked = names.size() == 1 ? names.get(0) : model.getName();
+            final String picked = archive != null ? archive : model.getName();
             Hint hint = Hint.of(model.getName(), picked);
             if (kittenStyles != null) {
                 hint = hint.orLanguageOf(kittenStyles.getName()); // Mini is one model for every language
@@ -178,22 +322,15 @@ public final class VoiceImport {
                     ? config.getJSONObject("audio") : new JSONObject();
             audio.put("quality", QUALITY);
             config.put("audio", audio);
-
-            final String code = config.getJSONObject("language").getString("code");
-            final File voices = PiperVoiceStore.voicesDir(storageContext);
-            final String slug = slugOf(hint, config);
-            String key = code + "-" + slug + "-" + QUALITY;
-            for (int n = 2; new File(voices, key).exists(); n++) {
-                key = code + "-" + slug + "_" + n + "-" + QUALITY;
-            }
-            final String text = config.toString(1);
-            if (!PiperVoiceConfig.parse(key, text).isSupported()) {
+            final PiperVoiceConfig parsed = PiperVoiceConfig.parse("x-x-" + QUALITY, config.toString());
+            if (!parsed.isSupported()) {
                 throw new ImportException(R.string.piper_import_unsupported, "config not supported");
             }
             final File[] files = staging.listFiles();
             if (files != null) {
                 for (File f : files) {
-                    if (!f.equals(model) && !(kittenStyles != null && f.getName().equals(Kitten.STYLE))) {
+                    if (!f.equals(model) && !(kittenStyles != null && f.getName().equals(Kitten.STYLE))
+                            && !(parsed.hasDictionary() && f.getName().equals(PiperVoiceConfig.JAPANESE))) {
                         //noinspection ResultOfMethodCallIgnored
                         f.delete();
                     }
@@ -202,13 +339,34 @@ public final class VoiceImport {
             if (!model.renameTo(new File(staging, PiperVoiceStore.MODEL_FILE))) {
                 throw new IOException("Cannot rename " + model);
             }
-            FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), text);
-            FileUtils.write(new File(staging, PiperVoiceStore.IMPORTED_FILE), picked);
+            return new Ready(staging, picked, hint, config);
+        } catch (ImportException e) {
+            throw e;
+        } catch (JSONException | IOException | RuntimeException e) {
+            Log.w(TAG, "Import failed", e);
+            throw new ImportException(R.string.piper_import_failed, String.valueOf(e));
+        }
+    }
+
+    /** Moves a checked voice into the store under a free key. */
+    private static PiperVoiceStore.Installed store(Context appContext, Context storageContext, Ready r)
+            throws ImportException {
+        final JSONObject config = r.config;
+        try {
+            final String code = config.getJSONObject("language").getString("code");
+            final File voices = PiperVoiceStore.voicesDir(storageContext);
+            final String slug = slugOf(r.hint, config);
+            String key = code + "-" + slug + "-" + QUALITY;
+            for (int n = 2; new File(voices, key).exists(); n++) {
+                key = code + "-" + slug + "_" + n + "-" + QUALITY;
+            }
+            FileUtils.write(new File(r.folder, PiperVoiceStore.CONFIG_FILE), config.toString(1));
+            FileUtils.write(new File(r.folder, PiperVoiceStore.IMPORTED_FILE), r.picked);
             final File dest = new File(voices, key);
             //noinspection ResultOfMethodCallIgnored
             voices.mkdirs();
-            if (!staging.renameTo(dest)) {
-                throw new IOException("Cannot move " + staging + " to " + dest);
+            if (!r.folder.renameTo(dest)) {
+                throw new IOException("Cannot move " + r.folder + " to " + dest);
             }
             PiperDownloads.announceInstalled(appContext, storageContext, key);
             final PiperVoiceStore.Installed installed = PiperVoiceStore.find(storageContext, key);
@@ -218,16 +376,17 @@ public final class VoiceImport {
                 throw new ImportException(R.string.piper_import_unsupported, "not listed after install");
             }
             // Its optimized copy now, not at its first use (as after a download).
-            EspeakApp.runAsync(() -> PiperEngine.get().prepare(installed.key, installed.model(), installed.config));
-            Log.i(TAG, "Imported " + key + " from " + picked);
+            EspeakApp.runAsync(() -> {
+                PiperDownloads.fetchVoiceExtras(appContext, storageContext); // files its config names, if not picked too
+                PiperEngine.get().prepare(installed.key, installed.model(), installed.config);
+            });
+            Log.i(TAG, "Imported " + key + " from " + r.picked);
             return installed;
         } catch (ImportException e) {
             throw e; // it says what is wrong itself
         } catch (JSONException | IOException | RuntimeException e) {
             Log.w(TAG, "Import failed", e);
             throw new ImportException(R.string.piper_import_failed, String.valueOf(e));
-        } finally {
-            FileUtils.deleteRecursively(staging);
         }
     }
 
@@ -238,7 +397,8 @@ public final class VoiceImport {
      */
     public static boolean isNaturalVoiceFile(String name, InputStream raw) throws IOException {
         final String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
-        if (n.endsWith(ONNX_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)) {
+        if (n.endsWith(ONNX_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)
+                || n.equals(PiperVoiceConfig.JAPANESE)) {
             return true;
         }
         final BufferedInputStream in = new BufferedInputStream(raw, 64 * 1024);
@@ -416,7 +576,8 @@ public final class VoiceImport {
     private static void keep(InputStream in, String path, File staging, long[] budget) throws IOException {
         final String name = path == null ? "" : path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
         final boolean json = name.endsWith(JSON_SUFFIX);
-        if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS) || name.endsWith(NPZ_SUFFIX))
+        if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS) || name.endsWith(NPZ_SUFFIX)
+                || name.equals(PiperVoiceConfig.JAPANESE))
                 || name.startsWith(".")) {
             return; // espeak-ng-data, scripts, model cards: not needed
         }

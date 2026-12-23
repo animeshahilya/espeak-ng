@@ -94,6 +94,7 @@ endif()
 add_library(ttsespeak SHARED
         jni/eSpeakService.c
         jni/piperPhonemizer.c
+        jni/japanese.c
         jni/bzip2Stream.c
         $<TARGET_OBJECTS:zstddec>
         $<TARGET_OBJECTS:bz2dec>

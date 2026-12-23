@@ -70,7 +70,7 @@ public class VoiceImportDeviceTest {
                 uris.add(Uri.fromFile(file));
             }
             final long t0 = System.nanoTime();
-            final PiperVoiceStore.Installed v = VoiceImport.install(app, storage, uris, names, language);
+            final PiperVoiceStore.Installed v = VoiceImport.install(app, storage, uris, names, language).voices.get(0);
             Log.i(TAG, name + " -> " + v.key + " (" + v.config.phonemeType + ", " + v.config.sampleRate
                     + " Hz) in " + (System.nanoTime() - t0) / 1_000_000 + " ms");
             assertTrue(new File(v.dir, PiperVoiceStore.IMPORTED_FILE).isFile());
@@ -167,6 +167,13 @@ public class VoiceImportDeviceTest {
         TEXTS.put("ta", "இன்று வானிலை மிகவும் நன்றாக உள்ளது, அதனால் நாங்கள் சந்தைக்குப் போகிறோம்.");
         TEXTS.put("ur", "آج موسم بہت اچھا ہے، اس لیے ہم بازار جائیں گے۔");
         TEXTS.put("ar", "الطقس جميل اليوم، لذلك سنذهب إلى السوق معا.");
+        TEXTS.put("ja", "今日は天気がとても良いので、3人で公園へ行きました。設定を開きます。");
+        TEXTS.put("vi", "Hôm nay trời đẹp, vì vậy chúng tôi đi chợ. Lưu tệp này.");
+        TEXTS.put("it", "Oggi il tempo è bello, quindi andiamo al mercato a piedi.");
+        TEXTS.put("fa", "امروز هوا خوب است، پس با هم به بازار می‌رویم.");
+        TEXTS.put("gu", "આજે હવામાન ખૂબ સારું છે, તેથી આપણે બજારમાં જઈશું.");
+        TEXTS.put("si", "අද කාලගුණය ඉතා හොඳයි, ඒ නිසා අපි වෙළඳපොළට යමු.");
+        TEXTS.put("ku", "Îro hewa pir xweş e, loma em ê biçin bazarê.");
         TEXTS.put("ckb", "ئەمڕۆ کەشوهەوا زۆر خۆشە، بۆیە دەچین بۆ بازاڕ.");
         TEXTS.put("ru", "Сегодня хорошая погода, поэтому мы пойдём на рынок пешком.");
         TEXTS.put("lt", "Šiandien geras oras, todėl mes eisime į turgų pėsčiomis.");

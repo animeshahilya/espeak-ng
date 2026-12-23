@@ -249,9 +249,14 @@ android {
 
     testOptions {
         unitTests.returnDefaultValues = true
-        // JVM tests read data/ straight from the source tree: without this a
-        // data-only change left them UP-TO-DATE, never rerun.
-        unitTests.all { it.inputs.dir("data").withPathSensitivity(PathSensitivity.RELATIVE) }
+        // JVM tests read these straight from the source tree: without this a
+        // data-only change (a new voice list) left them UP-TO-DATE, never rerun.
+        unitTests.all {
+            it.inputs.dir("data").withPathSensitivity(PathSensitivity.RELATIVE)
+            it.inputs.dir("assets").withPathSensitivity(PathSensitivity.RELATIVE)
+            it.inputs.dir("test/resources").withPathSensitivity(PathSensitivity.RELATIVE)
+            it.inputs.file("../latest.json").withPathSensitivity(PathSensitivity.RELATIVE)
+        }
     }
 
     lint {

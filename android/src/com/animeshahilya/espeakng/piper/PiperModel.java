@@ -343,13 +343,14 @@ public final class PiperModel implements Closeable {
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && !onnx.isFile()) {
             ModelFiles.adoptOlderOptimized(onnx, optimized, encoder, decoderFile);
         }
-        // The optimized copy stays compact (INT8 weights as downloaded): a
-        // folded-float copy is ~50 MB on disk for an 18 MB Kitten voice.
-        // Folding (disable_quant_qdq) moves to session creation instead,
-        // which opens the copy by path below - same per-run speed, the cost
-        // is the fold once at load plus the float weights in memory.
+        // The optimized copy keeps its INT8 weights (folded to float, an 18 MB
+        // Kitten voice took 67 MB). A foldsWeights() voice folds at every load
+        // instead, which needs ONNX format: see ModelFiles.makeFoldable.
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && onnx.isFile()) {
-            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads, false);
+            ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads);
+        }
+        if (config.foldsWeights() && optimized.isFile()) {
+            ModelFiles.makeFoldable(optimized, threads);
         }
         OrtSession session = null;
         ByteBuffer mapped = null;
@@ -358,15 +359,10 @@ public final class PiperModel implements Closeable {
         boolean fromOptimized = false;
         if (encoder.isFile() && decoderFile.isFile()) {
             try {
-                if (config.foldsWeights()) {
-                    session = open(encoder, null, threads, true);
-                    decoder = open(decoderFile, null, threads, true);
-                } else {
-                    mapped = ModelFiles.map(encoder);
-                    session = open(null, mapped, threads);
-                    mappedDecoder = ModelFiles.map(decoderFile);
-                    decoder = open(null, mappedDecoder, threads);
-                }
+                mapped = ModelFiles.map(encoder);
+                session = open(null, mapped, threads);
+                mappedDecoder = ModelFiles.map(decoderFile);
+                decoder = open(null, mappedDecoder, threads);
                 fromOptimized = true;
             } catch (IOException | OrtException e) {
                 // Logged: a systematic failure (a missing slim-runtime
@@ -459,7 +455,7 @@ public final class PiperModel implements Closeable {
     }
 
     /** @param foldWeights see {@link PiperVoiceConfig#foldsWeights}; the mapped copy already has them folded */
-    private static OrtSession open(File model, ByteBuffer mapped, int threads, boolean foldWeights)
+    static OrtSession open(File model, ByteBuffer mapped, int threads, boolean foldWeights)
             throws OrtException {
         try (OrtSession.SessionOptions options = options(threads)) {
             foldWeights(options, foldWeights && mapped == null);
@@ -471,11 +467,18 @@ public final class PiperModel implements Closeable {
                 return env().createSession(mapped, options);
             }
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+            if (!ModelFiles.isOrtFormat(model)) {
+                // Said outright: by its name ORT would take an ONNX-format copy for its own format.
+                options.addConfigEntry("session.load_model_format", "ONNX");
+            }
             return env().createSession(model.getAbsolutePath(), options);
         }
     }
 
-    /** {@link PiperVoiceConfig#foldsWeights}: int8 weights turned into float once, at optimization. */
+    /**
+     * {@link PiperVoiceConfig#foldsWeights}: int8 weights turned into float once, at optimization.
+     * Does nothing, without a word, for a model in ORT format: ONNX Runtime never optimizes those.
+     */
     static void foldWeights(OrtSession.SessionOptions options, boolean fold) throws OrtException {
         if (fold) {
             options.addConfigEntry("session.disable_quant_qdq", "1");

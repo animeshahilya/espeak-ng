@@ -172,7 +172,7 @@ public final class PickedFiles {
         return result != null ? result : "imported_data";
     }
 
-    /** Installs the natural voice the user picked (an archive, or its files); says how it went. */
+    /** Installs the natural voices the user picked (archives, or their files); says how it went. */
     public static void importNaturalVoice(final Activity activity, final java.util.List<Uri> uris) {
         Toast.makeText(activity, R.string.piper_import_started, Toast.LENGTH_LONG).show();
         // A dialog, not a Toast: the outcome (often a specific refusal) must
@@ -209,15 +209,11 @@ public final class PickedFiles {
         final boolean[] imported = new boolean[1];
         runInBackground(() -> {
             try {
-                final PiperVoiceStore.Installed v = VoiceImport.install(app, storage, uris, names, language);
-                imported[0] = true;
-                String done = activity.getString(R.string.piper_import_done, v.config.displayName(),
-                        PiperSettings.languageName(v.config.languageFamily)) + ".";
-                if (v.config.numSpeakers > 1) {
-                    done += " " + activity.getString(R.string.piper_import_speakers_note, v.config.numSpeakers);
-                }
-                if (v.config.isTinyVoca()) {
-                    done += " " + activity.getString(R.string.piper_import_tiny_voca_note);
+                final VoiceImport.Result r = VoiceImport.install(app, storage, uris, names, language);
+                imported[0] = !r.voices.isEmpty();
+                String done = importedText(activity, r);
+                if (!imported[0]) {
+                    return done;
                 }
                 // Imported while natural voices are off, it would stay silent with no hint why.
                 return PiperVoiceStore.isEnabled(EspeakApp.prefs(storage)) ? done
@@ -238,6 +234,38 @@ public final class PickedFiles {
                 result.done(message, imported[0]);
             }
         });
+    }
+
+    /** What was imported, one voice in a sentence and several as a list, and what was not. */
+    private static String importedText(Context context, VoiceImport.Result r) {
+        final StringBuilder out = new StringBuilder();
+        boolean tinyVoca = false;
+        if (r.voices.size() > 1) {
+            out.append(context.getString(R.string.piper_import_done_several, r.voices.size()));
+        }
+        for (PiperVoiceStore.Installed v : r.voices) {
+            tinyVoca |= v.config.isTinyVoca();
+            final String language = PiperSettings.languageName(v.config.languageFamily);
+            if (r.voices.size() > 1) {
+                out.append('\n').append(v.config.displayName()).append(", ").append(language);
+            } else {
+                out.append(context.getString(R.string.piper_import_done, v.config.displayName(), language)).append('.');
+                if (v.config.numSpeakers > 1) {
+                    out.append(' ').append(context.getString(R.string.piper_import_speakers_note, v.config.numSpeakers));
+                }
+            }
+        }
+        if (!r.failed.isEmpty()) {
+            out.append(out.length() > 0 ? "\n\n" : "").append(context.getString(R.string.piper_import_not_done));
+            for (String[] f : r.failed) {
+                out.append('\n').append(f[0]).append(": ").append(f[1]);
+            }
+        }
+        if (tinyVoca) {
+            out.append(r.voices.size() > 1 || !r.failed.isEmpty() ? "\n\n" : " ")
+                    .append(context.getString(R.string.piper_import_tiny_voca_note));
+        }
+        return out.toString();
     }
 
     /**

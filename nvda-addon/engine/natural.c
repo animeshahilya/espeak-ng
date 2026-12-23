@@ -29,10 +29,9 @@
 #include <onnxruntime_c_api.h>
 #include <sonic.h>
 
-#define NV_API __declspec(dllexport)
+#include "japanese.h"
 
-char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
-                      int allow_phoneme_input, int tie);
+#define NV_API __declspec(dllexport)
 
 static const OrtApi *ort;
 static OrtEnv *env;
@@ -335,7 +334,8 @@ NV_API void nv_stop(void)
 /*
  * Phonemes for a Piper-style voice (records separated by 0x1E, fields by 0x1F:
  * S|C, first code point, end code point, IPA). The voice it switches to is put
- * back, so eSpeak speaks on with the driver's voice. Free with nv_free.
+ * back, so eSpeak speaks on with the driver's voice. A path in place of the
+ * voice's name is a Japanese voice's dictionary (japanese.c). Free with nv_free.
  */
 NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 {
@@ -354,7 +354,7 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 	if (v && v->identifier) truncated = snprintf(saved, sizeof(saved), "%s", v->identifier) >= (int)sizeof(saved);
 	else if (v && v->name) truncated = snprintf(saved, sizeof(saved), "%s", v->name) >= (int)sizeof(saved);
 	if (truncated) saved[0] = 0;
-	char *out = piper_phonemize(espeak_voice, text, 1, tie);
+	char *out = natural_phonemize(espeak_voice, text, tie);
 	if (saved[0]) {
 		if (espeak_SetVoiceByName(saved) != EE_OK && espeak_SetVoiceByName(saved) != EE_OK) {
 			OutputDebugStringA("espeakAdvanced: nv_phonemize could not restore the previous voice\n");

@@ -1038,14 +1038,17 @@ public final class PiperEngine {
         if (config.usesEspeak()) {
             final Tashkeel.Result vowelled = config.tashkeel
                     ? Tashkeel.apply(model.file.getParentFile(), text) : null;
-            final String said = vowelled != null ? vowelled.text : text;
+            final String said = vowelled != null ? vowelled.text
+                    : config.tinyVocaTones != null ? TinyTonal.respell(text) : text;
             final String raw = PiperPhonemes.doubledStops(config.espeakVoice,
-                    phonemizer.phonemize(config.espeakVoice, said, config.wantsTies()));
+                    phonemizer.phonemize(config.reader(model.file.getParentFile()), said, config.wantsTies()));
             if (raw == null) {
                 return null;
             }
-            List<PiperPhonemes.Clause> aligned =
-                    PiperPhonemes.alignToText(PiperPhonemes.parseRecords(raw), said);
+            List<PiperPhonemes.Clause> aligned = PiperPhonemes.parseRecords(raw);
+            if (!config.hasDictionary()) { // whose clauses end where they say
+                aligned = PiperPhonemes.alignToText(aligned, said);
+            }
             final LithuanianPhonemes lt = config.isLithuanian() ? LithuanianPhonemes.shared() : null;
             if (lt != null) {
                 aligned = lt.clauses(aligned, said, w -> phonemizer.phonemize(config.espeakVoice, w, false));

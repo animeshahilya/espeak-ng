@@ -46,6 +46,19 @@ public class PiperModelFilesTest {
     }
 
     @Test
+    public void ortFormatIsKnownByContentNotName() throws Exception {
+        final File dir = tmp.newFolder("format");
+        final File f = new File(dir, "model.1.32.0.whole.ort");
+        write(f, "\u0018\0\0\0ORTMrest");
+        assertTrue(ModelFiles.isOrtFormat(f));
+        write(f, "\b\npytorch-onnx"); // an ONNX-format copy keeps the .ort name
+        assertFalse(ModelFiles.isOrtFormat(f));
+        write(f, "short");
+        assertFalse(ModelFiles.isOrtFormat(f));
+        assertFalse(ModelFiles.isOrtFormat(new File(dir, "missing")));
+    }
+
+    @Test
     public void aFolderWithAnOptimizedCopyStillHasAModel() throws Exception {
         final File dir = tmp.newFolder("v");
         assertFalse(ModelFiles.hasModel(dir));

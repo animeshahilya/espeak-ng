@@ -32,7 +32,8 @@ import ai.onnxruntime.TensorInfo;
  * Compares voice models as the app runs them: optimized once, then memory-mapped. Inputs other than
  * the tokens get 0 or 1, or NAME.f32 from the same folder. Not pass/fail: read "ModelSpeed" from logcat.
  * adb push *.onnx /data/local/tmp/models/ (skipped without them); -e threads 4 -e rounds 6
- * -e only NAME, -e unpack 1 to also try int8 weights unpacked at load, -e profile 1 for the ten
+ * -e only NAME, -e unpack 1 to also try int8 weights unpacked at load, -e config KEY=VALUE to also
+ * try a session setting (mlas.enable_gemm_fastmath_arm64_bfloat16=1), -e profile 1 for the ten
  * costliest operators. Models take turns and swap places, so heat and clock changes hit them alike.
  */
 @RunWith(AndroidJUnit4.class)
@@ -70,6 +71,15 @@ public class ModelSpeedDeviceTest {
                     maps.add(ModelFiles.map(ort));
                     sessions.put(model.getName() + (fold ? " unpacked" : ""),
                             PiperModel.open(null, maps.get(maps.size() - 1), threads));
+                    if (args.containsKey("config")) {
+                        final String[] kv = args.getString("config").split("=", 2);
+                        try (OrtSession.SessionOptions o = PiperModel.options(threads)) {
+                            o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT);
+                            o.addConfigEntry(kv[0], kv[1]);
+                            sessions.put(model.getName() + (fold ? " unpacked" : "") + " " + kv[0],
+                                    PiperModel.env().createSession(ort.getAbsolutePath(), o));
+                        }
+                    }
                     Log.i(TAG, String.format(Locale.US, "%s fold=%b load %.0f ms, %.1f MB", model.getName(), fold,
                             (System.nanoTime() - t) / 1e6, ort.length() / 1e6));
                 }

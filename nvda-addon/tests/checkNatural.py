@@ -28,6 +28,10 @@ SAMPLES = {
 	"hi": "नमस्ते, आज मौसम बहुत अच्छा है। क्या आप चाय पिएंगे?",
 	"ur": "آج موسم بہت اچھا ہے۔ کیا آپ چائے پئیں گے؟",
 	"de": "Guten Tag! Das Wetter in Deutschland ist heute schön.",
+	"it": "Impostazioni della famiglia. Oggi c'è un messaggio nuovo.",
+	"fa": "سلام، امروز هوا خیلی خوب است. پیام تازه دارید.",
+	"ja": "こんにちは。今日は天気がとても良いです。新しいメッセージが3件あります。",
+	"vi": "Xin chào, hôm nay trời rất đẹp. Bạn có một tin nhắn mới.",
 	"kn": "ನಮಸ್ಕಾರ, ಇಂದು ಹವಾಮಾನ ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ.",
 }
 DEFAULT = [

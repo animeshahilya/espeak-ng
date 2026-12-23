@@ -1989,7 +1989,8 @@ public class TtsService extends TextToSpeechService {
     private static PiperEngine.Phonemizer naturalPhonemizer(final SpeechSynthesis engine, final Voice voice) {
         return (espeakVoice, unitText, ties) -> {
             String raw = engine.phonemizeForPiper(espeakVoice, unitText, ties);
-            if (raw == null && voice.name != null && !voice.name.equals(espeakVoice)) {
+            if (raw == null && voice.name != null && !voice.name.equals(espeakVoice)
+                    && !espeakVoice.startsWith("/")) { // a Japanese voice reads with its dictionary only
                 raw = engine.phonemizeForPiper(voice.name, unitText, ties);
             }
             return raw;

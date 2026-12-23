@@ -532,6 +532,8 @@ public class SpeechSynthesis {
      * <p>Runs under the synthesis lock (the engine is process-global and not
      * re-entrant) and switches the native voice, so the setVoice() memo is
      * dropped: the next eSpeak utterance re-applies its voice.
+     *
+     * @param espeakVoice its name, or the path of a Japanese voice's dictionary (japanese.c)
      */
     public String phonemizeForPiper(String espeakVoice, String text) {
         return phonemizeForPiper(espeakVoice, text, false);

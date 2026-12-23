@@ -14,6 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -211,6 +212,8 @@ public final class PiperVoiceConfig {
      */
     public final Map<Character, String> tinyVocaFallback;
     public final boolean tinyVocaStress;
+    /** Tone languages: eSpeak's tone mark -> the voice's tone number ({@link TinyTonal}), else null. */
+    final Map<Character, Integer> tinyVocaTones;
     /**
      * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
      * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.
@@ -225,6 +228,8 @@ public final class PiperVoiceConfig {
      * shared store by PiperDownloads.fetchVoiceExtras.
      */
     public final Map<String, String[]> companionFiles;
+    /** The companion Japanese voices read kanji with (japanese.c). */
+    static final String JAPANESE = "japanese.dic";
 
     private PiperVoiceConfig(Builder b) {
         key = b.key;
@@ -264,6 +269,7 @@ public final class PiperVoiceConfig {
         ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
+        tinyVocaTones = b.tinyVocaTones == null ? null : Collections.unmodifiableMap(b.tinyVocaTones);
         tinyVocaPitchOffset = b.tinyVocaPitchOffset;
         tinyIndic = b.tinyIndic;
         leadIn = b.leadIn;
@@ -305,7 +311,9 @@ public final class PiperVoiceConfig {
             // null check (a missing token NPE'd the synth thread); refuse
             // the voice at parse instead. "<sp>"/"." always, "<unk>" only
             // for the Indic front end.
-            return phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
+            // Japanese without its dictionary would skip every kanji.
+            return (!"ja".equals(espeakVoice) || hasDictionary())
+                    && phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
                     && phonemeIdMap.containsKey("<sp>") && phonemeIdMap.containsKey(".")
                     && (tinyIndic == null || phonemeIdMap.containsKey("<unk>"))
                     && espeakVoice != null;
@@ -347,8 +355,8 @@ public final class PiperVoiceConfig {
     }
 
     /**
-     * Kitten's int8 weights are dequantized once when the model is optimized
-     * (session.disable_quant_qdq) instead of on every run: ORT otherwise keeps
+     * Kitten's int8 weights are dequantized once when the model is loaded
+     * (session.disable_quant_qdq, ModelFiles.makeFoldable) instead of on every run: ORT otherwise keeps
      * 222 DequantizeLinear nodes, ALBERT's shared ones redone per layer - 61
      * of 139 ms of a lone word (PC). Lone word 119 -> 58 ms, 60 ids 243 -> 190,
      * +41 MB while loaded. Not for Piper/SYSPIN/Rasa: their INT8 decoders run
@@ -363,9 +371,18 @@ public final class PiperVoiceConfig {
         return isKitten() && !ipaReplace.isEmpty();
     }
 
-    /** Files beside the model the voice needs (companionFiles): text-in voices and Kitten's style. */
+    /** Files beside the model the voice needs: text-in voices, Kitten's style, Japanese's dictionary. */
     public boolean hasCompanions() {
-        return readsText() || isKitten();
+        return !companionFiles.isEmpty();
+    }
+
+    boolean hasDictionary() {
+        return companionFiles.containsKey(JAPANESE);
+    }
+
+    /** What reads text for the voice in {@code voiceDir}: an eSpeak voice, or a dictionary's path. */
+    String reader(File voiceDir) {
+        return hasDictionary() ? new File(voiceDir, JAPANESE).getPath() : espeakVoice;
     }
 
     public boolean isTinyVoca() {
@@ -547,7 +564,19 @@ public final class PiperVoiceConfig {
             b.tinyVocaStress = tv.optBoolean("stress", true);
             b.tinyVocaPitchOffset = (float) tv.optDouble("pitch_offset", 0);
             b.tinyIndic = TinyIndic.parse(tv.optJSONObject("indic"));
+            putFiles(b, tv.optJSONObject("files"));
             putReplace(b, tv.optJSONObject("replace"));
+            final JSONObject tones = tv.optJSONObject("tones");
+            if (tones != null) {
+                b.tinyVocaTones = new HashMap<>();
+                final Iterator<String> marks = tones.keys();
+                while (marks.hasNext()) {
+                    final String k = marks.next();
+                    if (k.length() == 1) {
+                        b.tinyVocaTones.put(k.charAt(0), tones.optInt(k, 1));
+                    }
+                }
+            }
             final JSONObject fallback = tv.optJSONObject("fallback");
             if (fallback != null) {
                 b.tinyVocaFallback = new HashMap<>();
@@ -565,7 +594,6 @@ public final class PiperVoiceConfig {
         return new PiperVoiceConfig(b);
     }
 
-    /** A config's companion files: name in the voice folder -> {path, size, md5}. */
     private static void putReplace(Builder b, JSONObject replace) {
         if (replace == null) {
             return;
@@ -580,6 +608,7 @@ public final class PiperVoiceConfig {
         Collections.sort(b.ipaReplace, (x, y) -> y[0].length() - x[0].length());
     }
 
+    /** A config's companion files: name in the voice folder -> {path, size, md5}. */
     private static void putFiles(Builder b, JSONObject files) {
         if (files == null) {
             return;
@@ -588,7 +617,7 @@ public final class PiperVoiceConfig {
         while (names.hasNext()) {
             final String name = names.next();
             final JSONObject f = files.optJSONObject(name);
-            if (f != null && name.matches("[a-z_]+\\.(onnx|json|bin)")) {
+            if (f != null && name.matches("[a-z_]+\\.(onnx|json|bin|dic)")) {
                 b.companionFiles.put(name, new String[] {f.optString("path", ""),
                         String.valueOf(f.optLong("size_bytes", 0)), f.optString("md5_digest", "")});
             }
@@ -621,6 +650,7 @@ public final class PiperVoiceConfig {
         final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;
+        Map<Character, Integer> tinyVocaTones;
         float tinyVocaPitchOffset;
         TinyIndic.Frontend tinyIndic;
         boolean leadIn = true;

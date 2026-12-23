@@ -410,6 +410,35 @@ public class VoiceImportTest {
     }
 
     @Test
+    public void severalVoicesArePairedByName() throws Exception {
+        final File dir = staged("several", "b.onnx", "w", "b.onnx.json", PIPER_CONFIG,
+                "a.onnx", "w", "a.onnx.json", PIPER_CONFIG);
+        final java.util.List<File> voices = VoiceImport.separate(dir);
+        assertEquals(2, voices.size());
+        assertArrayEquals(new String[] {"a.onnx", "a.onnx.json"}, sorted(voices.get(0)));
+        assertArrayEquals(new String[] {"b.onnx", "b.onnx.json"}, sorted(voices.get(1)));
+        // The Japanese dictionary goes with each of them
+        for (File voice : VoiceImport.separate(staged("ja", "f.onnx", "w", "f.onnx.json", PIPER_CONFIG,
+                "m.onnx", "w", "m.onnx.json", PIPER_CONFIG, "japanese.dic", "d"))) {
+            assertTrue(new File(voice, "japanese.dic").isFile());
+        }
+        // A third model without its config stays, to be refused by name
+        final File odd = staged("odd", "a.onnx", "w", "a.onnx.json", PIPER_CONFIG,
+                "b.onnx", "w", "b.onnx.json", PIPER_CONFIG, "c.onnx", "w");
+        assertEquals(3, VoiceImport.separate(odd).size());
+        assertArrayEquals(new String[] {"c.onnx"}, sorted(odd));
+        // One voice with a second, unpaired copy of its model is still one voice
+        final File one = staged("one", "a.onnx", "w", "a.onnx.json", PIPER_CONFIG, "a.int8.onnx", "w");
+        assertEquals(java.util.Collections.singletonList(one), VoiceImport.separate(one));
+    }
+
+    private static String[] sorted(File dir) {
+        final String[] names = dir.list();
+        java.util.Arrays.sort(names);
+        return names;
+    }
+
+    @Test
     public void otherKindsAreNamed() throws Exception {
         final File empty = tmp.newFolder("empty");
         assertEquals("Kokoro", VoiceImport.otherKind(

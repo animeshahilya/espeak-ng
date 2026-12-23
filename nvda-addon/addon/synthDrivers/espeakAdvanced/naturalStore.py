@@ -648,8 +648,7 @@ class Store:
 				with open(self.config_path(key), encoding="utf-8") as f:
 					cfg = json.load(f)
 				# Companion files (Pocket's decoder, tokenizer and voice; Kitten's style) come from the config.
-				companions = (cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {})
-				for name, info in companions.items():
+				for name, info in naturalImport.companions(cfg).items():
 					if info["md5_digest"] in seen_md5:
 						links[name] = os.path.join(self.shared_dir, info["md5_digest"])
 						continue
@@ -753,75 +752,99 @@ class Store:
 		return {**names, **{code: self.language_name(code) for code in self.language_codes()}}
 
 	def import_voice(self, paths, language=None):
-		"""Import a voice the user has as files or an archive (naturalImport: which kinds).
+		"""import_voices for one voice: (key, cfg), or its error raised."""
+		done, failed = self.import_voices(paths, language)
+		if not done:
+			raise failed[0][1]
+		return done[0]
+
+	def import_voices(self, paths, language=None):
+		"""Import voices the user has as files or archives (naturalImport: which kinds).
 
 		Files are stored content-addressed under shared/ and the voice is registered
 		locally. language: what the user said it speaks, used only where its files do
-		not say (naturalImport.LanguageNeeded is raised without it). Returns (key, cfg).
+		not say (naturalImport.LanguageNeeded is raised without it, before anything is
+		imported). Returns ([(key, cfg)], [(file name, error)]).
 		"""
 		paths = [os.fspath(p) for p in ([paths] if isinstance(paths, (str, os.PathLike)) else paths)]
 		if not paths:
 			raise ValueError("No files selected")
 		work = tempfile.mkdtemp(prefix="espeak_import_")
 		try:
-			found = naturalImport.find(naturalImport.unpack(paths, work), paths, work,
-				self.import_languages(), language)
-			onnx_src, cfg, by_name = found.model, found.config, found.files
-			kind = cfg.get("phoneme_type", "espeak")
-			if kind not in SUPPORTED_KINDS:
-				raise ValueError(f"Unsupported phoneme_type: {kind}")
-			if kind in ("espeak", "text", "lithuanian", "tiny_voca", "paradee") \
-					and not isinstance(cfg.get("phoneme_id_map"), dict):
-				raise ValueError("the config has no phoneme_id_map; it is not a Piper-style voice config")
-			if kind == "pocket" and not isinstance(cfg.get("pocket"), dict):
-				raise ValueError("the config has no pocket block; it is not a Pocket voice config")
-			if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
-				raise ValueError("the config has no kitten block; it is not a Kitten voice config")
-			stem = os.path.basename(onnx_src)[:-5]
-			lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
-			raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")
-			key = re.sub(r"[^A-Za-z0-9._-]", "_", raw_key) or "local_voice"
-			if not _VOICE_KEY_RE.match(key):
-				raise ValueError(f"the file name {os.path.basename(onnx_src)} cannot be used as a voice name")
-			with self._lock:
-				base_key = key
-				n = 2
-				# Never overwrite an installed voice in place: a failed
-				# re-import would destroy the working copy. Always take a
-				# fresh key; cleanup below only ever removes the new folder.
-				while key in self._catalog_keys or self.is_installed(key):
-					key = f"{base_key}_{n}"
-					n += 1
-				folder = self.voice_dir(key)
-				os.makedirs(folder, exist_ok=True)
+			found, done, failed = [], [], []
+			for picked, files, folder in naturalImport.voices(paths, work):
+				name = os.path.basename((picked or paths)[0])
 				try:
-					links = {"model.onnx": self._store_shared(onnx_src)}
-					config_companions = (cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {})
-					if not isinstance(config_companions, dict):
-						config_companions = {}
-					comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "barq.tash", "tashkeel.ort"}
-					comp_names.update(config_companions.keys())
-					for comp in sorted(comp_names):
-						src_comp = by_name.get(comp.lower())
-						if src_comp:
-							links[comp] = self._store_shared(src_comp)
-					# Kind-mandatory companions must be there, not silently omitted.
-					for comp in config_companions:
-						if comp not in links:
-							raise ValueError(f"the voice needs {comp} beside its model file")
-					_write_json_atomic(self.config_path(key), cfg)
-					_write_json_atomic(os.path.join(folder, "files.json"),
-						{n: os.path.basename(p) for n, p in links.items()})
-					with open(os.path.join(folder, "imported"), "w", encoding="utf-8") as f:
-						f.write(os.path.basename(onnx_src))
-					open(os.path.join(folder, "installed"), "w").close()
-					self._register_imported(key, cfg)
-				except BaseException:
-					shutil.rmtree(folder, ignore_errors=True)
+					found.append((name, naturalImport.find(files, picked, folder, self.import_languages(), language)))
+				except naturalImport.LanguageNeeded:
 					raise
-			return key, cfg
+				except Exception as e:
+					failed.append((name, e))
+			for name, voice in found:
+				try:
+					done.append(self._store_import(voice))
+				except Exception as e:
+					failed.append((name, e))
+			return done, failed
 		finally:
 			shutil.rmtree(work, ignore_errors=True)
+
+	def _store_import(self, found):
+		onnx_src, cfg, by_name = found.model, found.config, found.files
+		kind = cfg.get("phoneme_type", "espeak")
+		if kind not in SUPPORTED_KINDS:
+			raise ValueError(f"Unsupported phoneme_type: {kind}")
+		if kind in ("espeak", "text", "lithuanian", "tiny_voca", "paradee") \
+				and not isinstance(cfg.get("phoneme_id_map"), dict):
+			raise ValueError("the config has no phoneme_id_map; it is not a Piper-style voice config")
+		if kind == "pocket" and not isinstance(cfg.get("pocket"), dict):
+			raise ValueError("the config has no pocket block; it is not a Pocket voice config")
+		if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
+			raise ValueError("the config has no kitten block; it is not a Kitten voice config")
+		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja" \
+				and "japanese.dic" not in naturalImport.companions(cfg):
+			raise ValueError("Japanese voices need a reading dictionary; use the ones in the Download voices list")
+		stem = os.path.basename(onnx_src)[:-5]
+		lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
+		raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")
+		key = re.sub(r"[^A-Za-z0-9._-]", "_", raw_key) or "local_voice"
+		if not _VOICE_KEY_RE.match(key):
+			raise ValueError(f"the file name {os.path.basename(onnx_src)} cannot be used as a voice name")
+		with self._lock:
+			base_key = key
+			n = 2
+			# Never overwrite an installed voice in place: a failed
+			# re-import would destroy the working copy. Always take a
+			# fresh key; cleanup below only ever removes the new folder.
+			while key in self._catalog_keys or self.is_installed(key):
+				key = f"{base_key}_{n}"
+				n += 1
+			folder = self.voice_dir(key)
+			os.makedirs(folder, exist_ok=True)
+			try:
+				links = {"model.onnx": self._store_shared(onnx_src)}
+				config_companions = naturalImport.companions(cfg)
+				comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "barq.tash", "tashkeel.ort"}
+				comp_names.update(config_companions.keys())
+				for comp in sorted(comp_names):
+					src_comp = by_name.get(comp.lower())
+					if src_comp:
+						links[comp] = self._store_shared(src_comp)
+				# Kind-mandatory companions must be there, not silently omitted.
+				for comp in config_companions:
+					if comp not in links:
+						raise ValueError(f"the voice needs {comp} beside its model file")
+				_write_json_atomic(self.config_path(key), cfg)
+				_write_json_atomic(os.path.join(folder, "files.json"),
+					{n: os.path.basename(p) for n, p in links.items()})
+				with open(os.path.join(folder, "imported"), "w", encoding="utf-8") as f:
+					f.write(os.path.basename(onnx_src))
+				open(os.path.join(folder, "installed"), "w").close()
+				self._register_imported(key, cfg)
+			except BaseException:
+				shutil.rmtree(folder, ignore_errors=True)
+				raise
+		return key, cfg
 
 	def remove(self, key):
 		"""Delete a voice, and shared files no other installed voice uses."""

@@ -30,6 +30,7 @@ if (ORT_INCLUDE)
   target_sources(espeak-ng PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/natural.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/piperPhonemizer.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/japanese.c"
     "${BARQ_DIR}/barq.cpp"
     "${BARQ_DIR}/diacritizer.cpp")
   # Barq: Arabic vowel marks. No /arch:AVX2: older PCs run its plain code.

@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import zipfile
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -117,6 +118,18 @@ class ConfigAndStoreTests(unittest.TestCase):
 					[1, 35, 82 | 1 << 16, 34, 21, 70, 3, 83, 3, 17, 51, 76, 54, 71 | 1 << 16, 34, 70, 5, 3, 70, 23, 19, 85, 30, 85, 41, 76 | 1 << 16, 52, 6, 2]),
 				("maˈjak ɪ tsˈɛntr, dʒˈɑs",
 					[1, 30, 70, 86 | 1 << 16, 21, 3, 77, 3, 36, 74 | 1 << 16, 31, 19, 32, 5, 3, 38, 71 | 1 << 16, 25, 6, 2])],
+			("ja_JP-tiny_voca_f-medium", "tiny_voca_ja_f.onnx.json"): [
+				("kˈæɴdʑioʊ jˈoʊmimæsɯᵝ", [1, 21, 65587, 79, 82, 48, 62, 3, 37, 65598, 32, 48, 32, 51, 27, 76, 6, 2]),
+				("kʲˈoʊoʊ, ˈikimæsɯᵝkæ?", [1, 83, 65598, 62, 5, 3, 65584, 21, 48, 32, 51, 27, 76, 21, 51, 7, 2])],
+			("vi_VN-tiny_voca_f-medium", "tiny_voca_vi_f.onnx.json"): [
+				("t̪ˈiɛɜŋ vˈiɛ6t̪, ɗˈɛ6p!", [196609, 786447, 852009, 917531, 196611, 1572878, 1638441, 1703951, 196612, 1572881, 1638432, 1703965, 196615, 196610]),
+				("fˈeɪsbʊk", [196609, 262157, 327711, 393261, 393236, 196611, 262155, 327718, 393240, 196613, 196610]),
+				("lˈyɔ kˈyɜɔ", [196609, 262163, 327713, 393260, 196611, 786456, 852001, 917548, 196613, 196610]),
+				("mˈo6t̪ tʃwˈiɛɜn", [196609, 1572876, 1638439, 1703951, 196611, 786454, 852012, 852009, 917522, 196613, 196610]),
+				("mˈyə2jnˈam bˈaː mˈyə7j", [196609, 524300, 589866, 655405, 196611, 262162, 327717, 393228, 196611, 262155, 327716, 196611, 262156, 327722, 393261, 196613, 196610])],
+			("it_IT-tiny_voca_f-medium", "tiny_voca_it_f.onnx.json"): [
+				("impostatsiˈonɪ dˌella famˈiʎa", [1, 45, 28, 17, 46, 25, 19, 42, 38, 38, 36, 65582, 29, 45, 3, 20, 131115, 32, 32, 42, 3, 23, 42, 28, 65581, 33, 33, 42, 6, 2]),
+				("ˌoɲɲɪ messˈadʒːo", [1, 131118, 30, 30, 45, 3, 28, 43, 25, 25, 65578, 41, 41, 46, 6, 2])],
 			("ru_RU-emma-medium", "emma_ru.onnx.json"): [
 				("tˈy prˈɑvda", [1, 21, 58 | 1 << 16, 3, 17, 50, 53 | 1 << 16, 31, 23, 53, 6, 2])],
 			("en_US-emma_f2-medium", "emma_en_f2.onnx.json"): [
@@ -132,6 +145,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			for ipa, packed in items:
 				tokens, stress = voice.ids(ipa)
 				self.assertEqual(packed, [t | s << 16 for t, s in zip(tokens, stress)], ipa)
+		self.assertEqual("Lưo trữ, nghiên cứo, rượu, LƯo", natural.tiny_tonal_text("Lưu trữ, nghiên cứu, rượu, LƯU"))
 		self.assertAlmostEqual(-0.173, natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json")).pitch_offset, places=6)
 
 	def test_paradee_ids_and_config(self):
@@ -175,8 +189,8 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(66, len(store.languages))
-			self.assertEqual(222, len(store.voices))
+			self.assertEqual(67, len(store.languages))
+			self.assertEqual(231, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -194,6 +208,9 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual("fr_FR-tiny_voca_light_f-medium", store.recommended("fr"))
 			self.assertEqual("el_GR-tiny_voca_m-medium", store.recommended("el"))
 			self.assertEqual("ur_PK-tiny_voca_f-medium", store.recommended("ur"))
+			self.assertEqual("it_IT-tiny_voca_f-medium", store.recommended("it"))
+			self.assertEqual("fa_IR-tiny_ava_mana-medium", store.recommended("fa"))
+			self.assertEqual("vi_VN-tiny_voca_m-medium", store.recommended("vi"))
 			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
@@ -207,10 +224,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 44, "kitten": 26, "paradee": 6, "pocket": 21},
+				{"letters": 30, "tiny_voca": 53, "kitten": 26, "paradee": 6, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
-			self.assertIn("speaker_7.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
-			self.assertIn("speaker_1.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
+			self.assertIn("samples-v1/af_ZA-google-medium.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
+			self.assertIn("samples-v1/ku_TR-berfin_renas-medium.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
 			pocket = next((k for k, v in store.voices.items() if v.get("extra_files") and "pocket" in k), None)
 			self.assertIsNotNone(pocket)
 			entry = store.voices[pocket]
@@ -643,7 +660,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 				else:
 					np_mod._panel = None
 				np_mod._driver = types.SimpleNamespace(_store=types.SimpleNamespace(
-					import_voice=refuse(error), import_languages=lambda: {"fr": "French"}))
+					import_voices=refuse(error), import_languages=lambda: {"fr": "French"}))
 				del said[:]
 				np_mod.NaturalVoicesPanel._importVoice(Closed(), ["model.onnx"])
 				for t in threading.enumerate():
@@ -1008,6 +1025,19 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			reloaded.forget("v_disk")
 			self.assertEqual([], [f for f in os.listdir(td) if f.endswith(".zcache")])
 			reloaded.close()
+
+	def test_kitten_opens_the_model_itself_and_drops_saved_copies(self):
+		calls = []
+		kv = natural.KittenVoice.__new__(natural.KittenVoice)
+		kv.nv = None
+		kv._opener = lambda *a: calls.append(a)
+		with tempfile.TemporaryDirectory() as td:
+			model = os.path.join(td, "model.onnx")
+			for name in ("model.onnx", "model.onnx.1.31.1.ort", "model.onnx.1.32.0.ort", "other.onnx.1.32.0.ort"):
+				open(os.path.join(td, name), "wb").close()
+			kv.open(model, 4)
+			self.assertEqual(["model.onnx", "other.onnx.1.32.0.ort"], sorted(os.listdir(td)))
+			self.assertEqual([(None, model, 4, None, True)], calls)
 
 	def test_shared_sessions_continuation_and_style_cache_key(self):
 		import ctypes, threading
@@ -1514,6 +1544,33 @@ class AuditFixTests(unittest.TestCase):
 			with self.assertRaises(ValueError):
 				st.import_voice(zp)
 
+	def test_several_voices_import_at_once(self):
+		"""Pairs by name and whole archives, a bad one named, as in Android's VoiceImportTest."""
+		config = json.dumps({"phoneme_id_map": {"_": [0], "^": [1], "$": [2], "a": [3]}, "phoneme_type": "espeak",
+			"espeak": {"voice": "vi"}, "audio": {"sample_rate": 22050}, "language": {"code": "vi_VN", "family": "vi"}})
+		with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as root:
+			paths = []
+			for name in ("a-x", "b-x"):
+				for suffix, text in ((".onnx", name), (".onnx.json", config)):
+					paths.append(os.path.join(d, name + suffix))
+					with open(paths[-1], "w", encoding="utf-8") as f:
+						f.write(text)
+			with zipfile.ZipFile(os.path.join(d, "c.zip"), "w") as z:
+				z.writestr("c-x.onnx", "c")
+				z.writestr("c-x.onnx.json", config)
+			with zipfile.ZipFile(os.path.join(d, "bad.zip"), "w") as z:
+				z.writestr("readme.txt", "no voice")
+			store = naturalStore.Store(root)
+			done, failed = store.import_voices(paths + [os.path.join(d, "c.zip")])
+			self.assertEqual({"a-x", "b-x", "c-x"}, {key for key, cfg in done})
+			self.assertEqual([], failed)
+			self.assertTrue(all(store.is_installed(key) for key, cfg in done))
+			with open(os.path.join(d, "lonely.onnx"), "w") as f:
+				f.write("x")
+			done, failed = store.import_voices(paths + [os.path.join(d, "lonely.onnx"), os.path.join(d, "bad.zip")])
+			self.assertEqual(2, len(done))
+			self.assertEqual({"lonely.onnx", "bad.zip"}, {name for name, error in failed})
+
 	def test_imports_other_makers_files(self):
 		import io, struct, tarfile, zipfile
 		import naturalImport
@@ -1688,7 +1745,7 @@ class AuditFixTests(unittest.TestCase):
 			def render(self, chunk, model_speed, end_mark="."):
 				rendered.append(self.keys)
 
-		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0})()
+		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "espeak_voice": "en-us"})()
 		session = type("S", (), {"close": lambda self: None})
 		# As Engine.voice builds every voice: opener by name.
 		V(None, config, lambda name: name, 1, opener=lambda *a: session())

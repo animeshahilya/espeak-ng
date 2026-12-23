@@ -147,15 +147,15 @@
     },
     "quality": "medium",
     "num_speakers": 90,
-    "base_url": "https://huggingface.co/atenax/kurmanci-tts-piper/resolve/054099b3aa363625feb30c456a8f98ab27b72dc7/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "atenax",
     "license": "MIT",
     "files": {
-      "model.onnx": {
-        "size_bytes": 77231312,
-        "md5_digest": "19a786f2a38a1821ab42b3c96c5cab5c"
+      "int8-v8/ku_TR-kurmanci-medium.onnx": {
+        "size_bytes": 20413539,
+        "md5_digest": "eaeb84007f213695fca1731d40a050a7"
       },
-      "model.onnx.json": {
+      "int8-v8/ku_TR-kurmanci-medium.onnx.json": {
         "size_bytes": 20106,
         "md5_digest": "65cd00a215bba275542ce56a4bd3ec08"
       }
@@ -4121,15 +4121,15 @@
       "afr_8924": 7,
       "afr_0184": 8
     },
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "OpenSLR 32 (Google)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "af/af_ZA/google/medium/af_ZA-google-medium.onnx": {
-        "size_bytes": 76768179,
-        "md5_digest": "d2dd59884ce2469bbcd0c218170ec4dc"
+      "int8-v8/af_ZA-google-medium.onnx": {
+        "size_bytes": 26945409,
+        "md5_digest": "504dbab56b9aeb3abcd14f1956d4f165"
       },
-      "af/af_ZA/google/medium/af_ZA-google-medium.onnx.json": {
+      "int8-v8/af_ZA-google-medium.onnx.json": {
         "size_bytes": 6605,
         "md5_digest": "c3643afe0a15ae006569e2d482629f9c"
       }
@@ -4152,15 +4152,15 @@
       "Berfin": 0,
       "Renas": 1
     },
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "rojanu",
     "license": "CC-BY-NC-4.0",
     "files": {
-      "ku/ku_TR/berfin_renas/medium/ku_TR-berfin_renas-medium.onnx": {
-        "size_bytes": 77060307,
-        "md5_digest": "49f32b10c6f577b3dc3f179cac4947b5"
+      "int8-v8/ku_TR-berfin_renas-medium.onnx": {
+        "size_bytes": 20379277,
+        "md5_digest": "51ba01a92e5a809102d99a1b85d04bfd"
       },
-      "ku/ku_TR/berfin_renas/medium/ku_TR-berfin_renas-medium.onnx.json": {
+      "int8-v8/ku_TR-berfin_renas-medium.onnx.json": {
         "size_bytes": 5131,
         "md5_digest": "f61ca7f8db00938ac102cd567af41ae1"
       }
@@ -4180,15 +4180,15 @@
     "quality": "medium",
     "num_speakers": 1,
     "speaker_id_map": {},
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "ClarTTS",
     "license": "CC-BY-4.0",
     "files": {
-      "ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx": {
-        "size_bytes": 63221984,
-        "md5_digest": "015df36143e7a9dc74d9623477cdbe2b"
+      "int8-v8/ar_JO-clartts-medium.onnx": {
+        "size_bytes": 16632978,
+        "md5_digest": "c51786cf37e9187d8bf6caf71815e842"
       },
-      "ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx.json": {
+      "int8-v8/ar_JO-clartts-medium.onnx.json": {
         "size_bytes": 6064,
         "md5_digest": "40b1cbcc7a8694547df49ebdbe2e5e25"
       }
@@ -4220,15 +4220,15 @@
       "sin_3688": 9,
       "sin_4499": 10
     },
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "OpenSLR 30 (Google)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "si/si_LK/google/medium/si_LK-google-medium.onnx": {
-        "size_bytes": 76772275,
-        "md5_digest": "df473b4141195e0a54bd8251878fb49d"
+      "int8-v8/si_LK-google-medium.onnx": {
+        "size_bytes": 20075447,
+        "md5_digest": "1e37195dd414733b9d857e4e2741d481"
       },
-      "si/si_LK/google/medium/si_LK-google-medium.onnx.json": {
+      "int8-v8/si_LK-google-medium.onnx.json": {
         "size_bytes": 6396,
         "md5_digest": "9a1e063c69eaaefcfed6edd7852014a2"
       }
@@ -4289,15 +4289,15 @@
       "tag_08288": 38,
       "tag_06418": 39
     },
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "OpenSLR 65 (Google)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "ta/ta_IN/google/medium/ta_IN-google-medium.onnx": {
-        "size_bytes": 76831667,
-        "md5_digest": "5ab8087fc7a9f5a34b3c4ecb8b0e8838"
+      "int8-v8/ta_IN-google-medium.onnx": {
+        "size_bytes": 26977155,
+        "md5_digest": "5524aa57f2be0ff20ce7e0228d439c98"
       },
-      "ta/ta_IN/google/medium/ta_IN-google-medium.onnx.json": {
+      "int8-v8/ta_IN-google-medium.onnx.json": {
         "size_bytes": 7036,
         "md5_digest": "0300f18042b8b07e240bda4fb0dd7f87"
       }
@@ -4353,15 +4353,15 @@
       "gum_08407": 33,
       "gum_08841": 34
     },
-    "base_url": "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/",
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
     "source": "OpenSLR 78 (Google)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "gu/gu_IN/google/medium/gu_IN-google-medium.onnx": {
-        "size_bytes": 76821427,
-        "md5_digest": "6a0a88ed0737c81ed67f9840521d0dbc"
+      "int8-v8/gu_IN-google-medium.onnx": {
+        "size_bytes": 26972035,
+        "md5_digest": "20494306ff82922c088e16addeb0eccf"
       },
-      "gu/gu_IN/google/medium/gu_IN-google-medium.onnx.json": {
+      "int8-v8/gu_IN-google-medium.onnx.json": {
         "size_bytes": 7060,
         "md5_digest": "c44a42700f8f3504651a01e930d6fbda"
       }
@@ -5782,6 +5782,261 @@
       "fast-v1/ru_RU-natasha-medium.onnx.json": {
         "size_bytes": 6205,
         "md5_digest": "c100bfbee636fc3bc4e96a8dbc58aaf4"
+      }
+    }
+  },
+  "fa_IR-tiny_ava_mana-medium": {
+    "key": "fa_IR-tiny_ava_mana-medium",
+    "name": "tiny_ava_mana",
+    "language": {
+      "code": "fa_IR",
+      "family": "fa",
+      "region": "IR",
+      "name_native": "فارسی",
+      "name_english": "Farsi",
+      "country_english": "Iran"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "cyberali32112/tiny-ava v2",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v1/tiny-ava-fa.onnx": {
+        "size_bytes": 10004577,
+        "md5_digest": "a7bbee54e1a8dffe3b7cfda645467e26"
+      },
+      "community-v1/fa_IR-tiny_ava_mana-medium.onnx.json": {
+        "size_bytes": 2693,
+        "md5_digest": "4478f1763e7771354ca1758f2e352e01"
+      }
+    }
+  },
+  "fa_IR-tiny_ava_parisa-medium": {
+    "key": "fa_IR-tiny_ava_parisa-medium",
+    "name": "tiny_ava_parisa",
+    "language": {
+      "code": "fa_IR",
+      "family": "fa",
+      "region": "IR",
+      "name_native": "فارسی",
+      "name_english": "Farsi",
+      "country_english": "Iran"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "cyberali32112/tiny-ava v2",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v1/tiny-ava-fa.onnx": {
+        "size_bytes": 10004577,
+        "md5_digest": "a7bbee54e1a8dffe3b7cfda645467e26"
+      },
+      "community-v1/fa_IR-tiny_ava_parisa-medium.onnx.json": {
+        "size_bytes": 2697,
+        "md5_digest": "11f5dc6ffed6f0abaa704071784d5022"
+      }
+    }
+  },
+  "it_IT-tiny_voca_f-medium": {
+    "key": "it_IT-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "it_IT",
+      "family": "it",
+      "region": "IT",
+      "name_native": "Italiano",
+      "name_english": "Italian",
+      "country_english": "Italy"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "OfficinePixel/vocina (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/vocina-it.onnx": {
+        "size_bytes": 6271933,
+        "md5_digest": "8475b54cc03cbff57c8dc3fa4d8f8ea0"
+      },
+      "community-v1/it_IT-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 9883,
+        "md5_digest": "9bf3327d954be0fa4240696f5f8caa69"
+      }
+    }
+  },
+  "it_IT-tiny_voca_m-medium": {
+    "key": "it_IT-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "it_IT",
+      "family": "it",
+      "region": "IT",
+      "name_native": "Italiano",
+      "name_english": "Italian",
+      "country_english": "Italy"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "OfficinePixel/vocina (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/vocina-it.onnx": {
+        "size_bytes": 6271933,
+        "md5_digest": "8475b54cc03cbff57c8dc3fa4d8f8ea0"
+      },
+      "community-v1/it_IT-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 9883,
+        "md5_digest": "ab3bc7c2e970dc8f5d7d1143df4b1b5a"
+      }
+    }
+  },
+  "vi_VN-tiny_voca_f-medium": {
+    "key": "vi_VN-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "vi_VN",
+      "family": "vi",
+      "region": "VN",
+      "name_native": "Tiếng Việt",
+      "name_english": "Vietnamese",
+      "country_english": "Vietnam"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices v0.2.4 (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/tiny-voca-vi.onnx": {
+        "size_bytes": 7365685,
+        "md5_digest": "99a31dc55fe6aba0b0a11147547ab79a"
+      },
+      "community-v1/vi_VN-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 2622,
+        "md5_digest": "608409a657e65f022e4df6fe694a1362"
+      }
+    }
+  },
+  "vi_VN-tiny_voca_m-medium": {
+    "key": "vi_VN-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "vi_VN",
+      "family": "vi",
+      "region": "VN",
+      "name_native": "Tiếng Việt",
+      "name_english": "Vietnamese",
+      "country_english": "Vietnam"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices v0.2.4 (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/tiny-voca-vi.onnx": {
+        "size_bytes": 7365685,
+        "md5_digest": "99a31dc55fe6aba0b0a11147547ab79a"
+      },
+      "community-v1/vi_VN-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 2620,
+        "md5_digest": "1632f9a8c1d7f801fc420f4c0d14e44c"
+      }
+    }
+  },
+  "vi_VN-tiny_voca_quynh_anh-medium": {
+    "key": "vi_VN-tiny_voca_quynh_anh-medium",
+    "name": "tiny_voca_quynh_anh",
+    "language": {
+      "code": "vi_VN",
+      "family": "vi",
+      "region": "VN",
+      "name_native": "Tiếng Việt",
+      "name_english": "Vietnamese",
+      "country_english": "Vietnam"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices v0.2.1 (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/tiny-voca-vi-quynh-anh.onnx": {
+        "size_bytes": 7363332,
+        "md5_digest": "9aab52f509dafed4fca8ab1daa32d903"
+      },
+      "community-v1/vi_VN-tiny_voca_quynh_anh-medium.onnx.json": {
+        "size_bytes": 2633,
+        "md5_digest": "a68a715620846f5b7f80655a2bd8340f"
+      }
+    }
+  },
+  "ja_JP-tiny_voca_f-medium": {
+    "key": "ja_JP-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "ja_JP",
+      "family": "ja",
+      "region": "JP",
+      "name_native": "日本語",
+      "name_english": "Japanese",
+      "country_english": "Japan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gachimoto/tiny-voca-ja (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/tiny-voca-ja.onnx": {
+        "size_bytes": 6277308,
+        "md5_digest": "2f3327a0c880c72fba5663adb2a6277d"
+      },
+      "community-v1/ja_JP-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 2680,
+        "md5_digest": "c9dbf504186eb68cc3907eb54ced3e4b"
+      }
+    },
+    "extra_files": {
+      "japanese.dic": {
+        "size_bytes": 13782160,
+        "md5_digest": "1e50526628fdbfe2c429e13deff1a8d9"
+      }
+    }
+  },
+  "ja_JP-tiny_voca_m-medium": {
+    "key": "ja_JP-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "ja_JP",
+      "family": "ja",
+      "region": "JP",
+      "name_native": "日本語",
+      "name_english": "Japanese",
+      "country_english": "Japan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gachimoto/tiny-voca-ja (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v1/tiny-voca-ja.onnx": {
+        "size_bytes": 6277308,
+        "md5_digest": "2f3327a0c880c72fba5663adb2a6277d"
+      },
+      "community-v1/ja_JP-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 2680,
+        "md5_digest": "200721dc384d8927bf06e70cc04cbdb4"
+      }
+    },
+    "extra_files": {
+      "japanese.dic": {
+        "size_bytes": 13782160,
+        "md5_digest": "1e50526628fdbfe2c429e13deff1a8d9"
       }
     }
   }

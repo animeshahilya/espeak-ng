@@ -25,8 +25,11 @@ public class TinyVocaTest {
     }
 
     private static PiperVoiceConfig config(String key, String file) throws Exception {
-        return PiperVoiceConfig.parse(key, new String(Files.readAllBytes(
-                Paths.get("test", "resources", file)), StandardCharsets.UTF_8));
+        return PiperVoiceConfig.parse(key, resource(file));
+    }
+
+    private static String resource(String file) throws Exception {
+        return new String(Files.readAllBytes(Paths.get("test", "resources", file)), StandardCharsets.UTF_8);
     }
 
     @Test
@@ -142,6 +145,71 @@ public class TinyVocaTest {
                 new long[] {1, 35, 82 | 1L << 16, 34, 21, 70, 3, 83, 3, 17, 51, 76, 54, 71 | 1L << 16, 34, 70, 5, 3, 70, 23, 19, 85, 30, 85, 41, 76 | 1L << 16, 52, 6, 2}},
             {"maˈjak ɪ tsˈɛntr, dʒˈɑs",
                 new long[] {1, 30, 70, 86 | 1L << 16, 21, 3, 77, 3, 36, 74 | 1L << 16, 31, 19, 32, 5, 3, 38, 71 | 1L << 16, 25, 6, 2}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+    }
+
+    /**
+     * Vietnamese (datmt24/pocket-voices): tone * 4 + place where stress goes, a gap before every
+     * syllable, also inside a word. Ids from scratch/voice-eval viet_front.py, the graded reader.
+     */
+    @Test
+    public void vietnameseReadsTonesAndSyllables() throws Exception {
+        final PiperVoiceConfig c = config("vi_VN-tiny_voca_f-medium", "tiny_voca_vi_f.onnx.json");
+        assertTrue(c.isSupported());
+        assertEquals("vi", c.espeakVoice);
+        final Object[][] cases = {
+            {"t̪ˈiɛɜŋ vˈiɛ6t̪, ɗˈɛ6p!",
+                new long[] {196609, 786447, 852009, 917531, 196611, 1572878, 1638441, 1703951, 196612, 1572881, 1638432, 1703965, 196615, 196610}},
+            {"fˈeɪsbʊk",
+                new long[] {196609, 262157, 327711, 393261, 393236, 196611, 262155, 327718, 393240, 196613, 196610}},
+            {"lˈyɔ kˈyɜɔ",
+                new long[] {196609, 262163, 327713, 393260, 196611, 786456, 852001, 917548, 196613, 196610}},
+            {"mˈo6t̪ tʃwˈiɛɜn",
+                new long[] {196609, 1572876, 1638439, 1703951, 196611, 786454, 852012, 852009, 917522, 196613, 196610}},
+            {"mˈyə2jnˈam bˈaː mˈyə7j",
+                new long[] {196609, 524300, 589866, 655405, 196611, 262162, 327717, 393228, 196611, 262155, 327716, 196611, 262156, 327722, 393261, 196613, 196610}},
+        };
+        for (Object[] t : cases) {
+            assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));
+        }
+        final List<Integer> starts = new ArrayList<>();
+        TinyVoca.ids("mˈyə2jnˈam bˈaː", c, starts);
+        assertEquals(Arrays.asList(1, 9), starts);
+        assertEquals("Lưo trữ, nghiên cứo, rượu, LƯo", TinyTonal.respell("Lưu trữ, nghiên cứu, rượu, LƯU"));
+        // Nothing to say is not sent to the model
+        assertTrue(!PiperEngine.hasSpeechIds(TinyVoca.ids("ˈ", c, null), c, PiperEngine.nonSpeechIds(c)));
+        assertTrue(PiperEngine.hasSpeechIds(TinyVoca.ids("ˈaː", c, null), c, PiperEngine.nonSpeechIds(c)));
+    }
+
+    /** Japanese (gachimoto/tiny-voca-ja): read with its dictionary (japanese.c), never without it. */
+    @Test
+    public void japaneseReadsWithItsDictionary() throws Exception {
+        final String json = resource("tiny_voca_ja_f.onnx.json");
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("ja_JP-tiny_voca_f-medium", json);
+        assertTrue(c.isSupported());
+        assertTrue(c.hasCompanions());
+        final java.io.File dir = new java.io.File("voice");
+        assertEquals(new java.io.File(dir, "japanese.dic").getPath(), c.reader(dir));
+        final org.json.JSONObject without = new org.json.JSONObject(json);
+        without.getJSONObject("tiny_voca").remove("files");
+        assertTrue(!PiperVoiceConfig.parse("ja_JP-x-medium", without.toString()).isSupported());
+        assertArrayEquals(new long[] {1, 21, 65587, 79, 82, 48, 62, 3, 37, 65598, 32, 48, 32, 51, 27, 76, 6, 2}, TinyVoca.ids("kˈæɴdʑioʊ jˈoʊmimæsɯᵝ", c, null));
+        assertArrayEquals(new long[] {1, 83, 65598, 62, 5, 3, 65584, 21, 48, 32, 51, 27, 76, 21, 51, 7, 2}, TinyVoca.ids("kʲˈoʊoʊ, ˈikimæsɯᵝkæ?", c, null));
+    }
+
+    /** Italian (OfficinePixel/vocina): a double consonant is written twice, ʎ and ɲ are long between vowels. */
+    @Test
+    public void italianDoublesLongConsonants() throws Exception {
+        final PiperVoiceConfig c = config("it_IT-tiny_voca_f-medium", "tiny_voca_it_f.onnx.json");
+        assertEquals("it", c.espeakVoice);
+        final Object[][] cases = {
+            {"impostatsiˈonɪ dˌella famˈiʎa",
+                new long[] {1, 45, 28, 17, 46, 25, 19, 42, 38, 38, 36, 65582, 29, 45, 3, 20, 131115, 32, 32, 42, 3, 23, 42, 28, 65581, 33, 33, 42, 6, 2}},
+            {"ˌoɲɲɪ messˈadʒːo",
+                new long[] {1, 131118, 30, 30, 45, 3, 28, 43, 25, 25, 65578, 41, 41, 46, 6, 2}},
         };
         for (Object[] t : cases) {
             assertArrayEquals((String) t[0], (long[]) t[1], TinyVoca.ids((String) t[0], c, null));

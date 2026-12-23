@@ -244,6 +244,16 @@ deleted to free space.
   7+ GB), 2 mid-range, 1 on low-RAM phones; `onTrimMemory` keeps only the
   current one. A failed load is not retried for 60 s. Loads (including the
   settings screen's test) all run on the one loader thread.
+- **Kitten's fold needs ONNX format** (2026-12-23): ONNX Runtime skips every
+  optimization, silently, for a model in ORT format, so `disable_quant_qdq` on
+  the compact `.ort` copy did nothing from 2.17 on: phrase / sentence first
+  audio 85/190 -> 155/285 ms on the Pixel 11 Pro. `ModelFiles.makeFoldable`
+  now re-saves that copy in ONNX format, in place and with no download (17 MB;
+  load ~0.3 s longer on the PC). The add-on opens the downloaded model itself
+  and keeps no copy. Guards: `KittenFoldDeviceTest`, and before every release
+  `voice-eval/engine_bench.py LABEL check`, which fails on a slower engine.
+  Tried on the PC and left out, no gain: `session.dynamic_block_base` = 4,
+  `session.set_denormal_as_zero`, `session.intra_op.allow_spinning` = 0.
 - **Engine speed check** (2026-11-30, `scratch/voice-eval engine_bench.py`):
   one voice per engine through the TTS framework (`EnglishVoicesDeviceTest`
   records request -> first audio -> done per item; the setup test now waits
@@ -518,6 +528,8 @@ deleted to free space.
   sets their best speaker IDs on both Android and NVDA (`natural.py`), and
   `PiperDownloads.sampleUrl()` / `nvda-addon/buildEngine.py` map pinned
   `rhasspy/piper-voices` entries to `rhasspy.github.io/piper-samples`.
+  Since 2026-12-23 these six and `ku_TR-kurmanci-medium` ship from `int8-v8`: 63-77 MB -> 17-27 MB
+  (ta, gu and af with `build_small.py --half-text`), same configs, log-mel 0.58-1.09 dB from the originals.
   `PiperVoiceStore.languageKey` bridges `cmn->zho` and `nob->nor` so direct
   Norwegian/Mandarin lookups hit kept natural voices.
 - **Lithuanian voices** (2026-11-16, `"phoneme_type": "lithuanian"`: rhasspy's
@@ -814,6 +826,33 @@ deleted to free space.
   lacks (graded with it, grade_1223_own.py): zh 18.0 vs Huayan 24.9, sa F 2.3 vs Vedant 4.2, te best
   1.5-8.9 vs Google 2.0; ja and Egyptian (its own eSpeak) not graded. uz: 86% either way, so
   either the voice or the judge fails; undecided. No usable licence: zh mix, ms.
+  **Community voices, 2026-12-23** (release `community-v1`, sherpa-onnx-respin-syspin
+  `build_community.py`, INT8 weights): it OfficinePixel/vocina v1.0 (Apache-2.0), fa
+  cyberali32112/tiny-ava v2 (CC BY 4.0), vi datmt24/pocket-voices v0.2.4 and v0.2.1 (Apache-2.0).
+  Italian and Persian read eSpeak's IPA through a `replace` table. Vietnamese needs tones:
+  `"tones"` in the `tiny_voca` block switches `TinyVoca.ids` to `TinyTonal.ids` (add-on:
+  `tiny_tonal_ids`), which cuts words into syllables and packs tone * 4 + place where stress goes;
+  the graph takes them apart again. Against the model's own text rules: 14,857 of 15,104 syllables
+  the same; most of the rest is iu/ưu, which eSpeak merges, so natural voices get "ưu" respelled
+  "ưo" (`TinyTonal.respell`, `tiny_tonal_text`; eSpeak's own speech keeps NVDA's). Graded as the app reads them
+  (scratch/voice-eval grade_community.py), round 1 Wikipedia / round 2 NVDA's user guide and
+  TalkBack's strings (corpus_reader.py): it F 3.9/3.1, M 4.8/3.1 vs Serena 7.3/4.8, Kitten Davide
+  5.7/6.1; fa Mana 19.4/12.4, Parisa 21.7/18.5 vs Ganji Adabi 21.4/20.9; vi M 31.6/36.2, F
+  32.0/36.2, Quynh Anh 33.1/40.1 vs vais1000 44.9/55.7 (lone Vietnamese words are too hard for this
+  judge: vais1000 100%; sentences 17-21 vs 26-30). Not better, not added: pl 10.2 vs mc_speech 9.7,
+  de 14.0 vs Kitten Lukas 9.6, vi TrucLy.
+  **Japanese, 2026-12-23** (same release): gachimoto/tiny-voca-ja, `tiny-voca-ja.onnx` (6.3 MB
+  INT8), voices `ja_JP-tiny_voca_f/m`. eSpeak reads no kanji, so `android/jni/jni/japanese.c`
+  (app and add-on) reads with `japanese.dic` (13.8 MB, 698,547 words), a companion file of the
+  voice (`tiny_voca.files`): word costs and readings from Open JTalk's dictionary, phrase joins and
+  counter changes learnt from Open JTalk itself (sherpa-onnx-respin-syspin
+  `build_japanese_dict.py`). The phonemizer takes its absolute path in place of an eSpeak voice's
+  name and maps it for each call (0.07 ms a sentence on a PC, nothing kept open); Latin words it
+  lacks go to eSpeak as English. A `ja` voice without the dictionary is refused. Against
+  pyopenjtalk-plus: sounds the same in 99.4% of 3000 sentences not learnt from, phrases too in
+  98.8%; numbers 99.9% / 90.6%, counters 99.8% / 98.0%. Heard by Whisper through the add-on, sounds
+  wrong: screen texts F 1.7% M 1.9%, sentences 2.6% / 2.2%, long ones 2.0% / 1.2%.
+  `JapaneseDeviceTest` checks it on a device.
   **RL10x Indic** (2026-12-08, keys `<code>-tiny_voca_indic-medium`, release
   `tinyindic-v1`): RL10x/tiny-voca-indic-30m (CC BY 4.0, trained on AI4Bharat Rasa,
   one female voice for each of 14 languages), one shared model `tiny-voca-indic.onnx`

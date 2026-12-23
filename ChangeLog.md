@@ -23,7 +23,11 @@ The espeak-ng project is a fork of the espeak project.
    *  New advanced option "Natural voices only" turns eSpeak off, for single letters too. eSpeak then reads only languages that have no natural voice, or steps in if a natural voice fails. It cannot be turned on while eSpeak is your default voice.
    *  The voice lists now start with the most accurate voices. For English the recommended voice is now tiny-voca, which is also small and quick.
    *  New tiny-voca voices, a woman and a man each, for French, Greek, Turkish, Urdu and Brazilian Portuguese. In our tests they are the most accurate voices for French, Greek, Turkish and Urdu.
+   *  New small voices for Italian and Persian (a woman and a man in Italian, two voices in Persian) and three for Vietnamese. In our tests they make fewer mistakes than the voices we had, most of all in Vietnamese.
+   *  New Japanese voices, a woman and a man. They read kanji, dates and counted things properly, and English words in between. Their dictionary (14 MB) downloads with the voice.
    *  Tiny-voca, Paradee and Pocket voices take less time to make speech, most of all in long text. Voices you already have update by themselves.
+   *  Smaller downloads: the Google voices for Afrikaans, Gujarati, Sinhala and Tamil, two Kurdish voices and the Arabic voice ClArTTS need about a third of the space. Voices you already have update by themselves.
+   *  Kitten voices start speaking sooner; they had become slower in 2.17. Voices you already have update by themselves.
    *  Added Natasha, a Russian voice. The Greek voice Rapunzelina is much clearer.
    *  Arabic voices Kareem and ClArTTS pronounce words much more accurately, start speaking sooner and use less memory. A small file downloads once for this.
    *  An imported Google voice for Kannada now says its "r" sounds correctly.
@@ -40,7 +44,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Text and symbols is shorter: text cleanup is one row of check boxes, and so are the options for brackets, quotes and repeated symbols.
    *  Both kinds of language detection are together under Mixed languages, Language detection.
    *  Settings search finds each option inside a list of check boxes by its name.
-   *  "Import voice or dictionary" now also takes natural voice files, and several files at once.
+   *  "Import voice or dictionary" now also takes natural voice files, and several voices at once: each file is matched to its settings file by name, and anything that could not be added is named with the reason.
 *  **Fixes**:
    *  One unusual letter, common in fancy text in posts, no longer garbles the rest of the sentence.
    *  In long paragraphs with dates, prices or web addresses, the highlighted word now matches the one being spoken.
@@ -63,6 +67,8 @@ The espeak-ng project is a fork of the espeak project.
    *  "Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off, as in the app.
    *  Indian natural voices say the point in numbers like 3.14.
    *  Has the same new and faster natural voices as the app.
+   *  Kitten voices take much less disk space.
+   *  Several voices can be imported at once.
 
 ### 2.18 (Android and NVDA add-on)
 

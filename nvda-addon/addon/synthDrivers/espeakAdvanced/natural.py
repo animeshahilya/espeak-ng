@@ -14,7 +14,9 @@ audio stays in native memory until it reaches the player as 16-bit PCM.
 No NVDA imports, so it runs from a plain 64-bit Python too (tests).
 """
 
+import contextlib
 import ctypes
+import glob
 import hashlib
 import json
 import math
@@ -293,7 +295,9 @@ class Config:
 		self.lead_in = c.get("lead_in", True)  # "lead_in": false - Sorani Vekol says lone words better without it
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
+		self.tones = tv.get("tones")  # tone languages (TinyTonal.java)
 		self.pitch_offset = float(tv.get("pitch_offset", 0.0))  # Tiny Vanya's per-token pitch
+		self.dictionary = "japanese.dic" if "japanese.dic" in (tv.get("files") or {}) else None  # reads kanji (japanese.c)
 		self.indic = tv.get("indic")  # RL10x Indic model's front end (TinyIndic.java)
 		# As TinyVoca.java: a config's own list, even empty, replaces English's
 		self.fallback = tv["fallback"] if isinstance(tv.get("fallback"), dict) else _TINY_VOCA_FALLBACK
@@ -848,6 +852,8 @@ class PiperVoice(Voice):
 					self.session = opener(self.nv, enc_tmp, threads, enc_ort, False)
 					self.decoder = opener(self.nv, dec_tmp, threads, dec_ort, False)
 					self.split = True
+					with contextlib.suppress(OSError):
+						os.remove(optimized_copy(model_path))  # the whole copy, from before the split
 					self._has_durations = len(self.session.outputs) > len(self.decoder.inputs)
 					return
 			except Exception:
@@ -1225,7 +1231,12 @@ class KittenVoice(Voice):
 	styles = None
 
 	def open(self, path, threads, fold=False):
-		return getattr(self, "_opener", Session)(self.nv, path, threads, optimized_copy(path), True)
+		# Straight from the model, with no saved copy: ONNX Runtime folds weights only in a
+		# model of its original format, and a folded copy took 67 MB of disk to save 0.1 s.
+		for old in glob.glob(glob.escape(path) + ".*.ort"):
+			with contextlib.suppress(OSError):
+				os.remove(old)
+		return getattr(self, "_opener", Session)(self.nv, path, threads, None, True)
 
 	def target_speed(self, speed):
 		return slow_above_normal(speed)
@@ -1283,6 +1294,8 @@ class ParadeeVoice(KittenVoice):
 		return Voice.open(self, path, threads, fold)
 
 	def chunks(self, text):
+		if self.config.tones:
+			text = tiny_tonal_text(text)
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
 
 	def ids(self, ipa):
@@ -1385,8 +1398,80 @@ def tiny_indic_ids(ipa, f, ids):
 	return tokens + [ids["$"][0]], nasal + [0]
 
 
+def _tonal_word(word, c, keys):
+	"""One eSpeak word -> its syllables, [([(phone, place)...], tone)...]; places: 0 onset, 1 vowel, 2 coda."""
+	plain, marks = "", []
+	# ɜː is the English vowel of "bird", ɜ alone a tone
+	for ch in word.replace("ˈ", "").replace("ˌ", "").replace("ɜː", "ɤ"):
+		if ch in c.tones:
+			marks.append((len(plain), c.tones[ch]))
+		else:
+			plain += ch
+	phones, i = [], 0  # (phone, where it starts in plain)
+	while i < len(plain):
+		used, sounds = next(((a, b) for a, b in c.replace if plain.startswith(a, i)), (None, None))
+		if used is None:
+			used = sounds = next((k for k in keys if plain.startswith(k, i)), "")
+		j = 0
+		while j < len(sounds):
+			k = next((k for k in keys if sounds.startswith(k, j)), None)
+			if k:
+				phones.append((k, i))
+			j += len(k) if k else 1
+		i += len(used) or 1
+	vowels = [n for n, (p, _) in enumerate(phones) if p[0] in "ieɛɯɤəauoɔ"]
+	if not vowels:
+		return [([(p, 0) for p, _ in phones], 1)] if phones else []
+	out, start = [], 0
+	for n, v in enumerate(vowels):
+		last = n + 1 == len(vowels)
+		end = len(phones) if last else vowels[n + 1]
+		to = len(plain) if last else phones[end][1]
+		if not last:  # the last consonant before the next vowel (and its w) starts that syllable
+			if end - 1 > v and phones[end - 1][0] == "w":
+				end -= 1
+			if end - 1 > v:
+				end -= 1
+		tone = next((t for at, t in marks if phones[v][1] < at <= to), 1)
+		out.append(([(p, 1 if m == v or m < v and p == "w" else 0 if m < v else 2)
+			for m, (p, _) in enumerate(phones[start:end], start)], tone))
+		start = end
+	return out
+
+
+def tiny_tonal_text(text):
+	"""eSpeak says ưu as iu ("lưu", save, like "liu"): written ưo it comes out as "yɔ", which the config makes ɯw."""
+	return re.sub("([ưứừửữựƯỨỪỬỮỰ])[uU]", r"\1o", text)
+
+
+def tiny_tonal_ids(ipa, c, keys, end_mark="."):
+	"""TinyTonal.java: tokens, and tone * 4 + place in the syllable where stress goes."""
+	tokens, extra = [c.ids["^"][0]], [3]
+	after_sound, last = False, ""
+	for word in ipa.split():
+		core = word.rstrip(",.?!;:")
+		for phones, tone in _tonal_word(core, c, keys):
+			if after_sound:
+				tokens.append(c.ids["<sp>"][0])
+				extra.append(3)
+			for p, place in phones:
+				tokens.append(c.ids[p][0])
+				extra.append(tone * 4 + place)
+			after_sound, last = True, ""
+		mark = word[len(core):len(core) + 1]
+		if mark and mark != last and mark in c.ids and len(tokens) > 1:
+			tokens.append(c.ids[mark][0])
+			extra.append(3)
+			after_sound, last = False, mark
+	if after_sound or len(tokens) == 1:
+		tokens.append((c.ids.get(end_mark) or c.ids["."])[0])
+		extra.append(3)
+	return tokens + [c.ids["$"][0]], extra + [3]
+
+
 class TinyVocaVoice(Voice):
 	max_model_speed = 1.25
+	reader = None  # an eSpeak voice, or the path of a dictionary (nv_phonemize)
 	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
 	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
 
@@ -1395,6 +1480,7 @@ class TinyVocaVoice(Voice):
 			# Before super(): its warm-up render already needs them.
 			self.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"),
 				key=len, reverse=True)
+			self.reader = files(config.dictionary) if config.dictionary else config.espeak_voice
 			super().__init__(nv, config, files, threads, opener=opener)
 		except BaseException:
 			try:
@@ -1416,10 +1502,14 @@ class TinyVocaVoice(Voice):
 		return speed * (pace[i - 1] + t * (pace[i] - pace[i - 1]))
 
 	def chunks(self, text):
-		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
+		if self.config.tones:
+			text = tiny_tonal_text(text)
+		return phoneme_chunks(self.nv, self.reader, text, cap=400)
 
 	def ids(self, ipa, end_mark="."):
 		c = self.config
+		if c.tones:
+			return tiny_tonal_ids(ipa, c, self.keys, end_mark)
 		s = ipa.strip()
 		if c.replace:
 			out, i = [], 0
@@ -2540,6 +2630,10 @@ def script_runs(text, lang, sensitivity="words", script_choices=None, letters_on
 	own = LANGUAGE_SCRIPT.get(base, "Latn")
 	extra = ALSO_WRITTEN_IN.get(base, ())
 	script_map = dict(SCRIPT_LANGUAGE)
+	if any(ord(ch) > 0x2FFF for ch in text):
+		# Kanji beside kana are Japanese, Hanja beside Hangul Korean (LanguageRuns.hanLanguage)
+		beside = {_script(ch) for ch in text}
+		script_map["Hani"] = "ja" if "Jpan" in beside else "ko" if "Hang" in beside else "zh"
 	if script_choices:
 		for sk, lv in script_choices.items():
 			if not lv:

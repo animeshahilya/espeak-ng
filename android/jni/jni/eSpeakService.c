@@ -46,6 +46,7 @@
 #include <zstd.h>
 #include <Log.h>
 
+#include "japanese.h"
 #include "piperPhonemizer.h"
 
 #define BUFFER_SIZE_IN_MILLISECONDS 80
@@ -806,8 +807,8 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
     return NULL;
   }
 
-  char *records = piper_phonemize(c_voice, c_text, 1, (int)tie);
-  if (records == NULL && DEBUG) LOGE("piper_phonemize failed for voice %s", c_voice);
+  char *records = natural_phonemize(c_voice, c_text, (int)tie);
+  if (records == NULL && DEBUG) LOGE("natural_phonemize failed for voice %s", c_voice);
   (*env)->ReleaseStringUTFChars(env, voice, c_voice);
   free(c_text);
   if (records == NULL) return NULL;

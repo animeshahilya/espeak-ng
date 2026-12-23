@@ -92,6 +92,7 @@ public final class PiperDownloads {
     public static final String EXTRA_CATALOG_ASSET = "piper/extra_voices.json";
     /** Release folders a Kitten voice's style pack may come from. */
     static final String KITTEN_RELEASE_PREFIX = "kitten-v";
+    static final String COMMUNITY_RELEASE_PREFIX = "community-v";
     /** Refetch the catalog after a week; a manual refresh is always possible. */
     public static final long CATALOG_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
 
@@ -1626,7 +1627,7 @@ public final class PiperDownloads {
 
     /**
      * Each installed voice's companion files (Pocket's decoder, tokenizer,
-     * metadata and voice state; Kitten's style pack), listed with their MD5s
+     * metadata and voice state; Kitten's style pack; the Japanese dictionary), listed with their MD5s
      * in its catalog-pinned config: fetched once into the shared store (any
      * network, MD5-checked) and linked into the voice folder, so a second
      * voice on the same model downloads only its own files. A voice with a
@@ -1654,7 +1655,8 @@ public final class PiperDownloads {
                         continue;
                     }
                     if (!isMd5(md5) || !isSafePath(path)
-                            || !(path.startsWith(POCKET_RELEASE_PREFIX) || path.startsWith(KITTEN_RELEASE_PREFIX))
+                            || !(path.startsWith(POCKET_RELEASE_PREFIX) || path.startsWith(KITTEN_RELEASE_PREFIX)
+                            || path.startsWith(COMMUNITY_RELEASE_PREFIX))
                             || !isSafeKey(e.getKey()) || e.getKey().indexOf('.') < 0) {
                         throw new IOException("Bad companion file entry " + e.getKey());
                     }

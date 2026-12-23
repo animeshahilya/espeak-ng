@@ -201,8 +201,7 @@ public final class ModelFiles {
      * Writes the optimized copy: encoder and decoder if the model splits,
      * else one alignment-enabled model. On any failure there is simply none.
      */
-    static void buildOptimized(File onnx, File optimized, File encoder, File decoder,
-                                       int threads, boolean foldWeights) {
+    static void buildOptimized(File onnx, File optimized, File encoder, File decoder, int threads) {
         final File dir = onnx.getParentFile();
         final File[] stale = dir.listFiles((d, n) -> staleBeforeOptimizing(n));
         if (stale != null) {
@@ -217,8 +216,8 @@ public final class ModelFiles {
         final File decoderSource = new File(dir, PiperModel.OPTIMIZED_PREFIX + "decoder.tmp");
         try {
             if (PiperSplit.split(onnx, encoderSource, decoderSource)
-                    && saveOptimized(encoderSource, encoder, threads, foldWeights)) {
-                if (saveOptimized(decoderSource, decoder, threads, foldWeights)) {
+                    && saveOptimized(encoderSource, encoder, threads, false)) {
+                if (saveOptimized(decoderSource, decoder, threads, false)) {
                     if (sharedEnc != null && !sharedEnc.isFile()) {
                         share(encoder, sharedEnc);
                         share(decoder, sharedDec);
@@ -239,7 +238,7 @@ public final class ModelFiles {
         final File aligned = new File(dir, PiperModel.OPTIMIZED_PREFIX + "aligned.tmp");
         try {
             if (saveOptimized(PiperAlignment.addDurationOutput(onnx, aligned) ? aligned : onnx, optimized,
-                    threads, foldWeights)) {
+                    threads, false)) {
                 if (sharedOpt != null && !sharedOpt.isFile()) {
                     share(optimized, sharedOpt);
                 }
@@ -252,7 +251,6 @@ public final class ModelFiles {
         }
     }
 
-    /** {@code source} graph-optimized into ONNX Runtime's format at {@code out}. */
     /**
      * Moves a freshly built file into the shared store and links it back, so
      * the real bytes live in the shared dir (kept while any voice of that
@@ -265,13 +263,49 @@ public final class ModelFiles {
         }
     }
 
+    /** Whether a model is in ONNX Runtime's own format, by its flatbuffer identifier (names can lie). */
+    static boolean isOrtFormat(File model) {
+        final byte[] head = new byte[8];
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(model))) {
+            in.readFully(head);
+        } catch (IOException e) {
+            return false;
+        }
+        return head[4] == 'O' && head[5] == 'R' && head[6] == 'T' && head[7] == 'M';
+    }
+
+    /**
+     * Turns an optimized copy into ONNX format, in place (in the shared store
+     * for a linked one). ONNX Runtime skips every optimization for a model in
+     * its own format, so {@link PiperModel#foldWeights} did nothing there and
+     * Kitten unpacked its weights on every run (2.17 and 2.18: a phrase took
+     * 155 ms instead of 85 on a Pixel 11 Pro). On failure the copy stays as
+     * it is: slower, but it speaks.
+     */
+    static void makeFoldable(File optimized, int threads) {
+        if (!isOrtFormat(optimized)) {
+            return;
+        }
+        try {
+            final File real = optimized.getCanonicalFile();
+            saveOptimized(real, real, threads, false, "ONNX");
+        } catch (IOException e) {
+            android.util.Log.w(TAG, "No foldable copy of " + optimized, e);
+        }
+    }
+
+    /** {@code source} graph-optimized into ONNX Runtime's format at {@code out}. */
     static boolean saveOptimized(File source, File out, int threads, boolean foldWeights) {
+        return saveOptimized(source, out, threads, foldWeights, "ORT");
+    }
+
+    private static boolean saveOptimized(File source, File out, int threads, boolean foldWeights, String format) {
         final File partial = new File(out.getParentFile(), out.getName() + ".tmp");
         try (OrtSession.SessionOptions options = PiperModel.options(threads)) {
             PiperModel.foldWeights(options, foldWeights);
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             options.setOptimizedModelFilePath(partial.getAbsolutePath());
-            options.addConfigEntry("session.save_model_format", "ORT");
+            options.addConfigEntry("session.save_model_format", format);
             PiperModel.env().createSession(source.getAbsolutePath(), options).close();
             if (partial.renameTo(out)) {
                 return true;
