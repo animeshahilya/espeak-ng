@@ -1,9 +1,9 @@
 {
-  "versionCode": 43,
-  "versionName": "2.18",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.18/espeak-ng-2.18.apk",
-  "sha256": "49e94850a82ccde473147512b09e858783e75ad5bcdee59046341c1ca2ec855d",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.18/espeak-ng-2.18.apk",
-  "snapdragonSha256": "49e94850a82ccde473147512b09e858783e75ad5bcdee59046341c1ca2ec855d",
-  "notes": "New natural voices for English, Russian and Telugu, clearer Welsh and Serbian voices, import of tiny-voca and Kitten TTS 2 voices, and no more silence or clicks when a natural voice cannot read something."
+  "versionCode": 44,
+  "versionName": "2.19",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.19/espeak-ng-2.19.apk",
+  "sha256": "5d285f6a5acbca2529984f6c30db53b6ecab996cacce8cdf70fc57b188e04059",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.19/espeak-ng-2.19.apk",
+  "snapdragonSha256": "5d285f6a5acbca2529984f6c30db53b6ecab996cacce8cdf70fc57b188e04059",
+  "notes": "Settings in Hindi, new Japanese voices and new small voices for eight more languages, faster and smaller natural voices, easier swiping with TalkBack, shorter voice lists, and many fixes for names, numbers and long text."
 }
