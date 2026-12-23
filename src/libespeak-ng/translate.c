@@ -320,6 +320,7 @@ static int TranslateWordWithBounds(Translator *tr, char *word_start, WORD_TAB *w
 	char *phonemes = words_phonemes;
 
 
+	RestoreYo(tr, word_start);
 	int flags = TranslateWord3(tr, word_start, wtab, wtab_remaining, word_out, &any_stressed_words, current_alphabet, word_phonemes, sizeof(word_phonemes));
 	if (flags & FLAG_TEXTMODE && word_out) {
 		// Ensure that start of word rules match with the replaced text,

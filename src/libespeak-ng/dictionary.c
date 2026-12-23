@@ -241,10 +241,140 @@ ESPEAK_API void espeak_SetDictionaryReader(espeak_DICTIONARY_READER reader)
 // merged, so NVDA's eSpeak doesn't read that way yet. Off by default.
 static int LoadDictionaryFile(Translator *tr, const char *name, const char *file, int no_error);
 
+// Fork, Russian with better pronunciation on: words that must have ё but are
+// usually typed with е ("ru-yo_dict", made by android/tools/build_ru_yo.py,
+// which describes the format). Both letters take two bytes, so a word is
+// corrected in place and word positions stay right.
+#define YE 6
+#define YO 33
+#define YO_MAX 64
+static unsigned char *yo_table = NULL;
+static int yo_size = 0;
+
+static int YoNumber(int at)
+{
+	return yo_table[at] | (yo_table[at+1] << 8) | (yo_table[at+2] << 16) | ((yo_table[at+3] & 0x7f) << 24);
+}
+
+static void LoadYoTable(void)
+{
+	char fname[N_PATH_BUF];
+	int size;
+	char *data = NULL;
+
+	if (yo_table != NULL)
+		return;
+	snprintf(fname, sizeof(fname), "%s%cru-yo_dict", path_home, PATHSEP);
+	size = GetFileLength(fname);
+	if (size > 0) {
+		FILE *f = fopen(fname, "rb");
+		if (f == NULL)
+			return;
+		if ((data = malloc(size)) != NULL)
+			size = fread(data, 1, size, f);
+		fclose(f);
+	} else if (dictionary_reader != NULL)
+		data = dictionary_reader("ru-yo", &size);
+	if (data == NULL)
+		return;
+	yo_table = (unsigned char *)data;
+	yo_size = size;
+	if ((size < 13) || (memcmp(data, "YO1", 4) != 0) || (YoNumber(4) <= 0) || (YoNumber(4) > (size - 8) / 4)) {
+		free(yo_table);
+		yo_table = NULL;
+	}
+}
+
+// The table's next word into entry, which holds the one before (*len 0 at a block's start).
+static bool NextYoWord(int *at, unsigned char *entry, int *len)
+{
+	if ((*at < 0) || (*at >= yo_size) || (yo_table[*at] < 0x40) || (yo_table[*at] - 0x40 > *len))
+		return false;
+	*len = yo_table[(*at)++] - 0x40;
+	while ((*at < yo_size) && (yo_table[*at] > 0) && (yo_table[*at] < 0x40)) {
+		if (*len >= YO_MAX)
+			return false;
+		entry[(*len)++] = yo_table[(*at)++];
+	}
+	return true;
+}
+
+// The table's order, where ё sorts as е.
+static int CompareYo(const unsigned char *entry, int len, const unsigned char *key, int n)
+{
+	for (int i = 0; (i < len) && (i < n); i++) {
+		int c = (entry[i] == YO) ? YE : entry[i];
+		if (c != key[i])
+			return c - key[i];
+	}
+	return len - n;
+}
+
+void RestoreYo(Translator *tr, char *word)
+{
+	unsigned char key[YO_MAX];
+	unsigned char entry[YO_MAX];
+	unsigned char *w = (unsigned char *)word;
+	int n = 0;
+	int at;
+	int len;
+	bool any = false;
+
+	if ((yo_table == NULL) || !(option_wavegen_flags & OPTION_BETTER_PRONUNCIATION) || (strcmp(tr->dictionary_name, "ru") != 0))
+		return;
+
+	for (; (w[n*2] != 0) && (w[n*2] != ' '); n++) {
+		int c;
+		if (n >= (int)sizeof(key))
+			return;
+		if ((w[n*2] == 0xd0) && (w[n*2+1] >= 0xb0) && (w[n*2+1] <= 0xbf))
+			c = w[n*2+1] - 0xb0 + 1;
+		else if ((w[n*2] == 0xd1) && (w[n*2+1] >= 0x80) && (w[n*2+1] <= 0x8f))
+			c = w[n*2+1] - 0x80 + 17;
+		else
+			return; // another letter, or it already has a ё
+		any |= (c == YE);
+		key[n] = c;
+	}
+	if (!any)
+		return;
+
+	// The last block whose first word is not after this one, then its words in turn.
+	int first = 0;
+	int last = YoNumber(4) - 1;
+	while (first < last) {
+		int mid = (first + last + 1) / 2;
+		at = YoNumber(8 + mid*4);
+		len = 0;
+		if (NextYoWord(&at, entry, &len) && (CompareYo(entry, len, key, n) <= 0))
+			first = mid;
+		else
+			last = mid - 1;
+	}
+	at = YoNumber(8 + first*4);
+	len = 0;
+	while (NextYoWord(&at, entry, &len)) {
+		int order = CompareYo(entry, len, key, n);
+		if (order > 0)
+			return;
+		if (order == 0) {
+			for (int i = 0; i < n; i++) {
+				if (entry[i] == YO) {
+					w[i*2] = 0xd1;
+					w[i*2+1] = 0x91;
+				}
+			}
+			return;
+		}
+	}
+}
+
 int LoadDictionary(Translator *tr, const char *name, int no_error)
 {
 	if (name == NULL || tr == NULL)
 		return 1;
+	if ((option_wavegen_flags & OPTION_BETTER_PRONUNCIATION) && (strcmp(name, "ru") == 0))
+		LoadYoTable();
 	if ((option_wavegen_flags & OPTION_BETTER_PRONUNCIATION) && (strlen(name) < sizeof(tr->dictionary_name))) {
 		char better[sizeof(tr->dictionary_name) + 8];
 		snprintf(better, sizeof(better), "%s-better", name);

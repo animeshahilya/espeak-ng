@@ -78,6 +78,21 @@ public class DictionaryAssetsDeviceTest {
         android.util.Log.i("DictionaryAssets", "dictionary load (median): " + log);
     }
 
+    /** Better pronunciation reads Russian typed with е for ё from ru-yo_dict, which is in the APK too. */
+    @Test
+    public void russianYoComesBackWithBetterPronunciation() {
+        final String typed = mEngine.phonemizeForPiper("ru", "зеленый самолет");
+        final String right = mEngine.phonemizeForPiper("ru", "зелёный самолёт");
+        org.junit.Assert.assertNotEquals(right, typed);
+        try {
+            mEngine.Options.setValue(2);
+            assertEquals(right, mEngine.phonemizeForPiper("ru", "зеленый самолет"));
+        } finally {
+            mEngine.Options.setValue(0);
+        }
+        assertEquals(typed, mEngine.phonemizeForPiper("ru", "зеленый самолет"));
+    }
+
     @Test
     public void noDictionaryIsCopiedIntoAppStorage() {
         final File[] dicts = CheckVoiceData.getDataPath(mContext).listFiles((d, n) -> n.endsWith("_dict"));

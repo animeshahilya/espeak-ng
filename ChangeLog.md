@@ -22,6 +22,9 @@ The espeak-ng project is a fork of the espeak project.
    *  New "Voice engines" choice: turn off the kinds of voices you do not want, and the download list gets shorter. Nothing is removed, and voices you already have keep speaking.
    *  New advanced option "Natural voices only" turns eSpeak off, for single letters too. eSpeak then reads only languages that have no natural voice, or steps in if a natural voice fails. It cannot be turned on while eSpeak is your default voice.
    *  The voice lists now start with the most accurate voices. For English the recommended voice is now tiny-voca, which is also small and quick.
+   *  New tiny-voca voices, a woman and a man each, for French, Greek, Turkish, Urdu and Brazilian Portuguese. In our tests they are the most accurate voices for French, Greek, Turkish and Urdu.
+   *  Tiny-voca, Paradee and Pocket voices take less time to make speech, most of all in long text. Voices you already have update by themselves.
+   *  Added Natasha, a Russian voice. The Greek voice Rapunzelina is much clearer.
    *  Arabic voices Kareem and ClArTTS pronounce words much more accurately, start speaking sooner and use less memory. A small file downloads once for this.
    *  An imported Google voice for Kannada now says its "r" sounds correctly.
    *  Indian languages: a pause is no longer lost when there is no space after the full stop.
@@ -31,7 +34,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Read Hinglish: names and English phrases stay in the English voice, and a first name and surname are read by the same voice.
 *  **Languages**:
    *  The app's settings are now in Hindi.
-   *  Better pronunciation now also covers French, Turkish and Oromo.
+   *  Better pronunciation now also covers French, Turkish, Oromo and Russian. In Russian it reads words typed with е instead of ё properly, like самолет and елка.
    *  Newer symbol names and letter descriptions from NVDA, with more languages covered.
 *  **Settings**:
    *  Text and symbols is shorter: text cleanup is one row of check boxes, and so are the options for brackets, quotes and repeated symbols.
@@ -59,6 +62,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Has the same speech fixes, including names, Kannada and missing pauses, and is safer with very long names and words.
    *  "Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off, as in the app.
    *  Indian natural voices say the point in numbers like 3.14.
+   *  Has the same new and faster natural voices as the app.
 
 ### 2.18 (Android and NVDA add-on)
 

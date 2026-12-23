@@ -176,6 +176,14 @@ foreach(_dict_name ${_better_names})
   )
 endforeach()
 
+# Russian words with ё, for Better pronunciation (android/tools/build_ru_yo.py)
+add_custom_command(
+  OUTPUT "${DATA_DIST_DIR}/ru-yo_dict"
+  COMMAND ${CMAKE_COMMAND} -E copy "${DICT_SRC_DIR}/better/ru-yo.bin" "${DATA_DIST_DIR}/ru-yo_dict"
+  DEPENDS "${DICT_SRC_DIR}/better/ru-yo.bin"
+)
+list(APPEND _dict_targets "${DATA_DIST_DIR}/ru-yo_dict")
+
 add_custom_target(
   data ALL
   DEPENDS

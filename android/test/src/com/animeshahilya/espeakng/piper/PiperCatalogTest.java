@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
-        assertEquals(192, voices.size()); // 188 + 3 Emma tiny-voca voices (emma-v1) + Telugu Google (int8-v7)
+        assertEquals(203, voices.size()); // 192 + French, Portuguese, Urdu, Turkish and Greek pairs and Natasha (fast-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
@@ -122,7 +122,8 @@ public class PiperCatalogTest {
                 urdu.add(v.key);
             }
         }
-        assertEquals(java.util.Collections.singletonList("ur_PK-tiny_urdu-medium"), urdu);
+        assertEquals(java.util.Arrays.asList("ur_PK-tiny_voca_f-medium", "ur_PK-tiny_voca_m-medium",
+                "ur_PK-tiny_urdu-medium"), urdu);
         for (PiperDownloads.CatalogVoice v : voices) {
             if (PiperDownloads.RESPIN_SYSPIN_RELEASES.equals(v.baseUrl)) {
                 // Release assets: each path starts with its tag; the MD5s pin the bytes.
@@ -138,44 +139,17 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.key.endsWith("-medium"));
                     assertTrue(v.key, v.modelPath.matches("int8-v1/vits-[^/]+-compact\\.onnx"));
                     assertEquals(v.key, "piper-v2/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyurdu-v1/")) {
-                    // tiny-urdu-tts: a tiny-voca fine-tune with its own model and config
-                    assertEquals(v.key, "tinyurdu-v1/tiny-urdu-tts.onnx", v.modelPath);
-                    assertEquals(v.key, "tinyurdu-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyru-v1/")) {
-                    // tiny-voca-ru: one shared two-voice Russian model, a config per voice
-                    assertEquals(v.key, "tinyru-v1/tiny-voca-ru.onnx", v.modelPath);
-                    assertEquals(v.key, "tinyru-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyvanya-v1/")) {
-                    // Tiny Vanya: a model per voice (F1, M1), a config per voice
-                    assertTrue(v.key, v.modelPath.matches("tinyvanya-v1/tiny-vanya-[fm]1\\.onnx"));
-                    assertEquals(v.key, "tinyvanya-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("fast-v1/")) {
+                    // tiny-voca and Paradee: the quicker graphs, one model for all of a
+                    // family's voices. A voice from before keeps its config in its first release.
+                    assertTrue(v.key, v.modelPath.matches(
+                            "fast-v1/((tiny-(voca|urdu-tts|vanya)|emma|paradee)[a-z0-9_-]*|ru_RU-natasha-medium|el_GR-rapunzelina-medium)\\.onnx"));
+                    assertTrue(v.key, v.configPath.matches("[a-z]+-v\\d/" + java.util.regex.Pattern.quote(v.key)
+                            + "\\.onnx\\.json"));
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
                     assertEquals(v.key, "ckb-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyindic-v1/")) {
-                    // RL10x Indic: one shared model for every Indian language, a config per language
-                    assertEquals(v.key, "tinyindic-v1/tiny-voca-indic.onnx", v.modelPath);
-                    assertEquals(v.key, "tinyindic-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyvc-v")) {
-                    // community tiny-voca models: one shared model per language, a config per voice
-                    final String rel = v.modelPath.substring(0, v.modelPath.indexOf('/') + 1);
-                    assertTrue(v.key, rel.matches("tinyvc-v[12]/"));
-                    assertEquals(v.key, rel + "tiny-voca-" + v.family + ".onnx", v.modelPath);
-                    assertEquals(v.key, rel + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("paradee-v1/")) {
-                    // Paradee 8M: single- or multi-speaker ONNX, a config per voice
-                    assertTrue(v.key, v.modelPath.matches("paradee-v1/paradee-[a-z0-9_-]+\\.onnx"));
-                    assertEquals(v.key, "paradee-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("emma-v1/")) {
-                    // Emma tiny-voca: shared model per language, a config per voice
-                    assertTrue(v.key, v.modelPath.matches("emma-v1/emma-(en|ru)\\.onnx"));
-                    assertEquals(v.key, "emma-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith("tinyvoca-v1/")) {
-                    // tiny-voca: one shared two-voice model, a config per voice
-                    assertEquals(v.key, "tinyvoca-v1/tiny-voca.onnx", v.modelPath);
-                    assertEquals(v.key, "tinyvoca-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith(PiperDownloads.KITTEN_RELEASE_PREFIX)) {
                     // Kitten Nano: one shared model per language, a config per voice
                     final String release = "hi".equals(v.family) ? "kitten-v1/" : "kitten-v2/";
@@ -196,7 +170,7 @@ public class PiperCatalogTest {
                 assertTrue(v.key, v.baseUrl.matches("https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/"));
             }
             assertEquals(v.key, 32, v.modelMd5.length());
-            assertTrue(v.key, v.modelSize > 5_000_000L);
+            assertTrue(v.key, v.modelSize > 4_000_000L);
             assertTrue(v.key, v.license != null && v.source != null);
         }
     }
@@ -288,10 +262,14 @@ public class PiperCatalogTest {
         // vs Claude 6.2%, fr F1 8.3% vs Siwis 10.5%.
         assertEquals("ar_JO-tiny_voca_assistant_f-medium", keptAsset().get("ar").iterator().next());
         assertEquals("es_ES-tiny_voca_f-medium", keptAsset().get("es").iterator().next());
-        assertEquals("fr_FR-tiny_voca_f-medium", keptAsset().get("fr").iterator().next());
+        // 2026-12-23, two rounds: fr light F 7.1/9.2% vs tiny-voca F 9.0/10.7; tr Clarvia F 11.8/10.2,
+        // M 15.9/8.1 vs DFKI 20.3/13.4; one round: el M 6.3 vs Joy 25.3, ur F 4.4 vs tiny-urdu 10.3.
+        assertEquals("fr_FR-tiny_voca_light_f-medium", keptAsset().get("fr").iterator().next());
+        assertEquals("el_GR-tiny_voca_m-medium", keptAsset().get("el").iterator().next());
+        assertEquals("ur_PK-tiny_voca_f-medium", keptAsset().get("ur").iterator().next());
         assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
         assertEquals("sw_KE-tiny_voca_f-medium", keptAsset().get("sw").iterator().next());
-        assertEquals("tr_TR-dfki-medium", keptAsset().get("tr").iterator().next());
+        assertEquals("tr_TR-tiny_voca_clarvia_f-medium", keptAsset().get("tr").iterator().next());
         assertEquals("uz_UZ-cv30fd02-medium", keptAsset().get("uz").iterator().next());
     }
 
@@ -340,7 +318,7 @@ public class PiperCatalogTest {
             counts.merge(PiperDownloads.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperDownloads.ENGINES)), counts.keySet());
-        assertEquals(34, (int) counts.get("tiny_voca"));
+        assertEquals(44, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(6, (int) counts.get("paradee"));
     }

@@ -17,3 +17,4 @@ phsource/* text eol=lf
 *.png binary
 *.jpg binary
 *.ico binary
+*.bin binary

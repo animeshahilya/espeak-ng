@@ -1339,13 +1339,13 @@
     "source": "rhasspy/piper-voices (INT8: animeshahilya)",
     "license": "CC0",
     "files": {
-      "int8-v1/el_GR-rapunzelina-medium.onnx": {
-        "size_bytes": 16361382,
-        "md5_digest": "793343643a774d81862936a739bc580f"
+      "fast-v1/el_GR-rapunzelina-medium.onnx": {
+        "size_bytes": 16632978,
+        "md5_digest": "7c481e7db15b83215d953ee0576538b1"
       },
-      "int8-v1/el_GR-rapunzelina-medium.onnx.json": {
-        "size_bytes": 4973,
-        "md5_digest": "ba83ba13667e14e2f97fbc9d950f9583"
+      "fast-v1/el_GR-rapunzelina-medium.onnx.json": {
+        "size_bytes": 6119,
+        "md5_digest": "6e3a0c63ff91c4de5ccf9f162fdc0354"
       }
     }
   },
@@ -2824,9 +2824,9 @@
     "source": "zafar205/tiny-urdu-tts (tiny-voca fine-tuned on UrduTTS)",
     "license": "Apache-2.0 (training data UrduTTS: CC BY-NC 4.0)",
     "files": {
-      "tinyurdu-v1/tiny-urdu-tts.onnx": {
-        "size_bytes": 21428761,
-        "md5_digest": "6e7e6fd4bceecf15661f1943abe6b49f"
+      "fast-v1/tiny-urdu-tts.onnx": {
+        "size_bytes": 19781280,
+        "md5_digest": "a08b2ab990b5d794b1e5519fd5ed1f50"
       },
       "tinyurdu-v1/ur_PK-tiny_urdu-medium.onnx.json": {
         "size_bytes": 3516,
@@ -3202,9 +3202,9 @@
     "source": "n4ze3m/tiny-voca (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvoca-v1/tiny-voca.onnx": {
-        "size_bytes": 21394879,
-        "md5_digest": "111756ec428107e84d2016afbc642f08"
+      "fast-v1/tiny-voca.onnx": {
+        "size_bytes": 19747398,
+        "md5_digest": "58a1ba0fd8e6f92b9a674e6cab9531bb"
       },
       "tinyvoca-v1/en_US-tiny_voca_f2-medium.onnx.json": {
         "size_bytes": 2308,
@@ -3229,9 +3229,9 @@
     "source": "n4ze3m/tiny-voca (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvoca-v1/tiny-voca.onnx": {
-        "size_bytes": 21394879,
-        "md5_digest": "111756ec428107e84d2016afbc642f08"
+      "fast-v1/tiny-voca.onnx": {
+        "size_bytes": 19747398,
+        "md5_digest": "58a1ba0fd8e6f92b9a674e6cab9531bb"
       },
       "tinyvoca-v1/en_US-tiny_voca_m2-medium.onnx.json": {
         "size_bytes": 2308,
@@ -4384,9 +4384,9 @@
     "source": "egnch/tiny-voca-ru (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0 (training data egnch/tiny-voca-ru-dataset: CC BY 4.0)",
     "files": {
-      "tinyru-v1/tiny-voca-ru.onnx": {
-        "size_bytes": 8021370,
-        "md5_digest": "a424d9d254e2e8ff91f774cc0bca2838"
+      "fast-v1/tiny-voca-ru.onnx": {
+        "size_bytes": 6374346,
+        "md5_digest": "6ede5e76fefd673bbd7f4a39b4a25924"
       },
       "tinyru-v1/ru_RU-tiny_voca_f-medium.onnx.json": {
         "size_bytes": 2281,
@@ -4411,9 +4411,9 @@
     "source": "egnch/tiny-voca-ru (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0 (training data egnch/tiny-voca-ru-dataset: CC BY 4.0)",
     "files": {
-      "tinyru-v1/tiny-voca-ru.onnx": {
-        "size_bytes": 8021370,
-        "md5_digest": "a424d9d254e2e8ff91f774cc0bca2838"
+      "fast-v1/tiny-voca-ru.onnx": {
+        "size_bytes": 6374346,
+        "md5_digest": "6ede5e76fefd673bbd7f4a39b4a25924"
       },
       "tinyru-v1/ru_RU-tiny_voca_m-medium.onnx.json": {
         "size_bytes": 2281,
@@ -4438,9 +4438,9 @@
     "source": "marcosmaceo/tiny-voca-es (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-es.onnx": {
-        "size_bytes": 8006452,
-        "md5_digest": "b793b75f8c4b3930e2b6702fd13c7f2a"
+      "fast-v1/tiny-voca-es.onnx": {
+        "size_bytes": 6359351,
+        "md5_digest": "914b50b4bedb597126611e12902fc4e5"
       },
       "tinyvc-v1/es_ES-tiny_voca_f-medium.onnx.json": {
         "size_bytes": 1986,
@@ -4465,9 +4465,9 @@
     "source": "marcosmaceo/tiny-voca-es (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-es.onnx": {
-        "size_bytes": 8006452,
-        "md5_digest": "b793b75f8c4b3930e2b6702fd13c7f2a"
+      "fast-v1/tiny-voca-es.onnx": {
+        "size_bytes": 6359351,
+        "md5_digest": "914b50b4bedb597126611e12902fc4e5"
       },
       "tinyvc-v1/es_ES-tiny_voca_m-medium.onnx.json": {
         "size_bytes": 1986,
@@ -4492,9 +4492,9 @@
     "source": "DanielSuncost/tiny-voca-fr (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-fr.onnx": {
-        "size_bytes": 7993757,
-        "md5_digest": "54c7717213419b95a19f6c6fe81bfe21"
+      "fast-v1/tiny-voca-fr.onnx": {
+        "size_bytes": 6355312,
+        "md5_digest": "950f497cbf7b562ea61ab29f306e082f"
       },
       "tinyvc-v1/fr_FR-tiny_voca_f-medium.onnx.json": {
         "size_bytes": 1859,
@@ -4519,9 +4519,9 @@
     "source": "DanielSuncost/tiny-voca-fr (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-fr.onnx": {
-        "size_bytes": 7993757,
-        "md5_digest": "54c7717213419b95a19f6c6fe81bfe21"
+      "fast-v1/tiny-voca-fr.onnx": {
+        "size_bytes": 6355312,
+        "md5_digest": "950f497cbf7b562ea61ab29f306e082f"
       },
       "tinyvc-v1/fr_FR-tiny_voca_m-medium.onnx.json": {
         "size_bytes": 1859,
@@ -4546,9 +4546,9 @@
     "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-en.onnx": {
-        "size_bytes": 8001078,
-        "md5_digest": "e11c04b392abeb9143694db58044c7d2"
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
       },
       "tinyvc-v1/en_US-tiny_voca_assistant_m-medium.onnx.json": {
         "size_bytes": 2370,
@@ -4573,9 +4573,9 @@
     "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-en.onnx": {
-        "size_bytes": 8001078,
-        "md5_digest": "e11c04b392abeb9143694db58044c7d2"
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
       },
       "tinyvc-v1/en_US-tiny_voca_story_f-medium.onnx.json": {
         "size_bytes": 2370,
@@ -4600,9 +4600,9 @@
     "source": "oddadmix/tiny-voca-arabic-v2.1 (trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-ar.onnx": {
-        "size_bytes": 7995359,
-        "md5_digest": "f01e7b10edeba4d4daf8602698279db9"
+      "fast-v1/tiny-voca-ar.onnx": {
+        "size_bytes": 6347850,
+        "md5_digest": "faa6158bed59ba2b55a851cc53831a72"
       },
       "tinyvc-v1/ar_JO-tiny_voca_assistant_f-medium.onnx.json": {
         "size_bytes": 2534,
@@ -4627,9 +4627,9 @@
     "source": "oddadmix/tiny-voca-arabic-v2.1 (trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-ar.onnx": {
-        "size_bytes": 7995359,
-        "md5_digest": "f01e7b10edeba4d4daf8602698279db9"
+      "fast-v1/tiny-voca-ar.onnx": {
+        "size_bytes": 6347850,
+        "md5_digest": "faa6158bed59ba2b55a851cc53831a72"
       },
       "tinyvc-v1/ar_JO-tiny_voca_story_m-medium.onnx.json": {
         "size_bytes": 2533,
@@ -4654,9 +4654,9 @@
     "source": "oddadmix/tiny-voca-arabic-v2.1 (trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v1/tiny-voca-ar.onnx": {
-        "size_bytes": 7995359,
-        "md5_digest": "f01e7b10edeba4d4daf8602698279db9"
+      "fast-v1/tiny-voca-ar.onnx": {
+        "size_bytes": 6347850,
+        "md5_digest": "faa6158bed59ba2b55a851cc53831a72"
       },
       "tinyvc-v1/ar_JO-tiny_voca_story_f-medium.onnx.json": {
         "size_bytes": 2533,
@@ -4681,9 +4681,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/hi_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5672,
@@ -4708,9 +4708,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/te_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5674,
@@ -4735,9 +4735,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/ta_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5670,
@@ -4762,9 +4762,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/kn_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5671,
@@ -4789,9 +4789,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/ml_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5677,
@@ -4816,9 +4816,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/gu_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5679,
@@ -4843,9 +4843,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/mr_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5673,
@@ -4870,9 +4870,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/pa_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5676,
@@ -4897,9 +4897,9 @@
     "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
     "license": "CC-BY-4.0",
     "files": {
-      "tinyindic-v1/tiny-voca-indic.onnx": {
-        "size_bytes": 31360791,
-        "md5_digest": "528adfcf8790458937909aca5c0195f7"
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
       },
       "tinyindic-v1/bn_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5696,
@@ -4924,9 +4924,9 @@
     "source": "region23/tiny-vanya (trained on Qwen3-TTS speech)",
     "license": "OpenRAIL (Dialogs; use restrictions apply), code Apache-2.0",
     "files": {
-      "tinyvanya-v1/tiny-vanya-f1.onnx": {
-        "size_bytes": 41889246,
-        "md5_digest": "448946ac1107f9c94661e2c724858eb0"
+      "fast-v1/tiny-vanya-f1.onnx": {
+        "size_bytes": 41854614,
+        "md5_digest": "2b368fa43d3cb248cf0e4f03bb5e8ba5"
       },
       "tinyvanya-v1/ru_RU-tiny_vanya_f-medium.onnx.json": {
         "size_bytes": 3496,
@@ -4951,9 +4951,9 @@
     "source": "region23/tiny-vanya (trained on Qwen3-TTS speech)",
     "license": "OpenRAIL (Dialogs; use restrictions apply), code Apache-2.0",
     "files": {
-      "tinyvanya-v1/tiny-vanya-m1.onnx": {
-        "size_bytes": 41889579,
-        "md5_digest": "3ef30f7b755a319ee4c6374db88b313f"
+      "fast-v1/tiny-vanya-m1.onnx": {
+        "size_bytes": 41854894,
+        "md5_digest": "cbc75be69df591842dc2621bcf5c15b5"
       },
       "tinyvanya-v1/ru_RU-tiny_vanya_m-medium.onnx.json": {
         "size_bytes": 3496,
@@ -5032,9 +5032,9 @@
     "source": "joserui/tiny-voca-pt-pt (v2.1.1)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v2/tiny-voca-pt.onnx": {
-        "size_bytes": 16589024,
-        "md5_digest": "96dc7280d8a0e8f155253fdeaffbee94"
+      "fast-v1/tiny-voca-pt.onnx": {
+        "size_bytes": 15234531,
+        "md5_digest": "28994972b236ea0a114a11a8ffe54194"
       },
       "tinyvc-v2/pt_PT-tiny_voca_f07-medium.onnx.json": {
         "size_bytes": 1931,
@@ -5059,9 +5059,9 @@
     "source": "joserui/tiny-voca-pt-pt (v2.1.1)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v2/tiny-voca-pt.onnx": {
-        "size_bytes": 16589024,
-        "md5_digest": "96dc7280d8a0e8f155253fdeaffbee94"
+      "fast-v1/tiny-voca-pt.onnx": {
+        "size_bytes": 15234531,
+        "md5_digest": "28994972b236ea0a114a11a8ffe54194"
       },
       "tinyvc-v2/pt_PT-tiny_voca_m02-medium.onnx.json": {
         "size_bytes": 1931,
@@ -5086,9 +5086,9 @@
     "source": "oddadmix/tiny-voca-turkish (v2; trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v2/tiny-voca-tr.onnx": {
-        "size_bytes": 8000874,
-        "md5_digest": "4235857250962653df408dc7ca1d7209"
+      "fast-v1/tiny-voca-tr.onnx": {
+        "size_bytes": 6353363,
+        "md5_digest": "94ce5aeee27ce8364331f983529ef858"
       },
       "tinyvc-v2/tr_TR-tiny_voca_f-medium.onnx.json": {
         "size_bytes": 2364,
@@ -5113,9 +5113,9 @@
     "source": "oddadmix/tiny-voca-turkish (v2; trained on synthetic speech)",
     "license": "Apache-2.0",
     "files": {
-      "tinyvc-v2/tiny-voca-tr.onnx": {
-        "size_bytes": 8000874,
-        "md5_digest": "4235857250962653df408dc7ca1d7209"
+      "fast-v1/tiny-voca-tr.onnx": {
+        "size_bytes": 6353363,
+        "md5_digest": "94ce5aeee27ce8364331f983529ef858"
       },
       "tinyvc-v2/tr_TR-tiny_voca_m-medium.onnx.json": {
         "size_bytes": 2362,
@@ -5140,9 +5140,9 @@
     "source": "adoamesh/tiny-voca-swahili (WAXAL swa_tts)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "tinyvc-v2/tiny-voca-sw.onnx": {
-        "size_bytes": 8000684,
-        "md5_digest": "e399c48cbdf38a415f38c8dc45412632"
+      "fast-v1/tiny-voca-sw.onnx": {
+        "size_bytes": 6353113,
+        "md5_digest": "c85bc8835e1c55d5fd2c04a33e376804"
       },
       "tinyvc-v2/sw_KE-tiny_voca_f-medium.onnx.json": {
         "size_bytes": 2475,
@@ -5167,9 +5167,9 @@
     "source": "adoamesh/tiny-voca-swahili (WAXAL swa_tts)",
     "license": "CC-BY-SA-4.0",
     "files": {
-      "tinyvc-v2/tiny-voca-sw.onnx": {
-        "size_bytes": 8000684,
-        "md5_digest": "e399c48cbdf38a415f38c8dc45412632"
+      "fast-v1/tiny-voca-sw.onnx": {
+        "size_bytes": 6353113,
+        "md5_digest": "c85bc8835e1c55d5fd2c04a33e376804"
       },
       "tinyvc-v2/sw_KE-tiny_voca_f2-medium.onnx.json": {
         "size_bytes": 2475,
@@ -5194,9 +5194,9 @@
     "source": "eraldohug/Paradee-8M-PtBr",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-pt_br-alex.onnx": {
-        "size_bytes": 8506856,
-        "md5_digest": "70c7d5eda9853fc273ec95627833752f"
+      "fast-v1/paradee-pt_br-alex.onnx": {
+        "size_bytes": 9587675,
+        "md5_digest": "72b72541e22fdcc8d4b9b307b59b9f0c"
       },
       "paradee-v1/pt_BR-paradee_alex-medium.onnx.json": {
         "size_bytes": 3078,
@@ -5221,9 +5221,9 @@
     "source": "eraldohug/Paradee-8M-PtBr",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-pt_br-dora.onnx": {
-        "size_bytes": 8499819,
-        "md5_digest": "1ea0ae200d42e53c20638cbd1408e7e4"
+      "fast-v1/paradee-pt_br-dora.onnx": {
+        "size_bytes": 9580638,
+        "md5_digest": "de8a5ef689887eebd4e98596e7f17004"
       },
       "paradee-v1/pt_BR-paradee_dora-medium.onnx.json": {
         "size_bytes": 3078,
@@ -5248,9 +5248,9 @@
     "source": "sivasub987/paradee-tamil-tts (derived from ai4bharat/Rasa, CC BY 4.0)",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-ta.onnx": {
-        "size_bytes": 8534834,
-        "md5_digest": "16d166af9cfe75e1c928f29f8bc2f493"
+      "fast-v1/paradee-ta.onnx": {
+        "size_bytes": 9615653,
+        "md5_digest": "c9db64c0ae0253d544566b6d6dbdba5b"
       },
       "paradee-v1/ta_IN-paradee_siddhant-medium.onnx.json": {
         "size_bytes": 3125,
@@ -5275,9 +5275,9 @@
     "source": "sivasub987/paradee-tamil-tts (derived from ai4bharat/Rasa, CC BY 4.0)",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-ta.onnx": {
-        "size_bytes": 8534834,
-        "md5_digest": "16d166af9cfe75e1c928f29f8bc2f493"
+      "fast-v1/paradee-ta.onnx": {
+        "size_bytes": 9615653,
+        "md5_digest": "c9db64c0ae0253d544566b6d6dbdba5b"
       },
       "paradee-v1/ta_IN-paradee_male-medium.onnx.json": {
         "size_bytes": 3119,
@@ -5302,9 +5302,9 @@
     "source": "sivasub987/paradee-tamil-tts (derived from ai4bharat/Rasa, CC BY 4.0)",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-ta.onnx": {
-        "size_bytes": 8534834,
-        "md5_digest": "16d166af9cfe75e1c928f29f8bc2f493"
+      "fast-v1/paradee-ta.onnx": {
+        "size_bytes": 9615653,
+        "md5_digest": "c9db64c0ae0253d544566b6d6dbdba5b"
       },
       "paradee-v1/ta_IN-paradee_female-medium.onnx.json": {
         "size_bytes": 3121,
@@ -5329,9 +5329,9 @@
     "source": "sivasub987/paradee-tamil-tts (derived from ai4bharat/Rasa, CC BY 4.0)",
     "license": "Apache-2.0",
     "files": {
-      "paradee-v1/paradee-ta.onnx": {
-        "size_bytes": 8534834,
-        "md5_digest": "16d166af9cfe75e1c928f29f8bc2f493"
+      "fast-v1/paradee-ta.onnx": {
+        "size_bytes": 9615653,
+        "md5_digest": "c9db64c0ae0253d544566b6d6dbdba5b"
       },
       "paradee-v1/ta_IN-paradee_kayal-medium.onnx.json": {
         "size_bytes": 3122,
@@ -5356,9 +5356,9 @@
     "source": "emma-en-20000 (tiny-voca architecture)",
     "license": "Free to share, by permission of the author (anonymous)",
     "files": {
-      "emma-v1/emma-en.onnx": {
-        "size_bytes": 7973095,
-        "md5_digest": "88708d7c41e1608e0ab4495854395ff7"
+      "fast-v1/emma-en.onnx": {
+        "size_bytes": 6352041,
+        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
       },
       "emma-v1/en_US-emma_f2-medium.onnx.json": {
         "size_bytes": 2564,
@@ -5383,9 +5383,9 @@
     "source": "emma-en-20000 (tiny-voca architecture)",
     "license": "Free to share, by permission of the author (anonymous)",
     "files": {
-      "emma-v1/emma-en.onnx": {
-        "size_bytes": 7973095,
-        "md5_digest": "88708d7c41e1608e0ab4495854395ff7"
+      "fast-v1/emma-en.onnx": {
+        "size_bytes": 6352041,
+        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
       },
       "emma-v1/en_US-emma_m2-medium.onnx.json": {
         "size_bytes": 2564,
@@ -5410,9 +5410,9 @@
     "source": "emma-ru (tiny-voca architecture)",
     "license": "Free to share, by permission of the author (anonymous)",
     "files": {
-      "emma-v1/emma-ru.onnx": {
-        "size_bytes": 8020178,
-        "md5_digest": "eac52e937cc435eb65db6875e2dba295"
+      "fast-v1/emma-ru.onnx": {
+        "size_bytes": 6373092,
+        "md5_digest": "127f4d92e80b4fdc2b654562de00139e"
       },
       "emma-v1/ru_RU-emma-medium.onnx.json": {
         "size_bytes": 2534,
@@ -5485,6 +5485,303 @@
       "int8-v7/te_IN-google-medium.onnx.json": {
         "size_bytes": 6981,
         "md5_digest": "a8acfc5345989ea84188a55703341ea1"
+      }
+    }
+  },
+  "fr_FR-tiny_voca_light_f-medium": {
+    "key": "fr_FR-tiny_voca_light_f-medium",
+    "name": "tiny_voca_light_f",
+    "language": {
+      "code": "fr_FR",
+      "family": "fr",
+      "region": "FR",
+      "name_native": "Français",
+      "name_english": "French",
+      "country_english": "France"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ymelka/tiny-voca-french v2 (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-fr-light.onnx": {
+        "size_bytes": 4328912,
+        "md5_digest": "0de2f3bcc625e2c1dcfd48affb76784f"
+      },
+      "fast-v1/fr_FR-tiny_voca_light_f-medium.onnx.json": {
+        "size_bytes": 1905,
+        "md5_digest": "939559a0b2a8f28cdec3e2b1fa652915"
+      }
+    }
+  },
+  "fr_FR-tiny_voca_light_m-medium": {
+    "key": "fr_FR-tiny_voca_light_m-medium",
+    "name": "tiny_voca_light_m",
+    "language": {
+      "code": "fr_FR",
+      "family": "fr",
+      "region": "FR",
+      "name_native": "Français",
+      "name_english": "French",
+      "country_english": "France"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ymelka/tiny-voca-french v2 (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-fr-light.onnx": {
+        "size_bytes": 4328912,
+        "md5_digest": "0de2f3bcc625e2c1dcfd48affb76784f"
+      },
+      "fast-v1/fr_FR-tiny_voca_light_m-medium.onnx.json": {
+        "size_bytes": 1905,
+        "md5_digest": "3e76c493d1e7437fb8707e076a3ea034"
+      }
+    }
+  },
+  "pt_BR-tiny_voca_f-medium": {
+    "key": "pt_BR-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "pt_BR",
+      "family": "pt",
+      "region": "BR",
+      "name_native": "Português",
+      "name_english": "Portuguese",
+      "country_english": "Brazil"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Haple/tiny-voca-ptbr-kokoro (trained on Kokoro speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-ptbr.onnx": {
+        "size_bytes": 6345145,
+        "md5_digest": "fe1ee5e508f69d246cd1d9a3842d12a1"
+      },
+      "fast-v1/pt_BR-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 2159,
+        "md5_digest": "dbc32dd25eea48b88e8250d2ccf65eab"
+      }
+    }
+  },
+  "pt_BR-tiny_voca_m-medium": {
+    "key": "pt_BR-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "pt_BR",
+      "family": "pt",
+      "region": "BR",
+      "name_native": "Português",
+      "name_english": "Portuguese",
+      "country_english": "Brazil"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Haple/tiny-voca-ptbr-kokoro (trained on Kokoro speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-ptbr.onnx": {
+        "size_bytes": 6345145,
+        "md5_digest": "fe1ee5e508f69d246cd1d9a3842d12a1"
+      },
+      "fast-v1/pt_BR-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 2159,
+        "md5_digest": "4d615eb4fee826f2128142fa14f2d6c6"
+      }
+    }
+  },
+  "ur_PK-tiny_voca_f-medium": {
+    "key": "ur_PK-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "ur_PK",
+      "family": "ur",
+      "region": "PK",
+      "name_native": "اردو",
+      "name_english": "Urdu",
+      "country_english": "Pakistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-urdu (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-ur.onnx": {
+        "size_bytes": 6353193,
+        "md5_digest": "6aa81ba7502f4aff61d791acf562cbc2"
+      },
+      "fast-v1/ur_PK-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 2857,
+        "md5_digest": "786baa28e283388bdaf0850037be7fa7"
+      }
+    }
+  },
+  "ur_PK-tiny_voca_m-medium": {
+    "key": "ur_PK-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "ur_PK",
+      "family": "ur",
+      "region": "PK",
+      "name_native": "اردو",
+      "name_english": "Urdu",
+      "country_english": "Pakistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-urdu (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-ur.onnx": {
+        "size_bytes": 6353193,
+        "md5_digest": "6aa81ba7502f4aff61d791acf562cbc2"
+      },
+      "fast-v1/ur_PK-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 2855,
+        "md5_digest": "01e8dd27b12f822e4263fbd2a24caee1"
+      }
+    }
+  },
+  "tr_TR-tiny_voca_clarvia_f-medium": {
+    "key": "tr_TR-tiny_voca_clarvia_f-medium",
+    "name": "tiny_voca_clarvia_f",
+    "language": {
+      "code": "tr_TR",
+      "family": "tr",
+      "region": "TR",
+      "name_native": "Türkçe",
+      "name_english": "Turkish",
+      "country_english": "Turkey"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "wite-tech/clarvia-tts-tiny (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-tr-clarvia.onnx": {
+        "size_bytes": 6344483,
+        "md5_digest": "424135af083e60f2c2cbf8e76774e67d"
+      },
+      "fast-v1/tr_TR-tiny_voca_clarvia_f-medium.onnx.json": {
+        "size_bytes": 2045,
+        "md5_digest": "3cd19f448a400214214432e2667de723"
+      }
+    }
+  },
+  "tr_TR-tiny_voca_clarvia_m-medium": {
+    "key": "tr_TR-tiny_voca_clarvia_m-medium",
+    "name": "tiny_voca_clarvia_m",
+    "language": {
+      "code": "tr_TR",
+      "family": "tr",
+      "region": "TR",
+      "name_native": "Türkçe",
+      "name_english": "Turkish",
+      "country_english": "Turkey"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "wite-tech/clarvia-tts-tiny (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-tr-clarvia.onnx": {
+        "size_bytes": 6344483,
+        "md5_digest": "424135af083e60f2c2cbf8e76774e67d"
+      },
+      "fast-v1/tr_TR-tiny_voca_clarvia_m-medium.onnx.json": {
+        "size_bytes": 2043,
+        "md5_digest": "297ea2f2955ee18f0acff9406b074423"
+      }
+    }
+  },
+  "el_GR-tiny_voca_f-medium": {
+    "key": "el_GR-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "el_GR",
+      "family": "el",
+      "region": "GR",
+      "name_native": "Ελληνικά",
+      "name_english": "Greek",
+      "country_english": "Greece"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ComputationalLinguisticsPlatform/tiny-voca-gr (trained on the STOMA recordings)",
+    "license": "CC BY 4.0",
+    "files": {
+      "fast-v1/tiny-voca-el.onnx": {
+        "size_bytes": 6340050,
+        "md5_digest": "554101385a0a8e568725adf9dfe99039"
+      },
+      "fast-v1/el_GR-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 1751,
+        "md5_digest": "5678f8814246f2a9abeccf483124dbf3"
+      }
+    }
+  },
+  "el_GR-tiny_voca_m-medium": {
+    "key": "el_GR-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "el_GR",
+      "family": "el",
+      "region": "GR",
+      "name_native": "Ελληνικά",
+      "name_english": "Greek",
+      "country_english": "Greece"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ComputationalLinguisticsPlatform/tiny-voca-gr (trained on the STOMA recordings)",
+    "license": "CC BY 4.0",
+    "files": {
+      "fast-v1/tiny-voca-el.onnx": {
+        "size_bytes": 6340050,
+        "md5_digest": "554101385a0a8e568725adf9dfe99039"
+      },
+      "fast-v1/el_GR-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 1751,
+        "md5_digest": "0fd216303f39b1902a3fe6824d06d73b"
+      }
+    }
+  },
+  "ru_RU-natasha-medium": {
+    "key": "ru_RU-natasha-medium",
+    "name": "natasha",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "rhasspy/piper-voices (INT8: animeshahilya)",
+    "license": "CC BY 4.0",
+    "files": {
+      "fast-v1/ru_RU-natasha-medium.onnx": {
+        "size_bytes": 16632978,
+        "md5_digest": "cd5c33e4abe4e67341c8fef14ece6846"
+      },
+      "fast-v1/ru_RU-natasha-medium.onnx.json": {
+        "size_bytes": 6205,
+        "md5_digest": "c100bfbee636fc3bc4e96a8dbc58aaf4"
       }
     }
   }

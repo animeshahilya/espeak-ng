@@ -68,6 +68,21 @@ int main(int argc, char **argv)
 	check("nl", "sherry", 1);                   // nl-better: English loanwords the Dutch way
 	check("sv", "Vi ses kl.", 1);               // sv-better: common abbreviations in full
 	check("en", "hello", 0);                    // no en-better
+	check("ru", "елка и самолет", 1);           // ru-yo: read as with ё
+	check("ru", "Ребенок", 1);
+	check("ru", "ёлка и самолёт", 0);           // already right
+	check("ru", "все небо осел", 0);           // right with е too, so left alone
+	check("ru", "е", 0);
+	check("uk", "елка", 0);                     // Russian only
+	{
+		char typed[200], right[200];
+		TEST_ASSERT(espeak_SetVoiceByName("ru") == EE_OK);
+		TEST_ASSERT(espeak_SetParameter(espeakOPTIONS, 2, 0) == EE_OK);
+		phonemes("самолет зеленые елки щетка желтый мед", typed, sizeof(typed));
+		phonemes("самолёт зелёные ёлки щётка жёлтый мёд", right, sizeof(right));
+		TEST_ASSERT(strcmp(typed, right) == 0);
+		TEST_ASSERT(espeak_SetParameter(espeakOPTIONS, 0, 0) == EE_OK);
+	}
 	// a voice loaded while the option is on gets its better dictionary at once
 	TEST_ASSERT(espeak_SetParameter(espeakOPTIONS, 2, 0) == EE_OK);
 	TEST_ASSERT(espeak_SetVoiceByName("nl") == EE_OK);

@@ -26,6 +26,12 @@ was added (2026-12-04: 31 PRs, 208 cases); one case per PR is in
 2026-12-08: upstream merged 2391, 2419, 2509, 2649, 2682, 2696, 2720, 2722
 and 2730; they are now in the base and their patches are gone.
 
+Russian has no dictionary copy here, only `ru-yo.bin`: 85,318 words that must
+have ё but are usually typed with е (самолет, елка), from TTSBard/ruaccent
+(MIT, `android/tools/build_ru_yo.py`). `RestoreYo` in dictionary.c puts the ё
+back before a word is looked up. Words that are also right with е (все, небо,
+осел) are not in it. 12,000 sampled words: none read right before, all after.
+
 Only dictionary changes can be switched this way. PRs that also change the
 engine (Roman numerals, Turkish ordinals, Swedish times and abbreviation
 lookup) or a language's phonemes (Danish, Japanese, Russian soft sign) are not

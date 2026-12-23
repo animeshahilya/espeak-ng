@@ -277,7 +277,7 @@
   <string name="setting_punctuation_sounds">कोष्ठक और उद्धरण चिह्नों के नाम की जगह ध्वनि</string>
   <string name="setting_smooth_harmonics">ज़्यादा मुलायम आवाज़</string>
   <string name="setting_better_pronunciation">बेहतर उच्चारण</string>
-  <string name="setting_better_pronunciation_summary">12 भाषाओं के शब्दों में नए सुधार। बंद होने पर ठीक NVDA जैसा पढ़ता है।</string>
+  <string name="setting_better_pronunciation_summary">13 भाषाओं के शब्दों में नए सुधार। बंद होने पर ठीक NVDA जैसा पढ़ता है।</string>
   <string name="setting_smooth_harmonics_summary">eSpeak की आवाज़ मुलायम और कम भनभनाती हुई। बंद होने पर ठीक NVDA जैसी।</string>
   <string name="setting_phrase_pauses">लंबे वाक्यों में विराम</string>
   <string name="setting_phrase_pauses_summary">अल्पविराम न होने पर \"और\" या \"क्योंकि\" से पहले छोटा विराम। अंग्रेज़ी और हिंदी।</string>
@@ -319,7 +319,7 @@
   <string name="about_feature_dict">• अपना शब्दकोश: रेगेक्स, पूरे शब्द और ध्वनि कोड के नियम</string>
   <string name="about_feature_locks">• ऐसे लॉक कि ऐप्स गति, पिच या वॉल्यूम न बदल सकें</string>
   <string name="about_license">GNU General Public License v3.0 या बाद के वर्शन के तहत लाइसेंस</string>
-  <string name="about_data_credits">लिथुआनियाई बलाघात शब्दकोश: LIEPA corpus (Vilnius University) और g2p-lt-lexicon (Arūnas Smaliukas), CC BY 4.0, piper1-gpl के ज़रिए</string>
+  <string name="about_data_credits">लिथुआनियाई बलाघात शब्दकोश: LIEPA corpus (Vilnius University) और g2p-lt-lexicon (Arūnas Smaliukas), CC BY 4.0, piper1-gpl के ज़रिए। RUAccent (TTSBard), MIT से ё वाले रूसी शब्द</string>
   <string name="settings_load_failed">सेटिंग लोड नहीं हो सकीं। स्क्रीन बंद करके फिर खोलें।</string>
   <string name="dict_export_failed">शब्दकोश की फ़ाइल सेव नहीं हो सकी। कोई और जगह चुनें।</string>
   <string name="backup_export_failed">बैकअप फ़ाइल सेव नहीं हो सकी। कोई और जगह चुनें।</string>

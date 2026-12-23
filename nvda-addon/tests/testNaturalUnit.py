@@ -176,7 +176,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(66, len(store.languages))
-			self.assertEqual(211, len(store.voices))
+			self.assertEqual(222, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -190,6 +190,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertIn("pt_PT-tiny_voca_m02-medium", store.languages["pt"])
 			self.assertIn("ta_IN-paradee_siddhant-medium", store.languages["ta"])
 			self.assertIn("tr_TR-tiny_voca_f-medium", store.languages["tr"])
+			self.assertEqual("tr_TR-tiny_voca_clarvia_f-medium", store.recommended("tr"))
+			self.assertEqual("fr_FR-tiny_voca_light_f-medium", store.recommended("fr"))
+			self.assertEqual("el_GR-tiny_voca_m-medium", store.recommended("el"))
+			self.assertEqual("ur_PK-tiny_voca_f-medium", store.recommended("ur"))
 			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
 			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
@@ -203,7 +207,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 34, "kitten": 26, "paradee": 6, "pocket": 21},
+				{"letters": 30, "tiny_voca": 44, "kitten": 26, "paradee": 6, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			self.assertIn("speaker_7.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
 			self.assertIn("speaker_1.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])

@@ -49,6 +49,8 @@
   "de_DE-thorsten_scratch-medium"
  ],
  "el": [
+  "el_GR-tiny_voca_m-medium",
+  "el_GR-tiny_voca_f-medium",
   "el_GR-joy-medium",
   "el_GR-rapunzelina-medium"
  ],
@@ -99,6 +101,8 @@
   "fi_FI-harri-medium"
  ],
  "fr": [
+  "fr_FR-tiny_voca_light_f-medium",
+  "fr_FR-tiny_voca_light_m-medium",
   "fr_FR-tiny_voca_f-medium",
   "fr_FR-tiny_voca_m-medium",
   "fr_FR-tom-medium",
@@ -199,11 +203,13 @@
  ],
  "pt": [
   "pt_BR-kitten_juliana-medium",
+  "pt_BR-tiny_voca_f-medium",
   "pt_BR-kitten_larissa-medium",
   "pt_BR-paradee_alex-medium",
   "pt_BR-kitten_caio-medium",
   "pt_BR-paradee_dora-medium",
   "pt_BR-kitten_gustavo-medium",
+  "pt_BR-tiny_voca_m-medium",
   "pt_PT-tiny_voca_m02-medium",
   "pt_PT-tiny_voca_f07-medium",
   "pt_BR-faber-medium",
@@ -214,6 +220,7 @@
  ],
  "ru": [
   "ru_RU-tiny_vanya_f-medium",
+  "ru_RU-natasha-medium",
   "ru_RU-irina-medium",
   "ru_RU-ruslan-medium",
   "ru_RU-tiny_voca_f-medium",
@@ -267,6 +274,8 @@
   "te_IN-maya-medium"
  ],
  "tr": [
+  "tr_TR-tiny_voca_clarvia_f-medium",
+  "tr_TR-tiny_voca_clarvia_m-medium",
   "tr_TR-dfki-medium",
   "tr_TR-tiny_voca_f-medium",
   "tr_TR-tiny_voca_m-medium"
@@ -276,6 +285,8 @@
   "uk_UA-mykyta-high"
  ],
  "ur": [
+  "ur_PK-tiny_voca_f-medium",
+  "ur_PK-tiny_voca_m-medium",
   "ur_PK-tiny_urdu-medium"
  ],
  "uz": [

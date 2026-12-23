@@ -36,6 +36,7 @@ extern const char stress_phonemes[];
 
 int LoadDictionary(Translator *tr, const char *name, int no_error);
 void ReloadDictionariesForOptions(void);
+void RestoreYo(Translator *tr, char *word);
 int HashDictionary(const char *string);
 const char *EncodePhonemes(const char *p, char *outptr, size_t outsize, int *bad_phoneme);
 size_t CopyBoundedPhoneticString(char *dest, size_t dest_size, const char *src);

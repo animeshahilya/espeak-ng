@@ -775,6 +775,45 @@ deleted to free space.
   ru 5.3 -> 5.7 (noise).
   near 30%+). `TinyVoca.isVowel` gained ø œ y for French stress
   (`TinyVocaTest.frenchStressesRoundedFrontVowels`).
+  **Faster graphs** (2026-12-23, release `fast-v1`, sherpa-onnx-respin-syspin
+  `build_fast.py`): the tiny-voca family, Paradee and Pocket's flow rewritten to make the same
+  sound with less work; voices from before keep their configs in their first release, and installed
+  copies update by themselves. tiny-voca (`fast_tinyvoca.py`): the head's Fourier transforms,
+  written as convolutions with whole DFT matrices, are folded twice (a full FFT was quicker on
+  the PC but its transposes were slow on the phone); masks that are always true are gone; the
+  frame-owner search is a running count. Paradee (`fast_engines.py`): the same transforms at
+  600 points, and its 64 summed sines per sample are one quotient of sines (the published file had
+  2 pi k rounded by fp16; against exact ones the new graph is within 9e-6). Pocket
+  (`fast_pocket.py`): shapes and position tables worked out once instead of in each layer (2610 ->
+  1091 nodes), the word table looked up packed instead of unpacked whole on every step. Checks,
+  noise seeded or off, lengths always equal: tiny-voca within 1.3e-6 (pt 2.2e-2, its fp16-stored
+  kernels against exact ones), Vanya, Indic and Pocket bit-identical. Pixel 11 Pro, 4 threads, model
+  time at 45 / 180 tokens: English 45.9/207 -> 36.2/154 ms, Spanish 56.9/230 -> 37.0/159, Indic
+  125/613 -> 118/533, Vanya 117/544 -> 93/469, Paradee 61.6/208 -> 41.2/122. In the app, medians of
+  three rounds (first sound of a sentence / whole paragraph): Paradee 131/493 -> 98/343 ms, Pocket
+  69/1668 -> 64/1533 (short phrases 63 -> 54); tiny-voca English, 75/241 -> 70/211.
+  Dropped: Kitten (each AdaIN + snake 8 passes instead of 13, one noise mix instead of nine: 13% in
+  the model alone but 978 -> 957 ms in the app, not worth 17 MB again; sin^2 as a polynomial was no
+  better); Piper and SYSPIN/Rasa, whose time is nearly all convolution (upsampling as Conv + reshape
+  gave Amy 5% at 180 tokens and nothing on shorter text); Pocket's decoder (no gain); tiny-voca with
+  int8 weights unpacked at load (no gain). `eSpeakTests` `ModelSpeedDeviceTest` compares graphs on a
+  phone. For old against new in the app, build one APK per catalog: with the newer catalog the app
+  links a side-loaded old voice to the new shared file, so check `shared/` for what was loaded.
+  Also in `fast-v1`: rhasspy Natasha (ru, CC BY 4.0, INT8 5.3% vs Irina 6.9/5.6) and the
+  retrained Rapunzelina (el, INT8 28.4% vs 42.2 for our old copy).
+  **tiny-voca, 2026-12-23** (in `fast-v1`, INT8 weights): every tiny-voca model published by
+  then graded through the app's IPA (scratch/voice-eval grade_1223_tv.py; `tv1223_fetch.py` pins
+  the commits). Added, round 1/2 where a second corpus was used: fr ymelka v2 F 7.1/9.2, M 8.0/8.4
+  vs our F 9.0/10.7 (`tiny_voca_light_*`, 2.5M parameters); tr wite-tech Clarvia F 11.8/10.2, M
+  15.9/8.1 vs DFKI 20.3/13.4, our F 23.7/19.9; el ComputationalLinguisticsPlatform M 6.3, F 6.6 vs
+  Joy 25.3 (lone words 6.7 vs 78); ur oddadmix F 4.4, M 5.3 vs tiny-urdu 10.3; pt-BR Haple F
+  3.3/4.9, M 5.4/6.9 vs Kitten Juliana 3.3/3.5, Larissa 3.3/5.7, Caio 4.4/6.1, Gustavo 5.3/6.6 (F
+  second, M last of these). Not better, not added: en enhd, Kenosis (the voices we have), Sobbie; nl
+  alex 18.3 vs Pim 12.7; de Fraunhofer best 13.6 vs Kitten Lukas 9.3; fa 23.0 vs Ganji Adabi 21.4;
+  ar 7001/7003 11.9, MSA 8.1, Saudi 7.8 vs ours 5.4. Need a front end of their own, which the app
+  lacks (graded with it, grade_1223_own.py): zh 18.0 vs Huayan 24.9, sa F 2.3 vs Vedant 4.2, te best
+  1.5-8.9 vs Google 2.0; ja and Egyptian (its own eSpeak) not graded. uz: 86% either way, so
+  either the voice or the judge fails; undecided. No usable licence: zh mix, ms.
   **RL10x Indic** (2026-12-08, keys `<code>-tiny_voca_indic-medium`, release
   `tinyindic-v1`): RL10x/tiny-voca-indic-30m (CC BY 4.0, trained on AI4Bharat Rasa,
   one female voice for each of 14 languages), one shared model `tiny-voca-indic.onnx`
