@@ -493,6 +493,15 @@ test_phon pl "d'OSEdw j'adw" "doszedł jadł" "pl better pronunciation (#2695)" 
 test_phon pl "mx'u mx'Em_" "mchu mchem" "pl (#2696, now in the base)"
 test_phon sv "vi: s'e:s kl'Okan" "Vi ses kl." "sv better pronunciation (#2729)" "--better-pronunciation"
 test_phon sv "tR'e: k'Oma f'Em mIlj'u:nER" "3,5 miljoner" "sv (#2730, now in the base)"
+test_phon fr "n'Ot n'Ot v'Ot v'Ot k'Od k'Od" "note notes vote votes code codes" "fr better pronunciation (#2821)" "--better-pronunciation"
+test_phon tr "jap@m'@ jap@t'@" "yapımı yapıtı" "tr better pronunciation (#2827)" "--better-pronunciation"
+test_phon om "zak:'a:" "zakkaa" "om better pronunciation (#2830)" "--better-pronunciation"
+test_phon tr "s'@f@R b'iR ic'i 'ytS d'WRt b'ES aLt'@ jed'i sec'Iz dok'uz" "0 1 2 3 4 5 6 7 8 9" "tr better pronunciation (#2847)" "--better-pronunciation"
+test_phon fr "sE~kA~tj'Em" "cinquantième" "fr better pronunciation (#2850)" "--better-pronunciation"
+
+# a letter no voice can read is skipped or spelled, and the words after it keep their own
+# language's sounds (they used to be said with the English phoneme table's numbers: "h@ f'@lt")
+test_phon en "hi: f'Elt a#n 'Inst@ns 0v rI2gr'Et" "ꜰ He felt an instance of regret." "unreadable letter before a sentence"
 # Coptic
 # greek loans: accent from the generated region of cop_rules
 test_phon cop "k'Osm@s" "ⲕⲟⲥⲙⲟⲥ"

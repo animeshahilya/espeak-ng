@@ -1,0 +1,13 @@
+diff --git a/dictsource/fr_rules b/dictsource/fr_rules
+index d9299841dc..fcc6301243 100644
+--- a/dictsource/fr_rules
++++ b/dictsource/fr_rules
+@@ -1382,6 +1382,8 @@ L13)	ston (_		_^_en
+ 
+         t (iel     s         // partiel
+         t (ieu     s         // ambitieux
++       n) t (ièm     t         // cinquantième trentième centième tantième
++      ui) t (ièm     t         // huitième
+         t (iAm     s         // patiemment
+ 
+    mar) t (ien     s         // martien vénitienne

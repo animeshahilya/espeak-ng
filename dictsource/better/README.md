@@ -36,9 +36,12 @@ here.
 | Belarusian | 1509 |
 | Dutch | 2648-2664 (12; 2649 merged) |
 | Finnish | 2390 |
+| French | 2821, 2850 |
 | Haitian Creole | 2510 |
 | Lithuanian | 2629 |
+| Oromo | 2830 |
 | Pashto | 2466 |
 | Persian | 2554 |
 | Polish | 2631, 2695, 2697 |
 | Swedish | 2729 |
+| Turkish | 2827, 2831, 2847 |

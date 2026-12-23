@@ -724,8 +724,13 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 					break;
 			}
 
-			if (p[0] == phonSWITCH)
+			if (p[0] == phonSWITCH) {
+				// Neither translator can read the word. SetTranslator2() changed the phoneme
+				// table: put it back, or every later word is read with the wrong one.
+				snprintf(dictionary_name, sizeof(dictionary_name), "%s", old_dictionary_name);
+				SelectPhonemeTable(voice->phoneme_tab_ix);
 				return FLAG_SPELLWORD;
+			}
 
 			if (switch_phonemes < 0) {
 				// language code is not recognised or 2nd translator won't translate it

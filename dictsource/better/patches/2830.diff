@@ -1,0 +1,21 @@
+diff --git a/dictsource/om_rules b/dictsource/om_rules
+index d8412213b3..0a4864d087 100644
+--- a/dictsource/om_rules
++++ b/dictsource/om_rules
+@@ -91,12 +91,12 @@
+         xx         t`:
+ 
+ .group y
+-        y          y
+-        yy         y:
++        y          j
++        yy         j:
+ 
+ .group z
+-        z          ts
+-        zz         ts
++        z          z
++        zz         z:
+ 
+ .group ch
+         ch         tS

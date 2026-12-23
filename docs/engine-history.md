@@ -153,3 +153,22 @@ Upstream #2862, #2863, PRs 2858, 2856, 2851 and #2748, each with a vector in
   in the NVDA add-on's DLLs. Only compilers before 2015 get it now.
 - The pre-pause overrun (PR 2858) could not be reproduced here, even with
   upstream's own file under AddressSanitizer; its guard is taken as a precaution.
+
+### Upstream check (2026-12-23)
+
+- PR 2755: a word neither translator can read ("ꜰ" and other phonetic small
+  capitals) left the second language's phoneme table selected, so the rest of
+  the clause was spoken with the wrong phoneme numbers. `TranslateWord2` now
+  puts the table back before it returns `FLAG_SPELLWORD`.
+- PR 2859: `LoadFrame` counted in a `short`.
+- PRs 2821, 2850 (French), 2827, 2831, 2847 (Turkish) and 2830 (Oromo) are in
+  `dictsource/better/`, off by default.
+- Left out: 2857, 2826, 2822 (only eSpeak's own punctuation naming, unused
+  here), 2824 (a whole German copy for four words), 2820, 2713, and the engine
+  changes 2828 and 2825.
+- 815 `test_phon` cases passed on Windows through `-f`.
+
+`TextOffsetMap.diff` cuts long slices at stretches found once on both sides
+before the exact comparison. The old 32-character split gave up on ordinary
+paragraphs with several edits and mapped nearly every word to the end of the
+text (101 of 109 in the test paragraph).

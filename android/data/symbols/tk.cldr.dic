@@ -1,0 +1,344 @@
+# Non-emoji symbol names from Unicode CLDR via nvda-cldr (Unicode License v3).
+symbols:
+{	şekilli ýaýy açmak	-
+‾	çyzyk	-
+_	aşaky çyzyk	-
+-	defis - aýyrmak	-
+‐	defis	-
+–	gysga kese çyzyk	-
+—	uzyn kese çyzyk	-
+―	kese çyzyk	-
+・	katakana ortaky nokat	-
+,	otur	-
+،	arapça otur belgisi	-
+、	ideografik otur belgisi	-
+;	nokatly otur	-
+؛	arapça nokatly otur	-
+:	iki nokat	-
+!	ýüzlenme alamaty	-
+¡	ters ýüzlenme belgisi	-
+?	sorag alamaty	-
+¿	ters sorag belgisi	-
+؟	arapça sorag belgisi	-
+‽	interrobang	-
+.	nokat	-
+…	köp nokat	-
+。	ideografik nokat	-
+·	interpunkt	-
+'	dik apostrof	-
+‘	çep apostrof	-
+’	sag apostrof	-
+‚	aşakda sagdan apostrof	-
+“	çepden goşa dyrnak	-
+”	sagdan goşa dyrnak	-
+„	aşakda sagdan goşa dyrnak	-
+«	çep goşa dyrnak	-
+»	sag goşa dyrnak	-
+)	ýaýy ýapmak	-
+[	inedördül ýaýy açmak	-
+]	inedördül ýaýy ýapmak	-
+}	şekilli ýaýy ýapmak	-
+〈	burçly ýaýy açmak	-
+〉	burçly ýaýy ýapmak	-
+《	burçly goşa ýaýy açmak	-
+》	burçly goşa ýaýy ýapmak	-
+「	bir burçly ýaýy açmak	-
+」	bir burçly ýaýy ýapmak	-
+『	içi boş bir burçly ýaýy açmak	-
+』	içi boş bir burçly ýaýy ýapmak	-
+【	burçly goýy ýaýy açmak	-
+】	burçly goýy ýaýy ýapmak	-
+〔	iki epinli ýaýy açmak	-
+〕	iki epinli ýaýy ýapmak	-
+〖	içi boş burçly ýaýy açmak	-
+〗	içi boş burçly ýaýy ýapmak	-
+§	bölme	-
+¶	abzas belgisi	-
+@	itjagaz belgisi	-
+*	ýyldyzjyk	-
+/	ýapgyt çyzyk	-
+\	ters ýapgyt çyzyk	-
+&	ampersant	-
+%	göterim	-
+‰	promil	-
+†	çykgyt nyşany	-
+‡	goşa çykgyt nyşany	-
+•	seçme	-
+‧	ortada nokat	-
+′	ýeke dyrnak	-
+″	goşa dyrnak	-
+‴	üç dyrnak	-
+‸	derejä göterme	-
+※	çykgyt belgisi	-
+⁂	ýyldyzçylyk	-
+`	grawis belgisi	-
+´	ýiti basym	-
+^	sirkumfleks belgisi	-
+¨	trema	-
+°	dereje	-
+℗	ses ýazgysy awtorlyk hukugy	-
+←	çepe görkezýän ok	-
+↚	çep ok	-
+→	sagy görkezýän ok	-
+↛	sag ok	-
+↑	ýokaryk görkezýän ok	-
+↓	aşak görkezýän ok	-
+↜	çep tolkun oky	-
+↝	sag tolkun oky	-
+↞	çep tarapda iki kelleli ok	-
+↟	ýokarky iki kelleli ok	-
+↠	sag tarapda iki kelleli ok	-
+↡	aşaky iki kelleli ol	-
+↢	çep ok guýrugy	-
+↣	sag ok guýrugy	-
+↤	çyzykdan çep ok	-
+↥	çyzykdan ýokary ok	-
+↦	çyzykdan sag ok	-
+↧	çyyzkdan aşaky ok	-
+↨	esasy ok bilen aşak	-
+↫	çep aýlawly ok	-
+↬	sag aýlawly ok	-
+↭	çep-sag tolkunly oky	-
+↯	aşaklygyna egrem-bugram oky	-
+↰	ýokarky ok ujy çepe	-
+↱	ýokarky ok ujy saga	-
+↲	aşaky ok ujy çepe	-
+↳	aşaky ok ujy saga	-
+↴	sag ok burçy aşak	-
+↵	aşaky ok burçy çepe	-
+↶	ýokarky ýarym tegelek ok	-
+↷	sagat ugry boýunça ýarym tegelek ok	-
+↸	demirgazyk günbatar ok uzyn çyzyk	-
+↹	çep tarapdaky ok çyzygy	-
+↺	garşy tarapa açyk tegelek ok	-
+↻	sagat ugry boýunça açyk tegelek ok	-
+↼	çep tarapdaky garpun tikeni ýokarda	-
+↽	çep tarapdaky garpun tikeni aşakda	-
+↾	ýokarky tarapdaky garpun tikeni sagda	-
+↿	ýokarky tarapdaky garpun tikeni çepde	-
+⇀	sag tarapdaky garpun tikeni ýokarda	-
+⇁	sag tarapdaky garpun tikeni aşakda	-
+⇂	aşak tarapdaky garpun tikeni sagda	-
+⇃	aşak tarapdaky garpun tikeni çepde	-
+⇄	çep okuň üstünden sag ok	-
+⇅	ýokaryk we aşak görkezýän oklar	-
+⇆	saga ok üstünde çepe ok	-
+⇇	çep tarapdaky jübüt oklar	-
+⇈	ýokary tarapdaky jübüt oklar	-
+⇉	sag tarapdaky jübüt oklar	-
+⇊	aşak tarapdaky jübüt oklar	-
+⇋	çep tarapdaky garpun sag tarapdaky garpun	-
+⇌	sag tarapdaky garpun çep tarapdaky garpun	-
+⇐	çep tarapdaky goşa ok	-
+⇍	çep tarapdan goşa ok urgysy	-
+⇑	ýokarky goşa ok	-
+⇒	sagdaky goşa ok	-
+⇏	sag tarapdan goşa ok urgysy	-
+⇓	aşakdaky goşa ok	-
+⇔	saga-çepe goşa ok	-
+⇎	üsti çyzykly saga-çepe goşa ok	-
+⇖	ýokarky çep burça goşa ok	-
+⇗	ýokarky sag burça goşa ok	-
+⇘	aşaky sag burça goşa ok	-
+⇙	aşaky çep burça goşa ok	-
+⇚	çepe üç gat ok	-
+⇛	saga üç gat ok	-
+⇜	çepe egrem-bugram ok	-
+⇝	saga egrem-bugram ok	-
+⇞	goşa çyzykly ýokaryk ok	-
+⇟	goşa çyzykly aşak ok	-
+⇠	çepe arasy bölünýän ok	-
+⇡	ýokaryk arasy bölünýän ok	-
+⇢	saga arasy bölünýän ok	-
+⇣	aşak arasy bölünýän ok	-
+⇤	dik çyzykly çepe ok	-
+⇥	dik çyzykly saga ok	-
+⇦	içi boş çepe ok	-
+⇧	içi boş ýokaryk ok	-
+⇨	içi boş saga ok	-
+⇩	içi boş aşak ok	-
+⇪	sütünjikden ýokaryk içi boş ok	-
+⇵	aşak ok çepe ýokaryk ok	-
+∀	ählisi üçin	-
+∂	gytaklaýyn diferensial	-
+∃	bar	-
+∅	boş köplük	-
+∆	artdyrma	-
+∇	nabla	-
+∈	agza	-
+∉	element däl	-
+∋	agza hökmünde düzüminde saklaýar	-
+∎	subut etmegiň soňy	-
+∏	sanlar hatarynyň köpeltme hasyly	-
+∑	sanlar hatarynyň jemi	-
++	goşmak belgisi	-
+±	goşmak - aýyrmak	-
+÷	bölme nyşany	-
+×	köpeltme nyşan	-
+<	kiçidir	-
+≮	-dan kiçi däl	-
+=	deňdir	-
+≠	deň däldir	-
+>	uludyr	-
+≯	-dan uly däl	-
+¬	ýokluk	-
+|	dik çyzyk	-
+~	tilda	-
+−	aýyrmak belgisi	-
+⁻	ýokary indeks minus	-
+∓	aýyrmak ýa-da goşmak	-
+∕	bölmek cyzygy	-
+⁄	drob gytak çyzygy	-
+∗	amal ediji ýyldyzjyk	-
+∘	amal ediji halkajyk	-
+∙	amal ediji nokat belgi	-
+√	kwadrat kök	-
+∝	proporsional	-
+∞	tükeniksiz nyşan	-
+∟	sag burç	-
+∠	burç	-
+∣	bölýär	-
+∥	parallel	-
+∧	logiki we	-
+∩	köpeltme jemi	-
+∪	köplük	-
+∫	integral	-
+∬	goşa integral	-
+∮	egri çyzykly integral	-
+∴	şonuň üçin	-
+∵	sebäbi	-
+∶	gatnaşyk	-
+∷	proporsiýa	-
+∼	tilda amala ediji	-
+∽	ters tilda	-
+∾	ters ýatan s	-
+≃	asimptotiki deňdir	-
+≅	çen bilen deňdir	-
+≈	takmynan deňdir	-
+≌	hemmesi deňdir	-
+≒	çen bilen deň keşbi	-
+≖	deňdir belgisinde halka	-
+≡	deň	-
+≣	doly kybapdaş	-
+≤	kiçidir ýa-da deňdir	-
+≥	uludyr ýa-da deňdir	-
+≦	kiçidir deňdiriň üstünde	-
+≧	uludyr deňdiriň üstünde	-
+≪	örän kiçidir	-
+≫	örän uludyr	-
+≬	arasynda	-
+≳	uludyr kybapdaş	-
+≺	öňünden gelýär	-
+≻	yzyndan gelýär	-
+⊁	yzyndan gelmeýär	-
+⊂	kiçi synp	-
+⊃	uly köplük	-
+⊆	köplük bölümi deňdir	-
+⊇	uly köplük deňdir	-
+⊕	tegelekde goşmak belgisi	-
+⊖	tegelekde aýyrmak belgisi	-
+⊗	tegelekde köpeltmek	-
+⊘	tegelekde bölmek çyzygy	-
+⊙	tegelekde nokat amal ediji	-
+⊚	tegelekde halka amal ediji	-
+⊛	tegelekde ýyldyzjyk amal ediji	-
+⊞	kwadratda goşmak	-
+⊟	kwadratta aýyrmak	-
+⊥	ters T	-
+⊮	mejbur etmeýär	-
+⊰	deňeşdirilende öňünden gelýär	-
+⊱	deňeşdirilende yzyndan gelýär	-
+⋭	adaty topar bölümi hökmünde düzüminde saklamaýar deňdir	-
+⊶	asyl	-
+⊹	ermit baglanyşykly matrisa	-
+⊿	göni burçly üçburçluk	-
+⋁	n-ar logiki ýa-da	-
+⋂	n-ar kesişme	-
+⋃	n-ar birleşdirme	-
+⋅	nokat amal ediji	-
+⋆	ýyldyz amal ediji	-
+⋈	natural birleşme	-
+⋒	goşa kesişme	-
+⋘	esli kiçidir	-
+⋙	esli uludyr	-
+⋮	dikligine köp nokat	-
+⋯	ortada keseligine köp nokat	-
+⋰	ýokary saga diagonal köp nokat	-
+⋱	aşak saga diagonal köp nokat	-
+⨧	setirasty ikilikli goşmak belgisi	-
+⨯	wektor atanakly köpeltmek hasyly	-
+⨼	içki köpeltmek hasyly	-
+⩣	logiki ýa-da goşa aşaky zolak	-
+⩽	kiçidir-kese deňdir	-
+⪍	meňzeş deňdiriň üstünde kiçidir alamaty	-
+⪚	goşa çyzykly deňdir-uludyr	-
+⪺	deň däl diýen ýaly alamatyň üstünde yzyndan gelýär alamaty	-
+⭐	ýyldyz	-
+⬆	ýokary ok	-
+↗	ýokary-saga ok	-
+↘	aşak-saga ok	-
+⬇	aşak ok	-
+↙	aşak-çepe ok	-
+⬅	çepe ok	-
+↖	ýokary-çepe ok	-
+↕	ýokary-aşak ok	-
+↔	çepe-saga ok	-
+↮	çep sag ok	-
+↩	saga ok, çepe egrelýän	-
+↪	çepe ok, saga egrelýän	-
+⤴	saga ok, ýokary egrelýän	-
+⤵	saga ok, aşak egrelýän	-
+〰	tolkunly kese çyzyk	-
+⭕	içi boş gyzyl tegelek	-
+〽	bölek çalşyk belgisi	-
+©	awtorlyk hukugy	-
+®	bellige alnan	-
+™	söwda belgisi	-
+ℹ	maglumat	-
+㊗	ýaponça "gutlaglar" düwmesi	-
+㊙	ýaponça "gizlin" düwmesi	-
+⬛	gara uly inedördül	-
+⬜	ak uly inedördül	-
+¢	sent	-
+$	dollar	-
+£	sterling funty	-
+¥	ýen	-
+₢	kruzeýro	-
+₣	fransuz franky	-
+₤	lira	-
+₥	mill	-
+₩	won	-
+€	ewro	-
+₰	nemes pennisi	-
+₱	peso	-
+₳	austral	-
+₶	tur liwri	-
+₷	spesmilo	-
+₹	hindi rupi	-
+₽	rubl	-
+₿	bitkoin	-
+¹	ýokary indeks bir	-
+²	ýokary indeks iki	-
+³	ýokary indeks üç	-
+₨	rupiýa	-
+µ	mikro belgisi	-
+﷼	rial	-
+¤	Näbelli pul birligi	-
+֏	Ermeni dramy	-
+؋	Owgan afganisi	-
+৳	Bangladeş takasy	-
+฿	Taýland baty	-
+៛	Kamboja riýeli	-
+₡	Kosta-Rika kolony	-
+₦	Nigeriýa naýrasy	-
+₪	Täze Ysraýyl şekeli	-
+₫	Wýetnam dongy	-
+₭	Laos kipi	-
+₮	Mongol tugrigi	-
+₲	Paragwaý guaranisi	-
+₴	Ukrain griwnasy	-
+₵	Gana sedisi	-
+₸	Gazak teňňesi	-
+₺	Türk lirasy	-
+₼	Azerbaýjan manady	-
+₾	Gruzin larisi	-

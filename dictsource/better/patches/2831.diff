@@ -1,0 +1,20 @@
+diff --git a/dictsource/tr_list b/dictsource/tr_list
+index bfa6bfb3a7..ed52207cce 100644
+--- a/dictsource/tr_list
++++ b/dictsource/tr_list
+@@ -56,6 +56,15 @@ _rng	haLk'a
+ //_stk	
+ _tld	tIld'E
+ 
++_cyr	ki*'Il
++_ar	a*'ap
++_ka	JYRdZ'Y
++_hy	ERmen'I
++_he	IbRan'I
++_ja	Zap'On
++_zh	tS'In
++_hi	h'Int
++
+ 
+ // symbols
+ _.	nOkt'a

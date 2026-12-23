@@ -1,2 +1,2 @@
-symbols.dic: https://github.com/nvaccess/nvda d0891ffe05bfdd0d28ff25fbb240673a20b5c777 2026-12-03
-cldr.dic: https://github.com/nvaccess/nvda-cldr (main-out) 0ade4307bef579eab670c97c39ae23eedccf1e2a 2026-10-29
+symbols.dic: https://github.com/nvaccess/nvda a28087e8208c15ece2002174b8ab5db1c92b65e3 2026-12-23
+cldr.dic: https://github.com/nvaccess/nvda-cldr (main-out) cbfaa53058555dd5d73b8b5f69cb9cdd7cc249c1 2026-12-17
