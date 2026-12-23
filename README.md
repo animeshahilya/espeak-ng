@@ -102,7 +102,7 @@ Settings are grouped the way they appear in the app. The search button in the to
 
 - **Apps and speech control:** a speed, pitch and punctuation for each app, or stop apps from changing your rate, pitch and volume; **Recent speech** (hear what was just said again, slowly or spelled, or copy it; nothing is kept unless you add its Quick Settings tile, and only for 5 minutes); **Let other apps change settings** (Tasker and similar apps); and a **Sleep timer** that stops reading apps after a set time while the screen reader keeps talking.
 - **Backup and about**
-  - **Backup and restore** of all settings and your dictionary in one file, **Import voice or dictionary**, and **Export activity log** for troubleshooting.
+  - **Backup and restore** of all settings and your dictionary in one file, **Import eSpeak voice or dictionary**, and **Export activity log** for troubleshooting.
   - **About** and **Check for updates.**
 
 On a watch, phone-only settings are hidden.
@@ -119,7 +119,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Voice for each language:** pick eSpeak or one of the language's natural voices. The first voice you download for a language is chosen for it.
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample.
-- **Import a voice file:** add a Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voice you downloaded elsewhere, from a file or shared from another app.
+- **Import natural voices:** add a Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voice you downloaded elsewhere, from a file or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
 
 **The voices**
@@ -198,7 +198,7 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Unit tests (JVM)
 
-519 tests in 60 classes run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
+563 tests in 64 classes run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -206,7 +206,7 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Device tests
 
-214 tests in 39 classes in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
+230 tests in 44 classes in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
 
 ```bash
 ./gradlew connectedAndroidTest

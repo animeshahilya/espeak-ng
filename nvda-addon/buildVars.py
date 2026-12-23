@@ -23,19 +23,17 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.2.0",
+	addon_version="1.3.0",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""Every natural voice of the Android app is now in the add-on, with the recommended voice of each language first.
-Import voices you downloaded elsewhere, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2. It asks for the language when the files do not say it.
-New voice settings: reading pace (how long pauses are), smoother harmonics, audio enhancer, pauses before phrases, and reading Hindi written in English letters.
-New natural voice settings: one speed for all natural voices, single letters read by the natural voice or by eSpeak, and options for text that mixes languages.
-Natural voices start speaking sooner, leave shorter gaps between sentences, and switch language without waiting.
-Loudness is more even between sentences and between voices, and voices take less memory.
-Indian language voices that read their own script now speak; before, eSpeak read the text instead. They and the Indian English ones also read numbers themselves.
-Arabic voices that need vowel marks now get them, and Lithuanian voices put the stress in the right place.
-In the settings, choosing a language lands on the voice you use for it.
-Samples stop when you close the settings or delete the voice, and "Delete all voices" shows the space really used."""),
+	addon_changelog=_("""It is now in Hindi.
+Settings have the same names as in the Android app: Pause length, Smoother sound, Sound enhancement and Read Hinglish.
+New natural voices: Japanese voices that read kanji, small tiny-voca voices for French, Greek, Turkish, Urdu, Italian, Persian, Vietnamese and Brazilian Portuguese, and Natasha for Russian.
+Many natural voices make speech faster or need less space. Voices you already have update by themselves.
+"Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off.
+Several voices can be imported at once, importing the same voice again no longer adds a second copy, and voice names are clearer.
+Better pronunciation now also covers French, Turkish, Oromo and Russian.
+Names, Kannada, pauses in Indian languages and numbers like 3.14 are read better, and very long names and words are safer."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support

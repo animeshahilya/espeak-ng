@@ -7,7 +7,7 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased
+### 2.19 (Android and NVDA add-on)
 
 *  **TalkBack**:
    *  Speed, pitch and volume can be changed right on the settings page: swipe up or down on them, without opening anything.
@@ -35,6 +35,10 @@ The espeak-ng project is a fork of the espeak project.
    *  Indian languages: 3.14 is read with its decimal point, not as two numbers.
    *  Downloading two voices at once no longer makes one of them fail.
    *  Your natural voices are no longer replaced by eSpeak after you leave the app's settings, or for short words like "है" inside a sentence.
+   *  Voice lists are shorter to listen to: they say a voice's quality or country only when it tells you something.
+   *  Clearer voice names, like "Tiny Voca Woman" instead of "Tiny Voca F".
+   *  New "Delete unused voices" under Downloaded voices removes every voice that no language or preset uses. It lists them and asks first.
+   *  Importing the same voice again no longer adds a second copy.
    *  Read Hinglish: names and English phrases stay in the English voice, and a first name and surname are read by the same voice.
 *  **Languages**:
    *  The app's settings are now in Hindi.
@@ -44,7 +48,10 @@ The espeak-ng project is a fork of the espeak project.
    *  Text and symbols is shorter: text cleanup is one row of check boxes, and so are the options for brackets, quotes and repeated symbols.
    *  Both kinds of language detection are together under Mixed languages, Language detection.
    *  Settings search finds each option inside a list of check boxes by its name.
-   *  "Import voice or dictionary" now also takes natural voice files, and several voices at once: each file is matched to its settings file by name, and anything that could not be added is named with the reason.
+   *  Deleting a preset now asks first.
+   *  The About page is shorter and in plain words, and page titles are no longer cut off with large text.
+   *  "Import a voice file" is now "Import natural voices". You can pick several voices at once, and any that could not be added are named with the reason.
+   *  "Import voice or dictionary" is now "Import eSpeak voice or dictionary", and takes natural voice files too.
 *  **Fixes**:
    *  One unusual letter, common in fancy text in posts, no longer garbles the rest of the sentence.
    *  In long paragraphs with dates, prices or web addresses, the highlighted word now matches the one being spoken.
@@ -68,7 +75,9 @@ The espeak-ng project is a fork of the espeak project.
    *  Indian natural voices say the point in numbers like 3.14.
    *  Has the same new and faster natural voices as the app.
    *  Kitten voices take much less disk space.
-   *  Several voices can be imported at once.
+   *  Several voices can be imported at once, and importing the same voice again no longer adds a second copy.
+   *  The add-on is now in Hindi.
+   *  Settings have the same names as in the app: Pause length, Smoother sound, Sound enhancement and Read Hinglish.
 
 ### 2.18 (Android and NVDA add-on)
 

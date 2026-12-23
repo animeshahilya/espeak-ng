@@ -1,5 +1,7 @@
 name: Release
 
+# By hand only: on a tag it replaced the published release's notes and added an
+# unsigned APK. Releases are signed and published from the maintainer's PC.
 on:
   workflow_dispatch:
     inputs:
@@ -11,9 +13,6 @@ on:
         description: 'Release notes (markdown)'
         required: false
         type: string
-  push:
-    tags:
-      - 'v*'
 
 permissions:
   contents: write
