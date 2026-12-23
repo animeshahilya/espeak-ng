@@ -241,6 +241,41 @@ public class VoiceImportTest {
     }
 
     @Test
+    public void namesAreReadable() {
+        assertEquals("Tiny Voca Woman", PiperVoiceConfig.titleCase("tiny_voca_f"));
+        assertEquals("Tiny Voca Woman 7", PiperVoiceConfig.titleCase("tiny_voca_f07"));
+        assertEquals("Tiny Voca Man 2", PiperVoiceConfig.titleCase("tiny_voca_m2"));
+        assertEquals("KSS", PiperVoiceConfig.titleCase("kss"));
+        assertEquals("Z\u00fcrich", PiperVoiceConfig.titleCase("zuerich"));
+        assertEquals("F", PiperVoiceConfig.titleCase("f")); // a name of its own, not a speaker
+    }
+
+    @Test
+    public void theSameVoiceAgainIsFound() throws Exception {
+        final File voices = tmp.newFolder("voices");
+        final File one = new File(voices, "hi_IN-amy-imported");
+        assertTrue(one.mkdirs());
+        write(new File(one, PiperVoiceStore.MODEL_FILE), "weights");
+        final File same = staged("same", PiperVoiceStore.MODEL_FILE, "weights");
+        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same));
+        assertNull(VoiceImport.sameVoice(voices, "en_US", same)); // one model, another language
+        assertNull(VoiceImport.sameVoice(voices, "hi_IN",
+                staged("other", PiperVoiceStore.MODEL_FILE, "weightz"))); // same length, other voice
+        assertNull(VoiceImport.sameVoice(voices, "hi_IN", // one Kitten model, another voice
+                staged("kitten", PiperVoiceStore.MODEL_FILE, "weights", Kitten.STYLE, "s")));
+        assertNull(VoiceImport.sameVoice(new File(voices, "none"), "hi_IN", same));
+        // Later only the record of the model is left (its optimized copy speaks).
+        write(new File(one, PiperDownloads.SOURCE_FILE),
+                PiperDownloads.md5(new File(one, PiperVoiceStore.MODEL_FILE)) + "\nconfig");
+        assertTrue(new File(one, PiperVoiceStore.MODEL_FILE).delete());
+        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same));
+    }
+
+    private static void write(File f, String text) throws Exception {
+        java.nio.file.Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Test
     public void mmsInputsAreTold() {
         final java.util.Set<String> mms = new java.util.HashSet<>(java.util.Arrays.asList(
                 "x", "x_length", "noise_scale", "length_scale", "noise_scale_w"));

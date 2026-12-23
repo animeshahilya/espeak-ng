@@ -25,7 +25,7 @@
         Description: Status message shown when installing voice data.
     -->
   <string name="installing_voice_data">Installing voice data…</string>
-  <string name="installing_voice_data_subtitle">This may take a moment. All 154 languages are being prepared.</string>
+  <string name="installing_voice_data_subtitle">This may take a moment. All languages are being prepared.</string>
   <!--
         Source: Spoken aloud.
         Description: Sample text spoken aloud when the user is trying out a language.
@@ -109,14 +109,14 @@
   <string name="variant_whisper">Whisper</string>
   <string name="variant_character">Character voices</string>
   <string name="variant_fast">Fast</string>
-  <string name="import_voice_title">Import voice or dictionary</string>
-  <string name="import_voice_description">A voice variant file (as NVDA users share), an eSpeak dictionary (_dict), a voice archive (.zip) or a natural voice\'s files</string>
+  <string name="import_voice_title">Import eSpeak voice or dictionary</string>
+  <string name="import_voice_description">A voice variant file (as NVDA users share), a dictionary (_dict) or a voice archive (.zip). Natural voice files work here too.</string>
   <string name="setting_emoji_processing">Emoji</string>
   <string name="emoji_announce">Announce emojis</string>
   <string name="emoji_no_skin_tone">Announce, without skin tones</string>
   <string name="emoji_ignore">Skip emojis</string>
   <string name="setting_audio_optimizer">Sound enhancement</string>
-  <string name="import_voice_success">Successfully imported voice data.</string>
+  <string name="import_voice_success">Voice data imported.</string>
   <string name="import_voice_error">Could not import that file. It may be damaged, or not an eSpeak voice or dictionary.</string>
   <string name="setting_capitals">How capitals sound</string>
   <string name="capitals_none">None</string>
@@ -202,7 +202,7 @@
   <string name="reading_spelling">Spelling (letter by letter)</string>
   <string name="reading_code">Code reading (symbols + full punctuation)</string>
   <string name="setting_digit_threshold">Group in threes from</string>
-  <string name="setting_digit_threshold_shown">Triple-grouping threshold available</string>
+  <string name="setting_digit_threshold_shown">A new setting below chooses how many digits a number needs before it is read in threes.</string>
   <string name="test_numbers_title">Hear numbers</string>
   <string name="test_numbers_sample">PIN 123, code 1234, reference 123456.</string>
   <string name="test_pauses_sample">A short pause, followed by another; then, a clear rest.</string>
@@ -295,7 +295,7 @@
   <string name="dict_error_missing_group">The replacement uses group %1$d, but the pattern has only %2$d. Add brackets to the pattern or fix the number.</string>
   <string name="dict_error_invalid_phonemes">Phonemes cannot contain [[ or ]].</string>
   <string name="dict_delete_confirm_title">Delete rule?</string>
-  <string name="dict_delete_confirm_message">Are you sure you want to delete the rule \"%1$s\"?</string>
+  <string name="dict_delete_confirm_message">Delete the rule for \"%1$s\"?</string>
   <string name="languages_search_hint">Search languages</string>
 
   <!-- Sub-screens and reorganized categories -->
@@ -415,13 +415,13 @@
   <string name="about_feedback">Give feedback</string>
   <string name="about_feedback_description">Give feedback: join the adev ally group on WhatsApp</string>
   <string name="no_link_app">No app found to open this link.</string>
-  <string name="about_features_header">Core Highlights</string>
-  <string name="about_feature_offline" tools:ignore="PluralsCandidate">• Speech is 100% offline and works before the phone is unlocked; the internet is used only to download natural voices you ask for</string>
-  <string name="about_feature_languages">• Every eSpeak NG language bundled, with regional dialects and voice variants</string>
-  <string name="about_feature_indian">• Enhanced Indian English (en-in) and Indic language phonetics</string>
-  <string name="about_feature_dsp">• Tone shaping and audio optimizer</string>
-  <string name="about_feature_dict">• Custom user dictionary with regex, whole-word, and phoneme rules</string>
-  <string name="about_feature_locks">• Caller-proof locks to prevent apps from overriding rate, pitch, or volume</string>
+  <string name="about_features_header">What it does</string>
+  <string name="about_feature_offline" tools:ignore="PluralsCandidate">Speaks offline, even before the phone is unlocked. The internet is only for downloading voices you ask for and checking for updates.</string>
+  <string name="about_feature_languages">Every eSpeak NG language, with regional accents and voice variants.</string>
+  <string name="about_feature_natural">Human-sounding natural voices to download, in more than 60 languages.</string>
+  <string name="about_feature_indian">Better Indian English and Indian languages.</string>
+  <string name="about_feature_dict">Your own dictionary for words and names.</string>
+  <string name="about_feature_locks">Can stop other apps from changing speed, pitch or volume.</string>
   <string name="about_license">Licensed under GNU General Public License v3.0 or later</string>
   <string name="about_data_credits">Lithuanian stress dictionary from the LIEPA corpus (Vilnius University) and g2p-lt-lexicon (Arūnas Smaliukas), CC BY 4.0, via piper1-gpl. Russian words with ё from RUAccent (TTSBard), MIT</string>
 
@@ -501,8 +501,8 @@
   <string name="update_up_to_date">You have the latest version, %1$s.</string>
   <string name="update_no_browser">No browser found to download the update. Get it from github.com/animeshahilya/espeak-ng/releases.</string>
   <string name="update_check_failed">Could not check for updates. Check your internet connection and try again.</string>
-  <string name="whats_new_title">What\'s new in 2.18</string>
-  <string name="whats_new_body">NEW IN 2.18\n• New natural voices: Emma for English and Russian, and Google for Telugu with 39 speakers. The Welsh BU TTS and Serbian voices are clearer.\n• Import a voice file now also takes tiny-voca and Kitten TTS 2 voices.\n• When a natural voice cannot read something, eSpeak reads it instead of leaving silence, and punctuation on its own no longer clicks.\n• The NVDA add-on now has every natural voice of this app, and many more settings.</string>
+  <string name="whats_new_title">What\'s new in 2.19</string>
+  <string name="whats_new_body">NEW IN 2.19\n• The app\'s settings are now in Hindi.\n• New Japanese voices that read kanji, and new small voices for French, Greek, Turkish, Urdu, Italian, Persian, Vietnamese and Brazilian Portuguese.\n• Many natural voices start sooner or need less space. Voices you already have update by themselves.\n• TalkBack: change speed, pitch and volume by swiping up or down on them, and hear fewer repeated words.\n• Voice lists are shorter, voice names are clearer, and you can delete all unused voices at once.\n• Many fixes for names, numbers and long text.</string>
 
   <!-- Favorite voices: pinned to the top of the system voice list -->
   <string name="screen_voice_list_title">Voice list</string>
@@ -549,7 +549,6 @@
   <string name="piper_language_espeak">eSpeak (fast, screen reader voice)</string>
   <string name="piper_language_summary_espeak">eSpeak</string>
   <string name="piper_voice_suspended">eSpeak for now: %1$s stopped working on this phone. Choose it again to retry.</string>
-  <string name="piper_voice_entry">%1$s, %2$s, %3$s</string>
   <string name="setting_piper_download">Download natural voices</string>
   <string name="setting_piper_download_summary">Uses the internet only for this. Speech stays offline.</string>
   <string name="setting_piper_manage">Downloaded voices</string>
@@ -588,11 +587,10 @@
     <item quantity="one">%d voice</item>
     <item quantity="other">%d voices</item>
   </plurals>
-  <string name="piper_quality_standard">Standard</string>
   <string name="piper_quality_imported">Imported</string>
-  <string name="setting_piper_import">Import a voice file</string>
+  <string name="setting_piper_import">Import natural voices</string>
   <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 files. You can pick several voices at once.</string>
-  <string name="piper_import_started">Importing the voice…</string>
+  <string name="piper_import_started">Importing…</string>
   <string name="piper_import_done">%1$s imported for %2$s</string>
   <string name="piper_import_done_several">%1$d voices imported:</string>
   <string name="piper_import_not_done">Not imported:</string>
@@ -600,7 +598,7 @@
   <string name="piper_import_no_model">No voice model (.onnx file) in what you picked.</string>
   <string name="piper_import_no_config">%1$s needs its settings file, %1$s.json (or tokens.txt). Pick both files together.</string>
   <string name="piper_import_only_config">This is only the voice\'s settings file. Pick its .onnx file together with it.</string>
-  <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import a voice file.</string>
+  <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import natural voices.</string>
   <string name="piper_import_several">These files hold more than one voice, and the app cannot tell which files belong together. Import them one voice at a time.</string>
   <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices can.</string>
   <string name="piper_import_kitten_voices">A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together.</string>
@@ -614,16 +612,25 @@
   <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices are.</string>
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
-  <string name="piper_import_result_title">Import a natural voice</string>
+  <string name="piper_import_result_title">Import natural voices</string>
   <string name="piper_delete_title">Delete this voice?</string>
+  <string name="piper_delete_unused">Delete unused voices</string>
+  <plurals name="piper_delete_unused_summary">
+    <item quantity="one">%1$d voice is not chosen for any language or preset</item>
+    <item quantity="other">%1$d voices are not chosen for any language or preset</item>
+  </plurals>
+  <string name="piper_delete_unused_title">Delete unused voices?</string>
+  <string name="piper_delete_unused_message">These voices will be deleted. An imported voice can only come back from its own files.</string>
+  <plurals name="piper_deleted_unused">
+    <item quantity="one">%1$d voice deleted</item>
+    <item quantity="other">%1$d voices deleted</item>
+  </plurals>
   <string name="piper_speaker_search_hint">Search speakers</string>
   <string name="piper_speaker_no_match">No speakers match.</string>
   <string name="piper_quality_enhanced">Enhanced</string>
-  <string name="piper_quality_enhanced_slow">Enhanced, may pause on this phone</string>
   <string name="piper_quality_light">Light</string>
-  <string name="piper_quality_may_pause">%1$s, may pause on this phone</string>
-  <string name="piper_quality_recommended">%1$s, recommended</string>
-  <string name="piper_catalog_voice_row">%1$s, %2$s</string>
+  <string name="piper_quality_may_pause">may pause on this phone</string>
+  <string name="piper_quality_recommended">Recommended</string>
   <string name="piper_catalog_voice_installed">%1$s, downloaded</string>
   <plurals name="piper_speakers_sentence">
     <item quantity="one">It has %d speaker.</item>
@@ -674,8 +681,7 @@
   <string name="piper_refresh_summary">Get the newest list of voices</string>
   <string name="piper_download_waiting">Waiting to download</string>
   <string name="piper_download_percent">Downloading, %1$d%%</string>
-  <string name="piper_voice_about_title">%1$s, %2$s</string>
-  <string name="piper_voice_about">%1$s. Size %2$s, best downloaded on Wi-Fi. Natural voices take a moment to start each sentence; eSpeak stays the fastest for quick navigation.</string>
+  <string name="piper_voice_about">%1$s. Best downloaded on Wi-Fi.</string>
   <string name="piper_voice_source">Made by %1$s, license %2$s. Not from Piper\'s main voice collection.</string>
   <string name="piper_download_row">Download (%1$s)</string>
   <string name="piper_download_row_summary">Uses the internet only for this download. Speech stays offline.</string>
@@ -776,6 +782,8 @@
   <string name="preset_use">Use</string>
   <string name="preset_replace">Replace with current settings</string>
   <string name="preset_delete">Delete</string>
+  <string name="preset_delete_title">Delete this preset?</string>
+  <string name="preset_delete_message">Delete %1$s? Your current settings stay as they are.</string>
   <string name="preset_using">Using %1$s.</string>
   <string name="import_variant_success">Added voice variant %1$s. Choose it under Voice variant, Imported.</string>
   <string name="variant_imported">Imported</string>

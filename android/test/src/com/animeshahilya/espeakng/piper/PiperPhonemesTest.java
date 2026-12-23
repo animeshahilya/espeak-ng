@@ -121,7 +121,7 @@ public class PiperPhonemesTest {
         final PiperVoiceConfig c = PiperVoiceConfig.parse("ta_IN-rasa_female-medium",
                 "{\"dataset\": \"data\", \"espeak\": {\"voice\": \"ta\"},"
                         + " \"language\": {\"code\": \"ta\"}, \"phoneme_id_map\": {\"_\": [0]}}");
-        assertEquals("Rasa Female", c.displayName());
+        assertEquals("Rasa Woman", c.displayName());
         assertEquals("ta_IN", c.languageCode);
         assertEquals("ta", c.languageFamily);
     }

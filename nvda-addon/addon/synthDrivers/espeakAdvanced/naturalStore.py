@@ -789,6 +789,23 @@ class Store:
 		finally:
 			shutil.rmtree(work, ignore_errors=True)
 
+	def _same_import(self, names, cfg):
+		"""The key of an imported voice with these stored files and this language, or None."""
+		for key in self.installed():
+			folder = self.voice_dir(key)
+			if not os.path.isfile(os.path.join(folder, "imported")):
+				continue
+			try:
+				with open(os.path.join(folder, "files.json"), encoding="utf-8") as f:
+					if json.load(f) != names:
+						continue
+				with open(self.config_path(key), encoding="utf-8") as f:
+					if json.load(f).get("language") == cfg.get("language"):
+						return key
+			except (OSError, ValueError, AttributeError):
+				continue
+		return None
+
 	def _store_import(self, found):
 		onnx_src, cfg, by_name = found.model, found.config, found.files
 		kind = cfg.get("phoneme_type", "espeak")
@@ -834,6 +851,11 @@ class Store:
 				for comp in config_companions:
 					if comp not in links:
 						raise ValueError(f"the voice needs {comp} beside its model file")
+				names = {n: os.path.basename(p) for n, p in links.items()}
+				again = self._same_import(names, cfg)
+				if again:  # the same files as before: no second copy in the list
+					shutil.rmtree(folder, ignore_errors=True)
+					return again, cfg
 				_write_json_atomic(self.config_path(key), cfg)
 				_write_json_atomic(os.path.join(folder, "files.json"),
 					{n: os.path.basename(p) for n, p in links.items()})

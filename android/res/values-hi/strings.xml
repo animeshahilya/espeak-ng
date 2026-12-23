@@ -6,7 +6,7 @@
   <string name="setting_rate_boost">गति बूस्ट</string>
   <string name="setting_off">बंद</string>
   <string name="installing_voice_data">आवाज़ का डेटा इंस्टॉल हो रहा है…</string>
-  <string name="installing_voice_data_subtitle">इसमें थोड़ा समय लग सकता है। सभी 154 भाषाएँ तैयार की जा रही हैं।</string>
+  <string name="installing_voice_data_subtitle">इसमें थोड़ा समय लग सकता है। सभी भाषाएँ तैयार की जा रही हैं।</string>
   <string name="sample_text">यह %s में बोले गए पाठ का नमूना है</string>
   <string name="espeak_volume">वॉल्यूम</string>
   <string name="formatter_wpm">%s शब्द प्रति मिनट</string>
@@ -52,8 +52,8 @@
   <string name="variant_whisper">फुसफुसाहट</string>
   <string name="variant_character">किरदारों की आवाज़ें</string>
   <string name="variant_fast">तेज़</string>
-  <string name="import_voice_title">आवाज़ या शब्दकोश इंपोर्ट करें</string>
-  <string name="import_voice_description">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), eSpeak शब्दकोश (_dict), आवाज़ का आर्काइव (.zip) या नेचुरल आवाज़ की फ़ाइलें</string>
+  <string name="import_voice_title">eSpeak की आवाज़ या शब्दकोश इंपोर्ट करें</string>
+  <string name="import_voice_description">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), शब्दकोश (_dict) या आवाज़ का आर्काइव (.zip)। नेचुरल आवाज़ की फ़ाइलें भी यहाँ चलती हैं।</string>
   <string name="setting_emoji_processing">इमोजी</string>
   <string name="emoji_announce">इमोजी बोलें</string>
   <string name="emoji_no_skin_tone">त्वचा का रंग बताए बिना बोलें</string>
@@ -140,7 +140,7 @@
   <string name="reading_spelling">वर्तनी (एक-एक अक्षर)</string>
   <string name="reading_code">कोड (प्रतीक और सभी विराम चिह्न)</string>
   <string name="setting_digit_threshold">तीन-तीन के समूह कब से बनें</string>
-  <string name="setting_digit_threshold_shown">तीन-तीन के समूह की सीमा अब उपलब्ध है</string>
+  <string name="setting_digit_threshold_shown">नीचे एक नई सेटिंग आई है: कितने अंकों की संख्या से तीन-तीन के समूह में पढ़ना है।</string>
   <string name="test_numbers_title">संख्याएँ सुनें</string>
   <string name="test_numbers_sample">पिन 123, कोड 1234, रेफ़रेंस 123456।</string>
   <string name="test_pauses_sample">एक छोटा विराम, फिर एक और; और अब, एक साफ़ ठहराव।</string>
@@ -230,7 +230,7 @@
   <string name="dict_error_missing_group">बदलाव में समूह %1$d लिखा है, लेकिन पैटर्न में केवल %2$d हैं। पैटर्न में कोष्ठक जोड़ें या संख्या ठीक करें।</string>
   <string name="dict_error_invalid_phonemes">ध्वनि कोड में [[ या ]] नहीं हो सकते।</string>
   <string name="dict_delete_confirm_title">नियम मिटाएँ?</string>
-  <string name="dict_delete_confirm_message">क्या आप वाकई \"%1$s\" का नियम मिटाना चाहते हैं?</string>
+  <string name="dict_delete_confirm_message">\"%1$s\" का नियम मिटाएँ?</string>
   <string name="languages_search_hint">भाषा खोजें</string>
   <string name="screen_numbers_title">संख्याएँ</string>
   <string name="screen_numbers_summary">पैसे, फ़ोन नंबर, कोड, तारीख़ें, गणित</string>
@@ -311,13 +311,13 @@
   <string name="about_feedback">सुझाव दें</string>
   <string name="about_feedback_description">सुझाव दें: WhatsApp पर adev ally ग्रुप से जुड़ें</string>
   <string name="no_link_app">यह लिंक खोलने के लिए कोई ऐप नहीं मिला।</string>
-  <string name="about_features_header">मुख्य ख़ूबियाँ</string>
-  <string name="about_feature_offline" tools:ignore="PluralsCandidate">• बोलना 100% ऑफ़लाइन है और फ़ोन अनलॉक होने से पहले भी काम करता है; इंटरनेट केवल आपकी माँगी हुई नेचुरल आवाज़ें डाउनलोड करने में लगता है</string>
-  <string name="about_feature_languages">• eSpeak NG की हर भाषा, क्षेत्रीय बोलियों और आवाज़ के प्रकारों के साथ</string>
-  <string name="about_feature_indian">• भारतीय अंग्रेज़ी (en-in) और भारतीय भाषाओं का बेहतर उच्चारण</string>
-  <string name="about_feature_dsp">• आवाज़ का रंग और ध्वनि सुधार</string>
-  <string name="about_feature_dict">• अपना शब्दकोश: रेगेक्स, पूरे शब्द और ध्वनि कोड के नियम</string>
-  <string name="about_feature_locks">• ऐसे लॉक कि ऐप्स गति, पिच या वॉल्यूम न बदल सकें</string>
+  <string name="about_features_header">यह क्या करता है</string>
+  <string name="about_feature_offline" tools:ignore="PluralsCandidate">ऑफ़लाइन बोलता है, फ़ोन अनलॉक होने से पहले भी। इंटरनेट केवल आपकी माँगी हुई आवाज़ें डाउनलोड करने और अपडेट जाँचने में लगता है।</string>
+  <string name="about_feature_languages">eSpeak NG की हर भाषा, क्षेत्रीय लहजों और आवाज़ के प्रकारों के साथ।</string>
+  <string name="about_feature_natural">डाउनलोड करने के लिए इंसानों जैसी नेचुरल आवाज़ें, 60 से ज़्यादा भाषाओं में।</string>
+  <string name="about_feature_indian">भारतीय अंग्रेज़ी और भारतीय भाषाओं का बेहतर उच्चारण।</string>
+  <string name="about_feature_dict">शब्दों और नामों के लिए आपका अपना शब्दकोश।</string>
+  <string name="about_feature_locks">दूसरे ऐप्स को गति, पिच या वॉल्यूम बदलने से रोक सकता है।</string>
   <string name="about_license">GNU General Public License v3.0 या बाद के वर्शन के तहत लाइसेंस</string>
   <string name="about_data_credits">लिथुआनियाई बलाघात शब्दकोश: LIEPA corpus (Vilnius University) और g2p-lt-lexicon (Arūnas Smaliukas), CC BY 4.0, piper1-gpl के ज़रिए। RUAccent (TTSBard), MIT से ё वाले रूसी शब्द</string>
   <string name="settings_load_failed">सेटिंग लोड नहीं हो सकीं। स्क्रीन बंद करके फिर खोलें।</string>
@@ -456,11 +456,10 @@
     <item quantity="one">%d आवाज़</item>
     <item quantity="other">%d आवाज़ें</item>
   </plurals>
-  <string name="piper_quality_standard">सामान्य</string>
   <string name="piper_quality_imported">इंपोर्ट की हुई</string>
-  <string name="setting_piper_import">आवाज़ की फ़ाइल इंपोर्ट करें</string>
+  <string name="setting_piper_import">नेचुरल आवाज़ें इंपोर्ट करें</string>
   <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca या Kitten TTS 2 की फ़ाइलें। आप एक साथ कई आवाज़ें चुन सकते हैं।</string>
-  <string name="piper_import_started">आवाज़ इंपोर्ट हो रही है…</string>
+  <string name="piper_import_started">इंपोर्ट हो रहा है…</string>
   <string name="piper_import_done">%1$s, %2$s के लिए इंपोर्ट हो गई</string>
   <string name="piper_import_done_several">%1$d आवाज़ें इंपोर्ट हुईं:</string>
   <string name="piper_import_not_done">इंपोर्ट नहीं हुईं:</string>
@@ -468,7 +467,7 @@
   <string name="piper_import_no_model">आपने जो चुना उसमें आवाज़ का मॉडल (.onnx फ़ाइल) नहीं है।</string>
   <string name="piper_import_no_config">%1$s के साथ उसकी सेटिंग फ़ाइल %1$s.json (या tokens.txt) चाहिए। दोनों फ़ाइलें एक साथ चुनें।</string>
   <string name="piper_import_only_config">यह केवल आवाज़ की सेटिंग फ़ाइल है। इसके साथ इसकी .onnx फ़ाइल भी चुनें।</string>
-  <string name="piper_import_unreadable">इस ऐप को यह फ़ाइल पढ़ने की अनुमति नहीं मिली। इसे “नेचुरल आवाज़ें” में “आवाज़ की फ़ाइल इंपोर्ट करें” से चुनें।</string>
+  <string name="piper_import_unreadable">इस ऐप को यह फ़ाइल पढ़ने की अनुमति नहीं मिली। इसे “नेचुरल आवाज़ें” में “नेचुरल आवाज़ें इंपोर्ट करें” से चुनें।</string>
   <string name="piper_import_several">इन फ़ाइलों में एक से ज़्यादा आवाज़ें हैं, और ऐप यह नहीं जान सकता कि कौन-सी फ़ाइलें साथ की हैं। एक बार में एक आवाज़ इंपोर्ट करें।</string>
   <string name="piper_import_other_kind">%1$s आवाज़ें इस ऐप में काम नहीं करतीं। Piper, Coqui VITS, MMS, tiny-voca और Kitten TTS 2 की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_kitten_voices">Kitten आवाज़ के साथ उसकी आवाज़ों वाली फ़ाइल चाहिए (नाम voices_ से शुरू और .npz पर ख़त्म होता है)। दोनों फ़ाइलें एक साथ चुनें।</string>
@@ -482,15 +481,25 @@
   <string name="piper_import_unsupported">इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, tiny-voca और Kitten TTS 2 की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_language">यह आवाज़ कौन सी भाषा बोलती है?</string>
   <string name="piper_import_failed">आवाज़ इंपोर्ट नहीं हो सकी। हो सकता है फ़ाइल ख़राब, अधूरी या बहुत बड़ी हो।</string>
-  <string name="piper_import_result_title">नेचुरल आवाज़ इंपोर्ट करें</string>
+  <string name="piper_import_result_title">नेचुरल आवाज़ें इंपोर्ट करें</string>
   <string name="piper_delete_title">यह आवाज़ मिटाएँ?</string>
+  <string name="piper_delete_unused">बिना इस्तेमाल की आवाज़ें मिटाएँ</string>
+  <plurals name="piper_delete_unused_summary">
+    <item quantity="one">%1$d आवाज़ किसी भाषा या प्रीसेट के लिए नहीं चुनी गई</item>
+    <item quantity="other">%1$d आवाज़ें किसी भाषा या प्रीसेट के लिए नहीं चुनी गईं</item>
+  </plurals>
+  <string name="piper_delete_unused_title">बिना इस्तेमाल की आवाज़ें मिटाएँ?</string>
+  <string name="piper_delete_unused_message">ये आवाज़ें मिटा दी जाएँगी। इंपोर्ट की हुई आवाज़ सिर्फ़ उसकी अपनी फ़ाइलों से वापस आ सकती है।</string>
+  <plurals name="piper_deleted_unused">
+    <item quantity="one">%1$d आवाज़ मिटाई गई</item>
+    <item quantity="other">%1$d आवाज़ें मिटाई गईं</item>
+  </plurals>
   <string name="piper_speaker_search_hint">वक्ता खोजें</string>
   <string name="piper_speaker_no_match">कोई वक्ता मेल नहीं खाता।</string>
   <string name="piper_quality_enhanced">बेहतर</string>
-  <string name="piper_quality_enhanced_slow">बेहतर, इस फ़ोन पर रुक-रुककर बोल सकती है</string>
   <string name="piper_quality_light">हल्की</string>
-  <string name="piper_quality_may_pause">%1$s, इस फ़ोन पर रुक-रुककर बोल सकती है</string>
-  <string name="piper_quality_recommended">%1$s, सुझाई गई</string>
+  <string name="piper_quality_may_pause">इस फ़ोन पर रुक-रुककर बोल सकती है</string>
+  <string name="piper_quality_recommended">सुझाई गई</string>
   <string name="piper_catalog_voice_installed">%1$s, डाउनलोड हो चुकी</string>
   <plurals name="piper_speakers_sentence">
     <item quantity="one">इसमें %d वक्ता है।</item>
@@ -538,7 +547,7 @@
   <string name="piper_refresh_summary">आवाज़ों की सबसे नई सूची लाएँ</string>
   <string name="piper_download_waiting">डाउनलोड का इंतज़ार है</string>
   <string name="piper_download_percent">डाउनलोड हो रहा है, %1$d%%</string>
-  <string name="piper_voice_about">%1$s। साइज़ %2$s, Wi-Fi पर डाउनलोड करना बेहतर है। नेचुरल आवाज़ें हर वाक्य शुरू करने में थोड़ा समय लेती हैं; तेज़ी से चलने के लिए eSpeak सबसे तेज़ है।</string>
+  <string name="piper_voice_about">%1$s। Wi-Fi पर डाउनलोड करना बेहतर है।</string>
   <string name="piper_voice_source">%1$s ने बनाई, लाइसेंस %2$s। Piper के मुख्य संग्रह से नहीं है।</string>
   <string name="piper_download_row">डाउनलोड करें (%1$s)</string>
   <string name="piper_download_row_summary">इंटरनेट केवल इस डाउनलोड के लिए लगता है। बोलना ऑफ़लाइन रहता है।</string>
@@ -633,6 +642,8 @@
   <string name="preset_use">इस्तेमाल करें</string>
   <string name="preset_replace">मौजूदा सेटिंग से बदलें</string>
   <string name="preset_delete">मिटाएँ</string>
+  <string name="preset_delete_title">यह प्रीसेट मिटाएँ?</string>
+  <string name="preset_delete_message">%1$s मिटाएँ? आपकी मौजूदा सेटिंग वैसी ही रहेंगी।</string>
   <string name="preset_using">%1$s इस्तेमाल हो रहा है।</string>
   <string name="import_variant_success">आवाज़ का प्रकार %1$s जुड़ गया। इसे “आवाज़ का प्रकार” में “इंपोर्ट की हुई” से चुनें।</string>
   <string name="variant_imported">इंपोर्ट की हुई</string>
@@ -651,4 +662,6 @@
     <item>एक-एक अक्षर चलने पर</item>
     <item>हमेशा</item>
   </string-array>
+  <string name="whats_new_title">2.19 में नया क्या है</string>
+  <string name="whats_new_body">2.19 में नया\n• ऐप की सेटिंग अब हिंदी में हैं।\n• कांजी पढ़ने वाली नई जापानी आवाज़ें, और फ़्रेंच, यूनानी, तुर्की, उर्दू, इतालवी, फ़ारसी, वियतनामी और ब्राज़ीली पुर्तगाली की नई छोटी आवाज़ें।\n• कई नेचुरल आवाज़ें अब जल्दी शुरू होती हैं या कम जगह लेती हैं। जो आवाज़ें आपके पास हैं, वे अपने आप अपडेट हो जाती हैं।\n• TalkBack: गति, पिच और वॉल्यूम पर ऊपर या नीचे स्वाइप करके उन्हें बदलें, और शब्द कम दोहराए जाते हैं।\n• आवाज़ों की सूचियाँ छोटी हैं, नाम साफ़ हैं, और बिना इस्तेमाल की सभी आवाज़ें एक साथ मिटाई जा सकती हैं।\n• नामों, संख्याओं और लंबे पाठ के लिए कई सुधार।</string>
 </resources>

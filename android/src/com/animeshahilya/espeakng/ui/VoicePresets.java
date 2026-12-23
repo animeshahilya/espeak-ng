@@ -205,15 +205,26 @@ public final class VoicePresets {
                     } else if (which == 1) {
                         saveAndRefresh(context, screen, prefs, name);
                     } else {
-                        delete(prefs, name);
-                        Toast.makeText(context, context.getString(R.string.piper_deleted, name),
-                                Toast.LENGTH_SHORT).show();
-                        fill(context, screen, prefs);
+                        confirmDelete(context, screen, prefs, name);
                     }
                 })
                 .setNegativeButton(R.string.dialog_close, null)
                 .create();
         SettingsDialogs.show(dialog);
+    }
+
+    private static void confirmDelete(Context context, PreferenceScreen screen, SharedPreferences prefs,
+                                      String name) {
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.preset_delete_title)
+                .setMessage(context.getString(R.string.preset_delete_message, name))
+                .setPositiveButton(R.string.preset_delete, (d, w) -> {
+                    delete(prefs, name);
+                    Toast.makeText(context, context.getString(R.string.piper_deleted, name),
+                            Toast.LENGTH_SHORT).show();
+                    fill(context, screen, prefs);
+                })
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static void askName(Context context, PreferenceScreen screen, SharedPreferences prefs) {

@@ -1,0 +1,576 @@
+# Hindi translations for espeakAdvanced.
+# Copyright (C) 2026 animeshahilya
+# This file is distributed under the same license as the espeakAdvanced project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: espeakAdvanced VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-23 18:54+0530\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: hi\n"
+"Language-Team: hi <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Off"
+msgstr "बंद"
+
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Gentle"
+msgstr "हल्का"
+
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Balanced"
+msgstr "संतुलित"
+
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Full"
+msgstr "पूरा"
+
+#. Translators: a checkbox in NVDA's voice settings for eSpeak NG Advanced.
+#. On, languages such as Dutch, Swedish, Polish and Russian use newer word
+#. fixes from eSpeak NG contributors; off reads exactly as NVDA's eSpeak NG.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "&Better pronunciation"
+msgstr "बेहतर उच्चारण (&B)"
+
+#. Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Smoother sou&nd"
+msgstr "ज़्यादा मुलायम आवाज़ (&N)"
+
+#. Translators: how long pauses are, in percent, in NVDA's voice settings.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Pause &length (%)"
+msgstr "विराम की लंबाई (%) (&L)"
+
+#. Translators: audio conditioning profile for eSpeak voices.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Sound &enhancement"
+msgstr "ध्वनि सुधार (&E)"
+
+#. Translators: insert short pauses before phrase starters in long unpunctuated English/Hindi text.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Pause before &phrases"
+msgstr "वाक्यांश से पहले विराम (&P)"
+
+#. Translators: read Romanized Hindi typed in Latin letters with Hindi pronunciation.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Read &Hinglish (Hindi typed in English letters)"
+msgstr "हिंग्लिश पढ़ें (अंग्रेज़ी अक्षरों में लिखी हिंदी) (&H)"
+
+#. Translators: said when a natural voice download starts. {voice}: a voice name.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Downloading {voice}, {size} MB. You can close NVDA's settings; NVDA says when it is ready."
+msgstr ""
+"{voice} डाउनलोड हो रही है, {size} MB। आप NVDA की सेटिंग बंद कर सकते हैं; तैयार होने पर NVDA "
+"बताएगा।"
+
+#. Translators: reported when a natural voice download was cancelled.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Download cancelled"
+msgstr "डाउनलोड रद्द हुआ"
+
+#. Translators: reported when a natural voice download failed.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} did not download: {error}"
+msgstr "{voice} डाउनलोड नहीं हुई: {error}"
+
+#. Translators: reported when a natural voice has downloaded.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} downloaded"
+msgstr "{voice} डाउनलोड हो गई"
+
+#. Translators: reported when a natural voice has downloaded and now reads its language.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} downloaded. It now reads {language}."
+msgstr "{voice} डाउनलोड हो गई। अब {language} यही पढ़ेगी।"
+
+#. Translators: download progress in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Downloading {voice}: {percent}%"
+msgstr "{voice} डाउनलोड हो रही है: {percent}%"
+
+#. Translators: said when the natural voices panel is used after switching synthesizer.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Choose {product} as the synthesizer to use its natural voices"
+msgstr "नेचुरल आवाज़ें इस्तेमाल करने के लिए {product} को सिंथेसाइज़र चुनें"
+
+#. Translators: a speaking style of natural voices.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Steady: even and clear, fewer glitches"
+msgstr "स्थिर: एक-सी और साफ़, कम गड़बड़ी"
+
+#. Translators: a speaking style of natural voices (the default).
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Natural: as the voice was made"
+msgstr "स्वाभाविक: जैसी आवाज़ बनाई गई थी"
+
+#. Translators: a speaking style of natural voices.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Lively: more varied tone and rhythm"
+msgstr "जीवंत: लहजे और लय में ज़्यादा उतार-चढ़ाव"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Much slower than eSpeak"
+msgstr "eSpeak से बहुत धीमी"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Slower than eSpeak"
+msgstr "eSpeak से धीमी"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "A little slower than eSpeak"
+msgstr "eSpeak से थोड़ी धीमी"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate (the default).
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Same as eSpeak"
+msgstr "eSpeak जितनी"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "A little faster than eSpeak"
+msgstr "eSpeak से थोड़ी तेज़"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Faster than eSpeak"
+msgstr "eSpeak से तेज़"
+
+#. Translators: a natural voice's speed, compared with eSpeak NG at the same rate.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Much faster than eSpeak"
+msgstr "eSpeak से बहुत तेज़"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Every word (default)"
+msgstr "हर शब्द (डिफ़ॉल्ट)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Phrases (2+ words)"
+msgstr "वाक्यांश (2 या ज़्यादा शब्द)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Whole sentences"
+msgstr "पूरे वाक्य"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Its usual voice"
+msgstr "इसकी सामान्य आवाज़"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "eSpeak"
+msgstr "eSpeak"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "The surrounding voice (no switch)"
+msgstr "आसपास की आवाज़ (बदले बिना)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Latin script"
+msgstr "लैटिन लिपि"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Devanagari"
+msgstr "देवनागरी"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Bengali"
+msgstr "बांग्ला"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Arabic"
+msgstr "अरबी"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Cyrillic"
+msgstr "सिरिलिक"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Greek"
+msgstr "यूनानी"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Han (Chinese)"
+msgstr "हान (चीनी)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Ethiopic"
+msgstr "इथियोपियाई"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Mixed-language options"
+msgstr "मिली-जुली भाषाओं के विकल्प"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Switch language &for:"
+msgstr "भाषा कब बदलें (&F):"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "When {language} appears in other text:"
+msgstr "जब {language} दूसरे पाठ के बीच में आए:"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "eSpeak default"
+msgstr "eSpeak का डिफ़ॉल्ट"
+
+#. Translators: title of a dialog opened from the natural voices panel.
+#. Translators: title of a message box.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Voice engines"
+msgstr "आवाज़ के इंजन"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid ""
+"Voices of an engine you turn off leave the voice list. Voices you already have keep speaking. "
+"Piper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound "
+"more expressive but start slower. SYSPIN and Rasa are for Indian languages."
+msgstr ""
+"जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती "
+"रहेंगी। Piper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और "
+"Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होती हैं। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं।"
+
+#. Translators: label of the check list in the voice engines dialog.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Engines in the voice list:"
+msgstr "आवाज़ों की सूची में इंजन (&E):"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Natural voices &only (eSpeak off; it still reads languages with no natural voice)"
+msgstr "सिर्फ़ नेचुरल आवाज़ें (eSpeak बंद; जिन भाषाओं की नेचुरल आवाज़ नहीं है, वे eSpeak ही पढ़ेगा) (&O)"
+
+#. Translators: said when eSpeak cannot be turned off. {language}: a language name.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid ""
+"eSpeak is your default voice, so it cannot be turned off. Download and choose a natural voice for"
+" {language} first."
+msgstr ""
+"eSpeak आपकी डिफ़ॉल्ट आवाज़ है, इसलिए इसे बंद नहीं किया जा सकता। पहले {language} के लिए नेचुरल "
+"आवाज़ डाउनलोड करके चुनें।"
+
+#. Translators: a category in NVDA's settings, shown while eSpeak NG Advanced speaks.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Natural voices ({product})"
+msgstr "नेचुरल आवाज़ें ({product})"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid ""
+"Natural voices are offline neural voices for {product}. They read the languages you choose them "
+"for; {product} reads everything else. Each voice downloads once (the first also downloads ONNX "
+"Runtime, about 7 MB) and then runs on this computer without internet. The first voice listed for "
+"a language reads it best. NVDA's built-in eSpeak NG is not changed."
+msgstr ""
+"नेचुरल आवाज़ें {product} की ऑफ़लाइन, इंसानों जैसी आवाज़ें हैं। वे उन्हीं भाषाओं को पढ़ती हैं "
+"जिनके लिए आप उन्हें चुनते हैं; बाकी सब {product} पढ़ता है। हर आवाज़ एक बार डाउनलोड होती है (पहली "
+"के साथ ONNX Runtime भी, लगभग 7 MB) और फिर इसी कंप्यूटर पर बिना इंटरनेट चलती है। सूची की पहली "
+"आवाज़ उस भाषा को सबसे अच्छा पढ़ती है। NVDA का अपना eSpeak NG नहीं बदलता।"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Read chosen languages with natural voices"
+msgstr "चुनी हुई भाषाएँ नेचुरल आवाज़ में पढ़ें (&R)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Switch natural voices for words in other languages"
+msgstr "दूसरी भाषाओं के शब्दों के लिए नेचुरल आवाज़ बदलें (&S)"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Keep single letters on eSpea&k"
+msgstr "अकेले अक्षर eSpeak ही पढ़े (&K)"
+
+#. Translators: global natural voice speed relative to eSpeak.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Natural voices s&peed:"
+msgstr "नेचुरल आवाज़ों की गति (&P):"
+
+#. Translators: label of the speaking style choice in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Speaking st&yle:"
+msgstr "बोलने की शैली (&Y):"
+
+#. Translators: label of the language list in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Language:"
+msgstr "भाषा (&L):"
+
+#. Translators: label of the voice list in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Voices:"
+msgstr "आवाज़ें (&V):"
+
+#. Translators: a button in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Download"
+msgstr "डाउनलोड करें (&D)"
+
+#. Translators: a button in the natural voices panel to import local voice files.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Import..."
+msgstr "इंपोर्ट करें... (&I)"
+
+#. Translators: a button in the natural voices panel: hear the selected voice.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Lis&ten"
+msgstr "सुनें (&T)"
+
+#. Translators: a button in the natural voices panel: this voice reads the language.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Use for this language"
+msgstr "इस भाषा के लिए इस्तेमाल करें (&U)"
+
+#. Translators: a button in the natural voices panel: eSpeak NG Advanced reads the language.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Read with &eSpeak NG"
+msgstr "eSpeak NG से पढ़ें (&E)"
+
+#. Translators: label of the selected voice's own speed in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "V&oice speed:"
+msgstr "इस आवाज़ की गति (&O):"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Same as natural voices speed"
+msgstr "नेचुरल आवाज़ों की गति जितनी"
+
+#. Translators: label of the speaker choice of a voice with several speakers.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Spea&ker:"
+msgstr "वक्ता (&K):"
+
+#. Translators: open mixed-language switching & script options dialog.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Mixed-language options..."
+msgstr "मिली-जुली भाषाओं के विकल्प... (&M)"
+
+#. Translators: a button in the natural voices panel: which voice engines the list offers.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Voice en&gines..."
+msgstr "आवाज़ के इंजन... (&G)"
+
+#. Translators: a button in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "De&lete voice"
+msgstr "आवाज़ मिटाएँ (&L)"
+
+#. Translators: a button in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Delete &all voices..."
+msgstr "सभी आवाज़ें मिटाएँ... (&A)"
+
+#. Translators: a language in the natural voices panel and the natural voice that reads it.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{language}: {voice}"
+msgstr "{language}: {voice}"
+
+#. Translators: the voice that reads a language best, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "recommended"
+msgstr "सुझाई गई"
+
+#. Translators: the voice chosen for a language, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "in use"
+msgstr "इस्तेमाल में"
+
+#. Translators: a downloaded voice, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "downloaded"
+msgstr "डाउनलोड हो चुकी"
+
+#. Translators: a voice being downloaded, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "downloading"
+msgstr "डाउनलोड हो रही है"
+
+#. Translators: how much a voice download is, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{size} MB"
+msgstr "{size} MB"
+
+#. Translators: last line of the voice list. {count}: how many voices are not listed.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Not listed, from voice engines you turned off: {count}"
+msgstr "आपके बंद किए इंजनों की आवाज़ें, जो सूची में नहीं हैं: {count}"
+
+#. Translators: the Download button while that voice downloads.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Cancel &download"
+msgstr "डाउनलोड रद्द करें (&D)"
+
+#. Translators: a speaker of a voice with several speakers, and its name.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Speaker {number} ({name})"
+msgstr "वक्ता {number} ({name})"
+
+#. Translators: a speaker of a voice with several speakers.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Speaker {number}"
+msgstr "वक्ता {number}"
+
+#. Translators: title of the file dialog that imports a natural voice.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Import voices: archives, or .onnx files together with their other files"
+msgstr "आवाज़ें इंपोर्ट करें: आर्काइव, या .onnx फ़ाइलें अपनी बाकी फ़ाइलों के साथ"
+
+#. Translators: file types in the dialog that imports a natural voice (keep the parts after |).
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"
+msgstr ""
+"आवाज़ की फ़ाइलें|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|सभी "
+"फ़ाइलें|*.*"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} imported"
+msgstr "{voice} इंपोर्ट हो गई"
+
+#. Translators: one of several imported voice files failed.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{file} was not imported: {error}"
+msgstr "{file} इंपोर्ट नहीं हुई: {error}"
+
+#. Translators: follows "voice imported" for a tiny-voca voice.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Voices of this kind can say some words wrong, because each maker writes sounds differently."
+msgstr "इस तरह की आवाज़ें कुछ शब्द ग़लत बोल सकती हैं, क्योंकि हर बनाने वाला ध्वनियाँ अलग तरह से लिखता है।"
+
+#. Translators: reported when an imported voice's language must be asked, but NVDA's settings were
+#. closed.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid ""
+"The voice was not imported: its files do not say its language. Import it again and keep NVDA's "
+"settings open to choose it."
+msgstr ""
+"आवाज़ इंपोर्ट नहीं हुई: इसकी फ़ाइलें इसकी भाषा नहीं बतातीं। इसे फिर इंपोर्ट करें और भाषा चुनने के"
+" लिए NVDA की सेटिंग खुली रखें।"
+
+#. Translators: asked when an imported voice's files do not say its language.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Which language does this voice speak?"
+msgstr "यह आवाज़ कौन सी भाषा बोलती है?"
+
+#. Translators: title of the dialog that asks an imported voice's language.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Import voice"
+msgstr "आवाज़ इंपोर्ट करें"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Could not import voice: {error}"
+msgstr "आवाज़ इंपोर्ट नहीं हो सकी: {error}"
+
+#. Translators: reported when a natural voice's sample cannot be played.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Could not play the sample: {error}"
+msgstr "नमूना नहीं चल सका: {error}"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} reads {language}"
+msgstr "{language} अब {voice} पढ़ेगी"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "eSpeak NG reads {language}"
+msgstr "{language} अब eSpeak NG पढ़ेगा"
+
+#. Translators: asked to delete the voice that is speaking right now.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "That voice is speaking right now. Stop speech and try again."
+msgstr "वह आवाज़ अभी बोल रही है। बोलना रोकें और फिर कोशिश करें।"
+
+#. Translators: title of the busy-voice message.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Delete voice"
+msgstr "आवाज़ मिटाएँ"
+
+#. Translators: a voice could not be closed for deleting yet.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "That voice is still in use. Try again in a moment."
+msgstr "वह आवाज़ अभी इस्तेमाल में है। थोड़ी देर में फिर कोशिश करें।"
+
+#. Translators: reported when a natural voice was deleted.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "{voice} deleted"
+msgstr "{voice} मिटा दी गई"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "The voice could not be deleted: {error}"
+msgstr "आवाज़ मिटाई नहीं जा सकी: {error}"
+
+#. Translators: asked to delete every voice while one is speaking.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "A natural voice is speaking right now. Stop speech and try again."
+msgstr "एक नेचुरल आवाज़ अभी बोल रही है। बोलना रोकें और फिर कोशिश करें।"
+
+#. Translators: title of the question before deleting every natural voice.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Delete all voices"
+msgstr "सभी आवाज़ें मिटाएँ"
+
+#. Translators: asked before deleting every natural voice.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "Delete all {count} natural voices ({size} MB)? eSpeak NG Advanced reads every language again."
+msgstr "सभी {count} नेचुरल आवाज़ें ({size} MB) मिटाएँ? फिर हर भाषा eSpeak NG Advanced पढ़ेगा।"
+
+#. Translators: the voices could not be closed for deleting yet.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "The natural voices are still in use. Try again in a moment."
+msgstr "नेचुरल आवाज़ें अभी इस्तेमाल में हैं। थोड़ी देर में फिर कोशिश करें।"
+
+#. Translators: reported when every natural voice was deleted.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "All natural voices deleted"
+msgstr "सभी नेचुरल आवाज़ें मिटा दी गईं"
+
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "The voices could not be deleted: {error}"
+msgstr "आवाज़ें मिटाई नहीं जा सकीं: {error}"
+
+#. Translators: Long description to be shown for this add-on on add-on information from add-on store
+#: buildVars.py
+msgid ""
+"The eSpeak NG Advanced fork as an NVDA voice: the engine and voice data of the eSpeak NG Advanced"
+" Android app, with its pronunciation fixes for Indian languages and its newer upstream eSpeak NG "
+"fixes.\n"
+"On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its"
+" settings.\n"
+"It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."
+msgstr ""
+"eSpeak NG Advanced, NVDA की एक आवाज़ के रूप में: eSpeak NG Advanced Android ऐप का इंजन और डेटा, "
+"भारतीय भाषाओं के उच्चारण में सुधार और नए eSpeak NG के सुधारों के साथ।\n"
+"64-बिट NVDA पर यह चुनी हुई भाषाएँ अपनी नेचुरल आवाज़ों में भी पढ़ सकता है, जो इसकी सेटिंग से "
+"डाउनलोड होती हैं।\n"
+"यह NVDA के अपने eSpeak NG की तरह काम करता है, जो बिना बदले इसके साथ उपलब्ध रहता है।"
+

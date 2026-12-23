@@ -32,13 +32,24 @@ XGETTEXT_COMMON_ARGS = (
 )
 
 
+def compileMo(target, source, env):
+	"""msgfmt's job, with Babel: Windows has no gettext tools. Needs `pip install babel`."""
+	from babel.messages.mofile import write_mo
+	from babel.messages.pofile import read_po
+
+	with open(str(source[0]), "rb") as f:
+		catalog = read_po(f, abort_invalid=True)
+	with open(str(target[0]), "wb") as f:
+		write_mo(f, catalog)
+
+
 def generate(env):
 	env.SetDefault(gettext_package_bugs_address="example@example.com")
 	env.SetDefault(gettext_package_name="")
 	env.SetDefault(gettext_package_version="")
 
 	env["BUILDERS"]["gettextMoFile"] = env.Builder(
-		action=Action("msgfmt -o $TARGET $SOURCE", "Compiling translation $SOURCE"),
+		action=Action(compileMo, "Compiling translation $SOURCE"),
 		suffix=".mo",
 		src_suffix=".po",
 	)

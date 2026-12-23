@@ -503,7 +503,10 @@ the data once (root CMake, x64, target `data`) into
 `engine/CMakeLists.txt`: shared library, vendored libsonic linked in (rate
 boost), static C runtime (`MultiThreaded`), no CLI, no data step. Outputs go
 to `addon/synthDrivers/espeakAdvanced/<arch>/espeak-ng.dll` (gitignored);
-`scons` packages `espeakAdvanced-<version>.nvda-addon`.
+`scons` packages `espeakAdvanced-<version>.nvda-addon` (needs `pip install scons
+markdown babel`; Babel compiles `addon/locale/<lang>/LC_MESSAGES/nvda.po`).
+A new or changed add-on string needs its Hindi in `locale/hi` too (a test
+checks), and settings the app also has use the app's names.
 
 **Released with the Android app (from 2026-12-09).** Every app release also
 ships the add-on: while working, add-on changes go under an `**NVDA add-on**:`

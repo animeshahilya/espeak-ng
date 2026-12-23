@@ -261,15 +261,15 @@ class SynthDriver(_driver.SynthDriver):
 		),
 		BooleanDriverSetting(
 			"smoothHarmonics",
-			# Translators: a checkbox in NVDA's voice settings for smoother eSpeak harmonics.
-			_("Smoother &harmonics"),
+			# Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
+			_("Smoother sou&nd"),
 			availableInSettingsRing=True,
 			defaultVal=False,
 		),
 		NumericDriverSetting(
 			"pauseScale",
-			# Translators: reading pace (pause length multiplier in percent) in NVDA's voice settings.
-			_("Reading &pace (pause length %)"),
+			# Translators: how long pauses are, in percent, in NVDA's voice settings.
+			_("Pause &length (%)"),
 			minVal=50,
 			maxVal=100,
 			normalStep=5,
@@ -280,7 +280,7 @@ class SynthDriver(_driver.SynthDriver):
 		DriverSetting(
 			"audioOptimizer",
 			# Translators: audio conditioning profile for eSpeak voices.
-			_("&Audio enhancer"),
+			_("Sound &enhancement"),
 			availableInSettingsRing=True,
 			defaultVal="off",
 		),
@@ -293,7 +293,7 @@ class SynthDriver(_driver.SynthDriver):
 		BooleanDriverSetting(
 			"hinglish",
 			# Translators: read Romanized Hindi typed in Latin letters with Hindi pronunciation.
-			_("Read Romanized &Hindi (Hinglish)"),
+			_("Read &Hinglish (Hindi typed in English letters)"),
 			defaultVal=False,
 		),
 	)

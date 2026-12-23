@@ -65,6 +65,24 @@ public class PiperNaturalOnlyVoicesTest {
     }
 
     @Test
+    public void unusedVoicesAreThoseNoSettingNames() throws Exception {
+        final List<PiperVoiceStore.Installed> installed = new java.util.ArrayList<>();
+        for (String key : new String[] {"hi_IN-a-medium", "hi_IN-b-medium", "hi_IN-c-medium", "hi_IN-d-medium"}) {
+            installed.add(new PiperVoiceStore.Installed(key, new java.io.File(key), PiperVoiceConfig.parse(key,
+                    "{\"espeak\": {\"voice\": \"hi\"}, \"phoneme_id_map\": {\"_\": [0]}}")));
+        }
+        final Map<String, Object> values = new HashMap<>();
+        values.put(PiperVoiceStore.PREF_VOICE_PREFIX + "hin", "hi_IN-a-medium");
+        values.put("voice_presets", "{\"Fast\":{\"piper_voice_hin\":\"hi_IN-b-medium\"}}");
+        values.put(PiperVoiceStore.PREF_RECENT, "hi_IN-c-medium,hi_IN-a-medium"); // used once, chosen nowhere
+        values.put(PiperVoiceStore.PREF_VOICE_SPEED_PREFIX + "hi_IN-d-medium", "110");
+        final List<PiperVoiceStore.Installed> unused = PiperVoiceStore.unused(installed, prefs(values));
+        assertEquals(2, unused.size());
+        assertEquals("hi_IN-c-medium", unused.get(0).key);
+        assertEquals("hi_IN-d-medium", unused.get(1).key);
+    }
+
+    @Test
     public void noneWhileNaturalVoicesAreOff() {
         final Map<String, Object> values = new HashMap<>();
         values.put(PiperVoiceStore.PREF_VOICE_PREFIX + "hne", "hne_IN-mamta-medium");

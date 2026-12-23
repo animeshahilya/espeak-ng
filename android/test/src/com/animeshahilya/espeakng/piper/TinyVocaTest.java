@@ -41,7 +41,7 @@ public class TinyVocaTest {
         assertEquals("en-us", c.espeakVoice);
         assertEquals(24000, c.sampleRate);
         assertEquals(1, c.defaultSpeakerId);
-        assertEquals("Tiny Voca M2", c.displayName());
+        assertEquals("Tiny Voca Man 2", c.displayName());
         // Squeezed past 1.25 it is less clear than libsonic stretching (S25 check set)
         assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
     }
@@ -300,7 +300,7 @@ public class TinyVocaTest {
         assertEquals("en-us", enF2.espeakVoice);
         assertEquals(24000, enF2.sampleRate);
         assertEquals(0, enF2.defaultSpeakerId);
-        assertEquals("Emma F2", enF2.displayName());
+        assertEquals("Emma Woman 2", enF2.displayName());
         assertArrayEquals(
                 new long[] {1, 31, 74, 62 | 1L << 16, 8, 2},
                 TinyVoca.ids("həlˈoʊ!", enF2, null));

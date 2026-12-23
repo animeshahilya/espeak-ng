@@ -1352,7 +1352,7 @@ deleted to free space.
   Kitten 2 files run unchanged (.so 18.40 -> 18.89 MB, AAR +0.12). Checked by op
   list on the PC only; load every model kind on a phone before shipping it.
 - **Imported voices** (2026-10-27, `piper/VoiceImport`, Natural voices ->
-  Import a voice file): a voice the user downloaded elsewhere - a sherpa-onnx
+  Import natural voices): a voice the user downloaded elsewhere - a sherpa-onnx
   archive (`vits-piper-*.tar.bz2`, `vits-coqui-*.tar.bz2`), a .zip or .tar.gz
   of one, or the files themselves (multiple selection: the .onnx with its
   .onnx.json or tokens.txt). Two kinds run like catalog voices: Piper voices

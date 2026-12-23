@@ -14,6 +14,7 @@ and NVDA says when it has finished.
 
 import ctypes
 import functools
+import re
 import threading
 
 import addonHandler
@@ -66,10 +67,28 @@ def unregister():
 		NVDASettingsDialog.categoryClasses.remove(NaturalVoicesPanel)
 
 
+# Words of voice names not simply capitalized; the app's list (PiperVoiceConfig.NAME_WORDS).
+_NAME_WORDS = {w.lower(): w for w in (
+	"MMS", "TTS", "KSS", "NST", "DFKI", "UPC", "BU", "MC", "HFC", "ISSAI", "VAIS1000", "CV30FD02",
+	"MLS", "UPMC", "VCTK", "RDH", "LJSpeech", "ClArTTS",
+)}
+_NAME_WORDS.update({
+	"graubuenden": "Graub\u00fcnden", "zuerich": "Z\u00fcrich", "female": "Woman", "male": "Man",
+	"gwryw": "Man", "gogleddol": "North Wales",
+})
+
+
 def _voiceName(key):
-	"""'Kitten Ananya' from 'hi_IN-kitten_ananya-medium'."""
+	"""'Kitten Ananya' from 'hi_IN-kitten_ananya-medium', 'Tiny Voca Woman' from 'fr_FR-tiny_voca_f-medium'."""
 	parts = key.split("-")
-	return " ".join("MMS" if w == "mms" else w.capitalize() for w in (parts[1] if len(parts) > 2 else key).split("_"))
+
+	def word(i, w):
+		speaker = re.fullmatch(r"([fm])0*(\d*)", w) if i else None
+		if speaker:
+			return " ".join(filter(None, ("Woman" if speaker[1] == "f" else "Man", speaker[2])))
+		return _NAME_WORDS.get(w) or w.capitalize()
+
+	return " ".join(word(i, w) for i, w in enumerate((parts[1] if len(parts) > 2 else key).split("_")))
 
 
 def _languageName(code):
@@ -205,9 +224,9 @@ SENSITIVITY_LABELS = {
 	"sentences": lambda: _("Whole sentences"),
 }
 WHEN_MIXED_CHOICES = (
-	("", lambda: _("Default switching")),
-	("espeak", lambda: _("Always eSpeak NG")),
-	("surrounding", lambda: _("Keep surrounding natural voice")),
+	("", lambda: _("Its usual voice")),
+	("espeak", lambda: _("eSpeak")),
+	("surrounding", lambda: _("The surrounding voice (no switch)")),
 )
 SCRIPT_CHOICES = (
 	("latin", lambda: _("Latin script"), (("en-gb", "English (GB)"), ("en-in", "English (India)"), ("en-us", "English (US)"))),
@@ -248,7 +267,8 @@ class _MixedOptionsDialog(wx.Dialog):
 		cur_scripts = _driver.naturalOption("scriptLanguages")
 		self._scriptCtrls = {}
 		for sk, sk_label, opts in SCRIPT_CHOICES:
-			choices = [_("eSpeak default")] + [lbl for _v, lbl in opts]
+			choices = [_("eSpeak default")] + [
+				languageHandler.getLanguageDescription(v.replace("-", "_")) or lbl for v, lbl in opts]
 			ctrl = helper.addLabeledControl(sk_label() + ":", wx.Choice, choices=choices)
 			vals = [""] + [v for v, _lbl in opts]
 			cur = cur_scripts.get(sk, "")

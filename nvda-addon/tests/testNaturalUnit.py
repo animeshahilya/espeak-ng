@@ -7,6 +7,7 @@
 
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -669,6 +670,20 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 				self.assertEqual(1, len(said), repr(error))
 		self.assertEqual([1], updated)
 		self.assertEqual("MMS", np_mod._voiceName("hi-mms-imported"))
+		for name, key in (
+			("Tiny Voca Woman", "fr_FR-tiny_voca_f-medium"), ("Tiny Voca Man 2", "pt_PT-tiny_voca_m02-medium"),
+			("Rasa Woman", "ta_IN-rasa_female-medium"), ("KSS", "ko_KR-kss-medium"), ("Amy", "en_US-amy-medium"),
+		):
+			self.assertEqual(name, np_mod._voiceName(key))
+		# One list of name words: the app's.
+		with open(os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "src", "com", "animeshahilya",
+				"espeakng", "piper", "PiperVoiceConfig.java"), encoding="utf-8") as f:
+			java = f.read()
+		block = java[java.index("NAME_WORDS = "):java.index("SPEAKER_WORD = ")]
+		words = {k: v.encode().decode("unicode_escape") if "\\" in v else v
+			for k, v in re.findall(r'put\("(\w+)", "([^"]+)"\)', block)}
+		words.update({w.lower(): w for w in re.findall(r'"([A-Z0-9]+)"', block)})
+		self.assertEqual(words, np_mod._NAME_WORDS)
 
 	def test_voice_target_speed_and_engine_sonic_ratio(self):
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
@@ -1544,6 +1559,20 @@ class AuditFixTests(unittest.TestCase):
 			with self.assertRaises(ValueError):
 				st.import_voice(zp)
 
+	def test_hindi_translation_is_complete(self):
+		try:
+			from babel.messages.extract import extract_from_file
+			from babel.messages.pofile import read_po
+		except ImportError:
+			self.skipTest("needs Babel, as scons does")
+		addon = os.path.join(os.path.dirname(HERE), "addon")
+		with open(os.path.join(addon, "locale", "hi", "LC_MESSAGES", "nvda.po"), "rb") as f:
+			hindi = read_po(f, abort_invalid=True)
+		folder = os.path.join(addon, "synthDrivers", "espeakAdvanced")
+		used = {m[1] for name in os.listdir(folder) if name.endswith(".py")
+			for m in extract_from_file("python", os.path.join(folder, name))}
+		self.assertEqual([], sorted(m for m in used if m not in hindi or not hindi[m].string))
+
 	def test_several_voices_import_at_once(self):
 		"""Pairs by name and whole archives, a bad one named, as in Android's VoiceImportTest."""
 		config = json.dumps({"phoneme_id_map": {"_": [0], "^": [1], "$": [2], "a": [3]}, "phoneme_type": "espeak",
@@ -1568,7 +1597,8 @@ class AuditFixTests(unittest.TestCase):
 			with open(os.path.join(d, "lonely.onnx"), "w") as f:
 				f.write("x")
 			done, failed = store.import_voices(paths + [os.path.join(d, "lonely.onnx"), os.path.join(d, "bad.zip")])
-			self.assertEqual(2, len(done))
+			self.assertEqual({"a-x", "b-x"}, {key for key, cfg in done})  # the same files again: no "a-x_2"
+			self.assertEqual(3, len(store.installed()))
 			self.assertEqual({"lonely.onnx", "bad.zip"}, {name for name, error in failed})
 
 	def test_imports_other_makers_files(self):

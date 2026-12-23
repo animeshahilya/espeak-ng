@@ -488,27 +488,38 @@ public final class PiperSettings {
         return name;
     }
 
+    /** "Enhanced", "Light" or "Imported"; null for the ordinary quality nearly every voice has. */
     private static String qualityLabel(Context context, String quality) {
-        return context.getString(PiperDownloads.isEnhanced(quality) ? R.string.piper_quality_enhanced
+        final int label = PiperDownloads.isEnhanced(quality) ? R.string.piper_quality_enhanced
                 : VoiceImport.QUALITY.equals(quality) ? R.string.piper_quality_imported
-                : PiperDownloads.isLight(quality) ? R.string.piper_quality_light
-                : R.string.piper_quality_standard);
+                : PiperDownloads.isLight(quality) ? R.string.piper_quality_light : 0;
+        return label == 0 ? null : context.getString(label);
+    }
+
+    /** The parts that say something, with commas between: rows leave out what every voice shares. */
+    private static String joined(String... parts) {
+        final StringBuilder out = new StringBuilder();
+        for (String part : parts) {
+            if (part != null && !part.isEmpty()) {
+                out.append(out.length() > 0 ? ", " : "").append(part);
+            }
+        }
+        return out.toString();
     }
 
     /**
-     * In the catalog the label also says whether this phone suits the voice:
-     * Enhanced by PiperDevice, SYSPIN/Rasa by whether the CPU is a flagship's. Every voice is listed; a slow one is only marked. One
-     * voice per language says "recommended" ({@link #recommendedKey}).
+     * "Recommended, 17 MB" or "Enhanced, 110 MB, may pause on this phone".
+     * Whether this phone suits the voice: Enhanced by PiperDevice, SYSPIN/Rasa
+     * by whether the CPU is a flagship's. Every voice is listed; a slow one is
+     * only marked. One voice per language is recommended ({@link #recommendedKey}).
      */
-    private static String catalogQualityLabel(Context context, PiperDownloads.CatalogVoice v) {
-        if (PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v)) {
-            return context.getString(R.string.piper_quality_enhanced_slow);
-        }
-        final String label = qualityLabel(context, v.quality);
-        if (v.key.equals(recommendedKey(context, v.family))) {
-            return context.getString(R.string.piper_quality_recommended, label);
-        }
-        return mayBeSlow(v) ? context.getString(R.string.piper_quality_may_pause, label) : label;
+    private static String catalogLabel(Context context, PiperDownloads.CatalogVoice v, long bytes) {
+        final boolean enhancedSlow = PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v);
+        final boolean recommended = !enhancedSlow && v.key.equals(recommendedKey(context, v.family));
+        return joined(recommended ? context.getString(R.string.piper_quality_recommended) : null,
+                qualityLabel(context, v.quality), Formatter.formatShortFileSize(context, bytes),
+                enhancedSlow || (!recommended && mayBeSlow(v))
+                        ? context.getString(R.string.piper_quality_may_pause) : null);
     }
 
     private static boolean enhancedSlow(Context context, PiperDownloads.CatalogVoice v) {
@@ -560,17 +571,19 @@ public final class PiperSettings {
                 v -> (PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v));
     }
 
-    /** "Priyamvada, India, Standard" for an installed voice. */
+    /** "Priyamvada", "Zürich, Switzerland" or "Amy, Enhanced" for an installed voice. */
     private static String voiceLabel(Context context, PiperVoiceConfig config) {
-        String region = config.languageCode;
-        final int us = region == null ? -1 : region.indexOf('_');
-        if (us > 0) {
-            final String code = region.substring(us + 1);
-            final String name = countryName(code);
-            region = name != null ? name : code;
-        }
-        return context.getString(R.string.piper_voice_entry, config.displayName(),
-                region == null ? "" : region, qualityLabel(context, config.quality));
+        final String code = config.languageCode;
+        final int us = code == null ? -1 : code.indexOf('_');
+        final String region = us < 0 ? null : code.substring(us + 1);
+        final String country = tellsMore(config.languageFamily, region) ? countryName(region) : null;
+        return joined(config.displayName(), country, qualityLabel(context, config.quality));
+    }
+
+    /** Whether the country adds to the language's name: not "Japan" for Japanese, but "Switzerland" for German. */
+    private static boolean tellsMore(String family, String region) {
+        return region != null && ("en".equals(family) || !region.equals(android.icu.util.ULocale
+                .addLikelySubtags(new android.icu.util.ULocale(String.valueOf(family))).getCountry()));
     }
 
     // ---- Pages: Download -> language -> voice; Downloaded voices -> voice ----
@@ -900,16 +913,12 @@ public final class PiperSettings {
         return v.downloadBytes(sSharedFiles);
     }
 
-    /** "India, Standard, 63 MB, 2 speakers, downloaded" for a catalog voice; no country under its heading. */
+    /** "Recommended, 63 MB, 2 speakers, downloaded" for a catalog voice; no country under its heading. */
     private static String voiceSummary(Context context, PiperDownloads.CatalogVoice v, boolean country) {
         final Context storage = storage(context);
         final PiperVoiceStore.Installed installed = PiperVoiceStore.find(storage, v.key);
-        String s = context.getString(R.string.piper_catalog_voice_row, catalogQualityLabel(context, v),
-                Formatter.formatShortFileSize(context, installed != null ? installed.sizeBytes()
-                        : downloadBytes(context, v)));
-        if (country) {
-            s = regionName(v) + ", " + s;
-        }
+        String s = joined(country && tellsMore(v.family, v.region) ? regionName(v) : null,
+                catalogLabel(context, v, installed != null ? installed.sizeBytes() : downloadBytes(context, v)));
         if (v.numSpeakers > 1) {
             s += ", " + context.getResources().getQuantityString(
                     R.plurals.piper_speakers, v.numSpeakers, v.numSpeakers);
@@ -943,8 +952,8 @@ public final class PiperSettings {
                 addInstalledRows(f, s, prefs, installed);
                 return;
             }
-            s.addPreference(row(context, null, context.getString(R.string.piper_voice_about_title,
-                    languageName(v.family), regionName(v)), aboutText(context, v), null));
+            s.addPreference(row(context, null, joined(languageName(v.family),
+                    tellsMore(v.family, v.region) ? regionName(v) : null), aboutText(context, v), null));
             addSampleRow(context, s, v);
             if (PiperDownloads.pendingKeys(storage).contains(v.key)) {
                 s.addPreference(row(context, KEY_PROGRESS, progressText(context, v.key),
@@ -979,8 +988,8 @@ public final class PiperSettings {
 
     /** Language, country, quality and size; who made a community voice and its license. */
     private static String aboutText(Context context, PiperDownloads.CatalogVoice v) {
-        String text = context.getString(R.string.piper_voice_about, catalogQualityLabel(context, v),
-                Formatter.formatShortFileSize(context, downloadBytes(context, v)));
+        String text = context.getString(R.string.piper_voice_about,
+                catalogLabel(context, v, downloadBytes(context, v)));
         if (v.numSpeakers > 1) {
             text += " " + context.getResources().getQuantityString(
                     R.plurals.piper_speakers_sentence, v.numSpeakers, v.numSpeakers);
@@ -1019,7 +1028,49 @@ public final class PiperSettings {
                                 speaksText(context, prefs, v)),
                         () -> openInstalled(f, prefs, v.key)));
             }
+            final List<PiperVoiceStore.Installed> unused = PiperVoiceStore.unused(installed, prefs);
+            if (!unused.isEmpty()) {
+                s.addPreference(row(context, "piper_row_delete_unused", context.getString(R.string.piper_delete_unused),
+                        context.getResources().getQuantityString(R.plurals.piper_delete_unused_summary,
+                                unused.size(), unused.size()), () -> confirmDeleteUnused(f, s, prefs)));
+            }
         }, null), KEY_MANAGE);
+    }
+
+    /** Names the voices no language, preset or other setting uses, and deletes them after a yes. */
+    private static void confirmDeleteUnused(final SettingsFragment f, final PreferenceScreen s,
+                                            final SharedPreferences prefs) {
+        final Context context = f.requireContext();
+        final Context app = context.getApplicationContext();
+        final List<PiperVoiceStore.Installed> unused =
+                PiperVoiceStore.unused(PiperVoiceStore.list(storage(context)), prefs);
+        final StringBuilder names = new StringBuilder();
+        for (PiperVoiceStore.Installed v : unused) {
+            names.append('\n').append(joined(voiceLabel(context, v.config), languageName(v.config.languageFamily)));
+        }
+        SettingsDialogs.show(new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.piper_delete_unused_title)
+                .setMessage(context.getString(R.string.piper_delete_unused_message) + "\n" + names)
+                .setPositiveButton(R.string.piper_action_delete, (d, w) -> EspeakApp.runAsync(() -> {
+                    int deleted = 0;
+                    for (PiperVoiceStore.Installed v : unused) {
+                        // Asked again: Tasker or the tile may have chosen one while the question was open.
+                        if (!PiperVoiceStore.unused(Collections.singletonList(v), prefs).isEmpty()
+                                && PiperVoiceStore.delete(storage(app), prefs, v.key)) {
+                            deleted++;
+                        }
+                    }
+                    PiperDownloads.broadcastChanged(app, null, null);
+                    final int n = deleted;
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (f.isAdded()) {
+                            rebuildAndRefocus(f, s, null);
+                            f.announce(context.getResources().getQuantityString(
+                                    R.plurals.piper_deleted_unused, n, n));
+                        }
+                    });
+                }))
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static void openInstalled(final SettingsFragment f,

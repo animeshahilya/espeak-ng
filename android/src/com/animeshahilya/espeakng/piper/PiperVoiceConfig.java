@@ -407,8 +407,29 @@ public final class PiperVoiceConfig {
     }
 
     /** "Libritts R" from "libritts_r": the one name style for voices everywhere. */
-    /** Names written in capitals: MMS (Facebook's Massively Multilingual Speech voices). */
-    private static final java.util.Set<String> ACRONYMS = java.util.Collections.singleton("mms");
+    /**
+     * Words of voice names not simply capitalized: acronyms, German place
+     * names, and "f"/"m" ("tiny_voca_f"). The add-on has the same list
+     * (naturalPanel.py, _NAME_WORDS); a test compares them.
+     */
+    static final java.util.Map<String, String> NAME_WORDS = new java.util.HashMap<>();
+    static {
+        for (String w : new String[] {"MMS", "TTS", "KSS", "NST", "DFKI", "UPC", "BU", "MC", "HFC", "ISSAI",
+                "VAIS1000", "CV30FD02", "MLS", "UPMC", "VCTK", "RDH"}) {
+            NAME_WORDS.put(w.toLowerCase(java.util.Locale.ROOT), w);
+        }
+        NAME_WORDS.put("ljspeech", "LJSpeech");
+        NAME_WORDS.put("clartts", "ClArTTS");
+        NAME_WORDS.put("graubuenden", "Graub\u00fcnden");
+        NAME_WORDS.put("zuerich", "Z\u00fcrich");
+        NAME_WORDS.put("female", "Woman");
+        NAME_WORDS.put("male", "Man");
+        NAME_WORDS.put("gwryw", "Man"); // Welsh: "gwryw gogleddol", a man from the north
+        NAME_WORDS.put("gogleddol", "North Wales");
+    }
+
+    /** "f", "m2", "f07" after a name: a woman's voice, the second man's, the seventh woman's. */
+    private static final java.util.regex.Pattern SPEAKER_WORD = java.util.regex.Pattern.compile("([fm])0*(\\d*)");
 
     public static String titleCase(String name) {
         if (name == null || name.isEmpty()) {
@@ -421,8 +442,15 @@ public final class PiperVoiceConfig {
             if (i > 0) {
                 sb.append(' '); // one per separator, as written
             }
-            if (ACRONYMS.contains(word)) {
-                sb.append(word.toUpperCase(java.util.Locale.ROOT)); // "mms" -> "MMS", not "Mms"
+            final String known = NAME_WORDS.get(word);
+            final java.util.regex.Matcher speaker = SPEAKER_WORD.matcher(word);
+            if (known != null) {
+                sb.append(known); // "mms" -> "MMS", not "Mms"
+            } else if (i > 0 && speaker.matches()) {
+                sb.append("f".equals(speaker.group(1)) ? "Woman" : "Man");
+                if (!speaker.group(2).isEmpty()) {
+                    sb.append(' ').append(speaker.group(2));
+                }
             } else if (!word.isEmpty()) {
                 sb.append(Character.toUpperCase(word.charAt(0))).append(word, 1, word.length());
             }

@@ -188,16 +188,17 @@ public final class SettingsDialogs {
             tvVersion.setText(context.getString(R.string.about_version_format, versionName));
         }
 
-        // One TextView for every highlight: six separate views were six
+        // One TextView for every highlight: separate views were as many
         // TalkBack stops for what is visually one block. Joined here so each
-        // bullet stays an independently translated string resource.
+        // line stays an independently translated string resource. No bullet
+        // characters: TalkBack reads them out.
         TextView tvFeatures = aboutView.findViewById(R.id.about_features);
         if (tvFeatures != null) {
             final CharSequence[] lines = {
                     context.getText(R.string.about_feature_offline),
                     context.getText(R.string.about_feature_languages),
+                    context.getText(R.string.about_feature_natural),
                     context.getText(R.string.about_feature_indian),
-                    context.getText(R.string.about_feature_dsp),
                     context.getText(R.string.about_feature_dict),
                     context.getText(R.string.about_feature_locks),
             };

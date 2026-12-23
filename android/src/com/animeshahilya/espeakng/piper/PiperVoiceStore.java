@@ -373,6 +373,26 @@ public final class PiperVoiceStore {
         }
     }
 
+    /**
+     * The voices no setting names: not chosen for a language, not kept for
+     * mixed text, not in a preset. Any setting's value that mentions the key
+     * counts, so a new kind of choice can only keep a voice, never lose it.
+     */
+    static List<Installed> unused(List<Installed> installed, SharedPreferences prefs) {
+        final List<Installed> out = new ArrayList<>();
+        final Map<String, ?> all = prefs.getAll();
+        for (Installed v : installed) {
+            boolean used = false;
+            for (Map.Entry<String, ?> e : all.entrySet()) {
+                used |= !PREF_RECENT.equals(e.getKey()) && String.valueOf(e.getValue()).contains(v.key);
+            }
+            if (!used) {
+                out.add(v);
+            }
+        }
+        return out;
+    }
+
     public static boolean delete(Context storageContext, SharedPreferences prefs, String key) {
         PiperEngine.get().unload(key);
         PiperEngine.get().deleteCachedPhrases(key);

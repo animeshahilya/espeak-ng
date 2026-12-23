@@ -887,7 +887,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 }
                 // The toolbar passes this on as the window's pane title, so
                 // TalkBack says the new page by itself, once.
-                actionBar.setTitle(title);
+                actionBar.setTitle(TtsSettingsActivity.fittingTitle(activity, title));
                 actionBar.setDisplayHomeAsUpEnabled(
                         !mScreenStack.isEmpty() || !TtsSettingsActivity.openedFromLauncher(activity));
             }

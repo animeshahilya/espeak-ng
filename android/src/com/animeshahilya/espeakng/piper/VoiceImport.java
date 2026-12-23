@@ -349,6 +349,45 @@ public final class VoiceImport {
     }
 
     /** Moves a checked voice into the store under a free key. */
+    /**
+     * The key of the imported voice these files already are: the same model
+     * (and Kitten style) for the same language. Importing it again used to
+     * add "Amy 2"; now it takes the old one's place and keeps its settings.
+     */
+    static String sameVoice(File voices, String code, File folder) throws IOException {
+        final File[] installed = voices.listFiles((d, n) -> n.startsWith(code + "-") && n.endsWith("-" + QUALITY));
+        if (installed == null || installed.length == 0) {
+            return null;
+        }
+        final String model = PiperDownloads.md5(new File(folder, PiperVoiceStore.MODEL_FILE));
+        for (File v : installed) {
+            if (model.equals(modelMd5(v))
+                    && sameFile(new File(v, Kitten.STYLE), new File(folder, Kitten.STYLE))) {
+                return v.getName();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The MD5 of the model a voice came with. From its "source" record where
+     * there is one: the model itself moves to the shared store and goes once
+     * its optimized copy loads.
+     */
+    private static String modelMd5(File voice) throws IOException {
+        final File source = new File(voice, PiperDownloads.SOURCE_FILE);
+        if (source.isFile()) {
+            return FileUtils.readText(source).trim().split("\n")[0];
+        }
+        final File model = new File(voice, PiperVoiceStore.MODEL_FILE);
+        return model.isFile() ? PiperDownloads.md5(model) : null;
+    }
+
+    private static boolean sameFile(File a, File b) throws IOException {
+        return a.isFile() == b.isFile() && a.length() == b.length()
+                && (!a.isFile() || PiperDownloads.md5(a).equals(PiperDownloads.md5(b)));
+    }
+
     private static PiperVoiceStore.Installed store(Context appContext, Context storageContext, Ready r)
             throws ImportException {
         final JSONObject config = r.config;
@@ -356,8 +395,9 @@ public final class VoiceImport {
             final String code = config.getJSONObject("language").getString("code");
             final File voices = PiperVoiceStore.voicesDir(storageContext);
             final String slug = slugOf(r.hint, config);
-            String key = code + "-" + slug + "-" + QUALITY;
-            for (int n = 2; new File(voices, key).exists(); n++) {
+            final String again = sameVoice(voices, code, r.folder);
+            String key = again != null ? again : code + "-" + slug + "-" + QUALITY;
+            for (int n = 2; again == null && new File(voices, key).exists(); n++) {
                 key = code + "-" + slug + "_" + n + "-" + QUALITY;
             }
             FileUtils.write(new File(r.folder, PiperVoiceStore.CONFIG_FILE), config.toString(1));
@@ -365,7 +405,16 @@ public final class VoiceImport {
             final File dest = new File(voices, key);
             //noinspection ResultOfMethodCallIgnored
             voices.mkdirs();
+            final File old = new File(r.folder.getParentFile(), r.folder.getName() + "-old");
+            if (again != null) {
+                PiperEngine.get().unload(key);
+                PiperEngine.get().deleteCachedPhrases(key);
+                move(dest, old); // deleted with the staging folder
+            }
             if (!r.folder.renameTo(dest)) {
+                if (again != null) {
+                    move(old, dest);
+                }
                 throw new IOException("Cannot move " + r.folder + " to " + dest);
             }
             PiperDownloads.announceInstalled(appContext, storageContext, key);

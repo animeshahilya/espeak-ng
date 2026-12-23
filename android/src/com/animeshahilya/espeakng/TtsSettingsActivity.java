@@ -181,7 +181,7 @@ public class TtsSettingsActivity extends AppCompatActivity {
         // decor-less window where the framework one happened to survive).
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(!openedFromLauncher(this));
-            getSupportActionBar().setTitle(R.string.app_name);
+            getSupportActionBar().setTitle(fittingTitle(this, getString(R.string.app_name)));
         }
 
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
@@ -240,6 +240,22 @@ public class TtsSettingsActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         PiperSettings.stopPlayback();
+    }
+
+    /** Titles grow with the phone's text size up to here; past it "eSpeak NG Advanced" was cut off. */
+    private static final float MAX_TITLE_SCALE = 1.3f;
+
+    /** {@code title}, smaller when the phone's text size would cut it off in the one-line title bar. */
+    public static CharSequence fittingTitle(Activity activity, CharSequence title) {
+        final android.util.DisplayMetrics m = activity.getResources().getDisplayMetrics();
+        final float scale = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 22, m)
+                / (22 * m.density); // as drawn: Android 14+ grows large text less
+        if (title == null || scale <= MAX_TITLE_SCALE) {
+            return title;
+        }
+        final android.text.SpannableString fitted = new android.text.SpannableString(title);
+        fitted.setSpan(new android.text.style.RelativeSizeSpan(MAX_TITLE_SCALE / scale), 0, title.length(), 0);
+        return fitted;
     }
 
     /**
