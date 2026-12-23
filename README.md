@@ -78,11 +78,11 @@ Settings are grouped the way they appear in the app. The search button in the to
 
 - **Speak punctuation:** None, Some, Most, All, or your own set of characters.
 - **Text and symbols**
-  - **Symbols and emoji:** short tones for brackets and quotes, a symbol in quotes named by its meaning ("Press '_' to" as "press 'line' to"), repeated characters read as "20 dashes" or shortened to three, and emoji named or skipped.
+  - **Symbols and emoji:** short tones for brackets and quotes, a symbol in quotes named by its meaning ("Press '_' to" as "press 'line' to"), repeated symbols and emoji counted ("20 dash"), and emoji named or skipped.
   - **Capital letters:** say nothing, play a sound, raise the pitch, or say "capital", always or only when reading by character.
   - **Cleanup:** Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
 - **Pronunciation**
-  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto and Haitian Creole).
+  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for French, Turkish, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Oromo and Haitian Creole).
   - **Reading style:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions) and phonetic letters (Alfa, Bravo).
   - **Pauses:** how long pauses last, a gap between words, and short pauses in long sentences without commas (English and Hindi), with a preview.
   - **Indian languages:** lakh, crore and rupees (₹1,00,000, 5L, 2cr), named Devanagari vowel signs, and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
@@ -93,7 +93,7 @@ Settings are grouped the way they appear in the app. The search button in the to
   - Everything here is off by default except Indian numbering for Indian voices, and the page has a live preview.
 - **Mixed languages:** words in another language or script.
   - **Language for each script:** read Devanagari as Marathi, Nepali or Konkani instead of Hindi, Bengali script as Assamese, Arabic script as Urdu, Persian, Pashto, Sindhi or Kurdish, and English words in other text with an Indian or American accent. Cyrillic, Hebrew, Telugu, Odia, Chinese, Japanese and Ethiopic text, which eSpeak otherwise spells letter by letter, can be read as words in a language you pick. Every script starts on eSpeak's own choice, so nothing changes until you pick one.
-  - **Detect the language of each sentence:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian and Ukrainian. Also here: how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, and following the keyboard's language for typed letters.
+  - **Language detection:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian and Ukrainian. Also here: how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, and following the keyboard's language for typed letters.
   - **Numbers and times** and **Language of emoji names:** which language reads them.
   - **Speech by language:** a speed, pitch and volume for each language, a pause or tone where the language changes, and which voice reads it inside other text.
   - **Try your own text:** speaks your text and shows which language and voice read each part.

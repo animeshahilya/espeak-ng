@@ -126,6 +126,14 @@ public final class TextOffsetMap {
     private static final long MAX_DP_CELLS = 400_000L;
 
     /**
+     * Above this many, the slice is first cut at a stretch of text that is
+     * unchanged and occurs once on both sides. Money, maths or web addresses
+     * read out at both ends of a paragraph otherwise compared every character
+     * of it with every other (15 ms for 1100 characters, now under 1).
+     */
+    private static final long SPLIT_DP_CELLS = 4096L;
+
+    /**
      * Builds a map from {@code after} back to {@code before}, given both
      * strings. Diffs at the character level using a longest-common-
      * subsequence alignment, so multiple disjoint edits in the same call
@@ -176,7 +184,10 @@ public final class TextOffsetMap {
         // 400000 arrays. Cap each dimension at 2000 (2000^2 = 4M > MAX_DP_CELLS,
         // but the product check will catch the extreme cases).
         final int MAX_DIM = 2000;
-        if ((long) nSlice * (long) mSlice > MAX_DP_CELLS
+        if ((long) nSlice * (long) mSlice > SPLIT_DP_CELLS
+                && fillByUniqueAnchor(offsets, before, after, prefix, n - suffix, prefix, m - suffix)) {
+            // The halves are in place.
+        } else if ((long) nSlice * (long) mSlice > MAX_DP_CELLS
                 || nSlice > MAX_DIM
                 || mSlice > MAX_DIM) {
             // Too big for the exact diff, but the usual shape (two small
@@ -257,6 +268,43 @@ public final class TextOffsetMap {
                     && before.charAt(prefix + i - 1) == after.charAt(prefix + j - 1);
         }
         return true;
+    }
+
+    private static final int UNIQUE_ANCHOR = 24;
+
+    /**
+     * As {@link #fillByAnchorSplit}, but only at a stretch found exactly once
+     * in both slices, looked for outward from the middle: the only place it
+     * can align to, so the result is the exact diff's.
+     */
+    private static boolean fillByUniqueAnchor(int[] offsets, String before, String after,
+                                              int n0, int n1, int m0, int m1) {
+        final String oldSlice = before.substring(n0, n1);
+        final String newSlice = after.substring(m0, m1);
+        final int middle = (oldSlice.length() - UNIQUE_ANCHOR) / 2;
+        for (int step = 0; step < 12; step++) {
+            final int at = middle + ((step & 1) == 0 ? step / 2 : -(step + 1) / 2) * UNIQUE_ANCHOR;
+            if (at < 0 || at + UNIQUE_ANCHOR > oldSlice.length()
+                    || Character.isLowSurrogate(oldSlice.charAt(at))
+                    || Character.isHighSurrogate(oldSlice.charAt(at + UNIQUE_ANCHOR - 1))) {
+                continue;
+            }
+            final String anchor = oldSlice.substring(at, at + UNIQUE_ANCHOR);
+            final int hit = newSlice.indexOf(anchor);
+            if (hit < 0 || newSlice.indexOf(anchor, hit + 1) >= 0
+                    || oldSlice.indexOf(anchor) != at || oldSlice.indexOf(anchor, at + 1) >= 0) {
+                continue;
+            }
+            for (int k = 0; k < UNIQUE_ANCHOR; k++) {
+                offsets[m0 + hit + k] = n0 + at + k;
+            }
+            spliceRange(offsets, diff(oldSlice.substring(0, at), newSlice.substring(0, hit)), n0, m0, hit);
+            spliceRange(offsets, diff(oldSlice.substring(at + UNIQUE_ANCHOR), newSlice.substring(hit + UNIQUE_ANCHOR)),
+                    n0 + at + UNIQUE_ANCHOR, m0 + hit + UNIQUE_ANCHOR,
+                    newSlice.length() - hit - UNIQUE_ANCHOR);
+            return true;
+        }
+        return false;
     }
 
     /**

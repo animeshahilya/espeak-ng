@@ -72,7 +72,6 @@ public final class PiperSettings {
     public static final String KEY_SCREEN = "sub_natural_voices";
     private static final String KEY_LANGUAGES = "category_piper_languages";
     private static final String KEY_SCREEN_READER_CATEGORY = "category_piper_screen_reader";
-    private static final String KEY_SWITCHING_CATEGORY = "category_natural_switching";
     private static final String KEY_DOWNLOAD = "action_piper_download";
     private static final String KEY_MANAGE = "action_piper_manage";
     private static final String KEY_ENGINES = "piper_engines";
@@ -116,7 +115,7 @@ public final class PiperSettings {
     /** Shows or hides everything that only matters while natural voices are on. */
     private static void applyNaturalVisibility(PreferenceScreen screen, boolean on) {
         for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT, KEY_ENGINES,
-                KEY_SCREEN_READER_CATEGORY, KEY_SWITCHING_CATEGORY}) {
+                KEY_SCREEN_READER_CATEGORY}) {
             final Preference p = screen.findPreference(key);
             if (p != null) {
                 p.setVisible(on);
@@ -153,18 +152,10 @@ public final class PiperSettings {
             engines.setDefaultOn(keys);
         }
         final Preference importVoice = screen.findPreference(KEY_IMPORT);
-        if (importVoice != null && context instanceof android.app.Activity) {
+        if (importVoice != null) {
             importVoice.setOnPreferenceClickListener(p -> {
-                // Several files: a voice's .onnx with its .onnx.json or tokens.txt.
-                final Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                try {
-                    ((android.app.Activity) context).startActivityForResult(pick,
-                            com.animeshahilya.espeakng.TtsSettingsActivity.REQUEST_CODE_IMPORT_NATURAL_VOICE);
-                } catch (android.content.ActivityNotFoundException e) {
-                    Toast.makeText(context, R.string.no_file_picker, Toast.LENGTH_LONG).show();
-                }
+                com.animeshahilya.espeakng.ui.SettingsBuilder.pickVoiceFiles(context,
+                        com.animeshahilya.espeakng.TtsSettingsActivity.REQUEST_CODE_IMPORT_NATURAL_VOICE);
                 return true;
             });
         }

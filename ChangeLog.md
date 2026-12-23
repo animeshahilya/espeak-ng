@@ -22,7 +22,7 @@ The espeak-ng project is a fork of the espeak project.
    *  New "Voice engines" choice: turn off the kinds of voices you do not want, and the download list gets shorter. Nothing is removed, and voices you already have keep speaking.
    *  New advanced option "Natural voices only" turns eSpeak off, for single letters too. eSpeak then reads only languages that have no natural voice, or steps in if a natural voice fails. It cannot be turned on while eSpeak is your default voice.
    *  The voice lists now start with the most accurate voices. For English the recommended voice is now tiny-voca, which is also small and quick.
-   *  Arabic voices that add vowel marks start speaking sooner and use less battery.
+   *  Arabic voices Kareem and ClArTTS pronounce words much more accurately, start speaking sooner and use less memory. A small file downloads once for this.
    *  An imported Google voice for Kannada now says its "r" sounds correctly.
    *  Indian languages: a pause is no longer lost when there is no space after the full stop.
    *  Indian languages: 3.14 is read with its decimal point, not as two numbers.
@@ -31,7 +31,17 @@ The espeak-ng project is a fork of the espeak project.
    *  Read Hinglish: names and English phrases stay in the English voice, and a first name and surname are read by the same voice.
 *  **Languages**:
    *  The app's settings are now in Hindi.
+   *  Better pronunciation now also covers French, Turkish and Oromo.
+   *  Newer symbol names and letter descriptions from NVDA, with more languages covered.
+*  **Settings**:
+   *  Text and symbols is shorter: text cleanup is one row of check boxes, and so are the options for brackets, quotes and repeated symbols.
+   *  Both kinds of language detection are together under Mixed languages, Language detection.
+   *  Settings search finds each option inside a list of check boxes by its name.
+   *  "Import voice or dictionary" now also takes natural voice files, and several files at once.
 *  **Fixes**:
+   *  One unusual letter, common in fancy text in posts, no longer garbles the rest of the sentence.
+   *  In long paragraphs with dates, prices or web addresses, the highlighted word now matches the one being spoken.
+   *  Reading prices, maths and shortened web addresses in long text starts sooner.
    *  Adding or editing a dictionary rule no longer closes the app.
    *  Back now works in the rule editor, and asks before losing your changes.
    *  Long text without punctuation is read to the end; some words used to be left out.

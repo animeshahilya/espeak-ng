@@ -171,4 +171,59 @@ public class TextOffsetMapTest {
         assertEquals(before.indexOf("Finalword"), map.toPrevious(after.indexOf("Finalword")));
         assertEquals(before.length(), map.toPrevious(after.length()));
     }
+
+    /** Edits spread over a paragraph: every word left alone still maps to itself. */
+    @Test
+    public void untouchedWordsKeepTheirPlaceBetweenManyEdits() {
+        final java.util.Random random = new java.util.Random(7);
+        final String letters = "etaoinshrdlucmfw";
+        for (int round = 0; round < 300; round++) {
+            final StringBuilder before = new StringBuilder();
+            final StringBuilder after = new StringBuilder();
+            final java.util.List<int[]> kept = new java.util.ArrayList<>();
+            for (int w = 0; w < 150; w++) {
+                if (random.nextInt(12) == 0) {
+                    before.append("$").append(random.nextInt(900) + 100).append(' ');
+                    after.append("9 0 0 DOLLARS AND CENTS ");
+                    continue;
+                }
+                final StringBuilder word = new StringBuilder();
+                for (int c = random.nextInt(7) + 5; c > 0; c--) {
+                    word.append(letters.charAt(random.nextInt(letters.length())));
+                }
+                kept.add(new int[] {after.length(), before.length()});
+                before.append(word).append(' ');
+                after.append(word).append(' ');
+            }
+            final TextOffsetMap map = TextOffsetMap.diff(before.toString(), after.toString());
+            for (int[] pair : kept) {
+                assertEquals("round " + round, pair[1], map.toPrevious(pair[0]));
+            }
+            int last = 0;
+            for (int i = 0; i <= after.length(); i++) {
+                assertTrue(map.toPrevious(i) >= last);
+                last = map.toPrevious(i);
+            }
+        }
+    }
+
+    /** Every word after the first edit of this paragraph used to map to the text's end. */
+    @Test
+    public void aParagraphOfDatesAndAddressesKeepsItsPlaces() {
+        final String[] what = {"The committee meeting", "Our flight to Jaipur", "A dental appointment",
+                "Yesterday's cricket match", "Grandmother's birthday lunch", "The software release",
+                "An evening music class", "Parent and teacher session"};
+        final StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            text.append(what[i]).append(" on 12/10/2026 was moved to 5:30 PM, because Mr. Rao (from Delhi) paid $1,250 for ")
+                    .append(what[7 - i]).append("; see https://www.example.com/a/b?x=1. ");
+        }
+        final String before = text.toString();
+        final String after = before.replace("/", " slash ").replace(".", " dot ");
+        final TextOffsetMap map = TextOffsetMap.diff(before, after);
+        for (int from = -1, to = -1; (from = before.indexOf("because", from + 1)) >= 0; ) {
+            to = after.indexOf("because", to + 1);
+            assertEquals(from, map.toPrevious(to));
+        }
+    }
 }

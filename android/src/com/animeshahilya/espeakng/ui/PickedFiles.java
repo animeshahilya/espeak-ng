@@ -300,7 +300,38 @@ public final class PickedFiles {
     /** Voice data is ~30 MB in all; an import far past that is not voice data. */
     private static final long MAX_VOICE_IMPORT_BYTES = 200L * 1024 * 1024;
 
-    public static void importVoiceUri(final Activity activity, final Uri uri) {
+    /**
+     * eSpeak voice files, or a natural voice's: a natural voice's archive
+     * used to be unpacked into eSpeak's data and reported as imported,
+     * while no voice appeared.
+     */
+    public static void importVoiceFiles(final Activity activity, final java.util.List<Uri> uris) {
+        runInBackground(() -> {
+            for (Uri uri : uris) {
+                try (InputStream in = activity.getContentResolver().openInputStream(uri)) {
+                    if (in != null && VoiceImport.isNaturalVoiceFile(getFileNameFromUri(activity, uri), in)) {
+                        return true;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    Log.w(TAG, "Cannot look into the picked file", e); // its import says so
+                }
+            }
+            return false;
+        }, natural -> {
+            if (TtsSettingsActivity.isGone(activity)) {
+                return;
+            }
+            if (natural) {
+                importNaturalVoice(activity, uris);
+                return;
+            }
+            for (Uri uri : uris) {
+                importVoiceUri(activity, uri);
+            }
+        });
+    }
+
+    private static void importVoiceUri(final Activity activity, final Uri uri) {
         final Context storage = EspeakApp.requireStorageContext(activity);
         final String[] variant = new String[1]; // set when the file was a voice variant
         runInBackground(new BackgroundWork<Boolean>() {

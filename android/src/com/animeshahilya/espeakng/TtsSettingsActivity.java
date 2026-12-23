@@ -368,7 +368,8 @@ public class TtsSettingsActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_CODE_IMPORT_NATURAL_VOICE && resultCode == RESULT_OK && data != null) {
+        if ((requestCode == REQUEST_CODE_IMPORT_NATURAL_VOICE || requestCode == REQUEST_CODE_IMPORT_VOICE)
+                && resultCode == RESULT_OK && data != null) {
             // One archive, or several files (multiple selection fills clip data).
             final java.util.List<Uri> uris = new java.util.ArrayList<>();
             if (data.getClipData() != null) {
@@ -378,8 +379,13 @@ public class TtsSettingsActivity extends AppCompatActivity {
             } else if (data.getData() != null) {
                 uris.add(data.getData());
             }
-            if (!uris.isEmpty()) {
+            if (uris.isEmpty()) {
+                return;
+            }
+            if (requestCode == REQUEST_CODE_IMPORT_NATURAL_VOICE) {
                 PickedFiles.importNaturalVoice(this, uris);
+            } else {
+                PickedFiles.importVoiceFiles(this, uris);
             }
             return;
         }
@@ -388,9 +394,6 @@ public class TtsSettingsActivity extends AppCompatActivity {
         }
         final Uri uri = data.getData();
         switch (requestCode) {
-            case REQUEST_CODE_IMPORT_VOICE:
-                PickedFiles.importVoiceUri(this, uri);
-                break;
             case REQUEST_CODE_IMPORT_DICT:
                 Toast.makeText(this, R.string.dict_import_started, Toast.LENGTH_SHORT).show();
                 PickedFiles.readPicked(this, uri, "Dictionary", 0,

@@ -123,23 +123,17 @@ public class TextPipelineDeviceTest {
     public void testCondenseRepeatedCharacters() {
         // NVDA repeat rule: 4+ identical symbols collapse to "N name" with
         // the table's singular names ("dash", not "dashes").
-        String counted = TextPreprocessor.condenseRepeatedCharacters("Divider: -------------------- end", VoiceSettings.REPEATED_CHARS_COUNT);
+        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Divider: -------------------- end");
         assertThat(counted, containsString("20"));
         assertThat(counted, containsString("dash"));
 
-        String asterisks = TextPreprocessor.condenseRepeatedCharacters("Password: ********", VoiceSettings.REPEATED_CHARS_COUNT);
+        String asterisks = NvdaSymbolProcessor.collapseRepeatRuns("Password: ********");
         assertThat(asterisks, containsString("8"));
         assertThat(asterisks, containsString("star"));
 
-        // NVDA has no letter collapsing and no truncate mode: a letter run
-        // passes through untouched (both count and truncate map to the NVDA
-        // rule now).
-        String letters = TextPreprocessor.condenseRepeatedCharacters("soooooooo long", VoiceSettings.REPEATED_CHARS_TRUNCATE);
+        // NVDA has no letter collapsing: a letter run passes through untouched.
+        String letters = NvdaSymbolProcessor.collapseRepeatRuns("soooooooo long");
         assertThat(letters, is("soooooooo long"));
-
-        // Off mode
-        String off = TextPreprocessor.condenseRepeatedCharacters("-------", VoiceSettings.REPEATED_CHARS_OFF);
-        assertThat(off, is("-------"));
     }
 
     @Test
@@ -184,63 +178,47 @@ public class TextPipelineDeviceTest {
 
     @Test
     public void testCondenseRepeatedCharactersIgnoresDigits() {
-        // A repeated digit run (PIN, serial, phone number) must be read as-is in
-        // every mode - "count" must not say "4 fives" and "truncate" must not
-        // shorten "5555" to "555" and silently change the value.
-        String counted = TextPreprocessor.condenseRepeatedCharacters("Your PIN is 5555.", VoiceSettings.REPEATED_CHARS_COUNT);
+        // A repeated digit run (PIN, serial, phone number) must be read as-is:
+        // never "4 fives".
+        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Your PIN is 5555.");
         assertThat(counted, is("Your PIN is 5555."));
 
-        String truncated = TextPreprocessor.condenseRepeatedCharacters("Call 1112223333 now.", VoiceSettings.REPEATED_CHARS_TRUNCATE);
+        String truncated = NvdaSymbolProcessor.collapseRepeatRuns("Call 1112223333 now.");
         assertThat(truncated, is("Call 1112223333 now."));
 
         // Count mode also leaves plain letter runs alone (only runs get
         // counted) and never touches the surrounding sentence punctuation.
-        String lettersUntouched = TextPreprocessor.condenseRepeatedCharacters("yessss!!!!", VoiceSettings.REPEATED_CHARS_COUNT);
+        String lettersUntouched = NvdaSymbolProcessor.collapseRepeatRuns("yessss!!!!");
         assertThat(lettersUntouched, containsString("yessss"));
         assertThat(lettersUntouched, containsString("4 bang"));
 
         // Three repeats are below NVDA's 4+ threshold: untouched.
-        assertThat(TextPreprocessor.condenseRepeatedCharacters("hey!!!", VoiceSettings.REPEATED_CHARS_COUNT),
+        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("hey!!!"),
                 is("hey!!!"));
     }
 
     @Test
     public void testCondenseRepeatedEmojisCountMode() {
         // Simple repeating emoji run
-        String counted = TextPreprocessor.condenseRepeatedCharacters("So funny 😂😂😂😂😂!", VoiceSettings.REPEATED_CHARS_COUNT);
+        String counted = TextPreprocessor.condenseRepeatedEmojis("So funny 😂😂😂😂😂!");
         assertThat(counted, containsString("😂, 5 times"));
         assertThat(counted, not(containsString("😂😂")));
 
         // Whitespace-separated repeating emoji run
-        String spaced = TextPreprocessor.condenseRepeatedCharacters("Fire 🔥 🔥 🔥 🔥 🔥 here", VoiceSettings.REPEATED_CHARS_COUNT);
+        String spaced = TextPreprocessor.condenseRepeatedEmojis("Fire 🔥 🔥 🔥 🔥 🔥 here");
         assertThat(spaced, containsString("🔥, 5 times"));
 
         // Repeating emoji with skin tones
-        String toned = TextPreprocessor.condenseRepeatedCharacters("Nice 👍🏽👍🏽👍🏽👍🏽", VoiceSettings.REPEATED_CHARS_COUNT);
+        String toned = TextPreprocessor.condenseRepeatedEmojis("Nice 👍🏽👍🏽👍🏽👍🏽");
         assertThat(toned, containsString("👍🏽, 4 times"));
 
         // 3 emojis trigger repeat collapsing
-        String three = TextPreprocessor.condenseRepeatedCharacters("Three 😂😂😂 end", VoiceSettings.REPEATED_CHARS_COUNT);
+        String three = TextPreprocessor.condenseRepeatedEmojis("Three 😂😂😂 end");
         assertThat(three, containsString("😂, 3 times"));
 
         // 2 emojis are below the repeat threshold (threshold is 3)
-        String justTwo = TextPreprocessor.condenseRepeatedCharacters("Pair 😂 😂 ok", VoiceSettings.REPEATED_CHARS_COUNT);
+        String justTwo = TextPreprocessor.condenseRepeatedEmojis("Pair 😂 😂 ok");
         assertThat(justTwo, containsString("Pair 😂 😂 ok"));
-    }
-
-    @Test
-    public void testCondenseRepeatedEmojisTruncateMode() {
-        // Truncate mode caps repeated emoji runs at 3 instances
-        String truncated = TextPreprocessor.condenseRepeatedCharacters("Love ❤️❤️❤️❤️❤️❤️ so much", VoiceSettings.REPEATED_CHARS_TRUNCATE);
-        assertThat(truncated, containsString("❤️ ❤️ ❤️ "));
-        assertThat(truncated, not(containsString("❤️❤️❤️❤️")));
-    }
-
-    @Test
-    public void testCondenseRepeatedEmojisOffMode() {
-        // Off mode preserves all repetitions untouched
-        String off = TextPreprocessor.condenseRepeatedCharacters("Laugh 😂😂😂😂😂", VoiceSettings.REPEATED_CHARS_OFF);
-        assertThat(off, is("Laugh 😂😂😂😂😂"));
     }
 
     @Test

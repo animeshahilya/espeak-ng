@@ -56,6 +56,8 @@ public class EspeakApp extends Application {
 
     /** Now part of the intonation choice; converted (also from an older backup) at start. */
     private static final String OLD_EMPHASIZE_QUESTIONS = "espeak_emphasize_questions";
+    /** "off", "count" or "truncate"; now {@link VoiceSettings#PREF_COUNT_REPEATED} (2026-12-23). */
+    private static final String OLD_REPEATED_CHARS = "espeak_repeated_chars";
 
     /**
      * Keys of removed features, deleted at start and never restored from a
@@ -314,10 +316,12 @@ public class EspeakApp extends Application {
     /**
      * Settings of removed or merged features: Emphasize questions became
      * the intonation choice's "clearer questions" (2026-10-21), the
-     * intonation group's "Custom group" reads as Natural, and
-     * {@link #REMOVED_PREFS} go.
+     * intonation group's "Custom group" reads as Natural, Repeated
+     * characters became one switch (its "At most 3" only ever shortened
+     * emoji), and {@link #REMOVED_PREFS} go. Also after a restore, whose
+     * backup may be older than these.
      */
-    private static void migrateSettings(android.content.SharedPreferences settings) {
+    public static void migrateSettings(android.content.SharedPreferences settings) {
         final android.content.SharedPreferences.Editor editor = settings.edit();
         boolean changed = false;
         final String style = settings.getString(VoiceSettings.PREF_INTONATION_STYLE, null);
@@ -331,6 +335,12 @@ public class EspeakApp extends Application {
                         VoiceSettings.withClearerQuestions("custom".equals(style) ? null : style));
             }
             editor.remove(OLD_EMPHASIZE_QUESTIONS);
+            changed = true;
+        }
+        if (settings.contains(OLD_REPEATED_CHARS)) {
+            editor.putBoolean(VoiceSettings.PREF_COUNT_REPEATED,
+                    !"off".equals(settings.getString(OLD_REPEATED_CHARS, "off")));
+            editor.remove(OLD_REPEATED_CHARS);
             changed = true;
         }
         for (String key : REMOVED_PREFS) {
@@ -364,7 +374,8 @@ public class EspeakApp extends Application {
     static boolean usesExtras(android.content.SharedPreferences s) {
         for (String key : new String[] {
                 VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_PUNCTUATION_SOUNDS,
-                VoiceSettings.PREF_NAME_QUOTED_SYMBOLS, VoiceSettings.PREF_PHRASE_PAUSES,
+                VoiceSettings.PREF_NAME_QUOTED_SYMBOLS, VoiceSettings.PREF_COUNT_REPEATED,
+                VoiceSettings.PREF_PHRASE_PAUSES,
                 VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_CLEAN_MARKDOWN,
                 VoiceSettings.PREF_SIMPLIFY_URLS, VoiceSettings.PREF_EXPAND_ABBREVIATIONS,
                 VoiceSettings.PREF_NORMALIZE_TECH_WORDS, VoiceSettings.PREF_SPLIT_CAMEL_CASE,

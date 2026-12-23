@@ -232,6 +232,35 @@ public final class VoiceImport {
     }
 
     /**
+     * Whether a picked file belongs to a natural voice rather than to
+     * eSpeak: a model or its settings by name, any .tar.bz2 or .tar.gz (eSpeak voices
+     * come as plain files or .zip), or a .zip with a model in it.
+     */
+    public static boolean isNaturalVoiceFile(String name, InputStream raw) throws IOException {
+        final String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        if (n.endsWith(ONNX_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)) {
+            return true;
+        }
+        final BufferedInputStream in = new BufferedInputStream(raw, 64 * 1024);
+        in.mark(4);
+        final int a = in.read();
+        final int b = in.read();
+        in.reset();
+        if ((a == 'B' && b == 'Z') || (a == 0x1f && b == 0x8b)) {
+            return true;
+        }
+        if (a == 'P' && b == 'K') {
+            final ZipInputStream zip = new ZipInputStream(in);
+            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
+                if (e.getName().toLowerCase(Locale.ROOT).endsWith(ONNX_SUFFIX)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Keeps the voice's files from one picked file, by what its bytes are
      * (names from content providers are unreliable): bzip2/gzip tar, zip,
      * plain tar, or a single file.

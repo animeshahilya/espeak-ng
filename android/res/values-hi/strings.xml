@@ -53,7 +53,7 @@
   <string name="variant_character">किरदारों की आवाज़ें</string>
   <string name="variant_fast">तेज़</string>
   <string name="import_voice_title">आवाज़ या शब्दकोश इंपोर्ट करें</string>
-  <string name="import_voice_description">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), eSpeak शब्दकोश (_dict) या आवाज़ का आर्काइव (.zip)</string>
+  <string name="import_voice_description">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), eSpeak शब्दकोश (_dict), आवाज़ का आर्काइव (.zip) या नेचुरल आवाज़ की फ़ाइलें</string>
   <string name="setting_emoji_processing">इमोजी</string>
   <string name="emoji_announce">इमोजी बोलें</string>
   <string name="emoji_no_skin_tone">त्वचा का रंग बताए बिना बोलें</string>
@@ -250,7 +250,6 @@
   <string name="setting_script_zh">चीनी अक्षर</string>
   <string name="setting_script_ja">जापानी काना</string>
   <string name="setting_script_eth">इथियोपियाई लिपि</string>
-  <string name="category_natural_switching">मिली-जुली भाषाएँ</string>
   <string name="setting_natural_switching">नेचुरल आवाज़ें बदलें</string>
   <string name="setting_natural_switching_summary">दूसरी भाषा के शब्द उसी भाषा की नेचुरल आवाज़ में बोले जाते हैं</string>
   <string name="category_number_formats">रूप</string>
@@ -266,37 +265,33 @@
   <string name="setting_read_roman_numerals">रोमन अंक पढ़ें</string>
   <string name="setting_read_phone_numbers">फ़ोन नंबर पढ़ें</string>
   <string name="setting_read_math">गणित पढ़ें</string>
-  <string name="setting_split_camel_case">जुड़े हुए शब्द अलग करें</string>
-  <string name="setting_split_camel_case_summary">getUserName को get User Name पढ़ता है</string>
-  <string name="setting_clean_markdown">Markdown साफ़ करें</string>
-  <string name="setting_clean_markdown_summary">*, ` और # छोड़ देता है, और बताता है कि चेकबॉक्स चुना हुआ है या नहीं</string>
+  <string name="setting_split_camel_case">जुड़े हुए शब्द अलग करें (getUserName)</string>
+  <string name="setting_symbol_set">कोष्ठक, उद्धरण चिह्न और दोहराव</string>
+  <string name="setting_count_repeated">दोहराए गए प्रतीक और इमोजी गिनकर बताएँ (5 डैश)</string>
+  <string name="setting_cleanup_set">पाठ साफ़ करें</string>
+  <string name="setting_detect_set">भाषा की पहचान</string>
+  <string name="setting_clean_markdown">Markdown साफ़ करें (*, ` और #)</string>
   <string name="setting_read_fractions">भिन्न पढ़ें</string>
   <string name="setting_read_sub_super">ऊपर और नीचे लिखे छोटे अंक पढ़ें</string>
   <string name="setting_read_ordinals">क्रम संख्याएँ पढ़ें</string>
-  <string name="setting_punctuation_sounds">कोष्ठक और उद्धरण चिह्नों के लिए ध्वनि</string>
-  <string name="setting_punctuation_sounds_summary">नाम की जगह एक छोटी ध्वनि</string>
+  <string name="setting_punctuation_sounds">कोष्ठक और उद्धरण चिह्नों के नाम की जगह ध्वनि</string>
   <string name="setting_smooth_harmonics">ज़्यादा मुलायम आवाज़</string>
   <string name="setting_better_pronunciation">बेहतर उच्चारण</string>
-  <string name="setting_better_pronunciation_summary">15 भाषाओं के शब्दों में नए सुधार। बंद होने पर ठीक NVDA जैसा पढ़ता है।</string>
+  <string name="setting_better_pronunciation_summary">12 भाषाओं के शब्दों में नए सुधार। बंद होने पर ठीक NVDA जैसा पढ़ता है।</string>
   <string name="setting_smooth_harmonics_summary">eSpeak की आवाज़ मुलायम और कम भनभनाती हुई। बंद होने पर ठीक NVDA जैसी।</string>
   <string name="setting_phrase_pauses">लंबे वाक्यों में विराम</string>
   <string name="setting_phrase_pauses_summary">अल्पविराम न होने पर \"और\" या \"क्योंकि\" से पहले छोटा विराम। अंग्रेज़ी और हिंदी।</string>
-  <string name="setting_expand_abbreviations">संक्षेप पूरे पढ़ें</string>
-  <string name="setting_expand_abbreviations_summary">Prof, govt, km, Jan पूरे शब्दों में। अंग्रेज़ी।</string>
+  <string name="setting_expand_abbreviations">अंग्रेज़ी संक्षेप पूरे पढ़ें (Prof, govt, km)</string>
   <string name="screen_text_processing_title">पाठ और प्रतीक</string>
   <string name="screen_text_processing_summary">प्रतीक, इमोजी, बड़े अक्षर, सफ़ाई</string>
   <string name="category_reading_modes">पढ़ने की शैली</string>
-  <string name="category_smart_text">सफ़ाई</string>
   <string name="screen_tools_title">बैकअप और परिचय</string>
   <string name="screen_tools_summary">बैकअप, वापसी, अपडेट</string>
   <string name="category_data_management">बैकअप और डेटा</string>
-  <string name="setting_repeated_chars">दोहराए गए चिह्न</string>
   <string name="setting_intonation_style">लहजा</string>
   <string name="setting_capitals_scope">बड़े अक्षर कब बताएँ</string>
   <string name="setting_simplify_urls">वेब पते छोटे करें</string>
-  <string name="setting_simplify_urls_summary">साइट का नाम पढ़ता है, ट्रैकिंग वाले हिस्से छोड़ देता है</string>
-  <string name="setting_normalize_tech_words">ऐप के नाम और संक्षेप पढ़ें</string>
-  <string name="setting_normalize_tech_words_summary">ChatGPT, GPay, UPI, OTP साफ़ पढ़े जाते हैं। नेचुरल आवाज़ें हमेशा ऐसा करती हैं।</string>
+  <string name="setting_normalize_tech_words">ऐप के नाम और संक्षेप पढ़ें (GPay, UPI, OTP)</string>
   <string name="clear_search">खोज साफ़ करें</string>
   <plurals name="dict_rules_count">
     <item quantity="one">%2$d में से %1$d नियम दिख रहा है</item>
@@ -339,7 +334,7 @@
   <string name="log_share_failed">इस डिवाइस से लॉग साझा नहीं हो सका।</string>
   <string name="category_voice">आवाज़</string>
   <string name="category_app">और</string>
-  <string name="category_capitals">बड़े अक्षर</string>
+  <string name="category_capitals">बड़े अक्षर और सफ़ाई</string>
   <string name="setting_numbers_language">संख्याएँ और समय</string>
   <string name="numbers_language_auto">अपने आप</string>
   <string name="numbers_language_around">आसपास के शब्दों की भाषा में</string>
@@ -351,10 +346,8 @@
   <string name="switching_sensitivity_words">हर शब्द पर (डिफ़ॉल्ट)</string>
   <string name="switching_sensitivity_phrases">वाक्यांश पर (2 या ज़्यादा शब्द)</string>
   <string name="switching_sensitivity_sentences">पूरे वाक्य पर</string>
-  <string name="setting_detect_latin_languages">यूरोपीय भाषाएँ पहचानें</string>
-  <string name="setting_detect_script_languages">हर वाक्य की भाषा पहचानें</string>
-  <string name="setting_detect_script_languages_summary">एक ही लिपि की अलग-अलग भाषाओं को वाक्य दर वाक्य पहचानता है</string>
-  <string name="setting_detect_latin_languages_summary">स्पैनिश, फ़्रेंच, जर्मन, इतालवी और पुर्तगाली वाक्यांश उनकी अपनी आवाज़ में</string>
+  <string name="setting_detect_latin_languages">स्पैनिश, फ़्रेंच, जर्मन, इतालवी और पुर्तगाली वाक्यांश</string>
+  <string name="setting_detect_script_languages">अरबी, सिरिलिक या बांग्ला लिपि का हर वाक्य</string>
   <string name="setting_follow_keyboard_language">कीबोर्ड की भाषा के साथ चलें</string>
   <string name="setting_follow_keyboard_language_summary">लिखे गए अक्षर कीबोर्ड की भाषा में बोले जाते हैं</string>
   <string name="settings_loading">आवाज़ें लोड हो रही हैं…</string>
@@ -422,7 +415,7 @@
   <string name="category_piper_master">नेचुरल आवाज़</string>
   <string name="category_piper_languages">हर भाषा की आवाज़</string>
   <string name="category_piper_voices">आवाज़ें</string>
-  <string name="category_piper_screen_reader">स्क्रीन रीडर</string>
+  <string name="category_piper_screen_reader">पढ़ना</string>
   <string name="piper_languages_empty">अभी कोई नेचुरल आवाज़ नहीं है। नीचे से एक डाउनलोड करें, वह अपनी भाषा बोलने लगेगी।</string>
   <string name="piper_language_espeak">eSpeak (तेज़, स्क्रीन रीडर की आवाज़)</string>
   <string name="piper_voice_suspended">फ़िलहाल eSpeak: %1$s ने इस फ़ोन पर काम करना बंद कर दिया। फिर कोशिश करने के लिए इसे दोबारा चुनें।</string>
@@ -599,8 +592,7 @@
   <string name="setting_optimizer_modules_shown">हिस्से अब दिख रहे हैं।</string>
   <string name="category_pauses">विराम</string>
   <string name="category_speech_control">बोलने पर नियंत्रण</string>
-  <string name="setting_name_quoted_symbols">उद्धरण चिह्नों में लिखे प्रतीक का नाम बोलें</string>
-  <string name="setting_name_quoted_symbols_summary">“press \'_\' to” को “press \'line\' to” पढ़ता है</string>
+  <string name="setting_name_quoted_symbols">उद्धरण चिह्नों में लिखे अकेले प्रतीक का नाम बोलें</string>
   <string name="setting_allow_other_apps">दूसरे ऐप्स को सेटिंग बदलने दें</string>
   <string name="setting_allow_other_apps_summary">Tasker जैसे ऐप्स गति, पिच, वॉल्यूम और विराम चिह्न सेट कर सकते हैं</string>
   <string name="screen_app_cards_title">ऐप्स और बोलने पर नियंत्रण</string>
@@ -645,11 +637,6 @@
   <string name="preset_tile">आवाज़ प्रीसेट</string>
   <string name="preset_tile_none">अभी कोई प्रीसेट नहीं</string>
   <string name="preset_tile_own">अपनी सेटिंग</string>
-  <string-array name="repeated_chars_entries">
-    <item>बंद</item>
-    <item>गिनकर बताएँ (5 डैश)</item>
-    <item>ज़्यादा से ज़्यादा 3</item>
-  </string-array>
   <string-array name="intonation_style_entries">
     <item>स्वाभाविक</item>
     <item>स्वाभाविक, प्रश्न ज़्यादा साफ़</item>

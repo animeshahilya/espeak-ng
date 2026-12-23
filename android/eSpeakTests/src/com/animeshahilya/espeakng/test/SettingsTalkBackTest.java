@@ -247,7 +247,7 @@ public class SettingsTalkBackTest {
         mPaneTitles.clear();
         mLiveTexts.clear();
         click(row);
-        await(withText(R.string.setting_punctuation_sounds));
+        await(withText(R.string.setting_symbol_set));
         SystemClock.sleep(1500);
         assertEquals(1, Collections.frequency(mPaneTitles, page));
         assertFalse(mLiveTexts.contains(page));
@@ -286,6 +286,20 @@ public class SettingsTalkBackTest {
         await(withText(R.string.setting_digit_grouping));
         SystemClock.sleep(2000);
         assertFalse(mActivity.isDestroyed()); // it used to restart without end
+    }
+
+    /** A tick box inside a row is a result by its own name, and leads to its row. */
+    @Test
+    public void searchFindsATickBoxInsideARow() {
+        final SettingsFragment settings = (SettingsFragment) ((TtsSettingsActivity) mActivity)
+                .getSupportFragmentManager().findFragmentById(android.R.id.content);
+        mInstrumentation.runOnMainSync(() -> settings.setSearchQuery("markdown", true));
+        click(await(withText(R.string.setting_clean_markdown)));
+        final AccessibilityNodeInfo row = actionable(await(withText(R.string.setting_cleanup_set)));
+        assertNotNull(row.getCollectionItemInfo());
+        click(row);
+        final AccessibilityNodeInfo box = await(withText(R.string.setting_clean_markdown));
+        assertEquals("android.widget.CheckBox", box.getClassName().toString());
     }
 
     /** Android ended the app behind an open dialog: coming back must not crash. */

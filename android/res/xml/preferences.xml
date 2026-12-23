@@ -116,6 +116,12 @@
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
+            android:key="piper_switch_languages"
+            android:title="@string/setting_natural_switching"
+            android:summary="@string/setting_natural_switching_summary"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
             android:key="piper_espeak_for_characters"
             android:title="@string/setting_piper_espeak_for_characters"
             android:summary="@string/setting_piper_espeak_for_characters_summary"
@@ -136,18 +142,6 @@
             android:entryValues="@array/piper_style_values"
             android:defaultValue="natural"
             app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <!-- not on Wear -->
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:key="category_natural_switching"
-          android:title="@string/category_natural_switching"
-          app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="piper_switch_languages"
-            android:title="@string/setting_natural_switching"
-            android:summary="@string/setting_natural_switching_summary"
-            android:defaultValue="true"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
@@ -241,25 +235,11 @@
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_symbols"
           app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_punctuation_sounds"
-            android:title="@string/setting_punctuation_sounds"
-            android:summary="@string/setting_punctuation_sounds_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_name_quoted_symbols"
-            android:title="@string/setting_name_quoted_symbols"
-            android:summary="@string/setting_name_quoted_symbols_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            android:key="espeak_repeated_chars"
-            android:title="@string/setting_repeated_chars"
-            android:entries="@array/repeated_chars_entries"
-            android:entryValues="@array/repeated_chars_values"
-            android:defaultValue="off"
-            app:useSimpleSummaryProvider="true"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_symbol_set"
+            android:title="@string/setting_symbol_set"
+            android:entries="@array/symbol_set_entries"
+            android:entryValues="@array/symbol_set_values"
             app:iconSpaceReserved="false" />
         <!-- not on Wear -->
         <ListPreference
@@ -290,40 +270,11 @@
             android:defaultValue="char_only"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
-      </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
-      <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
-          android:title="@string/category_smart_text"
-          app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            android:key="espeak_clean_markdown"
-            android:title="@string/setting_clean_markdown"
-            android:summary="@string/setting_clean_markdown_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <!-- not on Wear -->
-        <SwitchPreferenceCompat
-            android:key="espeak_simplify_urls"
-            android:title="@string/setting_simplify_urls"
-            android:summary="@string/setting_simplify_urls_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_expand_abbreviations"
-            android:title="@string/setting_expand_abbreviations"
-            android:summary="@string/setting_expand_abbreviations_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_normalize_tech_words"
-            android:title="@string/setting_normalize_tech_words"
-            android:summary="@string/setting_normalize_tech_words_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_split_camel_case"
-            android:title="@string/setting_split_camel_case"
-            android:summary="@string/setting_split_camel_case_summary"
-            android:defaultValue="false"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_cleanup_set"
+            android:title="@string/setting_cleanup_set"
+            android:entries="@array/cleanup_set_entries"
+            android:entryValues="@array/cleanup_set_values"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="espeak_unicode_normalization"
@@ -533,11 +484,11 @@
             android:defaultValue="words"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            android:key="espeak_detect_latin_languages"
-            android:title="@string/setting_detect_latin_languages"
-            android:summary="@string/setting_detect_latin_languages_summary"
-            android:defaultValue="false"
+        <com.animeshahilya.espeakng.ui.preference.SwitchSetPreference
+            android:key="espeak_detect_set"
+            android:title="@string/setting_detect_set"
+            android:entries="@array/detect_set_entries"
+            android:entryValues="@array/detect_set_values"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             android:key="espeak_follow_keyboard_language"
@@ -550,12 +501,6 @@
             android:title="@string/screen_script_languages_title"
             android:summary="@string/screen_script_languages_summary"
             app:iconSpaceReserved="false">
-          <SwitchPreferenceCompat
-              android:key="espeak_detect_script_languages"
-              android:title="@string/setting_detect_script_languages"
-              android:summary="@string/setting_detect_script_languages_summary"
-              android:defaultValue="false"
-              app:iconSpaceReserved="false" />
           <ListPreference
               android:key="espeak_script_latin"
               android:title="@string/setting_script_latin"
@@ -712,9 +657,10 @@
             android:title="@string/setting_restore"
             android:summary="@string/setting_restore_summary"
             app:iconSpaceReserved="false" />
-        <com.animeshahilya.espeakng.ui.preference.ImportVoicePreference
+        <Preference
             android:key="action_import_voice"
             android:title="@string/import_voice_title"
+            android:summary="@string/import_voice_description"
             app:iconSpaceReserved="false" />
         <Preference
             android:key="action_export_log"

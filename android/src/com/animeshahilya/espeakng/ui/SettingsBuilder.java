@@ -48,7 +48,6 @@ import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.ui.preference.FavoriteVoicesDialogFragment;
-import com.animeshahilya.espeakng.ui.preference.ImportVoicePreference;
 import com.animeshahilya.espeakng.ui.preference.SeekBarPreference;
 import com.animeshahilya.espeakng.ui.preference.SpeakPunctuationPreference;
 import com.animeshahilya.espeakng.ui.preference.SwitchSetPreference;
@@ -321,14 +320,14 @@ public final class SettingsBuilder {
                     VoiceSettings.PREF_RATE_BOOST_LEVEL,
                     VoiceSettings.PREF_USER_DICTIONARY, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
                     VoiceSettings.PREF_PHONETIC_LETTERS, VoiceSettings.PREF_SPOKEN_DIACRITICS,
-                    VoiceSettings.PREF_EMOJI_PROCESSING, VoiceSettings.PREF_SIMPLIFY_URLS,
+                    VoiceSettings.PREF_EMOJI_PROCESSING,
                     "action_favorite_voices", VoiceSettings.PREF_SLEEP_TIMER,
                     "action_save_profile", "action_load_profile",
                     "category_app_cards", "action_recent_speech", "sub_voice_list",
                     "sub_presets", "category_data",
                     // Neural voices need more memory and CPU than a watch
                     // should spend on a screen reader voice.
-                    PiperSettings.KEY_SCREEN, "category_natural_switching"}) {
+                    PiperSettings.KEY_SCREEN}) {
                 screen.removePreferenceRecursively(key);
             }
             // Categories left empty by the removals must not stay as heading stops.
@@ -336,7 +335,6 @@ public final class SettingsBuilder {
         } else {
             if (!BuildConfig.NATURAL_VOICES) { // the lite APK
                 screen.removePreferenceRecursively(PiperSettings.KEY_SCREEN);
-                screen.removePreferenceRecursively("category_natural_switching");
             }
             configureSupportedLanguages(context, screen.findPreference(LanguageSettings.PREF_SUPPORTED_LANGUAGES), voices);
 
@@ -392,9 +390,8 @@ public final class SettingsBuilder {
             com.animeshahilya.espeakng.ui.LanguageCards.configure(context, screen, fragment, prefs, voices);
             AppCards.configure(context, screen, fragment, prefs);
             VoicePresets.configure(context, screen, prefs);
-            final ImportVoicePreference importVoice = screen.findPreference("action_import_voice");
-            importVoice.setOnPreferenceChangeListener(mOnPreferenceChanged);
-            importVoice.setDescription(R.string.import_voice_description);
+            onClick(screen, "action_import_voice",
+                    () -> pickVoiceFiles(context, TtsSettingsActivity.REQUEST_CODE_IMPORT_VOICE));
         }
         onClick(screen, "action_about", () -> SettingsDialogs.showAboutDialog(context));
         onClick(screen, "action_check_updates",
@@ -756,6 +753,13 @@ public final class SettingsBuilder {
         }
     }
 
+    /** Several files at once: a natural voice's model with its settings file, or a set of variants. */
+    public static void pickVoiceFiles(Context context, int requestCode) {
+        startForResult(context, new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), requestCode);
+    }
+
     private static final String KEY_OPT_PARTS = "espeak_opt_parts";
 
     /**
@@ -766,14 +770,11 @@ public final class SettingsBuilder {
     static final String[] ADVANCED_KEYS = {
             "sub_sound", "action_preview_pauses", VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
             VoiceSettings.PREF_PAUSE_SCALE, VoiceSettings.PREF_WORD_GAP,
-            VoiceSettings.PREF_PUNCTUATION_SOUNDS, VoiceSettings.PREF_NAME_QUOTED_SYMBOLS,
-            VoiceSettings.PREF_REPEATED_CHARS, VoiceSettings.PREF_CAPITALS_SCOPE,
+            "espeak_symbol_set", VoiceSettings.PREF_CAPITALS_SCOPE,
             "action_preview_reading", VoiceSettings.PREF_READING_MODE, VoiceSettings.PREF_INTONATION_STYLE,
             VoiceSettings.PREF_EMOJI_PROCESSING, VoiceSettings.PREF_PHONETIC_LETTERS,
             VoiceSettings.PREF_PHRASE_PAUSES, VoiceSettings.PREF_BETTER_PRONUNCIATION,
-            VoiceSettings.PREF_CLEAN_MARKDOWN, VoiceSettings.PREF_SIMPLIFY_URLS,
-            VoiceSettings.PREF_EXPAND_ABBREVIATIONS, VoiceSettings.PREF_NORMALIZE_TECH_WORDS,
-            VoiceSettings.PREF_SPLIT_CAMEL_CASE,
+            "espeak_cleanup_set",
             "sub_number_reading", "sub_mixed_languages", "sub_app_cards",
             com.animeshahilya.espeakng.piper.PiperVoiceStore.PREF_NATURAL_ONLY,
             "category_preset_list", "action_save_profile", "action_load_profile",

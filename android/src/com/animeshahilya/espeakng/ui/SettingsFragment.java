@@ -206,7 +206,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public boolean onPreferenceTreeClick(Preference preference) {
         if (preference != null && preference.getKey() != null
                 && preference.getKey().startsWith(SEARCH_RESULT_PREFIX)) {
-            navigateToSearchResult(preference.getKey().substring(SEARCH_RESULT_PREFIX.length()));
+            final String result = preference.getKey().substring(SEARCH_RESULT_PREFIX.length());
+            navigateToSearchResult(result.substring(result.indexOf(':') + 1));
             return true;
         }
         if (preference != null && preference.getKey() != null) {
@@ -475,21 +476,20 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final String key;
         final String title;
         final String detail;
-        /** Extra searchable words, never shown: what users type for a row
-         *  whose title uses another word ("speed" for the rate). */
-        final String keywords;
+        /** What a query is looked for in, lower case. */
+        final String haystack;
         final List<String> chain;
 
-        SearchEntry(String key, String title, String detail, List<String> chain) {
-            this(key, title, detail, "", chain);
-        }
-
+        /** @param keywords extra searchable words, never shown: what users type for a
+         *                 row whose title uses another word ("speed" for the rate);
+         *                 null for an option, found by its own name only. */
         SearchEntry(String key, String title, String detail, String keywords,
                     List<String> chain) {
             this.key = key;
             this.title = title;
             this.detail = detail;
-            this.keywords = keywords;
+            this.haystack = (keywords == null ? title : title + "\n" + detail + "\n" + keywords)
+                    .toLowerCase(Locale.ROOT);
             this.chain = chain;
         }
     }
@@ -525,15 +525,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             case "action_recent_speech":
                 return "recent speech history repeat last said";
             case "espeak_read_everyday":
-                return "money currency phone numbers codes otp pin dates";
-            case "espeak_read_stem":
-                return "math fractions subscript superscript dimensions temperature roman numerals ordinals";
+                return "currency otp pin";
             case "espeak_force_set":
-                return "keep lock force rate speed pitch volume apps";
+                return "keep lock force apps";
             case "piper_natural_only":
                 return "turn off disable espeak";
             case "piper_engines":
-                return "piper tiny voca kitten paradee pocket syspin rasa kokoro hide voices";
+                return "kokoro hide voices";
             case "espeak_opt_parts":
                 return "warmth clarity buzz loudness limiter distortion clicks";
             case "show_advanced":
@@ -664,13 +662,23 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 if (p.getKey() == null || p.getKey().startsWith(SEARCH_RESULT_PREFIX)) {
                     continue;
                 }
-                CharSequence summary = p.getSummary();
+                // Its summary lists the options that are on, found below by name.
+                final boolean switches = p instanceof com.animeshahilya.espeakng.ui.preference.SwitchSetPreference;
+                CharSequence summary = switches ? null : p.getSummary();
                 final String detail = (summary != null && summary.length() > 0 ? summary.toString() + ", " : "")
                         + (crumb != null ? crumb.toString() : "");
                 mSearchIndex.add(new SearchEntry(p.getKey(), p.getTitle().toString(), detail,
                         searchKeywords(p.getKey()), chain));
                 if (!mSearchChains.containsKey(p.getKey())) {
                     mSearchChains.put(p.getKey(), chain);
+                }
+                if (switches) {
+                    // "Markdown" finds the tick box inside "Clean up text", and
+                    // the result says which row and page it is on.
+                    final String where = p.getTitle() + (detail.isEmpty() ? "" : ", " + detail);
+                    for (CharSequence option : ((MultiSelectListPreference) p).getEntries()) {
+                        mSearchIndex.add(new SearchEntry(p.getKey(), option.toString(), where, null, chain));
+                    }
                 }
             }
         }
@@ -739,9 +747,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (matches.size() >= SEARCH_MAX_RESULTS) {
                 break;
             }
-            final String haystack = (e.title + "\n" + e.detail + "\n" + e.keywords)
-                    .toLowerCase(Locale.ROOT);
-            if (haystack.contains(q)) {
+            if (e.haystack.contains(q)) {
                 matches.add(e);
             }
         }
@@ -762,9 +768,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             empty.setSelectable(false);
             results.addPreference(empty);
         } else {
-            for (SearchEntry e : matches) {
+            // Numbered: several options of one row can match, and keys must differ.
+            for (int i = 0; i < matches.size(); i++) {
+                final SearchEntry e = matches.get(i);
                 final Preference row = new Preference(requireContext());
-                row.setKey(SEARCH_RESULT_PREFIX + e.key);
+                row.setKey(SEARCH_RESULT_PREFIX + i + ':' + e.key);
                 row.setTitle(e.title);
                 row.setSummary(e.detail);
                 results.addPreference(row);

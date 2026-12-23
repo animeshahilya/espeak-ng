@@ -242,6 +242,38 @@
     <item>espeak_read_roman_numerals</item>
     <item>espeak_read_ordinals</item>
   </string-array>
+  <string-array name="symbol_set_entries" translatable="false">
+    <item>@string/setting_punctuation_sounds</item>
+    <item>@string/setting_name_quoted_symbols</item>
+    <item>@string/setting_count_repeated</item>
+  </string-array>
+  <string-array name="symbol_set_values" translatable="false">
+    <item>espeak_punctuation_sounds</item>
+    <item>espeak_name_quoted_symbols</item>
+    <item>espeak_count_repeated</item>
+  </string-array>
+  <string-array name="cleanup_set_entries" translatable="false">
+    <item>@string/setting_clean_markdown</item>
+    <item>@string/setting_simplify_urls</item>
+    <item>@string/setting_expand_abbreviations</item>
+    <item>@string/setting_normalize_tech_words</item>
+    <item>@string/setting_split_camel_case</item>
+  </string-array>
+  <string-array name="cleanup_set_values" translatable="false">
+    <item>espeak_clean_markdown</item>
+    <item>espeak_simplify_urls</item>
+    <item>espeak_expand_abbreviations</item>
+    <item>espeak_normalize_tech_words</item>
+    <item>espeak_split_camel_case</item>
+  </string-array>
+  <string-array name="detect_set_entries" translatable="false">
+    <item>@string/setting_detect_latin_languages</item>
+    <item>@string/setting_detect_script_languages</item>
+  </string-array>
+  <string-array name="detect_set_values" translatable="false">
+    <item>espeak_detect_latin_languages</item>
+    <item>espeak_detect_script_languages</item>
+  </string-array>
   <string-array name="force_entries" translatable="false">
     <item>@string/setting_force_rate_short</item>
     <item>@string/setting_force_pitch_short</item>

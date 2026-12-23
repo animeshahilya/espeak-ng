@@ -221,6 +221,7 @@ public final class BackupRestoreHelper {
                 }
             }
             ed.apply();
+            EspeakApp.migrateSettings(prefs);
         }
         // Explicit package scoping, matching DownloadVoiceData and the
         // voice-import sender: only this app's TtsService should act on the

@@ -110,7 +110,7 @@
   <string name="variant_character">Character voices</string>
   <string name="variant_fast">Fast</string>
   <string name="import_voice_title">Import voice or dictionary</string>
-  <string name="import_voice_description">A voice variant file (as NVDA users share), an eSpeak dictionary (_dict) or a voice archive (.zip)</string>
+  <string name="import_voice_description">A voice variant file (as NVDA users share), an eSpeak dictionary (_dict), a voice archive (.zip) or a natural voice\'s files</string>
   <string name="setting_emoji_processing">Emoji</string>
   <string name="emoji_announce">Announce emojis</string>
   <string name="emoji_no_skin_tone">Announce, without skin tones</string>
@@ -317,7 +317,6 @@
   <string name="setting_script_zh">Chinese characters</string>
   <string name="setting_script_ja">Japanese kana</string>
   <string name="setting_script_eth">Ethiopic script</string>
-  <string name="category_natural_switching">Mixed languages</string>
   <string name="setting_natural_switching">Switch natural voices</string>
   <string name="setting_natural_switching_summary">Words in another language use its natural voice</string>
   <string name="category_number_formats">Format</string>
@@ -333,43 +332,30 @@
   <string name="setting_read_roman_numerals">Read Roman numerals</string>
   <string name="setting_read_phone_numbers">Read phone numbers</string>
   <string name="setting_read_math">Read math</string>
-  <string name="setting_split_camel_case">Split joined words</string>
-  <string name="setting_split_camel_case_summary">getUserName as get User Name</string>
-  <string name="setting_clean_markdown">Clean up Markdown</string>
-  <string name="setting_clean_markdown_summary">Skips *, ` and #, reads checkboxes as checked or not</string>
+  <string name="setting_split_camel_case">Split joined words (getUserName)</string>
+  <string name="setting_symbol_set">Brackets, quotes and repeats</string>
+  <string name="setting_count_repeated">Count repeated symbols and emoji (5 dash)</string>
+  <string name="setting_cleanup_set">Clean up text</string>
+  <string name="setting_detect_set">Language detection</string>
+  <string name="setting_clean_markdown">Clean up Markdown (*, ` and #)</string>
   <string name="setting_read_fractions">Read fractions</string>
   <string name="setting_read_sub_super">Read superscripts and subscripts</string>
   <string name="setting_read_ordinals">Read ordinals</string>
-  <string name="setting_punctuation_sounds">Sounds for brackets and quotes</string>
-  <string name="setting_punctuation_sounds_summary">A short tone instead of the name</string>
+  <string name="setting_punctuation_sounds">Sounds for brackets and quotes, not names</string>
   <string name="setting_smooth_harmonics">Smoother sound</string>
   <string name="setting_better_pronunciation">Better pronunciation</string>
-  <string name="setting_better_pronunciation_summary">Newer word fixes for 15 languages. Off reads exactly like NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Newer word fixes for 12 languages. Off reads exactly like NVDA.</string>
   <string name="setting_smooth_harmonics_summary">Softer, less buzzy eSpeak voice. Off sounds exactly like NVDA.</string>
   <string name="setting_phrase_pauses">Pauses in long sentences</string>
   <string name="setting_phrase_pauses_summary">A short pause before \"and\" or \"because\" when there are no commas. English and Hindi.</string>
-  <string name="setting_expand_abbreviations">Expand abbreviations</string>
-  <string name="setting_expand_abbreviations_summary">Prof, govt, km, Jan in full. English.</string>
+  <string name="setting_expand_abbreviations">Expand English abbreviations (Prof, govt, km)</string>
   <string name="screen_text_processing_title">Text and symbols</string>
   <string name="screen_text_processing_summary">Symbols, emoji, capitals, cleanup</string>
   <string name="category_reading_modes">Reading style</string>
-  <string name="category_smart_text">Cleanup</string>
   <string name="screen_tools_title">Backup and about</string>
   <string name="screen_tools_summary">Backup, restore, updates</string>
   <string name="category_data_management">Backup and data</string>
 
-  <!-- Customization: Repeated characters -->
-  <string name="setting_repeated_chars">Repeated characters</string>
-  <string-array name="repeated_chars_entries">
-    <item>Off</item>
-    <item>Count them (5 dashes)</item>
-    <item>At most 3</item>
-  </string-array>
-  <string-array name="repeated_chars_values">
-    <item>off</item>
-    <item>count</item>
-    <item>truncate</item>
-  </string-array>
 
   <!-- Customization: Intonation style -->
   <string name="setting_intonation_style">Intonation</string>
@@ -403,11 +389,9 @@
 
   <!-- Customization: Web address simplification -->
   <string name="setting_simplify_urls">Shorten web addresses</string>
-  <string name="setting_simplify_urls_summary">Reads the site name, drops tracking parts</string>
 
   <!-- Customization: Technology brand and acronym normalization -->
-  <string name="setting_normalize_tech_words">Read app names and acronyms</string>
-  <string name="setting_normalize_tech_words_summary">ChatGPT, GPay, UPI, OTP read clearly. Natural voices always do.</string>
+  <string name="setting_normalize_tech_words">Read app names and acronyms (GPay, UPI, OTP)</string>
 
   <!-- Customization: Roman numerals -->
 
@@ -456,7 +440,7 @@
   <string name="log_share_failed">Could not share the log from this device.</string>
   <string name="category_voice">Voice</string>
   <string name="category_app">More</string>
-  <string name="category_capitals">Capital letters</string>
+  <string name="category_capitals">Capitals and cleanup</string>
   <string name="setting_numbers_language">Numbers and times</string>
   <string name="numbers_language_auto">Automatic</string>
   <string name="numbers_language_around">In the language of the words around them</string>
@@ -468,10 +452,8 @@
   <string name="switching_sensitivity_words">Every word (default)</string>
   <string name="switching_sensitivity_phrases">Phrases (2+ words)</string>
   <string name="switching_sensitivity_sentences">Whole sentences</string>
-  <string name="setting_detect_latin_languages">Recognise European languages</string>
-  <string name="setting_detect_script_languages">Detect the language of each sentence</string>
-  <string name="setting_detect_script_languages_summary">Tell the languages of each script apart sentence by sentence</string>
-  <string name="setting_detect_latin_languages_summary">Spanish, French, German, Italian, Portuguese phrases in their own voice</string>
+  <string name="setting_detect_latin_languages">Spanish, French, German, Italian and Portuguese phrases</string>
+  <string name="setting_detect_script_languages">Each sentence in Arabic, Cyrillic or Bengali script</string>
   <string name="setting_follow_keyboard_language">Follow keyboard language</string>
   <string name="setting_follow_keyboard_language_summary">Typed letters use the keyboard\'s language</string>
 
@@ -562,7 +544,7 @@
   <string name="category_piper_master">Natural speech</string>
   <string name="category_piper_languages">Voice for each language</string>
   <string name="category_piper_voices">Voices</string>
-  <string name="category_piper_screen_reader">Screen reader</string>
+  <string name="category_piper_screen_reader">Reading</string>
   <string name="piper_languages_empty">No natural voices yet. Download one below, and it will speak its language.</string>
   <string name="piper_language_espeak">eSpeak (fast, screen reader voice)</string>
   <string name="piper_language_summary_espeak">eSpeak</string>
@@ -751,8 +733,7 @@
   <string name="setting_optimizer_modules_shown">Parts are now shown.</string>
   <string name="category_pauses">Pauses</string>
   <string name="category_speech_control">Speech control</string>
-  <string name="setting_name_quoted_symbols">Name a symbol in quotes</string>
-  <string name="setting_name_quoted_symbols_summary">“Press \'_\' to” as “press \'line\' to”</string>
+  <string name="setting_name_quoted_symbols">Name a single symbol in quotes</string>
   <string name="setting_allow_other_apps">Let other apps change settings</string>
   <string name="setting_allow_other_apps_summary">Tasker and similar apps can set speed, pitch, volume and punctuation</string>
   <string name="screen_app_cards_title">Apps and speech control</string>

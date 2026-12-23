@@ -37,7 +37,12 @@ Key invariants:
   `SettingsBuilder.ADVANCED_KEYS` and, if it can be switched on, in
   `EspeakApp.usesExtras` (the one-time migration keeps advanced on for users
   of extras) and `VoiceSettings.NVDA_RESET_KEYS`. Groups of switches are one
-  `SwitchSetPreference` row each; the switches stay the stored prefs.
+  `SwitchSetPreference` row each; the switches stay the stored prefs, and
+  settings search lists every option by name. Since 2026-12-23 also Cleanup
+  (`espeak_cleanup_set`), brackets/quotes/repeats (`espeak_symbol_set`) and
+  Language detection (`espeak_detect_set`). `espeak_repeated_chars` became the
+  boolean `espeak_count_repeated` ("At most 3" only ever shortened emoji);
+  `EspeakApp.migrateSettings` converts it at start and after a restore.
 - **Direct Boot**: all settings and engine data live in device-protected
   storage (`EspeakApp.getStorageContext()`) so TTS speaks before unlock, and
   the backup/transfer rules use the `device_sharedpref`/`device_file`
@@ -70,10 +75,10 @@ All from `android/`:
 # Build release APK (signed if android/keystore.properties exists, unsigned otherwise)
 ./gradlew assembleRelease
 
-# Run JVM unit tests (no device required, 63 test classes)
+# Run JVM unit tests (no device required, 64 test classes)
 ./gradlew testDebugUnitTest
 
-# Run on-device instrumentation tests (requires connected device/emulator, 43 classes / ~210 tests)
+# Run on-device instrumentation tests (requires connected device/emulator, 44 classes / ~210 tests)
 ./gradlew connectedAndroidTest
 # On an x86_64 emulator add -Pemulator (as CI does): eSpeak only, natural voices need arm64
 ```
@@ -143,7 +148,7 @@ back to an unsigned APK rather than failing.
 The release build type has `minifyEnabled true`. This is safe only because
 `proguard-rules.pro` explicitly `-keep`s the whole `SpeechSynthesis` class:
 `jni/jni/eSpeakService.c` binds to it by exact unmangled name -
-`Java_com_animeshahilya_espeakng_SpeechSynthesis_*` for its 17 `native`
+`Java_com_animeshahilya_espeakng_SpeechSynthesis_*` for its 20 `native`
 methods, plus explicit `GetMethodID()` lookups in `nativeClassInit()` for
 `nativeSynthCallback`/`nativeSynthWordCallback` (private methods invoked
 *from* native code, with no Java-side call site R8 can see marking them
@@ -252,7 +257,7 @@ Ancient Greek and Western Armenian did not, so they are not offered).
 engine end to end.
 
 **Detect the language of each sentence** (`espeak_detect_script_languages`,
-top of that page, off by default; 2026-10-29, a Kurdish tester: with Arabic
+in Mixed languages -> Language detection, off by default; 2026-10-29, a Kurdish tester: with Arabic
 script set to Central Kurdish they could not have Arabic too). Measured on a
 Pixel 8 before it, seconds: English voice with Arabic script as eSpeak's
 default, Arabic 1.48 but Sorani 15.69 (letters named); set to Kurdish,
@@ -289,8 +294,8 @@ emoji names (ckb.txt is empty), so those stay English. The routing preview
 now records each part's reader (`PlanPart.readerLanguage`) and says
 "eSpeak, Arabic voice" when it differs from the text's language.
 
-Detection without natural voices (2026-10-29): "Recognise European
-languages" only ran on the natural-voice path, and English requests in
+Detection without natural voices (2026-10-29): European phrase
+detection only ran on the natural-voice path, and English requests in
 Latin script took `isPurelyOwnScript`'s fast path, so it never ran for
 them at all; a Latin run is now also judged sentence by sentence when it
 has several ("See you soon. Muchas gracias..." judged whole went one way
@@ -427,7 +432,7 @@ redundant aliases or runtime PackageManager modifications.
 
 ### JNI Layer (`jni/jni/eSpeakService.c`)
 
-17 JNI functions mapping `SpeechSynthesis.native*()` Java methods to `espeak_*()` C API calls (two of them for Piper: `nativePhonemizeForPiper`, `nativeSonicOpen`/`Write`/`Close`; `nativeUnpackAsset` for packed assets) (plus `JNI_OnLoad`/`JNI_OnUnload`, which aren't Java-callable). Audio flows back via `SynthCallback` → `nativeSynthCallback()` → `SynthesisCallback.audioAvailable()`.
+20 JNI functions mapping `SpeechSynthesis.native*()` Java methods to `espeak_*()` C API calls (two of them for Piper: `nativePhonemizeForPiper`, `nativeSonicOpen`/`Write`/`Close`; `nativeUnpackAsset` for packed assets; `nativeBarqOpen`/`Mark`/`Close` for Arabic vowel marks, vendored C++ in `src/barq/`, whose README lists our two fixes) (plus `JNI_OnLoad`/`JNI_OnUnload`, which aren't Java-callable). Audio flows back via `SynthCallback` → `nativeSynthCallback()` → `SynthesisCallback.audioAvailable()`.
 
 ### Voice Data Lifecycle
 
@@ -626,11 +631,11 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   `stopped()` before every feed. Threads: 4 (= the P-cores here) is right; 6 gained
   10-20 ms, 8 (with the LP E-cores) was 1.5x slower.
 - Not ported: word timing, number words for letter voices (digits go to
-  eSpeak), Lithuanian, tashkeel.
+  eSpeak), Lithuanian.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
   counts (`153` voices / `59` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
-  9 languages in `dictsource/better/` since 2026-12-08, when 9 of its PRs merged upstream and moved into the base, verified by `android/tools/update_better_dicts.py --check`,
+  12 languages in `dictsource/better/` since 2026-12-23 - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).
 `tests/checkNatural.py` installs voices into a scratch folder, speaks each
 kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
@@ -644,16 +649,16 @@ done, cancel), not yet inside a real NVDA.
 ```
 android/
 ├── src/com/animeshahilya/espeakng/   # Java: 6 root classes + text/ tts/ piper/ ui/ util/ (see Key Classes)
-│   └── ui/preference/                # Custom preference widgets (14 classes)
-├── test/                             # Host JVM unit tests (63 classes)
+│   └── ui/preference/                # Custom preference widgets (13 classes)
+├── test/                             # Host JVM unit tests (64 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
-├── eSpeakTests/                      # On-device instrumentation tests (43 classes, ~210 tests)
+├── eSpeakTests/                      # On-device instrumentation tests (44 classes, ~210 tests)
 │   ├── src/                          # Root package plus test/ subpackage
 │   └── res/                          # Test resources
 ├── jni/
 │   ├── CMakeLists.txt                # Native build (links espeak-ng + JNI, builds libsonic)
-│   ├── jni/eSpeakService.c           # JNI bridge (17 native methods)
+│   ├── jni/eSpeakService.c           # JNI bridge (20 native methods)
 │   ├── jni/piperPhonemizer.c         # eSpeak -> Piper phonemizer (clause records)
 │   ├── jni/bzip2Stream.c             # bzip2 decoding for imported voice archives (src/bzip2)
 │   └── include/                      # config.h, Log.h
@@ -669,7 +674,7 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 63 classes (~550 tests in total) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 64 classes (~550 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
 - `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `VoiceEngineRegistryTest`, `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
@@ -689,7 +694,7 @@ regexes, Locale or platform APIs needs a device run.
 
 ### Device Instrumentation Tests
 
-`./gradlew connectedAndroidTest` - 43 classes, ~210 tests, in
+`./gradlew connectedAndroidTest` - 44 classes, ~210 tests, in
 `eSpeakTests/src/com/animeshahilya/espeakng/` (plus its `test/` subpackage):
 voice enumeration, settings and `PreferenceStorageTest`, variant parsing and
 `VoiceVariantCatalogTest` (hardcoded picker vs shipped `voices/!v/` files -

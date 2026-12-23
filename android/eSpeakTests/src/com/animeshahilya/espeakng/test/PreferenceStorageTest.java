@@ -159,13 +159,12 @@ public class PreferenceStorageTest
                 VoiceSettings.PREF_USER_DICTIONARY, VoiceSettings.PREF_INDIAN_NUMBERING_VOICES,
                 VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
                 VoiceSettings.PREF_PUNCTUATION_LEVEL, VoiceSettings.PREF_CAPITALS,
-                VoiceSettings.PREF_CAPITALS_SCOPE, VoiceSettings.PREF_REPEATED_CHARS,
+                VoiceSettings.PREF_CAPITALS_SCOPE,
                 VoiceSettings.PREF_UNICODE_NORMALIZATION,
                 VoiceSettings.PREF_READING_MODE, VoiceSettings.PREF_PHONETIC_LETTERS, VoiceSettings.PREF_HINGLISH,
                 VoiceSettings.PREF_SPOKEN_DIACRITICS, VoiceSettings.PREF_EMOJI_PROCESSING,
-                VoiceSettings.PREF_SIMPLIFY_URLS, VoiceSettings.PREF_NORMALIZE_TECH_WORDS,
-                // The three force booleans are written by the one grouped row.
-                "espeak_force_set",
+                // Rows of tick boxes, each writing switches of its own.
+                "espeak_force_set", "espeak_symbol_set", "espeak_cleanup_set", "espeak_detect_set",
                 VoiceSettings.PREF_SLEEP_TIMER,
                 ScriptLanguages.PREF_PREFIX + "latin", ScriptLanguages.PREF_PREFIX + "hi",
                 ScriptLanguages.PREF_PREFIX + "cyr", ScriptLanguages.PREF_NATURAL_SWITCHING,
@@ -186,6 +185,42 @@ public class PreferenceStorageTest
                     assertThat("setting " + key, fragment.findPreference(key), is(notNullValue()));
                 }
             });
+        }
+    }
+
+    /** Every tick box writes a switch the speech code reads, and has a label. */
+    @Test
+    public void tickBoxRowsWriteKnownSwitches() throws Exception
+    {
+        final java.util.Set<String> known = new java.util.HashSet<>();
+        for (java.lang.reflect.Field field : VoiceSettings.class.getFields()) {
+            if (field.getName().startsWith("PREF_") && field.getType() == String.class) {
+                known.add((String) field.get(null));
+            }
+        }
+        final android.content.res.Resources res = mAppContext.getResources();
+        final int[][] rows = {
+                {com.animeshahilya.espeakng.R.array.symbol_set_entries, com.animeshahilya.espeakng.R.array.symbol_set_values},
+                {com.animeshahilya.espeakng.R.array.cleanup_set_entries, com.animeshahilya.espeakng.R.array.cleanup_set_values},
+                {com.animeshahilya.espeakng.R.array.detect_set_entries, com.animeshahilya.espeakng.R.array.detect_set_values},
+        };
+        for (int[] row : rows) {
+            assertThat(res.getStringArray(row[0]).length, is(res.getStringArray(row[1]).length));
+            assertThat(known, hasItems(res.getStringArray(row[1])));
+        }
+    }
+
+    /** "Repeated characters" (off, count, at most 3) became one switch, also in an old backup. */
+    @Test
+    public void repeatedCharactersBecomesASwitch()
+    {
+        final String old = "espeak_repeated_chars";
+        for (String mode : new String[] {"count", "truncate", "off"}) {
+            deviceProtected().edit().clear().putString(old, mode).commit();
+            EspeakApp.migrateSettings(deviceProtected());
+            assertThat(mode, deviceProtected().getBoolean(VoiceSettings.PREF_COUNT_REPEATED, false),
+                    is(!mode.equals("off")));
+            assertThat(deviceProtected().contains(old), is(false));
         }
     }
 

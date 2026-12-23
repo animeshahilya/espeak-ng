@@ -433,7 +433,7 @@ public final class TextPreprocessor {
         if (normalReading && settings.isNameQuotedSymbolsEnabled()) {
             text = edits.track(text, nameQuotedSymbols(text, lang));
         }
-        String repeatedCharsMode = null;
+        final boolean countRepeated = !isSsml && settings.isCountRepeatedEnabled();
         if (!isSsml) {
             // Opt-in: brackets and quotes the level would name become sounds
             // (markers TtsService turns into tones); the pass below then
@@ -442,10 +442,8 @@ public final class TextPreprocessor {
                 text = edits.track(text, Earcons.mark(text, symbolLevel(settings, readingMode),
                         customSymbols(settings, readingMode), lang));
             }
-            // Read once here: the emoji condensing below needs the same mode.
-            repeatedCharsMode = settings.getRepeatedCharactersMode();
             text = edits.track(text, processNvdaSymbols(text, settings, readingMode, lang,
-                    repeatedCharsMode));
+                    countRepeated));
         }
 
         // Digit grouping (digits/pairs/triplets with space or pause).
@@ -470,9 +468,8 @@ public final class TextPreprocessor {
         // One emoji probe serves both steps: condensing repeated emoji keeps
         // at least one copy of every cluster, so presence cannot change.
         final boolean hasEmoji = !isSsml && containsPotentialEmoji(text);
-        if (hasEmoji && repeatedCharsMode != null
-                && !VoiceSettings.REPEATED_CHARS_OFF.equals(repeatedCharsMode)) {
-            text = edits.track(text, condenseRepeatedEmojis(text, repeatedCharsMode));
+        if (hasEmoji && countRepeated) {
+            text = edits.track(text, condenseRepeatedEmojis(text));
         }
 
         if (hasEmoji) {
@@ -490,9 +487,7 @@ public final class TextPreprocessor {
      * individually, which is what the list approximates here).
      */
     private static String processNvdaSymbols(String text, VoiceSettings settings, String readingMode,
-            String lang, String repeatedCharsMode) {
-        final boolean collapse =
-                !VoiceSettings.REPEATED_CHARS_OFF.equals(repeatedCharsMode);
+            String lang, boolean collapse) {
         final String custom = customSymbols(settings, readingMode);
         if (custom != null) {
             return NvdaSymbolProcessor.processCustom(text, custom, collapse, lang);
@@ -882,8 +877,9 @@ public final class TextPreprocessor {
         return i - start;
     }
 
-    public static String condenseRepeatedEmojis(String text, String mode) {
-        if (text == null || text.isEmpty() || VoiceSettings.REPEATED_CHARS_OFF.equals(mode)) {
+    /** Three or more of one emoji as the emoji and its count. */
+    public static String condenseRepeatedEmojis(String text) {
+        if (text == null || text.isEmpty()) {
             return text;
         }
         final int len = text.length();
@@ -917,18 +913,11 @@ public final class TextPreprocessor {
             }
 
             if (count >= 3) {
-                if (VoiceSettings.REPEATED_CHARS_COUNT.equals(mode)) {
-                    sb.append(cluster).append(", ").append(count).append(" times ");
-                } else if (VoiceSettings.REPEATED_CHARS_TRUNCATE.equals(mode)) {
-                    sb.append(cluster).append(' ').append(cluster).append(' ').append(cluster).append(' ');
-                } else {
-                    sb.append(text, i, nextPos);
-                }
-                i = nextPos;
+                sb.append(cluster).append(", ").append(count).append(" times ");
             } else {
                 sb.append(text, i, nextPos);
-                i = nextPos;
             }
+            i = nextPos;
         }
         return sb.toString();
     }
@@ -1060,28 +1049,6 @@ public final class TextPreprocessor {
             return " link " + s.trim() + " " + trailing;
         }
         return " link " + s.trim() + " ";
-    }
-
-    public static String condenseRepeatedCharacters(String text, String mode) {
-        return condenseRepeatedCharacters(text, mode, null);
-    }
-
-    public static String condenseRepeatedCharacters(String text, String mode, String lang) {
-        if (text == null || text.isEmpty() || VoiceSettings.REPEATED_CHARS_OFF.equals(mode)) {
-            return text;
-        }
-        // NVDA owns repeat collapsing now (" 20 dash ", 4+ runs, singular
-        // table names): the old count/truncate split, the pluralized names
-        // and the letter-run truncation are gone. Only runs are touched -
-        // the rest of the text (sentence punctuation included) passes
-        // through, exactly like the old contract. Emoji runs still condense
-        // first - the symbol table has no emoji names (CLDR data, not
-        // algorithm), so emoji never reach the repeat rule as named symbols.
-        String processed = text;
-        if (containsPotentialEmoji(processed)) {
-            processed = condenseRepeatedEmojis(processed, mode);
-        }
-        return NvdaSymbolProcessor.collapseRepeatRuns(processed, lang);
     }
 
     // ==========================================

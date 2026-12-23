@@ -69,7 +69,8 @@ public class TextStepsFuzzTest {
         steps.put("surrogates", TextPreprocessor::stripUnpairedSurrogates);
         steps.put("nato", t -> TextPreprocessor.expandNatoSpelling(t, "mr"));
         steps.put("diacritic", t -> TextPreprocessor.expandDevanagariDiacritic(t, "hi"));
-        steps.put("repeats", t -> TextPreprocessor.condenseRepeatedCharacters(t, VoiceSettings.REPEATED_CHARS_COUNT));
+        steps.put("repeats", NvdaSymbolProcessor::collapseRepeatRuns);
+        steps.put("repeatedEmoji", TextPreprocessor::condenseRepeatedEmojis);
         steps.put("fractions", NumberReading::readFractions);
         steps.put("subSuper", NumberReading::readSubSuper);
         steps.put("ordinals", NumberReading::readOrdinals);

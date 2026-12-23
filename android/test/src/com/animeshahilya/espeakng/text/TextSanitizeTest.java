@@ -117,7 +117,7 @@ public class TextSanitizeTest {
     public void condenseRepeatedEmojisWithSurrogates() {
         // Mathematical bold capital A is U+1D400 (surrogate pair \uD835\uDC00)
         String mathText = "\uD835\uDC00\uD835\uDC01";
-        assertEquals(mathText, TextPreprocessor.condenseRepeatedEmojis(mathText, VoiceSettings.REPEATED_CHARS_COUNT));
+        assertEquals(mathText, TextPreprocessor.condenseRepeatedEmojis(mathText));
     }
 
     @Test

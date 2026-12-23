@@ -457,4 +457,32 @@ public class VoiceImportTest {
         tar.write(b);
         tar.closeArchiveEntry();
     }
+
+    private static byte[] zipOf(String... names) throws Exception {
+        final java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes)) {
+            for (String name : names) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(name));
+                zip.write(1);
+                zip.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    /** The Backup page's import takes both kinds and must tell them apart. */
+    @Test
+    public void naturalVoiceFilesAreToldFromEspeakOnes() throws Exception {
+        final byte[] text = "language variant\nname Max\n".getBytes("UTF-8");
+        assertTrue(VoiceImport.isNaturalVoiceFile("hi.onnx", new ByteArrayInputStream(text)));
+        assertTrue(VoiceImport.isNaturalVoiceFile("hi.onnx.json", new ByteArrayInputStream(text)));
+        assertTrue(VoiceImport.isNaturalVoiceFile("a.zip",
+                new ByteArrayInputStream(zipOf("v/readme", "v/hi.onnx"))));
+        assertTrue(VoiceImport.isNaturalVoiceFile("download", new ByteArrayInputStream(new byte[] {'B', 'Z', 'h'})));
+        assertFalse(VoiceImport.isNaturalVoiceFile("a.zip",
+                new ByteArrayInputStream(zipOf("en_dict", "voices/!v/Max"))));
+        assertFalse(VoiceImport.isNaturalVoiceFile("Max", new ByteArrayInputStream(text)));
+        assertFalse(VoiceImport.isNaturalVoiceFile("en_dict", new ByteArrayInputStream(new byte[0])));
+        assertFalse(VoiceImport.isNaturalVoiceFile(null, new ByteArrayInputStream(text)));
+    }
 }
