@@ -544,11 +544,13 @@ deleted to free space.
   broke some voices). `PiperVoiceConfig.FINAL_STOP`: '.' ends an unpunctuated
   sentence (`PiperPhonemes.chunk`), Rapunzelina 38.6 -> 29.8% (short phrases
   71 -> 30%). `PiperVoiceConfig.TASHKEEL`: Arabic vowel marks before eSpeak
-  (`Tashkeel`, a port of piper-phonemize's libtashkeel, same output as the
-  Python reference), Kareem 16.6 -> 9.7%; text the writer already vowelled is
-  left alone; clause spans are mapped back (`PiperPhonemes.remap`) so word
-  ranges stay on the caller's text. Its 10 MB model (MIT, rhasspy/piper-
-  phonemize pinned commit, MD5-checked) is fetched beside the voice by
+  (`Tashkeel`, Barq in `src/barq`, since 2026-12-22; before that
+  piper-phonemize's libtashkeel). Whisper character errors plain / old / Barq:
+  Kareem 19.6 / 12.3 / 8.4%, ClArTTS 22.3 / 13.4 / 10.1%; on a PC 0.1 ms a
+  sentence instead of 219. Text the writer already vowelled (a mark on at least
+  every second letter) is left alone; clause spans are mapped back
+  (`PiperPhonemes.remap`) so word ranges stay on the caller's text. Its 5 MB
+  model (pinned commit, MD5-checked) is fetched beside the voice by
   `PiperDownloads.fetchVoiceExtras`, so the APK does not
   grow; without it Kareem reads unvowelled as before. Emirati was trained
   without vowel marks and gets worse with them (15 -> 19%).

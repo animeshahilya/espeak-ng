@@ -38,6 +38,9 @@
 #include <android/asset_manager.h>
 #include <android/asset_manager_jni.h>
 
+#ifdef HAVE_BARQ
+#include "barq.h"
+#endif
 #include <espeak-ng/speak_lib.h>
 #include <sonic.h>
 #include <zstd.h>
@@ -469,6 +472,43 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeUnpackAsset(
   free(data);
   return out;
 }
+
+#ifdef HAVE_BARQ
+JNIEXPORT jlong
+JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeBarqOpen(
+    JNIEnv *env, jclass clazz, jstring path) {
+  const char *c_path = path ? (*env)->GetStringUTFChars(env, path, NULL) : NULL;
+  if (c_path == NULL) return 0;
+  void *barq = barq_open(c_path);
+  (*env)->ReleaseStringUTFChars(env, path, c_path);
+  return (jlong)(intptr_t)barq;
+}
+
+JNIEXPORT jbyteArray
+JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeBarqMark(
+    JNIEnv *env, jclass clazz, jlong barq, jbyteArray text) {
+  if (barq == 0 || text == NULL) return NULL;
+  const jsize length = (*env)->GetArrayLength(env, text);
+  jbyte *bytes = (*env)->GetByteArrayElements(env, text, NULL);
+  if (bytes == NULL) return NULL;
+  size_t marked_length = 0;
+  char *marked = barq_mark((void *)(intptr_t)barq, (const char *)bytes, (size_t)length, &marked_length);
+  (*env)->ReleaseByteArrayElements(env, text, bytes, JNI_ABORT);
+  if (marked == NULL) return NULL;
+  jbyteArray out = (*env)->NewByteArray(env, (jsize)marked_length);
+  if (out != NULL) {
+    (*env)->SetByteArrayRegion(env, out, 0, (jsize)marked_length, (const jbyte *)marked);
+  }
+  barq_free(marked);
+  return out;
+}
+
+JNIEXPORT void
+JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeBarqClose(
+    JNIEnv *env, jclass clazz, jlong barq) {
+  barq_close((void *)(intptr_t)barq);
+}
+#endif
 
 JNIEXPORT jint
 JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeCreate(

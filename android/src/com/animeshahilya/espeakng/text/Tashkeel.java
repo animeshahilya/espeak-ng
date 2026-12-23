@@ -1,78 +1,35 @@
 package com.animeshahilya.espeakng.text;
+
+import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.piper.PiperDownloads;
 
 import java.io.File;
-import java.nio.FloatBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
-import ai.onnxruntime.OnnxTensor;
-import ai.onnxruntime.OrtEnvironment;
-import ai.onnxruntime.OrtException;
-import ai.onnxruntime.OrtSession;
-
 /**
  * Arabic vowel marks (tashkeel) for natural voices trained on vowelled
- * text: a Java port of piper-phonemize's tashkeel.cpp (libtashkeel, MIT),
- * the step Piper itself runs before eSpeak for Arabic. Unvowelled Arabic
- * leaves eSpeak to guess the short vowels; Whisper large-v3 on Kareem's
- * whole corpus: 16.6% -> 9.7% character errors with the marks.
+ * text, added by Barq (src/barq, native). Unvowelled Arabic leaves eSpeak to
+ * guess the short vowels; Whisper large-v3 on the corpus: Kareem 19.6%
+ * character errors without marks, 12.3% with libtashkeel (before
+ * 2026-12-22), 8.4% with Barq, which is also ~1000 times faster.
  *
  * The model file is fetched beside the voice that uses it
  * ({@link PiperDownloads#fetchVoiceExtras}); without it, text goes through
  * unchanged.
  */
 public final class Tashkeel {
-    public static final String MODEL_FILE = "tashkeel.ort";
-    /** rhasspy/piper-phonemize (archived, MIT) at its last commit. */
-    public static final String MODEL_URL = "https://raw.githubusercontent.com/rhasspy/piper-phonemize/"
-            + "ba3cc06c5248215928821f1393b2b854a936991a/etc/libtashkeel_model.ort";
-    public static final String MODEL_MD5 = "f0f21a44d226cd86430ddeaecea13125";
+    public static final String MODEL_FILE = "barq.tash";
+    /** libtashkeel's model, before Barq: deleted once Barq's is there. */
+    public static final String OLD_MODEL_FILE = "tashkeel.ort";
+    /** Barq's own repository (GPL v3) at the commit src/barq is from. */
+    public static final String MODEL_URL = "https://raw.githubusercontent.com/PlanetBlindTech/barq/"
+            + "fa314b09024289d3c1283ae2dc044014d0be6753/models/barq.tash";
+    public static final String MODEL_MD5 = "033b87bc4a549108779506a424ca5e24";
 
-    /** The model reads a fixed window of characters. */
-    private static final int MAX_CHARS = 315;
-    private static final int PAD_ID = 0;
-    private static final int UNK_ID = 1;
-    private static final int INVALID_ID = 8;
-
-    private static final Map<Integer, Integer> INPUT = new HashMap<>();
-    private static final String[] OUTPUT = new String[28];
-
-    static {
-        final int[] vocab = {
-                0x0009, 8, 0x0020, 28, 0x00a0, 84, 0x00ab, 74, 0x00ad, 40, 0x00b0, 5, 0x00b4, 110,
-                0x00bb, 30, 0x03ad, 69, 0x03af, 112, 0x03b1, 47, 0x03b3, 80, 0x03b5, 7, 0x03b8, 51,
-                0x03b9, 36, 0x03ba, 35, 0x03bc, 54, 0x03bd, 63, 0x03bf, 114, 0x03c0, 116, 0x03c1, 26,
-                0x03c3, 27, 0x03c4, 78, 0x03c5, 20, 0x03c7, 14, 0x03c8, 12, 0x03c9, 89, 0x03cc, 77,
-                0x03ce, 103, 0x05d5, 64, 0x061b, 17, 0x061f, 101, 0x0621, 120, 0x0622, 15, 0x0623, 73,
-                0x0624, 50, 0x0625, 119, 0x0626, 56, 0x0627, 68, 0x0628, 118, 0x0629, 107, 0x062a, 22,
-                0x062b, 71, 0x062c, 59, 0x062d, 86, 0x062e, 19, 0x062f, 104, 0x0630, 97, 0x0631, 65,
-                0x0632, 92, 0x0633, 82, 0x0634, 18, 0x0635, 75, 0x0636, 111, 0x0637, 93, 0x0638, 11,
-                0x0639, 95, 0x063a, 24, 0x0640, 9, 0x0641, 46, 0x0642, 38, 0x0643, 72, 0x0644, 29,
-                0x0645, 48, 0x0646, 81, 0x0647, 49, 0x0648, 6, 0x0649, 39, 0x064a, 70, 0x066a, 91,
-                0x0670, 45, 0x0671, 67, 0x06cc, 105, 0x06d2, 37, 0x06f5, 109, 0x06f7, 106, 0x06f8, 10,
-                0x200b, 52, 0x200d, 31, 0x200e, 117, 0x200f, 60, 0x2013, 42, 0x2018, 34, 0x2019, 41,
-                0x201c, 55, 0x201d, 85, 0x2022, 62, 0x2026, 23, 0x202b, 94, 0x202c, 108, 0x2030, 115,
-                0xfb90, 53, 0xfd3e, 44, 0xfd3f, 25, 0xfe81, 16, 0xfe82, 96, 0xfe83, 87, 0xfe84, 61,
-                0xfe87, 57, 0xfe88, 58, 0xfe8b, 100, 0xfe8c, 90, 0xfe91, 32, 0xfe92, 113, 0xfe94, 76,
-                0xfed3, 33, 0xfedb, 13, 0xfedf, 99, 0xfee0, 66, 0xfee3, 43, 0xfee7, 102, 0xfef4, 88,
-                0xfef5, 83, 0xfef7, 98, 0xfef9, 21, 0xfefb, 79};
-        for (int i = 0; i < vocab.length; i += 2) {
-            INPUT.put(vocab[i], vocab[i + 1]);
-        }
-        final String[] out = {
-                "4", "ـ", "5", "َ", "6", "ُّ", "7", "َّ",
-                "9", "ِّ", "10", "ّ", "11", "ّْ", "12", "ٍّ",
-                "13", "ِّ", "14", "ٍّ", "15", "ٌّ", "16", "َّ",
-                "17", "ُ", "18", "ٌّ", "19", "ًّ", "20", "ْ",
-                "21", "ٍ", "22", "ِ", "23", "ُّ", "24", "ًّ",
-                "25", "ٌ", "26", "ً", "27", "ّّ"};
-        for (int i = 0; i < out.length; i += 2) {
-            OUTPUT[Integer.parseInt(out[i])] = out[i + 1];
-        }
-    }
-
-    private static final Map<String, OrtSession> sSessions = new HashMap<>();
+    /** Open models: native handles. */
+    private static final Map<String, Long> sSessions = new HashMap<>();
     /**
      * Loaded models of each voice using its session: a second copy of a
      * voice (a preload racing a load) closed the session the live copy was
@@ -90,15 +47,28 @@ public final class Tashkeel {
     private Tashkeel() {
     }
 
-    /** True if {@code text} already carries vowel marks (the writer's own: keep them). */
+    /** Arabic vowel signs, the small alef, and the letter stretcher (tatweel). */
+    private static boolean isMark(int c) {
+        return (c >= 0x064B && c <= 0x065F) || c == 0x0670 || c == 0x0640;
+    }
+
+    /**
+     * True if the writer vowelled the text (at least every second letter,
+     * as in the Quran or poems): read as written. One mark in a plain text,
+     * the common "غالبًا", does not count; Barq keeps it.
+     */
     static boolean isVowelled(String text) {
+        int marks = 0;
+        int letters = 0;
         for (int i = 0; i < text.length(); i++) {
             final char c = text.charAt(i);
-            if (c >= 'ً' && c <= 'ْ') {
-                return true;
+            if (c >= 0x064B && c <= 0x0652) {
+                marks++;
+            } else if (c >= 0x0621 && c <= 0x064A && c != 0x0640) {
+                letters++;
             }
         }
-        return false;
+        return marks > 0 && marks * 2 >= letters;
     }
 
     /**
@@ -121,18 +91,23 @@ public final class Tashkeel {
         // then run unlocked: close() drops its reference instead of freeing
         // mid-run, and the last active run frees a session nobody retains.
         final String key = model.getAbsolutePath();
-        final OrtSession session;
-        try {
-            synchronized (sSessions) {
-                session = session(model);
-                sActive.merge(key, 1, Integer::sum);
+        final long barq;
+        synchronized (sSessions) {
+            Long open = sSessions.get(key);
+            if (open == null) {
+                open = SpeechSynthesis.openBarq(key);
+                if (open == 0) {
+                    android.util.Log.w("PiperVoices", "Barq's model does not open; reading unvowelled");
+                    return null;
+                }
+                sSessions.put(key, open);
             }
-        } catch (OrtException e) {
-            android.util.Log.w("PiperVoices", "Tashkeel failed; reading unvowelled", e);
-            return null;
+            barq = open;
+            sActive.merge(key, 1, Integer::sum);
         }
         try {
-            return vowel(session, text);
+            final byte[] marked = SpeechSynthesis.markWithBarq(barq, text.getBytes(StandardCharsets.UTF_8));
+            return marked != null ? align(text, new String(marked, StandardCharsets.UTF_8)) : null;
         } finally {
             synchronized (sSessions) {
                 final int active = sActive.getOrDefault(key, 1) - 1;
@@ -148,93 +123,41 @@ public final class Tashkeel {
         }
     }
 
-    private static Result vowel(OrtSession session, String text) {
-        try {
-            final int[] cps = text.codePoints().toArray();
-            final StringBuilder out = new StringBuilder(text.length() * 2);
-            final int[] map = new int[cps.length * 3 + 1];
-            int n = 0;
-            for (int start = 0; start < cps.length; ) {
-                final int end = windowEnd(cps, start);
-                final String[] marks = run(session, cps, start, end);
-                for (int i = start; i < end; i++) {
-                    out.appendCodePoint(cps[i]);
-                    map[n++] = i;
-                    final String m = marks[i - start];
-                    if (m != null) {
-                        out.append(m);
-                        for (int k = 0; k < m.length(); k++) {
-                            map[n++] = i;
-                        }
-                    }
+    /**
+     * Matches the vowelled text to the original, code point by code point:
+     * added marks belong to the letter before them, and marks or stretchers
+     * Barq left out are passed over.
+     *
+     * @return null if anything but marks differs (read the original then)
+     */
+    static Result align(String text, String marked) {
+        final int[] from = text.codePoints().toArray();
+        final int[] to = marked.codePoints().toArray();
+        final int[] map = new int[to.length + 1];
+        int i = 0;
+        for (int k = 0; k < to.length; k++) {
+            if (i >= from.length || from[i] != to[k]) {
+                if (isMark(to[k])) {
+                    map[k] = Math.max(0, i - 1);
+                    continue;
                 }
-                start = end;
+                while (i < from.length && from[i] != to[k] && isMark(from[i])) {
+                    i++;
+                }
+                if (i >= from.length || from[i] != to[k]) {
+                    return null;
+                }
             }
-            map[n] = cps.length;
-            return new Result(out.toString(), java.util.Arrays.copyOf(map, n + 1));
-        } catch (OrtException | RuntimeException e) {
-            android.util.Log.w("PiperVoices", "Tashkeel failed; reading unvowelled", e);
+            map[k] = i++;
+        }
+        while (i < from.length && isMark(from[i])) {
+            i++;
+        }
+        if (i < from.length) {
             return null;
         }
-    }
-
-    /** A window of at most MAX_CHARS ending after a space where possible. */
-    static int windowEnd(int[] cps, int start) {
-        final int limit = Math.min(cps.length, start + MAX_CHARS);
-        if (limit == cps.length) {
-            return limit;
-        }
-        for (int i = limit; i > start + MAX_CHARS / 2; i--) {
-            if (cps[i - 1] == ' ' || cps[i - 1] == '\n') {
-                return i;
-            }
-        }
-        return limit;
-    }
-
-    private static String[] run(OrtSession session, int[] cps, int start, int end) throws OrtException {
-        final float[] ids = new float[MAX_CHARS];
-        for (int i = start; i < end; i++) {
-            final Integer id = INPUT.get(cps[i]);
-            ids[i - start] = id != null ? id : UNK_ID;
-        }
-        for (int i = end - start; i < MAX_CHARS; i++) {
-            ids[i] = PAD_ID;
-        }
-        final OrtEnvironment env = OrtEnvironment.getEnvironment();
-        try (OnnxTensor input = OnnxTensor.createTensor(env, FloatBuffer.wrap(ids), new long[]{1, MAX_CHARS});
-             OrtSession.Result result = session.run(java.util.Collections.singletonMap("embedding_7_input", input))) {
-            final float[][] probs = ((float[][][]) result.get(0).getValue())[0];
-            final String[] marks = new String[end - start];
-            for (int i = 0; i < marks.length && i < probs.length; i++) {
-                int best = 0;
-                for (int j = 1; j < probs[i].length; j++) {
-                    if (probs[i][j] > probs[i][best]) {
-                        best = j;
-                    }
-                }
-                if (best != UNK_ID && best != INVALID_ID && best < OUTPUT.length) {
-                    marks[i] = OUTPUT[best];
-                }
-            }
-            return marks;
-        }
-    }
-
-    private static OrtSession session(File model) throws OrtException {
-        synchronized (sSessions) {
-            OrtSession s = sSessions.get(model.getAbsolutePath());
-            if (s == null) {
-                try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
-                    // Its steps run one after another: more threads only wait for each other
-                    // (PC: every core 400 ms and 2900 ms of CPU, one 225 and 220, same marks).
-                    options.setIntraOpNumThreads(1);
-                    s = OrtEnvironment.getEnvironment().createSession(model.getAbsolutePath(), options);
-                }
-                sSessions.put(model.getAbsolutePath(), s);
-            }
-            return s;
-        }
+        map[to.length] = from.length;
+        return new Result(marked, map);
     }
 
     /** For tests: how many loaded models of the voice use its session. */
@@ -254,13 +177,9 @@ public final class Tashkeel {
 
     /** Removes and closes a session with no retained users left. Caller holds the lock. */
     private static void closeLocked(String key) {
-        final OrtSession s = sSessions.remove(key);
-        if (s != null) {
-            try {
-                s.close();
-            } catch (OrtException ignored) {
-                // Closing frees native memory; nothing to recover.
-            }
+        final Long barq = sSessions.remove(key);
+        if (barq != null) {
+            SpeechSynthesis.closeBarq(barq);
         }
     }
 

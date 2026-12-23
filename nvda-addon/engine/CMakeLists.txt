@@ -1,9 +1,9 @@
-cmake_minimum_required(VERSION 3.16...3.30)
+cmake_minimum_required(VERSION 3.18...3.30)
 
 # Builds this fork's libespeak-ng as one self-contained Windows DLL for the
 # NVDA add-on: libsonic (rate boost) linked in, static C runtime, no
 # command-line tool and no data step (buildEngine.py compiles the data once).
-project(espeak-nvda C)
+project(espeak-nvda C CXX)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 set(BUILD_SHARED_LIBS ON)
@@ -26,9 +26,16 @@ add_subdirectory(../.. espeakng)
 # loaded at run time; only its C API header is needed here (buildEngine.py
 # fetches it from the pinned NuGet package into ORT_INCLUDE).
 if (ORT_INCLUDE)
+  set(BARQ_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/barq")
   target_sources(espeak-ng PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/natural.c"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/piperPhonemizer.c")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/piperPhonemizer.c"
+    "${BARQ_DIR}/barq.cpp"
+    "${BARQ_DIR}/diacritizer.cpp")
+  # Barq: Arabic vowel marks. No /arch:AVX2: older PCs run its plain code.
+  set_source_files_properties("${BARQ_DIR}/barq.cpp" "${BARQ_DIR}/diacritizer.cpp"
+    TARGET_DIRECTORY espeak-ng PROPERTIES COMPILE_OPTIONS "/utf-8;/EHsc;/std:c++17;/DBARQ_DLL")
+  target_include_directories(espeak-ng PRIVATE "${BARQ_DIR}")
   target_include_directories(espeak-ng PRIVATE "${ORT_INCLUDE}" "${SONIC_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni")
 endif()

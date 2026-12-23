@@ -80,6 +80,10 @@ def _bind(dll):
 		f.restype, f.argtypes = res, args
 	optional = {
 		"nv_speaking": (None, [c_int]),
+		"barq_open": (c_void_p, [c_char_p]),
+		"barq_mark": (c_void_p, [c_void_p, c_char_p, ctypes.c_size_t, POINTER(ctypes.c_size_t)]),
+		"barq_free": (None, [c_void_p]),
+		"barq_close": (None, [c_void_p]),
 		"nv_trim_speech": (None, [c_void_p, c_int, c_int, c_int, POINTER(c_int), POINTER(c_int)]),
 		"nv_cut_pauses": (c_int, [c_void_p, c_int, c_int, c_int]),
 		"nv_set_script_language": (c_int, [c_char_p, c_char_p]),
@@ -776,12 +780,12 @@ class PiperVoice(Voice):
 			self._open_model(files("model.onnx"), threads)
 			if config.tashkeel:
 				try:
-					tpath = files("tashkeel.ort")
+					tpath = files(naturalText.Tashkeel.MODEL_FILE)
 				except Exception:
 					tpath = None
 				if tpath and os.path.isfile(tpath):
 					try:
-						self.tashkeel = opener(self.nv, tpath, 1, None, False)  # more threads are slower
+						self.tashkeel = naturalText.Tashkeel(self.nv, tpath)
 					except Exception:
 						self.tashkeel = None
 			if config.kind == "lithuanian":
@@ -909,12 +913,7 @@ class PiperVoice(Voice):
 		c = self.config
 		if not c.reads_letters:
 			if self.tashkeel is not None:
-				text = naturalText.Tashkeel.apply(
-					self.tashkeel,
-					lambda tp, vals, shp: Tensor.make(self.nv, tp, vals, shp),
-					FLOAT,
-					text,
-				)
+				text = self.tashkeel.apply(text)
 			lt = getattr(self, "_lt", None)
 			transform = None
 			if lt is not None:
@@ -2053,7 +2052,7 @@ class Engine:
 					pass
 
 			def files_fn(name, _k=key):
-				if name == "tashkeel.ort" and hasattr(self.store, "optional_path"):
+				if name == naturalText.Tashkeel.MODEL_FILE and hasattr(self.store, "optional_path"):
 					return self.store.optional_path(_k, name)
 				return self.store.path(_k, name)
 

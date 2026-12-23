@@ -1125,9 +1125,10 @@ class ParityFeaturesTests(unittest.TestCase):
 		self.assertEqual("three point five", en_words("3.5"))
 		self.assertEqual("एक . दो . तीन", hi_words("1.2.3"))
 		self.assertEqual("दो .", hi_words("2."))
-		# Tashkeel vowel detection & windowing
+		# Tashkeel vowel detection: one mark in plain text is not a vowelled text
 		self.assertTrue(naturalText.Tashkeel.is_vowelled("مَرْحَبًا"))
 		self.assertFalse(naturalText.Tashkeel.is_vowelled("مرحبا"))
+		self.assertFalse(naturalText.Tashkeel.is_vowelled("غالبًا عادة من أقل"))
 		# PhrasePauses
 		long_en = "We walked down the empty street yesterday and found a tiny coffee shop near the station"
 		self.assertEqual(

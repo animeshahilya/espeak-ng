@@ -704,6 +704,26 @@ public class SpeechSynthesis {
         return nativeUnpackAsset(assets, path);
     }
 
+    /** Opens Barq's model (Arabic vowel marks, {@link com.animeshahilya.espeakng.text.Tashkeel}); 0 if it cannot. */
+    public static long openBarq(String modelPath) {
+        return nativeBarqOpen(modelPath);
+    }
+
+    /** UTF-8 text with vowel marks added, or null. Safe on any thread. */
+    public static byte[] markWithBarq(long barq, byte[] text) {
+        return nativeBarqMark(barq, text);
+    }
+
+    public static void closeBarq(long barq) {
+        nativeBarqClose(barq);
+    }
+
+    private static native long nativeBarqOpen(String modelPath);
+
+    private static native byte[] nativeBarqMark(long barq, byte[] text);
+
+    private static native void nativeBarqClose(long barq);
+
     private static native byte[] nativeUnpackAsset(android.content.res.AssetManager assets, String path);
 
     /** {@code assets}: the compiled dictionaries come from its espeak-dicts/, not the data path. */

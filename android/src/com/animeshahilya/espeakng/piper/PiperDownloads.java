@@ -1693,7 +1693,7 @@ public final class PiperDownloads {
     }
 
     /**
-     * The vowel-mark model (~10 MB, any network, MD5-checked) beside each
+     * The vowel-mark model (~5 MB, any network, MD5-checked) beside each
      * installed voice that uses it; the next request picks it up.
      */
     public static void fetchTashkeel(Context storageContext) {
@@ -1704,7 +1704,7 @@ public final class PiperDownloads {
             }
             final File target = new File(v.dir, Tashkeel.MODEL_FILE);
             // Verified once at install, then by stamp (size+mtime): hashing
-            // the 10 MB model on every service start bought nothing.
+            // the model on every service start bought nothing.
             final String stampKey = "tashkeel_stamp_" + v.key;
             final String stamp = target.isFile()
                     ? target.length() + ":" + target.lastModified() : null;
@@ -1723,6 +1723,8 @@ public final class PiperDownloads {
                 FileUtils.write(target, data);
                 settings.edit().putString(stampKey,
                         target.length() + ":" + target.lastModified()).apply();
+                //noinspection ResultOfMethodCallIgnored
+                new File(v.dir, Tashkeel.OLD_MODEL_FILE).delete();
                 Log.i(TAG, "Arabic vowel marks for " + v.key + " installed");
             } catch (IOException | RuntimeException e) {
                 Log.w(TAG, "Arabic vowel marks for " + v.key + " not fetched; tried again later", e);

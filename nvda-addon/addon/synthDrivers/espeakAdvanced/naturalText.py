@@ -11,6 +11,7 @@
 - HinglishReader: Romanized Hindi -> Devanagari (HinglishReader.java)
 """
 
+import ctypes
 import os
 import re
 import threading
@@ -33,95 +34,44 @@ def find_data_dir(hint=None):
 	return None
 
 
-# ---- Arabic Tashkeel (Tashkeel.java, MIT libtashkeel port) ----
+# ---- Arabic Tashkeel (Tashkeel.java) ----
 
 
 class Tashkeel:
-	MODEL_FILE = "tashkeel.ort"
-	MAX_CHARS = 315
-	PAD_ID = 0
-	UNK_ID = 1
-	INVALID_ID = 8
+	"""Barq (src/barq, in the DLL): Arabic vowel marks for voices trained on vowelled text."""
 
-	INPUT = {
-		0x0009: 8, 0x0020: 28, 0x00a0: 84, 0x00ab: 74, 0x00ad: 40, 0x00b0: 5, 0x00b4: 110,
-		0x00bb: 30, 0x03ad: 69, 0x03af: 112, 0x03b1: 47, 0x03b3: 80, 0x03b5: 7, 0x03b8: 51,
-		0x03b9: 36, 0x03ba: 35, 0x03bc: 54, 0x03bd: 63, 0x03bf: 114, 0x03c0: 116, 0x03c1: 26,
-		0x03c3: 27, 0x03c4: 78, 0x03c5: 20, 0x03c7: 14, 0x03c8: 12, 0x03c9: 89, 0x03cc: 77,
-		0x03ce: 103, 0x05d5: 64, 0x061b: 17, 0x061f: 101, 0x0621: 120, 0x0622: 15, 0x0623: 73,
-		0x0624: 50, 0x0625: 119, 0x0626: 56, 0x0627: 68, 0x0628: 118, 0x0629: 107, 0x062a: 22,
-		0x062b: 71, 0x062c: 59, 0x062d: 86, 0x062e: 19, 0x062f: 104, 0x0630: 97, 0x0631: 65,
-		0x0632: 92, 0x0633: 82, 0x0634: 18, 0x0635: 75, 0x0636: 111, 0x0637: 93, 0x0638: 11,
-		0x0639: 95, 0x063a: 24, 0x0640: 9, 0x0641: 46, 0x0642: 38, 0x0643: 72, 0x0644: 29,
-		0x0645: 48, 0x0646: 81, 0x0647: 49, 0x0648: 6, 0x0649: 39, 0x064a: 70, 0x066a: 91,
-		0x0670: 45, 0x0671: 67, 0x06cc: 105, 0x06d2: 37, 0x06f5: 109, 0x06f7: 106, 0x06f8: 10,
-		0x200b: 52, 0x200d: 31, 0x200e: 117, 0x200f: 60, 0x2013: 42, 0x2018: 34, 0x2019: 41,
-		0x201c: 55, 0x201d: 85, 0x2022: 62, 0x2026: 23, 0x202b: 94, 0x202c: 108, 0x2030: 115,
-		0xfb90: 53, 0xfd3e: 44, 0xfd3f: 25, 0xfe81: 16, 0xfe82: 96, 0xfe83: 87, 0xfe84: 61,
-		0xfe87: 57, 0xfe88: 58, 0xfe8b: 100, 0xfe8c: 90, 0xfe91: 32, 0xfe92: 113, 0xfe94: 76,
-		0xfed3: 33, 0xfedb: 13, 0xfedf: 99, 0xfee0: 66, 0xfee3: 43, 0xfee7: 102, 0xfef4: 88,
-		0xfef5: 83, 0xfef7: 98, 0xfef9: 21, 0xfefb: 79,
-	}
+	MODEL_FILE = "barq.tash"
 
-	OUTPUT = {
-		4: "\u0640", 5: "\u064e", 6: "\u064f\u0651", 7: "\u064e\u0651",
-		9: "\u0650\u0651", 10: "\u0651", 11: "\u0652\u0651", 12: "\u0651\u064d",
-		13: "\u0651\u0650", 14: "\u064d\u0651", 15: "\u064c\u0651", 16: "\u0651\u064e",
-		17: "\u064f", 18: "\u0651\u064c", 19: "\u0651\u064b", 20: "\u0652",
-		21: "\u064d", 22: "\u0650", 23: "\u0651\u064f", 24: "\u064b\u0651",
-		25: "\u064c", 26: "\u064b", 27: "\u0651\u0651",
-	}
+	def __init__(self, nv, path):
+		self.nv = nv
+		self.handle = nv.barq_open(path.encode("utf-8"))
+		if not self.handle:
+			raise OSError("Barq's model does not open")
+
+	def close(self):
+		handle, self.handle = self.handle, None
+		if handle:
+			self.nv.barq_close(handle)
 
 	@staticmethod
 	def is_vowelled(text):
-		return any(0x064B <= ord(c) <= 0x0652 for c in text)
+		"""The writer vowelled the text (at least every second letter): read it as written."""
+		marks = sum(0x064B <= ord(c) <= 0x0652 for c in text)
+		letters = sum(0x0621 <= ord(c) <= 0x064A and ord(c) != 0x0640 for c in text)
+		return marks > 0 and marks * 2 >= letters
 
-	@classmethod
-	def window_end(cls, text, start):
-		limit = min(len(text), start + cls.MAX_CHARS)
-		if limit == len(text):
-			return limit
-		for i in range(limit, start + cls.MAX_CHARS // 2, -1):
-			if text[i - 1] in (" ", "\n"):
-				return i
-		return limit
-
-	@classmethod
-	def apply(cls, session, make_tensor, float_type, text):
-		"""Add Arabic vowel marks using an open tashkeel ONNX session, or return text unchanged."""
-		if not text or not session or cls.is_vowelled(text):
+	def apply(self, text):
+		if not text or not self.handle or self.is_vowelled(text):
+			return text
+		data = text.encode("utf-8", "replace")
+		size = ctypes.c_size_t()
+		marked = self.nv.barq_mark(self.handle, data, len(data), ctypes.byref(size))
+		if not marked:
 			return text
 		try:
-			in_name = session.inputs[0] if session.inputs else "embedding_7_input"
-			out_name = session.outputs[0]
-			out = []
-			start = 0
-			n = len(text)
-			while start < n:
-				end = cls.window_end(text, start)
-				win_len = end - start
-				ids = [float(cls.INPUT.get(ord(text[i]), cls.UNK_ID)) for i in range(start, end)]
-				if win_len < cls.MAX_CHARS:
-					ids.extend([float(cls.PAD_ID)] * (cls.MAX_CHARS - win_len))
-				res = session.run({in_name: make_tensor(float_type, ids, [1, cls.MAX_CHARS])}, [out_name])
-				t = res[out_name]
-				shape, _tp, _ptr, _cnt = t.info()
-				probs = t.floats()
-				classes = shape[-1] if shape else 28
-				for idx in range(win_len):
-					out.append(text[start + idx])
-					base = idx * classes
-					if base + classes <= len(probs):
-						row = probs[base: base + classes]
-						best = max(range(len(row)), key=row.__getitem__)
-						if best != cls.UNK_ID and best != cls.INVALID_ID:
-							mark = cls.OUTPUT.get(best)
-							if mark:
-								out.append(mark)
-				start = end
-			return "".join(out)
-		except Exception:
-			return text
+			return ctypes.string_at(marked, size.value).decode("utf-8", "replace")
+		finally:
+			self.nv.barq_free(marked)
 
 
 # ---- CLDR Number Words (Spellout.java + English fallback) ----

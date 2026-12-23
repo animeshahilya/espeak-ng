@@ -56,10 +56,10 @@ _USER_AGENT = "eSpeakNGAdvanced-NVDA"
 
 _TASHKEEL_VOICES = frozenset({"ar_JO-kareem-medium", "ar_JO-clartts-medium"})
 _TASHKEEL_URL = (
-	"https://raw.githubusercontent.com/rhasspy/piper-phonemize/"
-	"ba3cc06c5248215928821f1393b2b854a936991a/etc/libtashkeel_model.ort"
+	"https://raw.githubusercontent.com/PlanetBlindTech/barq/"
+	"fa314b09024289d3c1283ae2dc044014d0be6753/models/barq.tash"
 )
-_TASHKEEL_MD5 = "f0f21a44d226cd86430ddeaecea13125"
+_TASHKEEL_MD5 = "033b87bc4a549108779506a424ca5e24"
 # The tashkeel model's size is not in the catalog (it is one fetched file):
 # cap its download at a generous bound so a broken endpoint cannot fill the
 # disk (its MD5 is only checked at an EOF that may never come).
@@ -661,8 +661,8 @@ class Store:
 						entry["base_url"] + info["path"], info["md5_digest"], info.get("size_bytes", 0), name)
 				if key in _TASHKEEL_VOICES and _TASHKEEL_MD5 not in seen_md5:
 					seen_md5.add(_TASHKEEL_MD5)
-					links["tashkeel.ort"] = self._fetch(
-						_TASHKEEL_URL, _TASHKEEL_MD5, 0, track("tashkeel.ort"), cancel,
+					links["barq.tash"] = self._fetch(
+						_TASHKEEL_URL, _TASHKEEL_MD5, 0, track("barq.tash"), cancel,
 						max_bytes=_TASHKEEL_MAX_BYTES)
 					finished[0] += current[0]
 				_write_json_atomic(os.path.join(folder, "files.json"),
@@ -675,10 +675,10 @@ class Store:
 				raise
 
 	def ensure_tashkeel(self, key):
-		"""Fetch tashkeel.ort for an already-installed Arabic voice if missing."""
+		"""Fetch barq.tash for an already-installed Arabic voice if missing."""
 		if key not in _TASHKEEL_VOICES or not self.is_installed(key):
-			return self.optional_path(key, "tashkeel.ort")
-		existing = self.optional_path(key, "tashkeel.ort")
+			return self.optional_path(key, "barq.tash")
+		existing = self.optional_path(key, "barq.tash")
 		if existing and os.path.isfile(existing):
 			return existing
 		with self._lock:
@@ -689,14 +689,15 @@ class Store:
 				with open(files_json, encoding="utf-8") as f:
 					mapping = json.load(f)
 			except (OSError, ValueError):
-				return self.optional_path(key, "tashkeel.ort")
+				return self.optional_path(key, "barq.tash")
 			if not isinstance(mapping, dict) or "model.onnx" not in mapping:
 				# The index is unreadable or torn: never rewrite it to only
-				# tashkeel.ort, which would strand the voice's model.
-				return self.optional_path(key, "tashkeel.ort")
+				# barq.tash, which would strand the voice's model.
+				return self.optional_path(key, "barq.tash")
 			path = self._fetch(_TASHKEEL_URL, _TASHKEEL_MD5, 0, None, None,
 				max_bytes=_TASHKEEL_MAX_BYTES)
-			mapping["tashkeel.ort"] = os.path.basename(path)
+			mapping["barq.tash"] = os.path.basename(path)
+			mapping.pop("tashkeel.ort", None)  # the model before Barq
 			_write_json_atomic(files_json, mapping)
 			return path
 
@@ -798,7 +799,7 @@ class Store:
 					config_companions = (cfg.get("pocket") or cfg.get("kitten") or {}).get("files", {})
 					if not isinstance(config_companions, dict):
 						config_companions = {}
-					comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "tashkeel.ort"}
+					comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "barq.tash", "tashkeel.ort"}
 					comp_names.update(config_companions.keys())
 					for comp in sorted(comp_names):
 						src_comp = by_name.get(comp.lower())

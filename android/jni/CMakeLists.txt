@@ -78,12 +78,26 @@ target_compile_definitions(bz2dec PRIVATE BZ_NO_STDIO)
 # process. Unreferenced, it must not be linked in at all, not merely hidden.
 target_compile_options(bz2dec PRIVATE -O2 -ffunction-sections -fdata-sections)
 
+# Barq (vendored, src/barq): Arabic vowel marks for natural voices, so not in
+# the 32-bit Lite build, which has none. Optimized in every build, like zstd.
+if(NOT ANDROID_ABI STREQUAL "armeabi-v7a")
+  enable_language(CXX)
+  set(BARQ_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/barq")
+  add_library(barq OBJECT "${BARQ_DIR}/barq.cpp" "${BARQ_DIR}/diacritizer.cpp")
+  set_target_properties(barq PROPERTIES POSITION_INDEPENDENT_CODE ON
+          CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+  target_include_directories(barq PUBLIC "${BARQ_DIR}")
+  target_compile_options(barq PRIVATE -O2 -ffunction-sections -fdata-sections)
+  set(BARQ_OBJECTS $<TARGET_OBJECTS:barq>)
+endif()
+
 add_library(ttsespeak SHARED
         jni/eSpeakService.c
         jni/piperPhonemizer.c
         jni/bzip2Stream.c
         $<TARGET_OBJECTS:zstddec>
         $<TARGET_OBJECTS:bz2dec>
+        ${BARQ_OBJECTS}
         )
 # SONIC_DIR: the Piper path time-stretches its audio with the libsonic that
 # is already linked into espeak-ng (see nativeSonicStretch), so only the
@@ -95,6 +109,10 @@ target_include_directories(ttsespeak PRIVATE
         "${ZSTD_DIR}"
         "${BZIP2_DIR}"
 )
+if(BARQ_OBJECTS)
+  target_compile_definitions(ttsespeak PRIVATE HAVE_BARQ)
+  target_include_directories(ttsespeak PRIVATE "${BARQ_DIR}")
+endif()
 target_link_libraries(ttsespeak PRIVATE
         espeak-ng ${A_LOG} ${A_ANDROID}
 )
