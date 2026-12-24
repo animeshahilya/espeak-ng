@@ -7,25 +7,32 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### Unreleased (Android)
 
 *  **Voices**:
    *  Klatt 6 and the 139 character voices that use it, such as Edward 2, now need less processing power, with the same sound.
 *  **User dictionary**:
    *  When a rule cannot be saved, the reason now shows under the field that needs a change.
-*  **NVDA add-on**:
-   *  Phrases a natural voice has already spoken start at once again after NVDA restarts.
-   *  Natural voices no longer cut off the end of a sentence that has a long pause in it.
-   *  Some Indian language voices no longer garble the beginning of what they say.
-   *  Natural voices you already have now really update by themselves when a better version is out; 1.3.0 said so, but they did not. You can turn this off in the natural voices settings, and a voice with a new version says "update available" there.
-   *  A download that fails or is cancelled no longer deletes the voice you already had.
-   *  NVDA no longer freezes when you open or use the natural voices settings during a download.
-   *  Speech no longer waits while another voice loads. If a voice is not ready in about a second, eSpeak reads until it is.
-   *  Long sentences no longer click or change loudness in the middle.
-   *  After a recorded sample, NVDA closes without delay.
-   *  Leftovers of old and interrupted downloads are cleaned up, so voices take less disk space.
-   *  A damaged settings file no longer stops the synthesizer from starting.
-   *  Read Hinglish and Pause before phrases now also work in 32-bit NVDA. Sound enhancement is no longer shown there, as it did nothing.
+
+### NVDA add-on 1.3.1
+
+*  NVDA's Speech settings open again while eSpeak NG Advanced is on. In versions 1.2.0 and 1.3.0 the page failed, and NVDA's settings could then not be opened or saved.
+*  Phrases a natural voice has already spoken start at once again after NVDA restarts.
+*  Natural voices no longer cut off the end of a sentence that has a long pause in it.
+*  Some Indian language voices no longer garble the beginning of what they say.
+*  The natural voices settings are in three groups: the voice for each language, how natural voices read, and managing voices. "Natural voices only" is on the page itself, every shortcut letter is used once, and deleting a voice asks first.
+*  Mixed-language options choose what reads any language's words inside other text, not only the language selected on the page.
+*  NVDA's Speech settings list pauses first, then pronunciation, then sound.
+*  Natural voices you already have now really update by themselves when a better version is out; 1.3.0 said so, but they did not. You can turn this off in the natural voices settings, and a voice with a new version says "update available" there.
+*  A download that fails or is cancelled no longer deletes the voice you already had.
+*  NVDA no longer freezes when you open or use the natural voices settings during a download.
+*  Speech no longer waits while another voice loads. If a voice is not ready in about a second, eSpeak reads until it is.
+*  Long sentences no longer click or change loudness in the middle.
+*  After a recorded sample, NVDA closes without delay.
+*  Leftovers of old and interrupted downloads are cleaned up, so voices take less disk space.
+*  A damaged settings file no longer stops the synthesizer from starting.
+*  Read Hinglish and Pause before phrases now also work in 32-bit NVDA. Sound enhancement is no longer shown there, as it did nothing.
+*  Klatt 6 and the 139 character voices that use it, such as Edward 2, now need less processing power, with the same sound.
 
 ### 2.19 (Android and NVDA add-on)
 

@@ -247,12 +247,20 @@ SCRIPT_CHOICES = (
 )
 
 
+def _group(parent, helper, label):
+	"""A titled group: NVDA says its name on entering it. (the parent of its controls, their helper)"""
+	sizer = wx.StaticBoxSizer(wx.VERTICAL, parent, label=label)
+	box = sizer.GetStaticBox()
+	group = guiHelper.BoxSizerHelper(box, sizer=sizer)
+	helper.addItem(group)
+	return box, group
+
+
 class _MixedOptionsDialog(wx.Dialog):
 	"""Mixed-language sensitivity, script overrides, and per-language handling."""
 
 	def __init__(self, parent, lang_code):
 		super().__init__(parent, title=_("Mixed-language options"))
-		self._lang = lang_code
 		helper = guiHelper.BoxSizerHelper(self, orientation=wx.VERTICAL)
 		self.sensitivity = helper.addLabeledControl(
 			_("Switch language &for:"),
@@ -263,20 +271,28 @@ class _MixedOptionsDialog(wx.Dialog):
 		self.sensitivity.SetSelection(
 			SWITCHING_SENSITIVITIES.index(cur_sens) if cur_sens in SWITCHING_SENSITIVITIES else 0
 		)
-		self.whenMixed = helper.addLabeledControl(
-			_("When {language} appears in other text:").format(language=_languageName(lang_code)),
-			wx.Choice,
-			choices=[lbl() for _v, lbl in WHEN_MIXED_CHOICES],
-		)
-		wm_val = _driver.naturalOption("whenMixed").get(lang_code, "")
-		wm_keys = [v for v, _lbl in WHEN_MIXED_CHOICES]
-		self.whenMixed.SetSelection(wm_keys.index(wm_val) if wm_val in wm_keys else 0)
+		# Translators: a group in the mixed-language options: what reads one language's words inside other text.
+		box, group = _group(self, helper, _("Words of one language inside other text"))
+		self._languages = sorted(_driver._store.language_codes(), key=_languageName)
+		self.language = group.addLabeledControl(
+			# Translators: label of a language list.
+			_("&Language:"), wx.Choice, choices=[_languageName(c) for c in self._languages])
+		self.language.SetSelection(self._languages.index(lang_code) if lang_code in self._languages else 0)
+		self.whenMixed = group.addLabeledControl(
+			# Translators: what reads the words of the language chosen above when they are inside other text.
+			_("Read its words &with:"), wx.Choice, choices=[label() for _value, label in WHEN_MIXED_CHOICES])
+		self._mixed = _driver.naturalOption("whenMixed")  # a copy, saved with OK
+		self.language.Bind(wx.EVT_CHOICE, lambda e: self._showLanguage())
+		self.whenMixed.Bind(wx.EVT_CHOICE, self._onWhenMixed)
+		self._showLanguage()
+		# Translators: a group in the mixed-language options: the language each script is read in.
+		box, group = _group(self, helper, _("Language for each script"))
 		self._scripts = _driver.naturalOption("scriptLanguages")
 		self._scriptCtrls = {}
 		for sk, sk_label, opts in SCRIPT_CHOICES:
 			choices = [_("eSpeak default")] + [
 				languageHandler.getLanguageDescription(v.replace("-", "_")) or lbl for v, lbl in opts]
-			ctrl = helper.addLabeledControl(sk_label() + ":", wx.Choice, choices=choices)
+			ctrl = group.addLabeledControl(sk_label() + ":", wx.Choice, choices=choices)
 			vals = [""] + [v for v, _lbl in opts]
 			cur = self._scripts.get(sk, "")
 			ctrl.SetSelection(vals.index(cur) if cur in vals else 0)
@@ -285,10 +301,20 @@ class _MixedOptionsDialog(wx.Dialog):
 		self.SetSizerAndFit(helper.sizer)
 		self.CenterOnParent()
 
+	def _showLanguage(self):
+		value = self._mixed.get(self._languages[self.language.GetSelection()], "")
+		values = [v for v, _label in WHEN_MIXED_CHOICES]
+		self.whenMixed.SetSelection(values.index(value) if value in values else 0)
+
+	def _onWhenMixed(self, event):
+		self._mixed[self._languages[self.language.GetSelection()]] = WHEN_MIXED_CHOICES[self.whenMixed.GetSelection()][0]
+
 	def apply(self):
 		_driver.setNaturalOption("switchingSensitivity", SWITCHING_SENSITIVITIES[self.sensitivity.GetSelection()])
-		wm_val = WHEN_MIXED_CHOICES[self.whenMixed.GetSelection()][0]
-		_driver.setNaturalOption("whenMixed", wm_val or None, self._lang)
+		saved = _driver.naturalOption("whenMixed")
+		for code, value in self._mixed.items():
+			if value != saved.get(code, ""):
+				_driver.setNaturalOption("whenMixed", value or None, code)
 		for sk, (ctrl, vals) in self._scriptCtrls.items():
 			chosen = vals[ctrl.GetSelection()]
 			if chosen != self._scripts.get(sk, ""):  # each change stops speech and reloads languages
@@ -317,33 +343,19 @@ class _EnginesDialog(wx.Dialog):
 		hidden = _driver.naturalOption("hiddenEngines")
 		self.engines.CheckedItems = [i for i, e in enumerate(ENGINES) if e not in hidden]
 		self.engines.SetSelection(0)
-		self.only = helper.addItem(wx.CheckBox(self, label=_(
-			# Translators: a checkbox in the voice engines dialog.
-			"Natural voices &only (eSpeak off; it still reads languages with no natural voice)",
-		)))
-		self.only.SetValue(_driver.naturalOption("naturalOnly") and _driver.naturalOnlyAllowed())
-		self.only.Bind(wx.EVT_CHECKBOX, self._onOnly)
 		helper.addDialogDismissButtons(self.CreateButtonSizer(wx.OK | wx.CANCEL))
 		self.SetSizerAndFit(helper.sizer)
 		self.CenterOnParent()
 		self.engines.SetFocus()
 
-	def _onOnly(self, event):
-		if self.only.GetValue() and not _driver.naturalOnlyAllowed():
-			self.only.SetValue(False)
-			# Not greyed out: Tab would skip it and nobody would hear why.
-			# Translators: said when eSpeak cannot be turned off. {language}: a language name.
-			gui.messageBox(_(
-				"eSpeak is your default voice, so it cannot be turned off. "
-				"Download and choose a natural voice for {language} first.",
-			).format(language=_languageName(_driver._naturalModule.family(_driver._language))),
-				# Translators: title of a message box.
-				_("Voice engines"), wx.OK | wx.ICON_INFORMATION, self)
-
 	def apply(self):
-		_driver.setNaturalOption("naturalOnly", self.only.GetValue())
 		checked = self.engines.CheckedItems
 		_driver.setNaturalOption("hiddenEngines", [e for i, e in enumerate(ENGINES) if i not in checked])
+
+
+def _setItems(control, labels):
+	if control.GetItems() != labels:
+		control.Set(labels)
 
 
 class NaturalVoicesPanel(SettingsPanel):
@@ -358,11 +370,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.languages = sorted(store.language_codes(), key=_languageName)
 		self.helpText = helper.addItem(wx.StaticText(self, label=_(
 			# Translators: help at the top of the natural voices panel. {product}: eSpeak NG Advanced.
-			"Natural voices are offline neural voices for {product}. They read the languages "
-			"you choose them for; {product} reads everything else. Each voice downloads once "
-			"(the first also downloads ONNX Runtime, about 7 MB) and then runs on this computer "
-			"without internet. The first voice listed for a language reads it best. "
-			"NVDA's built-in eSpeak NG is not changed.",
+			"Natural voices sound human and work without internet once downloaded. They read the "
+			"languages you choose them for; {product} reads the rest.",
 		).format(product=_PRODUCT)))
 		self.helpText.Wrap(self.scaleSize(540))
 		self.enabled = helper.addItem(wx.CheckBox(self, label=_(
@@ -371,85 +380,9 @@ class NaturalVoicesPanel(SettingsPanel):
 		)))
 		self.enabled.SetValue(_driver.naturalVoices)
 		self.enabled.Bind(wx.EVT_CHECKBOX, self._onEnabled)
-		self.switch = helper.addItem(wx.CheckBox(self, label=_(
-			# Translators: a checkbox in the natural voices panel: words in another
-			# language (another script) go to that language's natural voice.
-			"&Switch natural voices for words in other languages",
-		)))
-		self.switch.SetValue(_driver.naturalOption("switchLanguages"))
-		self.switch.Bind(wx.EVT_CHECKBOX, self._onSwitch)
-		self.charEspeak = helper.addItem(wx.CheckBox(self, label=_(
-			# Translators: a checkbox matching Android's espeak_for_characters setting.
-			"Keep single letters on eSpea&k",
-		)))
-		self.charEspeak.SetValue(_driver.naturalOption("espeakForCharacters"))
-		self.charEspeak.Bind(wx.EVT_CHECKBOX, self._onCharEspeak)
-		self.updateVoices = helper.addItem(wx.CheckBox(self, label=_(
-			# Translators: a checkbox in the natural voices panel: when a new version of
-			# the add-on has a better copy of a voice, download it without asking.
-			"Update downloaded voi&ces automatically",
-		)))
-		self.updateVoices.SetValue(_driver.naturalOption("updateVoices"))
-		self.updateVoices.Bind(wx.EVT_CHECKBOX, self._onUpdateVoices)
-		self.globalSpeed = helper.addLabeledControl(
-			# Translators: global natural voice speed relative to eSpeak.
-			_("Natural voices s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
-		)
-		cur_gs = _driver.naturalOption("naturalSpeed")
-		self.globalSpeed.SetSelection(SPEEDS.index(cur_gs) if cur_gs in SPEEDS else SPEEDS.index(100))
-		self.globalSpeed.Bind(wx.EVT_CHOICE, self._onGlobalSpeed)
-		self.styleKeys = list(STYLE_LABELS)
-		self.style = helper.addLabeledControl(
-			# Translators: label of the speaking style choice in the natural voices panel.
-			_("Speaking st&yle:"), wx.Choice, choices=[STYLE_LABELS[k]() for k in self.styleKeys],
-		)
-		cur_style = _driver.naturalOption("style")
-		self.style.SetSelection(
-			self.styleKeys.index(cur_style) if cur_style in self.styleKeys else self.styleKeys.index("natural"))
-		self.style.Bind(wx.EVT_CHOICE, self._onStyle)
-		self.language = helper.addLabeledControl(
-			# Translators: label of the language list in the natural voices panel.
-			_("&Language:"), wx.Choice, choices=[self._languageLabel(c) for c in self.languages],
-		)
-		default = languageHandler.getLanguage().split("_")[0]
-		self.language.SetSelection(self.languages.index(default) if default in self.languages else 0)
-		self.language.Bind(wx.EVT_CHOICE, lambda e: self._refresh())
-		# Translators: label of the voice list in the natural voices panel.
-		self.voices = helper.addLabeledControl(_("&Voices:"), wx.ListBox, choices=[])
-		self.voices.Bind(wx.EVT_LISTBOX, lambda e: self._update())
-		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
-		# Translators: a button in the natural voices panel.
-		self.download = buttons.addButton(self, label=_("&Download"))
-		# Translators: a button in the natural voices panel to import local voice files.
-		self.importBtn = buttons.addButton(self, label=_("&Import..."))
-		# Translators: a button in the natural voices panel: hear the selected voice.
-		self.listen = buttons.addButton(self, label=_("Lis&ten"))
-		# Translators: a button in the natural voices panel: this voice reads the language.
-		self.use = buttons.addButton(self, label=_("&Use for this language"))
-		# Translators: a button in the natural voices panel: eSpeak NG Advanced reads the language.
-		self.espeak = buttons.addButton(self, label=_("Read with &eSpeak NG"))
-		helper.addItem(buttons)
-		self.speed = helper.addLabeledControl(
-			# Translators: label of the selected voice's own speed in the natural voices panel.
-			_("V&oice speed:"), wx.Choice,
-			choices=[_("Same as natural voices speed")] + [SPEED_LABELS[v]() for v in SPEEDS],
-		)
-		self.speed.Bind(wx.EVT_CHOICE, self._onSpeed)
-		self.speaker = helper.addLabeledControl(
-			# Translators: label of the speaker choice of a voice with several speakers.
-			_("Spea&ker:"), wx.Choice, choices=[],
-		)
-		self.speaker.Bind(wx.EVT_CHOICE, self._onSpeaker)
-		more = guiHelper.ButtonHelper(wx.HORIZONTAL)
-		# Translators: open mixed-language switching & script options dialog.
-		self.mixedBtn = more.addButton(self, label=_("&Mixed-language options..."))
-		# Translators: a button in the natural voices panel: which voice engines the list offers.
-		self.enginesBtn = more.addButton(self, label=_("Voice en&gines..."))
-		# Translators: a button in the natural voices panel.
-		self.delete = more.addButton(self, label=_("De&lete voice"))
-		# Translators: a button in the natural voices panel.
-		self.deleteAll = more.addButton(self, label=_("Delete &all voices..."))
-		helper.addItem(more)
+		self._makeVoices(helper)
+		self._makeReading(helper)
+		self._makeManage(helper)
 		self.download.Bind(wx.EVT_BUTTON, self._onDownload)
 		self.importBtn.Bind(wx.EVT_BUTTON, self._onImport)
 		self.mixedBtn.Bind(wx.EVT_BUTTON, self._onMixedOptions)
@@ -459,7 +392,6 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.espeak.Bind(wx.EVT_BUTTON, self._onEspeak)
 		self.delete.Bind(wx.EVT_BUTTON, self._onDelete)
 		self.deleteAll.Bind(wx.EVT_BUTTON, self._onDeleteAll)
-		self.status = helper.addItem(wx.StaticText(self, label=""))
 		self.keys = []
 		self._lastCode = None
 		self._listenGen = 0
@@ -467,6 +399,105 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
 		self._refresh()
 		_showProgress()
+
+	def _makeVoices(self, helper):
+		"""Which voice reads a language, and everything about the selected voice."""
+		# Translators: a group in the natural voices panel: the voices of one language.
+		box, group = _group(self, helper, _("Voice for each language"))
+		self.language = group.addLabeledControl(
+			# Translators: label of a language list.
+			_("&Language:"), wx.Choice, choices=[self._languageLabel(c) for c in self.languages],
+		)
+		default = languageHandler.getLanguage().split("_")[0]
+		self.language.SetSelection(self.languages.index(default) if default in self.languages else 0)
+		self.language.Bind(wx.EVT_CHOICE, lambda e: self._refresh())
+		# Translators: label of the voice list in the natural voices panel.
+		self.voices = group.addLabeledControl(_("&Voices:"), wx.ListBox, choices=[])
+		self.voices.Bind(wx.EVT_LISTBOX, lambda e: self._update())
+		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
+		# Translators: a button in the natural voices panel: hear the selected voice.
+		self.listen = buttons.addButton(box, label=_("Lis&ten"))
+		# Translators: a button in the natural voices panel.
+		self.download = buttons.addButton(box, label=_("&Download"))
+		# Translators: a button in the natural voices panel: this voice reads the language.
+		self.use = buttons.addButton(box, label=_("&Use for this language"))
+		# Translators: a button in the natural voices panel: eSpeak NG Advanced reads the language.
+		self.espeak = buttons.addButton(box, label=_("Read with &eSpeak NG"))
+		# Translators: a button in the natural voices panel.
+		self.delete = buttons.addButton(box, label=_("Delete vo&ice..."))
+		group.addItem(buttons)
+		self.speed = group.addLabeledControl(
+			# Translators: label of the selected voice's own speed in the natural voices panel.
+			_("Speed of this v&oice:"), wx.Choice,
+			choices=[_("Same as natural voices speed")] + [SPEED_LABELS[v]() for v in SPEEDS],
+		)
+		self.speed.Bind(wx.EVT_CHOICE, self._onSpeed)
+		self.speaker = group.addLabeledControl(
+			# Translators: label of the speaker choice of a voice with several speakers.
+			_("Spea&ker:"), wx.Choice, choices=[],
+		)
+		self.speaker.Bind(wx.EVT_CHOICE, self._onSpeaker)
+		self.status = group.addItem(wx.StaticText(box, label=""))
+
+	def _makeReading(self, helper):
+		"""How every natural voice reads."""
+		# Translators: a group in the natural voices panel: settings of all natural voices.
+		box, group = _group(self, helper, _("How natural voices read"))
+		self.globalSpeed = group.addLabeledControl(
+			# Translators: global natural voice speed relative to eSpeak.
+			_("Natural voices s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
+		)
+		speed = _driver.naturalOption("naturalSpeed")
+		self.globalSpeed.SetSelection(SPEEDS.index(speed if speed in SPEEDS else 100))
+		self.globalSpeed.Bind(wx.EVT_CHOICE, self._onGlobalSpeed)
+		self.styleKeys = list(STYLE_LABELS)
+		self.style = group.addLabeledControl(
+			# Translators: label of the speaking style choice in the natural voices panel.
+			_("Speaking st&yle:"), wx.Choice, choices=[STYLE_LABELS[k]() for k in self.styleKeys],
+		)
+		style = _driver.naturalOption("style")
+		self.style.SetSelection(self.styleKeys.index(style if style in self.styleKeys else "natural"))
+		self.style.Bind(wx.EVT_CHOICE, self._onStyle)
+		self.charEspeak = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox matching Android's espeak_for_characters setting.
+			"Keep si&ngle letters on eSpeak",
+		)))
+		self.charEspeak.SetValue(_driver.naturalOption("espeakForCharacters"))
+		self.charEspeak.Bind(wx.EVT_CHECKBOX, self._onCharEspeak)
+		self.only = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox in the natural voices panel.
+			"Natural voices only (eSpeak o&ff; it still reads languages with no natural voice)",
+		)))
+		self.only.Bind(wx.EVT_CHECKBOX, self._onOnly)
+		self.switch = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox in the natural voices panel: words in another
+			# language (another script) go to that language's natural voice.
+			"&Switch natural voices for words in other languages",
+		)))
+		self.switch.SetValue(_driver.naturalOption("switchLanguages"))
+		self.switch.Bind(wx.EVT_CHECKBOX, self._onSwitch)
+		# Translators: open mixed-language switching & script options dialog.
+		self.mixedBtn = group.addItem(wx.Button(box, label=_("Mi&xed-language options...")))
+
+	def _makeManage(self, helper):
+		"""The voices on this computer, whatever their language."""
+		# Translators: a group in the natural voices panel: updating, importing and deleting voices.
+		box, group = _group(self, helper, _("Manage voices"))
+		self.updateVoices = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox in the natural voices panel: when a new version of
+			# the add-on has a better copy of a voice, download it without asking.
+			"Update do&wnloaded voices automatically",
+		)))
+		self.updateVoices.SetValue(_driver.naturalOption("updateVoices"))
+		self.updateVoices.Bind(wx.EVT_CHECKBOX, self._onUpdateVoices)
+		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
+		# Translators: a button in the natural voices panel to import local voice files.
+		self.importBtn = buttons.addButton(box, label=_("I&mport voices..."))
+		# Translators: a button in the natural voices panel: which voice engines the list offers.
+		self.enginesBtn = buttons.addButton(box, label=_("Voice en&gines..."))
+		# Translators: a button in the natural voices panel.
+		self.deleteAll = buttons.addButton(box, label=_("Delete all voices..."))
+		group.addItem(buttons)
 
 	def _onDestroy(self, event):
 		if event.GetEventObject() is self:
@@ -525,7 +556,7 @@ class NaturalVoicesPanel(SettingsPanel):
 			# Translators: last line of the voice list. {count}: how many voices are not listed.
 			labels.append(_("Not listed, from voice engines you turned off: {count}").format(count=missing))
 		selected = self.voices.GetSelection()
-		self.voices.Set(labels)
+		_setItems(self.voices, labels)
 		if self.keys:
 			if code != getattr(self, "_lastCode", None):
 				target = self.keys.index(chosen) if chosen in self.keys else 0
@@ -534,9 +565,10 @@ class NaturalVoicesPanel(SettingsPanel):
 				target = selected if 0 <= selected < len(self.keys) else 0
 			self.voices.SetSelection(target)
 		if self.languages:
-			self.language.Set([self._languageLabel(c) for c in self.languages])
+			_setItems(self.language, [self._languageLabel(c) for c in self.languages])
 			self.language.SetSelection(self.languages.index(code) if code in self.languages else 0)
 		self.enabled.SetValue(_driver.naturalVoices)
+		self.only.SetValue(_driver.naturalOption("naturalOnly") and _driver.naturalOnlyAllowed())
 		self._update()
 
 	def _update(self):
@@ -586,6 +618,9 @@ class NaturalVoicesPanel(SettingsPanel):
 		if self.speakerIds:
 			self.speaker.SetSelection(chosen if 0 <= chosen < len(self.speakerIds) else 0)
 		self.speaker.Enable(bool(self.speakerIds))
+		focus = self.FindFocus()
+		if focus in (self.download, self.use, self.espeak, self.delete, self.deleteAll, self.importBtn) and not focus.IsEnabled():
+			self.voices.SetFocus()  # keys do nothing on a button that was just turned off
 
 	def _say(self, text):
 		self.status.SetLabel(text)
@@ -594,6 +629,21 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onEnabled(self, event):
 		_driver.naturalVoices = self.enabled.GetValue()
+
+	@_needsDriver
+	def _onOnly(self, event):
+		if self.only.GetValue() and not _driver.naturalOnlyAllowed():
+			self.only.SetValue(False)
+			# Not greyed out: Tab would skip it and nobody would hear why.
+			# Translators: said when eSpeak cannot be turned off. {language}: a language name.
+			gui.messageBox(_(
+				"eSpeak is your default voice, so it cannot be turned off. "
+				"Download and choose a natural voice for {language} first.",
+			).format(language=_languageName(_driver._naturalModule.family(_driver._language))),
+				# Translators: title of a message box.
+				_("Natural voices only"), wx.OK | wx.ICON_INFORMATION, self)
+			return
+		_driver.setNaturalOption("naturalOnly", self.only.GetValue())
 
 	@_needsDriver
 	def _onSwitch(self, event):
@@ -837,6 +887,13 @@ class NaturalVoicesPanel(SettingsPanel):
 				wx.OK | wx.ICON_EXCLAMATION,
 				self,
 			)
+			return
+		if gui.messageBox(
+			# Translators: asked before deleting a natural voice.
+			_("Delete {voice}?").format(voice=_voiceName(key)),
+			# Translators: title of the question before deleting a natural voice.
+			_("Delete voice"), wx.YES_NO | wx.ICON_QUESTION, self,
+		) != wx.YES or _driver is None:
 			return
 		previous = _driver.assigned()
 		for code, chosen in previous.items():

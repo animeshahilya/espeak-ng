@@ -9,6 +9,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -406,6 +407,15 @@ class DriverTests(unittest.TestCase):
 		mods = (1.0, 1.0, 1.0)
 		d._speakNatural("v", [("text", "one", "<1/>", mods), ("text", "two", "<2/>", mods)], lambda: False)
 		self.assertEqual(([self.mod._LOAD_WAIT], ["<1/>", "<2/>"], {}), (asked, read, d._failed))
+
+	def test_nvda_finds_the_choices_of_every_setting(self):
+		# NVDA asks for "available" + id.capitalize() + "s"; a wrong name breaks its whole Speech page.
+		with open(self.mod.__file__, encoding="utf-8") as f:
+			source = f.read()
+		ids = re.findall(r"(?<!Boolean)(?<!Numeric)DriverSetting\(\s*\"(\w+)\"", source)
+		self.assertEqual(["audioOptimizer"], ids)
+		for name in ids:
+			self.assertTrue(hasattr(self.mod.SynthDriver, f"_get_available{name.capitalize()}s"))
 
 	def test_hinglish_works_in_32_bit_nvda_too(self):
 		plain = object.__new__(self.mod.SynthDriver)  # there, nothing of the natural voices is loaded

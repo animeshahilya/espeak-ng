@@ -383,21 +383,7 @@ class SynthDriver(_driver.SynthDriver):
 	description = "eSpeak NG Advanced"
 
 	supportedSettings = _driver.SynthDriver.supportedSettings + (
-		BooleanDriverSetting(
-			"betterPronunciation",
-			# Translators: a checkbox in NVDA's voice settings for eSpeak NG Advanced.
-			# On, languages such as Dutch, Swedish, Polish and Russian use newer word
-			# fixes from eSpeak NG contributors; off reads exactly as NVDA's eSpeak NG.
-			_("&Better pronunciation"),
-			defaultVal=False,
-		),
-		BooleanDriverSetting(
-			"smoothHarmonics",
-			# Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
-			_("Smoother sou&nd"),
-			availableInSettingsRing=True,
-			defaultVal=False,
-		),
+		# The order they are listed in: pauses, words, sound.
 		NumericDriverSetting(
 			"pauseScale",
 			# Translators: how long pauses are, in percent, in NVDA's voice settings.
@@ -409,18 +395,18 @@ class SynthDriver(_driver.SynthDriver):
 			availableInSettingsRing=True,
 			defaultVal=100,
 		),
-		# It runs in the natural voices' part of the engine.
-		*([DriverSetting(
-			"audioOptimizer",
-			# Translators: audio conditioning profile for eSpeak voices.
-			_("Sound &enhancement"),
-			availableInSettingsRing=True,
-			defaultVal="off",
-		)] if NATURAL else []),
 		BooleanDriverSetting(
 			"phrasePauses",
 			# Translators: insert short pauses before phrase starters in long unpunctuated English/Hindi text.
 			_("Pause before &phrases"),
+			defaultVal=False,
+		),
+		BooleanDriverSetting(
+			"betterPronunciation",
+			# Translators: a checkbox in NVDA's voice settings for eSpeak NG Advanced.
+			# On, languages such as Dutch, Swedish, Polish and Russian use newer word
+			# fixes from eSpeak NG contributors; off reads exactly as NVDA's eSpeak NG.
+			_("&Better pronunciation"),
 			defaultVal=False,
 		),
 		BooleanDriverSetting(
@@ -429,6 +415,21 @@ class SynthDriver(_driver.SynthDriver):
 			_("Read &Hinglish (Hindi typed in English letters)"),
 			defaultVal=False,
 		),
+		BooleanDriverSetting(
+			"smoothHarmonics",
+			# Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
+			_("Smoother sou&nd"),
+			availableInSettingsRing=True,
+			defaultVal=False,
+		),
+		# It runs in the natural voices' part of the engine.
+		*([DriverSetting(
+			"audioOptimizer",
+			# Translators: audio conditioning profile for eSpeak voices.
+			_("Sound &enhancement"),
+			availableInSettingsRing=True,
+			defaultVal="off",
+		)] if NATURAL else []),
 	)
 	# Natural voices are switched on and chosen in their own settings panel and
 	# saved beside the voices, not with NVDA's voice settings: the Voice panel
@@ -1063,7 +1064,8 @@ class SynthDriver(_driver.SynthDriver):
 	def _set_audioOptimizer(self, value: str):
 		self._audioOptimizer = value if value in AUDIO_OPTIMIZER_PROFILES else "off"
 
-	def _get_availableAudioOptimizers(self) -> OrderedDict:
+	# NVDA looks it up as id.capitalize() + 's', which makes the O small.
+	def _get_availableAudiooptimizers(self) -> OrderedDict:
 		return OrderedDict(
 			(k, StringParameterInfo(k, lbl()))
 			for k, lbl in _AUDIO_OPTIMIZER_LABELS.items()

@@ -11,6 +11,7 @@ import threading
 import time
 import traceback
 
+import controlTypes
 import core
 import globalPluginHandler
 import globalVars
@@ -18,7 +19,9 @@ import gui
 import nvwave
 import speech
 import synthDriverHandler
+import winUser
 import wx
+from NVDAObjects.IAccessible import getNVDAObjectFromEvent
 from speech.commands import BreakCommand, CallbackCommand, LangChangeCommand, PitchCommand
 
 CONFIG = globalVars.appArgs.configPath
@@ -121,6 +124,76 @@ def checkStops():
 	check("NVDA's main thread stays free while a voice speaks", worst < 100, f"{worst} ms")
 
 
+def children(window):
+	for child in window.GetChildren():
+		yield child
+		yield from children(child)
+
+
+def heard(window):
+	"""What NVDA says for a control, after its group: this desktop never has the keyboard, so it is asked."""
+	control = getNVDAObjectFromEvent(window.GetHandle(), winUser.OBJID_CLIENT, 0)
+	words = speech.getObjectSpeech(control, reason=controlTypes.OutputReason.FOCUS)
+	return (window.GetParent().GetLabel(), " ".join(w for w in words if isinstance(w, str)))
+
+
+def checkPage(driver, panel, panelModule):
+	"""The page's controls: a name each, letters of their own, and the focus never on a button that is off."""
+	controls = [w for w in children(panel) if w.AcceptsFocus() and not isinstance(w, wx.StaticBox)]
+	spoken = [onMain(heard, control) for control in controls]
+	check("every control has a name", all(words for _group, words in spoken), "".join("\n\t%s: %s" % s for s in spoken))
+	letters = [label[label.index("&") + 1].lower() for label in (w.GetLabel() for w in children(panel)) if "&" in label]
+	letters += ["c", "a"]  # NVDA's own on this window: Categories, Apply
+	check("shortcut letters", len(letters) == len(set(letters)), sorted(letters))
+
+	def readWithEspeak():
+		moved = []
+		panel.FindFocus, panel.voices.SetFocus = lambda: panel.espeak, lambda: moved.append(True)
+		try:
+			panel._onEspeak(None)
+		finally:
+			del panel.FindFocus, panel.voices.SetFocus
+		return panel.espeak.IsEnabled(), bool(moved), dict(driver.assigned())
+
+	now = onMain(readWithEspeak)
+	check("the focus leaves a button that turns off", now[:2] == (False, True) and "en" not in now[2], now)
+	onMain(panel._onUse, None)
+	check("the voice reads its language again", driver.assigned().get("en") == AMY, driver.assigned())
+
+	def mixed():
+		dialog = panelModule._MixedOptionsDialog(panel, "it")
+		try:
+			dialog.whenMixed.SetSelection(1)
+			dialog._onWhenMixed(None)
+			dialog.language.SetSelection(dialog._languages.index("en"))
+			dialog._showLanguage()
+			first = dialog.whenMixed.GetSelection()
+			dialog.apply()
+			saved = driver.naturalOption("whenMixed")
+			dialog.language.SetSelection(dialog._languages.index("it"))
+			dialog._showLanguage()
+			dialog.whenMixed.SetSelection(0)
+			dialog._onWhenMixed(None)
+			dialog.apply()
+			return first, saved, driver.naturalOption("whenMixed")
+		finally:
+			dialog.Destroy()
+
+	now = onMain(mixed)
+	check("mixed-language options", now == (0, {"it": "espeak"}, {}), now)
+
+	def only():
+		panel.only.SetValue(True)
+		panel._onOnly(None)
+		on = driver.naturalOption("naturalOnly")
+		panel.only.SetValue(False)
+		panel._onOnly(None)
+		return on, driver.naturalOption("naturalOnly")
+
+	now = onMain(only)
+	check("natural voices only", now == (True, False), now)
+
+
 def checkPanelAndUpdate(driver, panelModule):
 	store, engine = driver._store, driver._natural
 	dialog = gui.settingsDialogs.NVDASettingsDialog
@@ -134,6 +207,7 @@ def checkPanelAndUpdate(driver, panelModule):
 		panel._update()
 		return panel.voices.GetStringSelection(), panel.download.GetLabel(), panel.download.IsEnabled()
 
+	checkPage(driver, panel, panelModule)
 	now = onMain(row, AMY)
 	check("a current voice", "downloaded" in now[0] and not now[2], now)
 	with open(os.path.join(CONFIG, "server.txt")) as f:
@@ -169,6 +243,29 @@ def checkPanelAndUpdate(driver, panelModule):
 	onMain(lambda: [w.Close() for w in wx.GetTopLevelWindows() if isinstance(w, dialog)])
 
 
+def checkSettings(driver):
+	"""Every setting of the driver has its control on NVDA's own Speech page, and in the settings ring."""
+	dialog = gui.settingsDialogs.NVDASettingsDialog
+	took = timed(gui.mainFrame.popupSettingsDialog, dialog, gui.settingsDialogs.SpeechSettingsPanel)
+	window = next(w for w in wx.GetTopLevelWindows() if isinstance(w, dialog))
+	voice = window.currentCategory.voicePanel
+	missing = [s.id for s in driver.supportedSettings if not any(
+		hasattr(voice, s.id + kind) for kind in ("Slider", "List", "Checkbox"))]
+	check("the Speech page has every setting", not missing, f"{took} ms, missing: {missing}")
+	labels = onMain(lambda: [c.GetLabel() or c.GetName() for c in voice.GetChildren()])
+	check("the Speech page's controls", len(labels) > 10, labels)
+	onMain(window.onOk, wx.CommandEvent())
+	time.sleep(0.3)
+	left = [w for w in wx.GetTopLevelWindows() if isinstance(w, dialog)]
+	check("the Speech page saves and closes", not left)
+	ring = globalVars.settingsRing
+	for _ in range(len(driver.supportedSettings) + 1):
+		onMain(ring.next)
+		onMain(ring.increase)
+		onMain(ring.decrease)
+	check("the settings ring", True)
+
+
 def checkSwitches(panelModule):
 	for i in range(3):
 		onMain(synthDriverHandler.setSynth, "espeak")
@@ -195,6 +292,7 @@ def run():
 		panelModule = sys.modules[type(driver).__module__ + ".naturalPanel"]
 		checkSpeech(driver, spoken)
 		checkStops()
+		checkSettings(driver)
 		checkPanelAndUpdate(driver, panelModule)
 		checkSwitches(panelModule)
 		check("finished", True)

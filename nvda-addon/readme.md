@@ -39,21 +39,27 @@ eSpeak NG Advanced can read the languages you choose with natural voices: offlin
 
 **Listen** works at any time: before you download a voice it plays a short recording of it, as the Android app does, and after you download it the voice itself reads a sample.
 
-The first voice you download for a language is used for it, and natural voices turn on. **Use for this language** and **Read with eSpeak NG** change who reads a language, and the **Read chosen languages with natural voices** checkbox turns them all off or on. **Delete voice** and **Delete all voices** free the space.
+The first voice you download for a language is used for it, and natural voices turn on. **Use for this language** and **Read with eSpeak NG** change who reads a language, and the **Read chosen languages with natural voices** checkbox turns them all off or on. **Delete voice** frees its space.
 
-The same page has the Android app's other natural voice settings:
+**Speed of this voice** makes the selected voice slower or faster than the others, and **Speaker** chooses who speaks in a voice with several speakers.
 
+**How natural voices read** holds the settings of all natural voices, the same ones as in the Android app:
+
+* **Natural voices speed**: one speed for all natural voices that have none of their own, compared with eSpeak NG at the same rate.
 * **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made) or Lively (more varied tone and rhythm).
-* **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
-* **Voice speed**, for the selected voice: slower or faster than eSpeak NG at the same rate.
-* **Speaker**, for voices with several speakers.
-* **Natural voices speed**: one speed for all natural voices that have none of their own.
 * **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
-* **Update downloaded voices automatically**: on by default. With it off, a voice with a newer version says "update available" in the list, and the **Update** button downloads it.
-* **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking. **Natural voices only** in the same dialog turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
-* **Mixed-language options**: how readily speech switches voice for words in another language.
+* **Natural voices only**: turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
+* **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
+* **Mixed-language options**: how readily speech switches voice, what reads one language's words inside other text, and the language each script is read in.
 
-**Import** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
+**Manage voices** is about the voices on your computer:
+
+* **Update downloaded voices automatically**: on by default. With it off, a voice with a newer version says "update available" in the list, and the **Update** button downloads it.
+* **Import voices**: see below.
+* **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking.
+* **Delete all voices**.
+
+**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 

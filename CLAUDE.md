@@ -533,6 +533,10 @@ Then submit it to the NVDA Add-on Store (accepted there since 2026-12-19): the
 with the release asset's URL, publisher `animeshahilya`, channel stable, GPL v3.
 Not through `gh` or the API: the form adds the label that starts the checks.
 Never replace a submitted asset; the store pins its sha256.
+An urgent add-on fix can go out alone (first: 1.3.1, 2026-12-24): its own
+`### NVDA add-on X.Y.Z` section in ChangeLog.md, tag `nvda-X.Y.Z`, and a GitHub
+release NOT marked Latest, so the app's release stays the one people land on.
+`latest.json` and the app's What's new stay as they are.
 
 The driver (`addon/synthDrivers/espeakAdvanced/__init__.py`) is NVDA's own
 eSpeak driver: it re-executes NVDA's `synthDrivers._espeak` and
@@ -648,7 +652,11 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - `tests/testNaturalLoading.py`: loading, updates, tidying and damaged settings.
 - `tests/runInNvda.py STORE_DIR` runs `nvdaHarness.py` inside the installed NVDA,
   silently, on a Windows desktop of its own: the user's NVDA keeps running. Do this
-  after every change to the driver, instead of replacing the user's NVDA.
+  after every change to the driver, instead of replacing the user's NVDA. It also
+  opens NVDA's own Speech page: NVDA looks a choice setting's values up as
+  `available` + `id.capitalize()` + `s` (`availableAudiooptimizers`), and a wrong name
+  broke NVDA's whole settings window in 1.2.0 and 1.3.0. On the natural voices
+  page each shortcut letter is used once, C and A being NVDA's.
 - `tests/checkNatural.py` installs voices into a scratch folder, speaks each
 kind and compares levels with eSpeak. Download timings, the runs inside a real
 NVDA and what they found are in [docs/nvda-addon.md](docs/nvda-addon.md): use 4

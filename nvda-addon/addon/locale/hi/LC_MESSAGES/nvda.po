@@ -224,11 +224,6 @@ msgid "Switch language &for:"
 msgstr "भाषा कब बदलें (&F):"
 
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-#, python-brace-format
-msgid "When {language} appears in other text:"
-msgstr "जब {language} दूसरे पाठ के बीच में आए:"
-
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "eSpeak default"
 msgstr "eSpeak का डिफ़ॉल्ट"
 
@@ -253,10 +248,6 @@ msgstr ""
 msgid "&Engines in the voice list:"
 msgstr "आवाज़ों की सूची में इंजन (&E):"
 
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "Natural voices &only (eSpeak off; it still reads languages with no natural voice)"
-msgstr "सिर्फ़ नेचुरल आवाज़ें (eSpeak बंद; जिन भाषाओं की नेचुरल आवाज़ नहीं है, वे eSpeak ही पढ़ेगा) (&O)"
-
 #. Translators: said when eSpeak cannot be turned off. {language}: a language name.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 #, python-brace-format
@@ -274,29 +265,12 @@ msgid "Natural voices ({product})"
 msgstr "नेचुरल आवाज़ें ({product})"
 
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-#, python-brace-format
-msgid ""
-"Natural voices are offline neural voices for {product}. They read the languages you choose them "
-"for; {product} reads everything else. Each voice downloads once (the first also downloads ONNX "
-"Runtime, about 7 MB) and then runs on this computer without internet. The first voice listed for "
-"a language reads it best. NVDA's built-in eSpeak NG is not changed."
-msgstr ""
-"नेचुरल आवाज़ें {product} की ऑफ़लाइन, इंसानों जैसी आवाज़ें हैं। वे उन्हीं भाषाओं को पढ़ती हैं "
-"जिनके लिए आप उन्हें चुनते हैं; बाकी सब {product} पढ़ता है। हर आवाज़ एक बार डाउनलोड होती है (पहली "
-"के साथ ONNX Runtime भी, लगभग 7 MB) और फिर इसी कंप्यूटर पर बिना इंटरनेट चलती है। सूची की पहली "
-"आवाज़ उस भाषा को सबसे अच्छा पढ़ती है। NVDA का अपना eSpeak NG नहीं बदलता।"
-
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "&Read chosen languages with natural voices"
 msgstr "चुनी हुई भाषाएँ नेचुरल आवाज़ में पढ़ें (&R)"
 
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "&Switch natural voices for words in other languages"
 msgstr "दूसरी भाषाओं के शब्दों के लिए नेचुरल आवाज़ बदलें (&S)"
-
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "Keep single letters on eSpea&k"
-msgstr "अकेले अक्षर eSpeak ही पढ़े (&K)"
 
 #. Translators: global natural voice speed relative to eSpeak.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
@@ -323,11 +297,6 @@ msgstr "आवाज़ें (&V):"
 msgid "&Download"
 msgstr "डाउनलोड करें (&D)"
 
-#. Translators: a button in the natural voices panel to import local voice files.
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "&Import..."
-msgstr "इंपोर्ट करें... (&I)"
-
 #. Translators: a button in the natural voices panel: hear the selected voice.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "Lis&ten"
@@ -343,11 +312,6 @@ msgstr "इस भाषा के लिए इस्तेमाल करे�
 msgid "Read with &eSpeak NG"
 msgstr "eSpeak NG से पढ़ें (&E)"
 
-#. Translators: label of the selected voice's own speed in the natural voices panel.
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "V&oice speed:"
-msgstr "इस आवाज़ की गति (&O):"
-
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "Same as natural voices speed"
 msgstr "नेचुरल आवाज़ों की गति जितनी"
@@ -357,25 +321,10 @@ msgstr "नेचुरल आवाज़ों की गति जितन�
 msgid "Spea&ker:"
 msgstr "वक्ता (&K):"
 
-#. Translators: open mixed-language switching & script options dialog.
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "&Mixed-language options..."
-msgstr "मिली-जुली भाषाओं के विकल्प... (&M)"
-
 #. Translators: a button in the natural voices panel: which voice engines the list offers.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "Voice en&gines..."
 msgstr "आवाज़ के इंजन... (&G)"
-
-#. Translators: a button in the natural voices panel.
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "De&lete voice"
-msgstr "आवाज़ मिटाएँ (&L)"
-
-#. Translators: a button in the natural voices panel.
-#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "Delete &all voices..."
-msgstr "सभी आवाज़ें मिटाएँ... (&A)"
 
 #. Translators: a language in the natural voices panel and the natural voice that reads it.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
@@ -406,9 +355,6 @@ msgstr "अपडेट करें (&D)"
 
 msgid "{voice} updated"
 msgstr "{voice} अपडेट हो गई"
-
-msgid "Update downloaded voi&ces automatically"
-msgstr "डाउनलोड की गई आवाज़ें अपने आप अपडेट करें (&C)"
 
 #. Translators: a voice being downloaded, in the natural voices panel.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
@@ -586,3 +532,55 @@ msgstr ""
 "डाउनलोड होती हैं।\n"
 "यह NVDA के अपने eSpeak NG की तरह काम करता है, जो बिना बदले इसके साथ उपलब्ध रहता है।"
 
+#, python-brace-format
+msgid "Natural voices sound human and work without internet once downloaded. They read the languages you choose them for; {product} reads the rest."
+msgstr "नेचुरल आवाज़ें इंसानों जैसी लगती हैं और एक बार डाउनलोड होने पर बिना इंटरनेट चलती हैं। वे उन्हीं भाषाओं को पढ़ती हैं जिनके लिए आप उन्हें चुनते हैं; बाकी {product} पढ़ता है।"
+
+msgid "Voice for each language"
+msgstr "हर भाषा की आवाज़"
+
+msgid "How natural voices read"
+msgstr "नेचुरल आवाज़ें कैसे पढ़ें"
+
+msgid "Manage voices"
+msgstr "आवाज़ें सँभालें"
+
+msgid "Words of one language inside other text"
+msgstr "दूसरे पाठ के बीच किसी एक भाषा के शब्द"
+
+msgid "Read its words &with:"
+msgstr "इसके शब्द किससे पढ़ें (&W):"
+
+msgid "Language for each script"
+msgstr "हर लिपि की भाषा"
+
+msgid "Keep si&ngle letters on eSpeak"
+msgstr "अकेले अक्षर eSpeak ही पढ़े (&N)"
+
+msgid "Natural voices only (eSpeak o&ff; it still reads languages with no natural voice)"
+msgstr "सिर्फ़ नेचुरल आवाज़ें (eSpeak बंद; जिन भाषाओं की नेचुरल आवाज़ नहीं है, वे eSpeak ही पढ़ेगा) (&F)"
+
+msgid "Natural voices only"
+msgstr "सिर्फ़ नेचुरल आवाज़ें"
+
+msgid "Speed of this v&oice:"
+msgstr "इस आवाज़ की गति (&O):"
+
+msgid "Mi&xed-language options..."
+msgstr "मिली-जुली भाषाओं के विकल्प... (&X)"
+
+msgid "Delete vo&ice..."
+msgstr "आवाज़ मिटाएँ... (&I)"
+
+msgid "Delete all voices..."
+msgstr "सभी आवाज़ें मिटाएँ..."
+
+msgid "I&mport voices..."
+msgstr "आवाज़ें इंपोर्ट करें... (&M)"
+
+msgid "Update do&wnloaded voices automatically"
+msgstr "डाउनलोड की गई आवाज़ें अपने आप अपडेट करें (&W)"
+
+#, python-brace-format
+msgid "Delete {voice}?"
+msgstr "{voice} को मिटाएँ?"

@@ -23,17 +23,16 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.3.0",
+	addon_version="1.3.1",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""It is now in Hindi.
-Settings have the same names as in the Android app: Pause length, Smoother sound, Sound enhancement and Read Hinglish.
-New natural voices: Japanese voices that read kanji, small tiny-voca voices for French, Greek, Turkish, Urdu, Italian, Persian, Vietnamese and Brazilian Portuguese, and Natasha for Russian.
-Many natural voices make speech faster or need less space. Voices you already have update by themselves.
-"Voice engines" in the natural voices settings chooses which kinds of voices are listed, and can turn eSpeak off.
-Several voices can be imported at once, importing the same voice again no longer adds a second copy, and voice names are clearer.
-Better pronunciation now also covers French, Turkish, Oromo and Russian.
-Names, Kannada, pauses in Indian languages and numbers like 3.14 are read better, and very long names and words are safer."""),
+	addon_changelog=_("""NVDA's Speech settings open again while eSpeak NG Advanced is on. In versions 1.2.0 and 1.3.0 the page failed, and NVDA's settings could then not be opened or saved.
+Natural voices you already have now really update by themselves. You can turn this off in the natural voices settings.
+The natural voices settings are in three groups and easier to follow, and deleting a voice asks first.
+NVDA no longer freezes when you use the natural voices settings during a download, and a download that fails no longer deletes the voice you had.
+Speech no longer waits while another voice loads.
+Natural voices no longer cut off, garble or click in some sentences.
+Read Hinglish and Pause before phrases now also work in 32-bit NVDA."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support
