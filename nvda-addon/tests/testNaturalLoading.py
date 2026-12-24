@@ -422,6 +422,38 @@ class DriverTests(unittest.TestCase):
 		plain._language, plain._hinglish = "en", True
 		self.assertRegex(plain._preprocessSequence(["mera naam kya hai"])[0], "[\u0900-\u097f]")
 
+	def test_espeak_reads_kanji_as_kana(self):
+		d, Lang = self.driver, self.mod.LangChangeCommand
+		d._readKanji, d._language, d._store.kanji = True, "en", lambda: "dic"
+		with mock.patch.object(natural, "kana", lambda nv, dictionary, text: f"<{text}>"):
+			def said(*items):
+				return [x.lang if isinstance(x, Lang) else x for x in d._preprocessSequence(items)]
+
+			self.assertEqual([Lang("ja").lang, "<日本語>"], said(Lang("ja"), "日本語"))
+			self.assertEqual(["Open", "ja", "< 設定を>", "en", " now"], said("Open 設定を now"))
+			self.assertEqual(["中文"], said("中文"))  # no kana: Chinese
+			self.assertEqual(["plain"], said("plain"))
+			# A natural Japanese voice reads kanji itself.
+			d._naturalVoices, d._voiceFor = True, lambda language: "ja_JP-voice" if language == "ja" else None
+			self.assertEqual(["ja", "日本語"], said(Lang("ja"), "日本語"))
+			d._naturalVoices, d._store.kanji = False, lambda: None  # not downloaded yet
+			self.assertEqual(["ja", "日本語"], said(Lang("ja"), "日本語"))
+
+	def test_the_kanji_dictionary_stays_while_it_is_wanted(self):
+		with tempfile.TemporaryDirectory() as root:
+			store = naturalStore.Store(root)
+			os.makedirs(store.shared_dir)
+			path = os.path.join(store.shared_dir, store.KANJI[1])
+			for wanted in (True, False):
+				open(path, "wb").close()
+				store.keepKanji = wanted
+				store.collect()
+				self.assertEqual(wanted, os.path.exists(path))
+			self.assertIsNone(store.kanji())
+		entry = naturalStore.Store(root).voices["ja_JP-tiny_voca_f-medium"]
+		info = entry["extra_files"]["japanese.dic"]
+		self.assertEqual(naturalStore.Store.KANJI[1:], (info["md5_digest"], info["size_bytes"]))
+
 	def test_an_updated_voice_is_read_again(self):
 		d = self.driver
 		d._configs[AMY], d._failed[AMY] = True, 1

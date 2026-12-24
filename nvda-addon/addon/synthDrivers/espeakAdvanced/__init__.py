@@ -345,6 +345,7 @@ class _PlanBuilder:
 		for runLanguage, text in natural.script_runs(
 			natural.separate_indic_sentences(item), base, sensitivity=driver._switchingSensitivity,
 			script_choices=driver._scriptLanguages, letters_only=lettersOnly,
+			detect_latin=driver._detectLatin,
 		):
 			same = runLanguage == natural.family(base)
 			key = driver._voiceFor(runLanguage) if same else self._foreignVoice(runLanguage, baseKey, lettersOnly)
@@ -415,6 +416,14 @@ class SynthDriver(_driver.SynthDriver):
 			_("Read &Hinglish (Hindi typed in English letters)"),
 			defaultVal=False,
 		),
+		# In the natural voices' part of the engine, as the dictionary is theirs.
+		*([BooleanDriverSetting(
+			"readKanji",
+			# Translators: a checkbox in NVDA's voice settings: eSpeak reads Japanese words written
+			# in kanji instead of saying "Chinese letter". Turning it on downloads a dictionary (14 MB).
+			_("Read &Japanese kanji (downloads 14 MB)"),
+			defaultVal=False,
+		)] if NATURAL else []),
 		BooleanDriverSetting(
 			"smoothHarmonics",
 			# Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
@@ -441,6 +450,7 @@ class SynthDriver(_driver.SynthDriver):
 	_audioOptimizer = "off"
 	_phrasePauses = False
 	_hinglish = False
+	_readKanji = False
 	_naturalVoices = False
 	_natural = None
 	_updater = None
@@ -452,6 +462,7 @@ class SynthDriver(_driver.SynthDriver):
 	_naturalSpeed = 100
 	_espeakForCharacters = True
 	_switchingSensitivity = "words"
+	_detectLatin = False
 	_scriptLanguages = {}
 	_whenMixed = {}
 	_naturalOnly = False
@@ -496,6 +507,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._updater = naturalUpdate.Updater(self._store, lambda key: self.voiceChanged(key, wait=True))
 		if self._mayWrite:
 			self._updater.start()
+		self._fetchKanji()
 
 	def _restoreEngine(self):
 		"""Undo what _startNatural changed on the shared engine copy, or the next
@@ -585,6 +597,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._naturalSpeed = one_of("naturalSpeed", VOICE_SPEEDS, 100)
 		self._espeakForCharacters = data.get("espeakForCharacters", True) is not False
 		self._switchingSensitivity = one_of("switchingSensitivity", SWITCHING_SENSITIVITIES, "words")
+		self._detectLatin = data.get("detectLatin") is True
 		self._scriptLanguages = {
 			str(k): str(v) for k, v in dict_field("scriptLanguages").items()
 			if v and str(v).isascii()
@@ -635,6 +648,7 @@ class SynthDriver(_driver.SynthDriver):
 					"naturalSpeed": self._naturalSpeed,
 					"espeakForCharacters": self._espeakForCharacters,
 					"switchingSensitivity": self._switchingSensitivity,
+					"detectLatin": self._detectLatin,
 					"scriptLanguages": self._scriptLanguages,
 					"whenMixed": self._whenMixed,
 					"voiceSpeed": self._voiceSpeed,
@@ -764,6 +778,8 @@ class SynthDriver(_driver.SynthDriver):
 	# Speech
 
 	def _preprocessSequence(self, speechSequence):
+		if self._readKanji:
+			speechSequence = self._kanjiAsKana(speechSequence)
 		if not (self._hinglish or self._phrasePauses):
 			return speechSequence
 		lang = self._language
@@ -781,6 +797,54 @@ class SynthDriver(_driver.SynthDriver):
 					item = naturalText.phrase_pauses(item, lang)
 			out.append(item)
 		return out
+
+	def _kanjiAsKana(self, speechSequence):
+		"""Japanese as the kana eSpeak can read, each piece in Japanese; a natural voice reads kanji itself."""
+		dictionary = self._store.kanji() if self._natural is not None else None
+		if dictionary is None or (self._naturalVoices and self._voiceFor("ja")):
+			return speechSequence
+		natural = self._naturalModule
+		lang = self._language
+		out = []
+		for item in speechSequence:
+			if isinstance(item, LangChangeCommand):
+				lang = item.lang or self._language
+			if not isinstance(item, str) or item.isascii():
+				out.append(item)
+				continue
+			for runLanguage, text in natural.script_runs(item, lang):
+				if runLanguage != "ja":
+					out.append(text)
+				elif natural.family(lang) == "ja":
+					out.append(natural.kana(self._natural.nv, dictionary, text))
+				else:
+					out += [LangChangeCommand("ja"), natural.kana(self._natural.nv, dictionary, text), LangChangeCommand(lang)]
+		return out
+
+	def _fetchKanji(self):
+		"""Get the dictionary in the background while the setting is on."""
+		if self._natural is None:
+			return  # still starting: _startNatural calls again
+		self._store.keepKanji = self._readKanji
+		if not (self._readKanji and self._mayWrite) or self._store.kanji() is not None:
+			return
+
+		def fetch():
+			import ui
+			import wx
+
+			try:
+				self._store.fetch_kanji()
+				# Translators: said when the dictionary for reading Japanese kanji has been downloaded.
+				message = _("Japanese kanji are now read")
+			except Exception:
+				log.error("eSpeak NG Advanced: the Japanese dictionary was not downloaded", exc_info=True)
+				# Translators: said when the dictionary for reading Japanese kanji could not be downloaded.
+				message = _("The Japanese dictionary could not be downloaded. It will be tried again later.")
+			if not self._driverTerminated:
+				wx.CallAfter(ui.message, message)
+
+		threading.Thread(target=fetch, name="espeakAdvancedKanji", daemon=True).start()
 
 	def _preparePlayerOptimizer(self, speechSequence):
 		if self._player is None:
@@ -1082,6 +1146,14 @@ class SynthDriver(_driver.SynthDriver):
 
 	def _set_hinglish(self, value: bool):
 		self._hinglish = bool(value)
+
+	def _get_readKanji(self) -> bool:
+		return self._readKanji
+
+	def _set_readKanji(self, value: bool):
+		if bool(value) != self._readKanji:
+			self._readKanji = bool(value)
+			self._fetchKanji()
 
 	@classmethod
 	def check(cls):

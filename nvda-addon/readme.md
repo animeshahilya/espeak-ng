@@ -50,7 +50,7 @@ The first voice you download for a language is used for it, and natural voices t
 * **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
 * **Natural voices only**: turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
 * **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
-* **Mixed-language options**: how readily speech switches voice, what reads one language's words inside other text, and the language each script is read in.
+* **Mixed-language options**: how readily speech switches voice, what reads one language's words inside other text, the language each script is read in, and whether Spanish, French, German, Italian and Portuguese phrases get their own voice.
 
 **Manage voices** is about the voices on your computer:
 
@@ -59,7 +59,7 @@ The first voice you download for a language is used for it, and natural voices t
 * **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking.
 * **Delete all voices**.
 
-**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
+**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2, Paradee and Pocket TTS, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked. A Pocket TTS voice is the .safetensors file its "export-voice" command makes, for its small English model.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 

@@ -182,7 +182,7 @@ DEFAULT_SPEAKER = {
 
 
 def sample_url(key, entry):
-	"""A recording of the voice, as the Android app plays before download (PiperDownloads.sampleUrl).
+	"""A recording of the voice, as the Android app plays before download (PiperCatalog.CatalogVoice.sampleUrl).
 
 	The sample directory comes from the voice's own model file (the catalog
 	file whose name carries the key), never an arbitrary first .onnx; a

@@ -46,8 +46,36 @@ class LanguageScriptTests(unittest.TestCase):
 		self.assertEqual([("ja", "東京に行った")], natural.script_runs("東京に行った", "ja"))
 		self.assertEqual([("ko", "韓國어 공부")], natural.script_runs("韓國어 공부", "ko"))
 		self.assertEqual([("ps", "سلام نړۍ")], natural.script_runs("سلام نړۍ", "ps"))
-		self.assertEqual([("he", "שלום "), ("en", "world")], natural.script_runs("שלום world", "he"))
-		self.assertEqual([("th", "สวัสดี "), ("en", "OK")], natural.script_runs("สวัสดี OK", "th"))
+		self.assertEqual([("he", "שלום"), ("en", " world")], natural.script_runs("שלום world", "he"))
+		self.assertEqual([("th", "สวัสดี"), ("en", " OK")], natural.script_runs("สวัสดี OK", "th"))
+
+	def test_runs_are_the_apps(self):
+		"""One list of texts for the app (LanguageRunsTest) and the add-on."""
+		path = os.path.join(os.path.dirname(HERE), "..", "android", "test", "resources", "language_runs.tsv")
+		with open(path, encoding="utf-8") as f:
+			for line in f:
+				if line.startswith("#"):
+					continue
+				speaking, latin, parts = line.rstrip("\n").split("\t")
+				parts = [tuple(p.split(":", 1)) for p in parts.split("|")]
+				runs = natural.script_runs("".join(t for _l, t in parts), speaking, detect_latin=latin == "1")
+				self.assertEqual(parts, runs)
+
+	def test_language_tables_are_the_apps(self):
+		import naturalLanguageData as data
+		folder = os.path.join(os.path.dirname(HERE), "..", "android", "src", "com", "animeshahilya", "espeakng", "text")
+		with open(os.path.join(folder, "LanguageRuns.java"), encoding="utf-8") as f:
+			java = re.sub(r'"\s*\+\s*"', "", re.sub(r"//[^\n]*", "", f.read()))
+		for letters in [t for table in data.LETTERS.values() for _w, _c, t in table] + list(data.NOT_WRITTEN.values()):
+			self.assertIn(f':{letters}"', java)
+		for words in data.WORDS.values():
+			self.assertTrue(any(words == set(t.split()) for t in re.findall(r'"\w{3}:([^"]*)"', java)))
+		with open(os.path.join(folder, "LatinLanguageDetector.java"), encoding="utf-8") as f:
+			java = re.sub(r"//[^\n]*", "", f.read())
+		lists = [set(re.findall(r'"([^"]+)"', t)) for t in re.findall(r"new String\[\] \{(.*?)\}", java, re.S)]
+		self.assertEqual(sorted(map(sorted, lists)), sorted(map(sorted, data.LATIN.values())))
+		lists = [set(re.findall(r'"([^"]+)"', t)) for t in re.findall(r'alsoEnglish\("\w+",(.*?)\);', java, re.S)]
+		self.assertEqual(sorted(map(sorted, lists)), sorted(map(sorted, data.ALSO_ENGLISH.values())))
 
 
 class DoubledStopsTests(unittest.TestCase):
@@ -1242,12 +1270,12 @@ class ParityFeaturesTests(unittest.TestCase):
 			natural.script_runs("Hello दुनिया world", "en", sensitivity="phrases"),
 		)
 		self.assertEqual(
-			[("en", "Hello "), ("hi", "नमस्ते दुनिया "), ("en", "world")],
+			[("en", "Hello"), ("hi", " नमस्ते दुनिया"), ("en", " world")],
 			natural.script_runs("Hello नमस्ते दुनिया world", "en", sensitivity="phrases"),
 		)
 		# Script choice overrides Cyrillic -> uk
 		self.assertEqual(
-			[("en", "See "), ("uk", "Привіт світ")],
+			[("en", "See"), ("uk", " Привіт світ")],
 			natural.script_runs("See Привіт світ", "en", script_choices={"cyr": "uk"}),
 		)
 
@@ -1268,6 +1296,66 @@ class ParityFeaturesTests(unittest.TestCase):
 		tail_n = nv.nv_audio_opt_finish(ao, tail, 64)
 		self.assertEqual(64, tail_n)
 		nv.nv_audio_opt_close(ao)
+
+	def test_exported_pocket_voices_import(self):
+		"""A voice from Pocket's own export: the filled part of each layer's table, and the model fetched once."""
+		import hashlib, struct
+		import naturalImport
+		model = naturalImport._maps()["pocket"]
+
+		def export(layers=8, heads=8, positions=5, used=3):
+			size = positions * heads * 64
+			head, data = {}, struct.pack("<q", used)
+			for i in range(layers):
+				name = f"transformer.layers.{i}.self_attn/"
+				head[name + "offset"] = {"dtype": "I64", "shape": [1], "data_offsets": [0, 8]}
+				table = [i * 100 + kv * 10 + p if p < used else float("nan")
+					for kv in range(2) for p in range(positions) for _d in range(heads * 64)]
+				head[name + "cache"] = {"dtype": "F32", "shape": [2, 1, positions, heads, 64],
+					"data_offsets": [len(data), len(data) + size * 8]}
+				data += struct.pack(f"<{size * 2}f", *table)
+			text = json.dumps(head).encode()
+			return struct.pack("<Q", len(text)) + text + data
+
+		state = naturalImport.pocket_state(export(), model)
+		values = struct.unpack(f"<{len(state) // 2}e", state)
+		self.assertEqual(8 * 2 * 3 * 512, len(values))
+		self.assertEqual((2, 10, 712), (values[2 * 512], values[3 * 512], values[-1]))
+		for bad in (export(layers=6, heads=16), export(heads=2), export(used=0), export(used=6), export()[:9000], b"", b"x" * 99):
+			with self.assertRaisesRegex(ValueError, model["model"]):
+				naturalImport.pocket_state(bad, model)
+		with tempfile.TemporaryDirectory() as d:
+			st = naturalStore.Store(d)
+			fetched = []
+
+			def fetch(url, md5, size, progress, cancel, **kw):
+				fetched.append(url)
+				os.makedirs(st.shared_dir, exist_ok=True)
+				path = os.path.join(st.shared_dir, md5)
+				open(path, "wb").close()
+				return path
+
+			picked = []
+			for name in ("My German friend", "anna"):
+				picked.append(os.path.join(d, name + ".safetensors"))
+				with open(picked[-1], "wb") as f:
+					f.write(export(used=3 if name == "anna" else 4))
+			with mock.patch.object(st, "_fetch", fetch):
+				done, failed = st.import_voices(picked)
+			self.assertEqual([], failed)
+			self.assertEqual(["en_US-my_german_friend-imported", "en_US-anna-imported"], [k for k, _c in done])
+			self.assertTrue(all(u.startswith(st.RELEASES) for u in fetched))
+			self.assertEqual(hashlib.md5(state).hexdigest(), os.path.basename(st.path("en_US-anna-imported", "voice.bin")))
+			self.assertTrue(st.path("en_US-anna-imported", "decoder.onnx"))
+			with mock.patch.object(st, "_fetch", side_effect=OSError("offline")):
+				_done, failed = st.import_voices(picked[:1] and [picked[0]])
+			self.assertIn("internet", str(failed[0][1]))
+
+	def test_pocket_reads_digits_of_every_script(self):
+		self.assertEqual("Room 12, 34 and 56.", natural.ascii_digits("Room १२, ٣٤ and ۵۶."))
+		self.assertEqual("x² é", natural.ascii_digits("x² é"))
+		voice = natural.PocketVoice.__new__(natural.PocketVoice)
+		self.assertIn("12", "".join(str(c) for c in voice.chunks("Room १२.")))
 
 	def test_store_import_voice_and_driver_plan_digits(self):
 		import types, zipfile

@@ -8,8 +8,9 @@
 Known kinds, by what the files hold and not by their names: Piper voices (a
 config with a phoneme_id_map), sherpa-onnx's Piper, Coqui and MMS voices
 (tokens.txt, with the voice's facts in the model's metadata), tiny-voca
-(a .json with its symbols) and KittenTTS 2 (a voices .npz). The last three get
-a config written for them. No NVDA imports and no ONNX Runtime: the model's
+(a .json with its symbols), KittenTTS 2 (a voices .npz) and Pocket TTS voices from
+its makers' "export-voice" (.safetensors). The last four get a config written for
+them; an exported Pocket voice also needs the model it speaks with, downloaded once. No NVDA imports and no ONNX Runtime: the model's
 inputs and metadata are read straight from its protobuf.
 """
 
@@ -19,6 +20,7 @@ import json
 import mmap
 import os
 import re
+import struct
 import tarfile
 import zipfile
 
@@ -26,7 +28,9 @@ MAX_TOTAL = 512 * 1024 * 1024
 MAX_FILE = 256 * 1024 * 1024
 MAX_FILES = 64
 MAX_JSON = 4 * 1024 * 1024
-_KEPT = (".onnx", ".json", ".npz", ".bin", ".ort")
+MAX_STATE = 32 * 1024 * 1024  # a minute of Pocket's prompt is about 25 MB; its whole model, no voice, over 70
+_STATE = ".safetensors"
+_KEPT = (".onnx", ".json", ".npz", ".bin", ".ort", ".dic", _STATE)
 _MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "naturalImportMaps.json")
 _INFERENCE = {"noise_scale": 0.667, "length_scale": 1.0, "noise_w": 0.8}
 _TINY_VOCA = {"tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"}
@@ -39,8 +43,9 @@ class LanguageNeeded(ValueError):
 class Found:
 	"""A voice's files in this add-on's own layout."""
 
-	def __init__(self, model, config, files, key=None):
+	def __init__(self, model, config, files, key=None, download=None):
 		self.model, self.config, self.files, self.key = model, config, files, key
+		self.download = download  # the model's {path, md5_digest, size_bytes} in our releases, when model is None
 
 
 def unpack(paths, folder):
@@ -159,7 +164,7 @@ def _maps():
 
 # Languages
 
-_EXTENSION = re.compile(r"(?i)(\.tar)?\.(bz2|gz|tgz|zip|tar|onnx|json|npz)$")
+_EXTENSION = re.compile(r"(?i)(\.tar)?\.(bz2|gz|tgz|zip|tar|onnx|json|npz|safetensors)$")
 _PREFIX = re.compile(
 	r"^(vits|piper|coqui|mimic3|mms|sherpa-onnx|kitten[-_]tts([-_]2)?([-_](nano|mini|pico))?|tiny[-_]voca|voices)[-_]")
 _LANG = re.compile(r"^([a-z]{2,3})(?:_([A-Z]{2}))?[-_](.+)$")
@@ -401,6 +406,69 @@ def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 	return Found(model, config, {"style.bin": style}, key)
 
 
+# Pocket TTS: a voice from "pocket-tts export-voice"
+
+def pocket_state(data, pocket):
+	"""voice.bin from an exported voice: the model's memory after hearing the speaker, float16.
+
+	One ".../layers.N.self_attn/cache" table per layer [2, 1, positions, heads, size], of
+	which "offset" positions are filled, as the app's VoiceImport.pocketState."""
+	refused = ValueError("this is not a voice for the Pocket model used here. "
+		f"Export it with Pocket TTS for the model {pocket['model']}")
+	try:
+		length, = struct.unpack_from("<Q", data)
+		head = json.loads(data[8:8 + length])
+		start = 8 + length
+		layers = {}
+		for name in head:
+			m = re.search(r"layers\.(\d{1,3})\.self_attn/cache$", name)
+			if m:
+				layers[int(m[1])] = name
+		if len(layers) != pocket["layers"]:
+			raise refused
+		out, filled = [], None
+		per_position = pocket["heads"] * pocket["head_dim"]
+		for _n, name in sorted(layers.items()):
+			info = head[name]
+			positions = info["shape"][2]
+			kind, width = {"F32": ("f", 4), "F16": ("e", 2)}[info["dtype"]]
+			used, = struct.unpack_from("<q", data, start + head[name[:-5] + "offset"]["data_offsets"][0])
+			if info["shape"] != [2, 1, positions, pocket["heads"], pocket["head_dim"]] \
+					or not 1 <= used <= positions or filled not in (None, used):
+				raise refused
+			filled = used
+			count = used * per_position
+			for kv in range(2):
+				at = start + info["data_offsets"][0] + kv * positions * per_position * width
+				values = struct.unpack_from(f"<{count}{kind}", data, at)
+				if not all(-65504 <= v <= 65504 for v in values):
+					raise refused
+				out.append(struct.pack(f"<{count}e", *values))
+		return b"".join(out)
+	except (struct.error, ValueError, KeyError, IndexError, TypeError, OverflowError) as e:
+		if e is refused:
+			raise
+		raise refused from e
+
+
+def _pocket(path, folder):
+	pocket = _maps()["pocket"]
+	size = os.path.getsize(path)
+	with open(path, "rb") as f:
+		state = pocket_state(f.read() if size <= MAX_STATE else b"", pocket)
+	voice = os.path.join(folder, "voice.bin")
+	with open(voice, "wb") as f:
+		f.write(state)
+	# All of the file's name is the voice's ("german_teacher" speaks English too)
+	slug = re.sub("[^a-z0-9]+", "_", os.path.basename(path)[:-len(_STATE)].lower()).strip("_") or "voice"
+	config = {"phoneme_type": "pocket", "audio": {"sample_rate": pocket["sample_rate"]},
+		"pocket": {"voice": slug, "model": pocket["model"], "files": {**pocket["files"],
+			"voice.bin": {"path": "", "size_bytes": len(state), "md5_digest": hashlib.md5(state).hexdigest()}}}}
+	_speakers(config, [])
+	key = _finish(config, "en", "US", slug, "voice", {"en": "English"})
+	return Found(None, config, {"voice.bin": voice}, key, download=pocket["onnx"])
+
+
 # sherpa-onnx: tokens.txt and the model's metadata
 
 def _tokens(model, names, path, meta, chosen, languages):
@@ -450,6 +518,12 @@ def voices(paths, folder):
 		return path
 
 	def separate(files, source):
+		states = [p for p in files if p.lower().endswith(_STATE)]
+		for p in states:  # each is a Pocket voice
+			out.append(([p], [p], subfolder()))
+		files = [p for p in files if p not in states]
+		if states and not files:
+			return
 		by_name = {os.path.basename(p).lower(): p for p in files}
 		pairs = [(m, by_name.get(os.path.basename(m).lower() + ".json")) for m in files if m.lower().endswith(".onnx")]
 		pairs = [(m, c) for m, c in pairs if c and _is_config(_read_json(c))]
@@ -458,7 +532,7 @@ def voices(paths, folder):
 			return
 		used = {p for pair in pairs for p in pair}
 		for m, c in pairs:
-			own = [by_name[n.lower()] for n in companions(_read_json(c)) if n.lower() in by_name]
+			own = [p for n, info in companions(_read_json(c)).items() if (p := picked_companion(by_name, n, info))]
 			used.update(own)
 			out.append(([m], [m, c] + own, subfolder()))
 		rest = [p for p in files if p not in used]
@@ -467,7 +541,8 @@ def voices(paths, folder):
 
 	for path in paths:
 		got = unpack([path], subfolder())
-		if got != [path] and any(p.lower().endswith(".onnx") for p in got) and len(got) > 1:
+		if got != [path] and (any(p.lower().endswith(".onnx") for p in got) and len(got) > 1
+				or any(p.lower().endswith(_STATE) for p in got)):
 			separate(got, [path])
 		elif not got and len(paths) > 1:
 			out.append(([path], [], subfolder()))  # nothing of a voice in it: find says so
@@ -499,6 +574,12 @@ def companions(config):
 	return files if isinstance(files, dict) else {}
 
 
+def picked_companion(by_name, name, info):
+	"""A companion among the picked files (lower-case name -> path), under its own name or its published one."""
+	published = os.path.basename((info or {}).get("path") or "")
+	return by_name.get(name.lower()) or by_name.get(published.lower() or name.lower())
+
+
 def _is_config(data):
 	return isinstance(data, dict) and any(
 		isinstance(data.get(f), dict) for f in ("phoneme_id_map", "pocket", "kitten"))
@@ -506,6 +587,9 @@ def _is_config(data):
 
 def find(paths, picked, folder, languages, chosen=None):
 	"""The voice in these files (unpacked): Found, its config written where it has none."""
+	states = [p for p in paths if p.lower().endswith(_STATE)]
+	if states:
+		return _pocket(states[0], folder)
 	by_name = {os.path.basename(p).lower(): p for p in paths}
 	models = [p for p in paths if p.lower().endswith(".onnx") and os.path.basename(p).lower() != "decoder.onnx"]
 	jsons = {}
@@ -526,7 +610,12 @@ def find(paths, picked, folder, languages, chosen=None):
 	if len(configs) > 1:
 		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
 	if configs:
-		return Found(model, jsons[configs[0]], by_name)
+		key = None
+		if not own:  # one model of many voices ("pocket-flow.onnx"): the config's name is the voice's
+			family, region, slug = hint(configs[0], languages)
+			if family and slug:
+				key = f"{family}_{region}-{slug}-imported" if region else f"{family}-{slug}-imported"
+		return Found(model, jsons[configs[0]], by_name, key)
 	inputs, outputs, meta = model_facts(model)
 	names = [os.path.basename(model), os.path.basename(picked[0])] if len(picked) == 1 else [os.path.basename(model)]
 	kitten = {"input_ids", "style", "speed"} == set(inputs)
@@ -537,7 +626,7 @@ def find(paths, picked, folder, languages, chosen=None):
 	if _TINY_VOCA <= set(inputs):
 		return _tiny_voca(model, names, jsons.values(), inputs, chosen, languages)
 	if not ({"input", "input_lengths", "scales"} <= set(inputs) or {"x", "x_length", "noise_scale"} <= set(inputs)):
-		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca and Kitten TTS 2 voices are")
+		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices are")
 	if "tokens.txt" not in by_name:
 		name = os.path.basename(model)
 		raise ValueError(f"{name} needs its settings file, {name}.json (or tokens.txt). Pick both files together.")

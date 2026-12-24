@@ -502,7 +502,7 @@ def phrase_pauses(text, lang):
 	return "".join(out) if shift else text
 
 
-# ---- Sentences without a space (TextPreprocessor.separateIndicSentences) ----
+# ---- Sentences without a space (IndianText.separateIndicSentences) ----
 
 _INDIC = "[\u0900-\u0963\u0970-\u0dff]"
 _INDIC_SENTENCE_JOIN = re.compile("(" + _INDIC + "+)([.!?]+)(?=" + _INDIC + r"+(\.?))")

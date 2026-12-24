@@ -371,6 +371,12 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 	return out;
 }
 
+/* Japanese as kana for eSpeak to read (japanese.h); needs no lock. Free with nv_free. */
+NV_API char *nv_japanese_kana(const char *dictionary, const char *text)
+{
+	return japanese_kana(dictionary, text);
+}
+
 NV_API void nv_free(void *p)
 {
 	free(p);

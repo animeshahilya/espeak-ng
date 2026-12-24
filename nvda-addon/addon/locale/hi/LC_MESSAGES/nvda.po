@@ -41,6 +41,22 @@ msgstr "पूरा"
 msgid "&Better pronunciation"
 msgstr "बेहतर उच्चारण (&B)"
 
+#. Translators: a checkbox in NVDA's voice settings: eSpeak reads Japanese words written
+#. in kanji instead of saying "Chinese letter". Turning it on downloads a dictionary (14 MB).
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Read &Japanese kanji (downloads 14 MB)"
+msgstr "जापानी कांजी पढ़ें (14 MB डाउनलोड) (&J)"
+
+#. Translators: said when the dictionary for reading Japanese kanji has been downloaded.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "Japanese kanji are now read"
+msgstr "जापानी कांजी अब पढ़ी जाती है"
+
+#. Translators: said when the dictionary for reading Japanese kanji could not be downloaded.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "The Japanese dictionary could not be downloaded. It will be tried again later."
+msgstr "जापानी शब्दकोश डाउनलोड नहीं हो सका। बाद में फिर कोशिश होगी।"
+
 #. Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
 #: addon/synthDrivers/espeakAdvanced/__init__.py
 msgid "Smoother sou&nd"
@@ -223,6 +239,9 @@ msgstr "मिली-जुली भाषाओं के विकल्प"
 msgid "Switch language &for:"
 msgstr "भाषा कब बदलें (&F):"
 
+msgid "Spanish, French, German, Italian and Portuguese &phrases"
+msgstr "स्पैनिश, फ़्रेंच, जर्मन, इतालवी और पुर्तगाली वाक्यांश (&P)"
+
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "eSpeak default"
 msgstr "eSpeak का डिफ़ॉल्ट"
@@ -397,9 +416,9 @@ msgstr "आवाज़ें इंपोर्ट करें: आर्क�
 
 #. Translators: file types in the dialog that imports a natural voice (keep the parts after |).
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
-msgid "Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"
+msgid "Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.dic;*.safetensors;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"
 msgstr ""
-"आवाज़ की फ़ाइलें|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|सभी "
+"आवाज़ की फ़ाइलें|*.onnx;*.json;*.npz;*.bin;*.txt;*.dic;*.safetensors;*.zip;*.tar;*.bz2;*.gz;*.tgz|सभी "
 "फ़ाइलें|*.*"
 
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py

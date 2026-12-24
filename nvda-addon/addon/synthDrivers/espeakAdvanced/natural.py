@@ -76,6 +76,7 @@ def _bind(dll):
 			POINTER(c_void_p), c_char_p, c_int]),
 		"nv_stop": (None, []),
 		"nv_phonemize": (c_void_p, [c_char_p, c_char_p, c_int]),
+		"nv_japanese_kana": (c_void_p, [c_char_p, c_char_p]),
 		"nv_free": (None, [c_void_p]),
 		"nv_level": (None, [c_void_p, c_int, POINTER(c_float), POINTER(c_float)]),
 		"nv_sonic_open": (c_void_p, [c_int, c_float, c_float, c_float, c_float]),
@@ -511,6 +512,18 @@ def doubled_stops(voice, raw):
 	if not raw or not voice or "ː" not in raw or voice.lower().split("-")[0] not in ("te", "ta"):
 		return raw
 	return _LONG_STOP.sub(r"\1\1\2", raw)
+
+
+def kana(nv, dictionary, text):
+	"""Japanese text as kana for eSpeak, which knows no kanji (japanese.c); as it is when that fails."""
+	ptr = nv.nv_japanese_kana(dictionary.encode("utf-8"), text.encode("utf-8", "ignore"))
+	if not ptr:
+		return text
+	try:
+		pieces = ctypes.string_at(ptr).decode("utf-8", "replace")
+	finally:
+		nv.nv_free(ptr)
+	return "".join(piece.partition(FIELD_SEP)[2] for piece in pieces.split(RECORD_SEP)) or text
 
 
 def _phonemize_word_fn(nv, voice):
@@ -1538,6 +1551,11 @@ class _SentencePiece:
 		return out[::-1]
 
 
+def ascii_digits(text):
+	"""Digits of other scripts as 0-9, one for one: Pocket knows no others and passed over them."""
+	return text if text.isascii() else re.sub(r"[^\W0-9]", lambda m: str(int(m[0])) if m[0].isdecimal() else m[0], text)
+
+
 class PocketVoice(Voice):
 	"""Kyutai Pocket TTS 18M: a flow LM stepped frame by frame, Mimi decoding as it goes."""
 
@@ -1576,7 +1594,7 @@ class PocketVoice(Voice):
 			self.decoder = None
 
 	def chunks(self, text, model_speed=1.0):
-		return sentence_chunks(text, model_speed)
+		return sentence_chunks(ascii_digits(text), model_speed)
 
 	def prepare(self, text, end_mark="."):
 		m = self.meta

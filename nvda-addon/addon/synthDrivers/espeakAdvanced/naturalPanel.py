@@ -271,6 +271,10 @@ class _MixedOptionsDialog(wx.Dialog):
 		self.sensitivity.SetSelection(
 			SWITCHING_SENSITIVITIES.index(cur_sens) if cur_sens in SWITCHING_SENSITIVITIES else 0
 		)
+		self.detectLatin = helper.addItem(wx.CheckBox(
+			# Translators: a checkbox in the mixed-language options: read phrases of these languages with their own voices.
+			self, label=_("Spanish, French, German, Italian and Portuguese &phrases")))
+		self.detectLatin.SetValue(_driver.naturalOption("detectLatin"))
 		# Translators: a group in the mixed-language options: what reads one language's words inside other text.
 		box, group = _group(self, helper, _("Words of one language inside other text"))
 		self._languages = sorted(_driver._store.language_codes(), key=_languageName)
@@ -311,6 +315,7 @@ class _MixedOptionsDialog(wx.Dialog):
 
 	def apply(self):
 		_driver.setNaturalOption("switchingSensitivity", SWITCHING_SENSITIVITIES[self.sensitivity.GetSelection()])
+		_driver.setNaturalOption("detectLatin", self.detectLatin.GetValue())
 		saved = _driver.naturalOption("whenMixed")
 		for code, value in self._mixed.items():
 			if value != saved.get(code, ""):
@@ -677,7 +682,7 @@ class NaturalVoicesPanel(SettingsPanel):
 			# Translators: title of the file dialog that imports a natural voice.
 			message=_("Import voices: archives, or .onnx files together with their other files"),
 			# Translators: file types in the dialog that imports a natural voice (keep the parts after |).
-			wildcard=_("Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.ort;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"),
+			wildcard=_("Voice files|*.onnx;*.json;*.npz;*.bin;*.txt;*.dic;*.safetensors;*.zip;*.tar;*.bz2;*.gz;*.tgz|All files|*.*"),
 			style=wx.FD_OPEN | wx.FD_MULTIPLE | wx.FD_FILE_MUST_EXIST,
 		)
 		try:

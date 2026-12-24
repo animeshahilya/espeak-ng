@@ -353,7 +353,7 @@ def _abandoned(path):
 		return False
 
 
-# The kinds of natural voice, as the app's PiperDownloads.ENGINES.
+# The kinds of natural voice, as the app's PiperCatalog.ENGINES.
 ENGINES = {
 	"piper": "Piper", "tiny_voca": "tiny-voca", "kitten": "Kitten", "paradee": "Paradee",
 	"pocket": "Pocket", "letters": "SYSPIN and Rasa",
@@ -361,7 +361,7 @@ ENGINES = {
 
 
 def engine(key, entry):
-	"""Which of ENGINES a catalog voice belongs to, as the app's PiperDownloads.engine."""
+	"""Which of ENGINES a catalog voice belongs to, as the app's PiperCatalog.engine."""
 	name = key.partition("-")[2]
 	for prefix, kind in (
 		("tiny_", "tiny_voca"), ("emma", "tiny_voca"), ("kitten_", "kitten"),
@@ -807,6 +807,17 @@ class Store:
 				continue
 		return None
 
+	def _fetch_published(self, info):
+		"""A file of our voice releases an imported voice needs and that was not picked with it."""
+		path = info.get("path", "")
+		if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", path) or ".." in path:
+			raise ValueError(f"its config names an unknown file: {path}")
+		try:
+			return self._fetch(self.RELEASES + path, info["md5_digest"], info.get("size_bytes", 0), None, None)
+		except OSError as e:
+			raise ValueError(f"could not download the files this voice speaks with ({e}). "
+				"Check your internet connection and try again") from e
+
 	def _store_import(self, found):
 		onnx_src, cfg, by_name = found.model, found.config, found.files
 		kind = cfg.get("phoneme_type", "espeak")
@@ -822,12 +833,12 @@ class Store:
 		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja" \
 				and "japanese.dic" not in naturalImport.companions(cfg):
 			raise ValueError("Japanese voices need a reading dictionary; use the ones in the Download voices list")
-		stem = os.path.basename(onnx_src)[:-5]
+		stem = os.path.basename(onnx_src or "voice.onnx")[:-5]
 		lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
 		raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")
 		key = re.sub(r"[^A-Za-z0-9._-]", "_", raw_key) or "local_voice"
 		if not _VOICE_KEY_RE.match(key):
-			raise ValueError(f"the file name {os.path.basename(onnx_src)} cannot be used as a voice name")
+			raise ValueError(f"the file name {stem} cannot be used as a voice name")
 		with self._files_lock:
 			base_key = key
 			n = 2
@@ -840,18 +851,20 @@ class Store:
 			folder = self.voice_dir(key)
 			os.makedirs(folder, exist_ok=True)
 			try:
-				links = {"model.onnx": self._store_shared(onnx_src)}
+				links = {"model.onnx": self._store_shared(onnx_src) if onnx_src else self._fetch_published(found.download)}
 				config_companions = naturalImport.companions(cfg)
 				comp_names = {"decoder.onnx", "tokens.txt", "tokenizer.json", "style.bin", "barq.tash", "tashkeel.ort"}
 				comp_names.update(config_companions.keys())
 				for comp in sorted(comp_names):
-					src_comp = by_name.get(comp.lower())
+					src_comp = naturalImport.picked_companion(by_name, comp, config_companions.get(comp))
 					if src_comp:
 						links[comp] = self._store_shared(src_comp)
 				# Kind-mandatory companions must be there, not silently omitted.
-				for comp in config_companions:
+				for comp, info in config_companions.items():
 					if comp not in links:
-						raise ValueError(f"the voice needs {comp} beside its model file")
+						if not info.get("path"):
+							raise ValueError(f"the voice needs {comp} beside its model file")
+						links[comp] = self._fetch_published(info)
 				names = {n: os.path.basename(p) for n, p in links.items()}
 				again = self._same_import(names, cfg)
 				if again:  # the same files as before: no second copy in the list
@@ -860,7 +873,7 @@ class Store:
 				_write_json_atomic(self.config_path(key), cfg)
 				_write_json_atomic(os.path.join(folder, "files.json"), names)
 				with open(os.path.join(folder, "imported"), "w", encoding="utf-8") as f:
-					f.write(os.path.basename(onnx_src))
+					f.write(stem)
 				open(os.path.join(folder, "installed"), "w").close()
 				self._register_imported(key, cfg)
 			except BaseException:
@@ -896,6 +909,27 @@ class Store:
 							self.languages.pop(fam, None)
 			self._collect()
 
+	# The Japanese voices' dictionary, which eSpeak reads kanji with too (KanjiReader on Android)
+	RELEASES = "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/"
+	KANJI = (RELEASES + "community-v1/japanese.dic",
+		"1e50526628fdbfe2c429e13deff1a8d9", 13782160)
+	keepKanji = False  # wanted without a Japanese voice
+
+	def kanji(self):
+		"""The dictionary's path, or None while it is not here."""
+		_url, md5, size = self.KANJI
+		path = os.path.join(self.shared_dir, md5)
+		try:
+			return path if os.path.getsize(path) == size else None
+		except OSError:
+			return None
+
+	def fetch_kanji(self):
+		"""Download the dictionary, unless it is here. Not on NVDA's main or speech thread."""
+		with self._files_lock:
+			if self.kanji() is None:
+				self._fetch(*self.KANJI, None, None)
+
 	def _collect(self):
 		"""Delete the shared files no voice on disk uses. Call with _files_lock."""
 		if not os.path.isdir(self.shared_dir):
@@ -906,6 +940,8 @@ class Store:
 			# Unreadable references: deleting now could take a file this voice
 			# still uses. The next time the index is readable collects them.
 			return
+		if self.keepKanji:
+			used.add(self.KANJI[1])
 		for name in os.listdir(self.shared_dir):
 			m = _SHARED_NAME_RE.match(name)
 			if not m:
