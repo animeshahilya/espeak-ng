@@ -398,6 +398,18 @@ msgstr "इस्तेमाल में"
 msgid "downloaded"
 msgstr "डाउनलोड हो चुकी"
 
+msgid "update available"
+msgstr "नया संस्करण उपलब्ध"
+
+msgid "Up&date"
+msgstr "अपडेट करें (&D)"
+
+msgid "{voice} updated"
+msgstr "{voice} अपडेट हो गई"
+
+msgid "Update downloaded voi&ces automatically"
+msgstr "डाउनलोड की गई आवाज़ें अपने आप अपडेट करें (&C)"
+
 #. Translators: a voice being downloaded, in the natural voices panel.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "downloading"

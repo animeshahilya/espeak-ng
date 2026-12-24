@@ -41,6 +41,7 @@ _import_seq = 0  # bumped on unregister: completions from before it are stale
 class _Download:
 	def __init__(self, key, code):
 		self.key, self.code = key, code
+		self.update = _driver._store.is_installed(key)  # a newer copy of a voice already here
 		self.cancel = threading.Event()
 		self.percent = 0
 
@@ -135,14 +136,20 @@ def _startDownload(key, code):
 		# The state change happens in _finishDownload, on the wx thread: this
 		# worker must not assign/enable on a driver a synth switch may have
 		# terminated between the install finishing and here.
-		wx.CallAfter(_finishDownload, error, driver, key, code)
+		wx.CallAfter(_finishDownload, error, driver, download)
 
 	threading.Thread(target=run, name="espeakAdvanced.download", daemon=True).start()
 	_showProgress()
 
 
-def _finishInstall(driver, key, code):
+def _finishInstall(driver, download):
 	"""After a download: a language without a voice gets this one, and natural voices go on."""
+	key, code = download.key, download.code
+	if _driver is driver:
+		driver.voiceChanged(key)
+	if download.update:  # it reads what it read before
+		# Translators: reported when a newer version of a natural voice has downloaded.
+		return _("{voice} updated").format(voice=_voiceName(key))
 	if _driver is not driver:  # another synthesizer meanwhile: the voice is just kept
 		# Translators: reported when a natural voice has downloaded.
 		return _("{voice} downloaded").format(voice=_voiceName(key))
@@ -165,12 +172,12 @@ def _showProgress():
 			voice=_voiceName(_download.key), percent=_download.percent))
 
 
-def _finishDownload(error, driver=None, key=None, code=None):
+def _finishDownload(error, driver, download):
 	global _download
 	_download = None
 	# wx thread: only now may the driver be touched, and only if it is still
 	# the current synthesizer.
-	message = error if error is not None else _finishInstall(driver, key, code) if driver is not None else _("{voice} downloaded").format(voice=_voiceName(key or ""))
+	message = error if error is not None else _finishInstall(driver, download)
 	panel = _livePanel()
 	if panel and _driver:
 		panel._refresh()
@@ -264,14 +271,14 @@ class _MixedOptionsDialog(wx.Dialog):
 		wm_val = _driver.naturalOption("whenMixed").get(lang_code, "")
 		wm_keys = [v for v, _lbl in WHEN_MIXED_CHOICES]
 		self.whenMixed.SetSelection(wm_keys.index(wm_val) if wm_val in wm_keys else 0)
-		cur_scripts = _driver.naturalOption("scriptLanguages")
+		self._scripts = _driver.naturalOption("scriptLanguages")
 		self._scriptCtrls = {}
 		for sk, sk_label, opts in SCRIPT_CHOICES:
 			choices = [_("eSpeak default")] + [
 				languageHandler.getLanguageDescription(v.replace("-", "_")) or lbl for v, lbl in opts]
 			ctrl = helper.addLabeledControl(sk_label() + ":", wx.Choice, choices=choices)
 			vals = [""] + [v for v, _lbl in opts]
-			cur = cur_scripts.get(sk, "")
+			cur = self._scripts.get(sk, "")
 			ctrl.SetSelection(vals.index(cur) if cur in vals else 0)
 			self._scriptCtrls[sk] = (ctrl, vals)
 		helper.addDialogDismissButtons(self.CreateButtonSizer(wx.OK | wx.CANCEL))
@@ -284,7 +291,8 @@ class _MixedOptionsDialog(wx.Dialog):
 		_driver.setNaturalOption("whenMixed", wm_val or None, self._lang)
 		for sk, (ctrl, vals) in self._scriptCtrls.items():
 			chosen = vals[ctrl.GetSelection()]
-			_driver.setNaturalOption("scriptLanguages", chosen or None, sk)
+			if chosen != self._scripts.get(sk, ""):  # each change stops speech and reloads languages
+				_driver.setNaturalOption("scriptLanguages", chosen or None, sk)
 
 
 class _EnginesDialog(wx.Dialog):
@@ -376,6 +384,13 @@ class NaturalVoicesPanel(SettingsPanel):
 		)))
 		self.charEspeak.SetValue(_driver.naturalOption("espeakForCharacters"))
 		self.charEspeak.Bind(wx.EVT_CHECKBOX, self._onCharEspeak)
+		self.updateVoices = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox in the natural voices panel: when a new version of
+			# the add-on has a better copy of a voice, download it without asking.
+			"Update downloaded voi&ces automatically",
+		)))
+		self.updateVoices.SetValue(_driver.naturalOption("updateVoices"))
+		self.updateVoices.Bind(wx.EVT_CHECKBOX, self._onUpdateVoices)
 		self.globalSpeed = helper.addLabeledControl(
 			# Translators: global natural voice speed relative to eSpeak.
 			_("Natural voices s&peed:"), wx.Choice, choices=[SPEED_LABELS[v]() for v in SPEEDS],
@@ -480,6 +495,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		chosen = _driver.assigned().get(code)
 		hidden = _driver.naturalOption("hiddenEngines")
 		rec = store.recommended(code, hidden)
+		self.outdated = store.outdated()
 		self.keys = store.offered(code, hidden)
 		labels = []
 		for key in self.keys:
@@ -490,12 +506,15 @@ class NaturalVoicesPanel(SettingsPanel):
 			if key == chosen:
 				# Translators: the voice chosen for a language, in the natural voices panel.
 				notes.append(_("in use"))
-			if store.is_installed(key):
-				# Translators: a downloaded voice, in the natural voices panel.
-				notes.append(_("downloaded"))
-			elif _download and _download.key == key:
+			if _download and _download.key == key:
 				# Translators: a voice being downloaded, in the natural voices panel.
 				notes.append(_("downloading"))
+			elif key in self.outdated:
+				# Translators: a downloaded voice with a newer version, in the natural voices panel.
+				notes.append(_("update available"))
+			elif store.is_installed(key):
+				# Translators: a downloaded voice, in the natural voices panel.
+				notes.append(_("downloaded"))
 			else:
 				# Translators: how much a voice download is, in the natural voices panel.
 				notes.append(_("{size} MB").format(size=max(1, round(store.download_bytes(key) / 1e6))))
@@ -525,11 +544,15 @@ class NaturalVoicesPanel(SettingsPanel):
 		installed = bool(key) and _driver._store.is_installed(key)
 		ours = bool(_download) and _download.key == key
 		entry = _driver._store.voices.get(key, {}) if key else {}
-		can_download = bool(entry.get("files"))
+		update = key in self.outdated
+		can_download = bool(entry.get("files")) and (update or not installed)
 		busy = bool(_download) or getattr(self, "_importing", False)
-		self.download.Enable(bool(key) and (ours or (can_download and not installed and not busy)))
-		# Translators: the Download button while that voice downloads.
-		self.download.SetLabel(_("Cancel &download") if ours else _("&Download"))
+		self.download.Enable(bool(key) and (ours or (can_download and not busy)))
+		self.download.SetLabel(
+			# Translators: the Download button while that voice downloads.
+			_("Cancel &download") if ours
+			# Translators: the Download button when the selected voice has a newer version.
+			else _("Up&date") if update else _("&Download"))
 		self.importBtn.Enable(not busy)
 		has_sample = bool(key) and bool(entry.get("sample_url"))
 		self.listen.Enable(installed or has_sample)
@@ -579,6 +602,10 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onCharEspeak(self, event):
 		_driver.setNaturalOption("espeakForCharacters", self.charEspeak.GetValue())
+
+	@_needsDriver
+	def _onUpdateVoices(self, event):
+		_driver.setUpdateVoices(self.updateVoices.GetValue())
 
 	@_needsDriver
 	def _onGlobalSpeed(self, event):
@@ -801,7 +828,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		self._listenGen += 1
 		_stopRecording()
 		key = self._key()
-		if _driver._natural is not None and _driver._natural.busy == key:
+		if _driver._natural.speaking(key):
 			gui.messageBox(
 				# Translators: asked to delete the voice that is speaking right now.
 				_("That voice is speaking right now. Stop speech and try again."),
@@ -815,22 +842,11 @@ class NaturalVoicesPanel(SettingsPanel):
 		for code, chosen in previous.items():
 			if chosen == key:
 				_driver.assign(code, None)
-		# _natural is None until the first natural utterance/preload: there
-		# is nothing loaded to unload, and dereferencing it here used to lose
-		# the assignments above and delete nothing.
-		unloaded = True
-		if _driver._natural is not None:
-			try:
-				unloaded = _driver._natural.unload(key)
-			except Exception:
-				log.error("Deleting a natural voice: unload failed", exc_info=True)
-				unloaded = False
-		if not unloaded:
+		if not _driver._natural.unload(key):
 			for code, chosen in previous.items():
 				if chosen == key:
 					_driver.assign(code, chosen)
-			# Another voice's load held the engine: removing the files of a
-			# voice that may still be open would leave a broken folder.
+			# It started to speak or load this moment: its files are open.
 			gui.messageBox(
 				# Translators: a voice could not be closed for deleting yet.
 				_("That voice is still in use. Try again in a moment."),
@@ -840,6 +856,7 @@ class NaturalVoicesPanel(SettingsPanel):
 				self,
 			)
 			return
+		_driver.voiceChanged(key)
 		store = _driver._store
 
 		def work():
@@ -867,7 +884,7 @@ class NaturalVoicesPanel(SettingsPanel):
 
 	@_needsDriver
 	def _onDeleteAll(self, event):
-		if _driver._natural is not None and _driver._natural.busy is not None:
+		if _driver._natural.speaking():
 			gui.messageBox(
 				# Translators: asked to delete every voice while one is speaking.
 				_("A natural voice is speaking right now. Stop speech and try again."),
@@ -893,14 +910,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		previous = _driver.assigned()
 		for code in previous:
 			_driver.assign(code, None)
-		unloaded = True
-		if _driver._natural is not None:
-			try:
-				unloaded = _driver._natural.unload()
-			except Exception:
-				log.error("Deleting all natural voices: unload failed", exc_info=True)
-				unloaded = False
-		if not unloaded:
+		if not _driver._natural.unload():
 			for code, chosen in previous.items():
 				_driver.assign(code, chosen)
 			gui.messageBox(
@@ -912,6 +922,8 @@ class NaturalVoicesPanel(SettingsPanel):
 				self,
 			)
 			return
+		for key in installed:
+			_driver.voiceChanged(key)
 		self._listenGen += 1
 		_stopRecording()
 
@@ -989,21 +1001,18 @@ def _playRecording(path):
 			length_ms = int(buf.value or 0)
 	except Exception:
 		length_ms = 0
-	delay = min(max(length_ms / 1000.0, 0.0) + 0.5, 600.0) if length_ms else 120.0
+	delay = min(length_ms + 500, 600_000) if length_ms > 0 else 120_000
 
 	def _auto_close():
 		if _RECORDING_GEN[0] == gen:
 			_stopRecording()
-	threading.Timer(delay, _auto_close).start()
+	# On this thread: MCI closes a device only for the thread that opened it.
+	wx.CallLater(delay, _auto_close)
 
 
 def _stopRecording():
 	_RECORDING_GEN[0] += 1
 	ctypes.windll.winmm.mciSendStringW(f"close {_RECORDING}", None, 0, None)
-
-
-def _installedBytes(store, key):
-	return sum(size for _url, _md5, size, _name in store.files_of(key))
 
 
 def _totalInstalledBytes(store, keys):

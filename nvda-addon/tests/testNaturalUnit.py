@@ -23,6 +23,12 @@ import natural  # noqa: E402
 import naturalStore  # noqa: E402
 
 
+def make_engine(nv, root=None):
+	"""An Engine on a stand-in for the DLL."""
+	with mock.patch.object(natural, "_bind", lambda dll: dll):
+		return natural.Engine(nv, type("Store", (), {"root": root, "runtime": "ort.dll"})(), keep_phrases=root is not None)
+
+
 class LanguageScriptTests(unittest.TestCase):
 	def test_family_aliases(self):
 		self.assertEqual("no", natural.family("nb"))
@@ -248,8 +254,21 @@ class ConfigAndStoreTests(unittest.TestCase):
 		n = 2048
 		low = (ctypes.c_float * n)(*(math.sin(2 * math.pi * 250 * i / 22050) for i in range(n)))
 		high = (ctypes.c_float * n)(*(math.sin(2 * math.pi * 8000 * i / 22050) for i in range(n)))
-		nv.nv_treble_cut(low, n, 22050)
-		nv.nv_treble_cut(high, n, 22050)
+		in_pieces = (ctypes.c_float * n).from_buffer_copy(high)
+		state = ctypes.c_double * 4
+		nv.nv_treble_cut(low, n, 22050, state())
+		nv.nv_treble_cut(high, n, 22050, state())
+		# The pieces of one chunk come out as the whole would: no click where they join.
+		carried = state()
+		for start, count in ((0, 700), (700, n - 700)):
+			nv.nv_treble_cut(ctypes.byref(in_pieces, 4 * start), count, 22050, carried)
+		self.assertEqual(list(high), list(in_pieces))
+		# The limiter keeps what is below its knee, and bends the rest below full scale.
+		samples = (ctypes.c_float * 4)(0.1, 0.5, -0.5, 0.05)
+		nv.nv_limit(samples, 4, 4.0)
+		self.assertAlmostEqual(0.1, samples[0], places=6)
+		self.assertTrue(0.7 < samples[1] * 4.0 < 1.0)
+		self.assertEqual(samples[1], -samples[2])
 		rms_low = (sum(low[i] ** 2 for i in range(512, n)) / (n - 512)) ** 0.5
 		rms_high = (sum(high[i] ** 2 for i in range(512, n)) / (n - 512)) ** 0.5
 		self.assertGreater(rms_low, 0.65)
@@ -591,7 +610,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv.volume = 100
 		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False)
 		calls = []
-		drv._natural = types.SimpleNamespace(speak=lambda key, val, outRate, spd, pit, vol, *a: calls.append((key, val, spd, pit, vol)))
+		drv._natural = types.SimpleNamespace(speak=lambda key, val, outRate, spd, pit, vol, *a, **k: calls.append((key, val, spd, pit, vol)))
 		drv._onIndex = lambda i: None
 
 		plan = drv._plan([
@@ -710,8 +729,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			"nv_sonic_open": staticmethod(lambda rate, speed, pitch, ratio, vol: sonic_calls.append((rate, speed, pitch, ratio, vol)) or 1),
 			"nv_sonic_close": staticmethod(lambda handle: None),
 		})()
-		eng = natural.Engine.__new__(natural.Engine)
-		eng.nv = fake_nv
+		eng = make_engine(fake_nv)
 		tv.nv = fake_nv
 		tv.chunks = lambda text: []
 		kv.nv = fake_nv
@@ -886,9 +904,10 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertEqual(1, len(space_char_plan.parts))
 		self.assertIsInstance(space_char_plan.parts[0], str)
 
-	def test_per_speaker_levels_edge_fades_soft_limiter_and_prefetch(self):
+	def test_per_speaker_levels_edge_fades_and_prefetch(self):
 		import ctypes, threading
 		v = natural.Voice.__new__(natural.Voice)
+		v.levels = {}
 		v.config = type("Cfg", (), {"speaker": 0})()
 		self.assertIsNone(v.level)
 		v.level = 0.08
@@ -899,13 +918,6 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertAlmostEqual(0.08, v.level, places=6)
 		v.config.speaker = 1
 		self.assertAlmostEqual(0.22, v.level, places=6)
-
-		# _soft_limit keeps values below knee / gain untouched and bends spikes cleanly < 1.0 / gain.
-		samples = (ctypes.c_float * 4)(0.1, 0.5, -0.5, 0.05)
-		natural._soft_limit(ctypes.addressof(samples), 4, 4.0)
-		self.assertAlmostEqual(0.1, samples[0], places=6)
-		self.assertTrue(0.7 < samples[1] * 4.0 < 1.0)
-		self.assertTrue(0.7 < -samples[2] * 4.0 < 1.0)
 
 		# _fade_edges ramps trimmed ends cleanly to 0 while preserving interior amplitude.
 		edge = (ctypes.c_float * 400)(*([1.0] * 400))
@@ -934,7 +946,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 				return 1
 			return 0
 
-		def fake_trim(ptr, count, thresh, margin, start, end):
+		def fake_trim(ptr, count, rate, hissy, start, end):
 			start._obj.value = 0
 			end._obj.value = count
 
@@ -946,27 +958,21 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			"nv_sonic_open": staticmethod(lambda rate, spd, pit, ratio, vol: 1),
 			"nv_sonic_close": staticmethod(lambda h: None),
 			"nv_sonic_volume": staticmethod(lambda h, v: None),
-			"nv_trim": staticmethod(fake_trim),
+			"nv_trim_speech": staticmethod(fake_trim),
+			"nv_cut_pauses": staticmethod(lambda ptr, count, rate, longest: count),
 			"nv_level": staticmethod(fake_level),
 			"nv_sonic_process": staticmethod(sonic_process),
 			"nv_stop": staticmethod(lambda: None),
 		})()
 
-		eng = natural.Engine.__new__(natural.Engine)
-		eng.nv = fake_nv
-		eng.lock = threading.RLock()
-		eng.cache = natural.PhraseCache()
-		eng.voices = {}
-		eng._pending_close = set()
-		eng.busy = None
-		eng._pool = None
+		eng = make_engine(fake_nv)
 
 		voice = natural.PiperVoice.__new__(natural.PiperVoice)
 		voice.config = type("Cfg", (), {
 			"key": "en_US-emma_f2-medium", "sample_rate": 22050, "speaker": 0,
 			"hissy": False, "normal_speed_short_input": False,
 		})()
-		voice.noise = (1.0, 1.0)
+		voice.noise, voice.levels = (1.0, 1.0), {}
 		voice.chunks = lambda text: [("first", True), ("second", True)]
 		voice.render = lambda chunk, spd: (rendered_on.append((chunk, threading.get_ident())) or FakeTensor([0.1] * 200))
 
@@ -1070,19 +1076,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			def close(self):
 				closed.append(self.key)
 
-		eng = natural.Engine.__new__(natural.Engine)
-		eng.lock = threading.RLock()
-		eng.nv = type("Nv", (), {"nv_ort_load": staticmethod(lambda *a: 0), "nv_stop": staticmethod(lambda: None)})()
-		eng.store = type("Store", (), {"runtime": "ort.dll", "root": None})()
-		eng.voices = natural.OrderedDict()
-		eng.runtime_loaded = True
-		eng.busy = None
-		eng._pending_close = set()
-		eng._terminated = False
-		eng.threads = 1
-		eng.cache = natural.PhraseCache()
-		eng._pool = None
-		eng._sessions = {}
+		eng = make_engine(type("Nv", (), {"nv_stop": staticmethod(lambda: None)})())
 
 		with tempfile.TemporaryDirectory() as td:
 			shared_onnx = os.path.join(td, "shared.onnx")
@@ -1133,7 +1127,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._onIndex = lambda i: None
 		seen_cont = []
 		drv._natural = type("Nat", (), {
-			"speak": staticmethod(lambda key, val, outRate, spd, pit, vol, *a: seen_cont.append((val, len(a) > 4 and bool(a[4]))))
+			"speak": staticmethod(lambda key, val, *a, continuation, **k: seen_cont.append((val, continuation)))
 		})()
 		mod._engine.getParameter = lambda p, c=1: 175
 		plan = drv._plan(["Look at ", cmds.PitchCommand(offset=30), "THAT"])
@@ -1336,7 +1330,7 @@ class ParityFeaturesTests(unittest.TestCase):
 		})()
 		mod._engine.getParameter = lambda p, c=1: 175
 		drv._pauseScale = 75
-		drv._speakNatural("hi_IN-priyamvada-medium", [("text", "नमस्ते", "<s/>")], lambda: False)
+		drv._speakNatural("hi_IN-priyamvada-medium", [("text", "नमस्ते", "<s/>", (1.0, 1.0, 1.0))], lambda: False)
 		self.assertAlmostEqual(1.25, seen_spd[0][0], places=4)
 		self.assertEqual(75, seen_spd[0][1])
 
@@ -1375,7 +1369,6 @@ class ParityFeaturesTests(unittest.TestCase):
 		import ctypes
 		pv = natural.PiperVoice.__new__(natural.PiperVoice)
 		pv.nv = None
-		pv.split = True
 		pv.decode_speed = 8.0
 		pv.noise = (1.0, 1.0)
 		pv.tashkeel = None
@@ -1387,7 +1380,7 @@ class ParityFeaturesTests(unittest.TestCase):
 			"speaker": 0, "ids": {"^": [1], "_": [0], "$": [2], "a": [10], " ": [3], "b": [11]},
 			"spellings": [], "clusters": [], "lead_in": False, "short_chunks": False, "final_stop": False,
 		})()
-		pv.level = 0.15
+		pv.levels = {0: 0.15}
 
 		class FakeTensor:
 			def __init__(self, floats, shape):
@@ -1739,15 +1732,9 @@ class AuditFixTests(unittest.TestCase):
 
 	def test_unloading_keeps_phrases_on_disk_and_deleting_drops_them(self):
 		with tempfile.TemporaryDirectory() as td:
-			store = type("S", (), {"root": td})()
 			key = ("v", 0, 1.0, (1.0, 1.0), "a secret phrase")
-			eng = natural.Engine.__new__(natural.Engine)
-			eng.nv, eng.store = None, store
-			eng.voices, eng.lock = natural.OrderedDict(), threading.RLock()
-			eng.busy, eng._pending_close, eng._pending_all, eng._terminated = None, set(), False, False
-			eng._pool, eng._sessions = None, {}
+			eng = make_engine(None, td)
 			folder = os.path.join(td, "phraseCache")
-			eng.cache = natural.PhraseCache(disk_dir=folder)
 			voice = type("V", (), {"close": lambda self: None, "session": None})
 
 			def hear_twice():
@@ -1808,20 +1795,6 @@ class AuditFixTests(unittest.TestCase):
 					f.write(index)
 			st.remove("en_US-hfc_female-medium")  # must not raise on the other's bad index
 			self.assertFalse(os.path.exists(st.voice_dir("en_US-hfc_female-medium")))
-
-	def test_ensure_tashkeel_bails_on_bad_index(self):
-		with tempfile.TemporaryDirectory() as td:
-			st = naturalStore.Store(td)
-			key = "ar_JO-kareem-medium"
-			folder = st.voice_dir(key)
-			os.makedirs(folder)
-			open(os.path.join(folder, "installed"), "w").close()
-			index_path = os.path.join(folder, "files.json")
-			with open(index_path, "w", encoding="utf-8") as f:
-				f.write("[]")
-			self.assertIsNone(st.ensure_tashkeel(key))
-			with open(index_path, encoding="utf-8") as f:
-				self.assertEqual("[]", f.read())
 
 	def _driver_stub(self, helper):
 		import types

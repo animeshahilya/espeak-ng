@@ -8,7 +8,7 @@ It works like NVDA's built-in eSpeak NG: the same voices, variants, rate boost, 
 * Newer eSpeak NG fixes, and added languages such as Swiss German and Sardinian.
 * Stylized letters (𝐇𝐞𝐥𝐥𝐨, Ｈｅｌｌｏ) are read as words instead of being spelled out.
 
-NVDA's built-in eSpeak NG stays available, so you can switch between the two at any time.
+NVDA's built-in eSpeak NG stays available, so you can switch between the two at any time. The add-on's settings are in English and Hindi.
 
 ## Installing
 
@@ -49,15 +49,17 @@ The same page has the Android app's other natural voice settings:
 * **Speaker**, for voices with several speakers.
 * **Natural voices speed**: one speed for all natural voices that have none of their own.
 * **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
+* **Update downloaded voices automatically**: on by default. With it off, a voice with a newer version says "update available" in the list, and the **Update** button downloads it.
+* **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking. **Natural voices only** in the same dialog turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
 * **Mixed-language options**: how readily speech switches voice for words in another language.
 
-**Import** adds a voice you downloaded elsewhere, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
+**Import** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca and Kitten TTS 2, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 
-Voices run on your computer; the internet is used only to download them. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
+Voices run on your computer; the internet is used only to download and update them and to play their samples. When a new version of the add-on has a better copy of a voice you downloaded, it downloads by itself, and the old copy speaks until the new one is ready. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
 
-Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. If a voice cannot load, eSpeak NG Advanced reads instead and tries the voice again a minute later.
+Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. While a voice loads, or if it cannot load, eSpeak NG Advanced reads instead.
 
 ## Requirements
 

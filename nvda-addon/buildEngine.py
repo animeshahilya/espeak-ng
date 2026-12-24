@@ -90,20 +90,13 @@ def fetch_ort_headers():
 		os.makedirs(include, exist_ok=True)
 		for name in missing:
 			dest = os.path.join(include, name)
-			part = naturalStore.fetch_zip_member(
-				naturalStore.ORT_PACKAGE, "build/native/include/" + name, dest)
-			try:
+			with naturalStore.discarded_on_error(naturalStore.fetch_zip_member(
+					naturalStore.ORT_PACKAGE, "build/native/include/" + name, dest)) as part:
 				with open(part, "rb") as f:
 					digest = hashlib.sha256(f.read()).hexdigest()
 				if digest != ORT_HEADER_SHA256[name]:
 					sys.exit(f"{name} from the ONNX Runtime package does not match its pinned hash")
 				os.replace(part, dest)
-			except BaseException:
-				try:
-					os.remove(part)
-				except OSError:
-					pass
-				raise
 	return include
 
 

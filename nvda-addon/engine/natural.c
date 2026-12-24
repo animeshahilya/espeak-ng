@@ -38,6 +38,7 @@ static OrtEnv *env;
 static OrtAllocator *allocator;
 static CRITICAL_SECTION run_lock;
 static CRITICAL_SECTION open_lock;
+static SRWLOCK phonemize_lock = SRWLOCK_INIT; /* its own: nv_stop() must not wait for a dictionary to load */
 static int locks_ready; /* run_lock/open_lock initialised (before ort is published) */
 #define MAX_RUNNING 16
 static OrtRunOptions *running_list[MAX_RUNNING]; /* the runs nv_stop() terminates */
@@ -343,7 +344,7 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 	 * inside piper_phonemize and the restore must not interleave with a
 	 * second phonemizer call on another thread. (eSpeak speech itself is
 	 * serialised by the driver, on this same thread in practice.) */
-	if (locks_ready) EnterCriticalSection(&run_lock);
+	AcquireSRWLockExclusive(&phonemize_lock);
 	/* The identifier is a path (install dir + voices/...): 200 chars was
 	 * truncatable, and a truncated restore silently left the phonemizer's
 	 * voice active. Generous buffer, and a truncated capture counts as no
@@ -366,7 +367,7 @@ NV_API char *nv_phonemize(const char *espeak_voice, const char *text, int tie)
 		 * instead of silently leaving the wrong voice active. */
 		OutputDebugStringA("espeakAdvanced: nv_phonemize could not capture the current voice; not restored\n");
 	}
-	if (locks_ready) LeaveCriticalSection(&run_lock);
+	ReleaseSRWLockExclusive(&phonemize_lock);
 	return out;
 }
 
@@ -408,7 +409,7 @@ NV_API void nv_level(const float *a, int n, float *rms, float *peak)
 }
 
 /* First and end sample of speech: leading and trailing silence below threshold dropped, margin kept. */
-NV_API void nv_trim(const float *a, int n, float threshold, int margin, int *start, int *end)
+static void trim_quiet(const float *a, int n, float threshold, int margin, int *start, int *end)
 {
 	if (!start || !end) return;
 	if (!a || n <= 0) {
@@ -449,11 +450,6 @@ NV_API int nv_sonic_process(void *s, const float *in, int n, int flush, short *o
 	if (n > 0) sonicWriteFloatToStream((sonicStream)s, (float *)in, n);
 	if (flush) sonicFlushStream((sonicStream)s);
 	return sonicReadShortFromStream((sonicStream)s, out, max);
-}
-
-NV_API int nv_sonic_available(void *s)
-{
-	return sonicSamplesAvailable((sonicStream)s);
 }
 
 NV_API void nv_sonic_close(void *s)
@@ -507,13 +503,13 @@ NV_API void nv_trim_speech(const float *a, int n, int sample_rate, int hissy, in
 	int frame = sample_rate > 0 ? sample_rate / 100 : 220;
 	if (frame < 1) frame = 1;
 	if (n > (1 << 28)) {
-		nv_trim(a, n, 0.004f, frame, start, end);
+		trim_quiet(a, n, 0.004f, frame, start, end);
 		return;
 	}
 	const int frames = (n + frame - 1) / frame;
 	double *power = (double *)malloc((size_t)frames * sizeof(double));
 	if (!power) {
-		nv_trim(a, n, 0.004f, frame, start, end);
+		trim_quiet(a, n, 0.004f, frame, start, end);
 		return;
 	}
 	const double speech = speech_frame_powers(a, n, frame, power, frames);
@@ -619,11 +615,12 @@ NV_API void nv_sonic_volume(void *s, float volume)
 
 /*
  * 8 dB high-shelf cut above 6 kHz (RBJ biquad) in place for hissy voices,
- * matching Android PiperAudio.TrebleCut.
+ * matching Android PiperAudio.TrebleCut. state: 4 numbers, zero before a
+ * chunk's first piece, so that its pieces join without a click.
  */
-NV_API void nv_treble_cut(float *a, int n, int sample_rate)
+NV_API void nv_treble_cut(float *a, int n, int sample_rate, double *state)
 {
-	if (!a || n <= 0) return;
+	if (!a || n <= 0 || !state) return;
 	if (sample_rate < 8000) sample_rate = 8000;
 	const double pi = 3.14159265358979323846;
 	const double amp = pow(10.0, -8.0 / 40.0);
@@ -637,7 +634,7 @@ NV_API void nv_treble_cut(float *a, int n, int sample_rate)
 	const double b2 = amp * ((amp + 1.0) + (amp - 1.0) * cs - s) / a0;
 	const double a1 = 2.0 * ((amp - 1.0) - (amp + 1.0) * cs) / a0;
 	const double a2 = ((amp + 1.0) - (amp - 1.0) * cs - s) / a0;
-	double x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0;
+	double x1 = state[0], x2 = state[1], y1 = state[2], y2 = state[3];
 	for (int i = 0; i < n; i++) {
 		const double x = a[i];
 		const double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
@@ -646,6 +643,21 @@ NV_API void nv_treble_cut(float *a, int n, int sample_rate)
 		y2 = y1;
 		y1 = y;
 		a[i] = (float)y;
+	}
+	state[0] = x1;
+	state[1] = x2;
+	state[2] = y1;
+	state[3] = y2;
+}
+
+/* PiperAudio.limit: what gain would bring above 0.7 bends smoothly towards 1, instead of a whole chunk ducking. */
+NV_API void nv_limit(float *a, int n, float gain)
+{
+	const float knee = 0.7f, room = 1.0f - knee;
+	if (!a || gain <= 0) return;
+	for (int i = 0; i < n; i++) {
+		const float level = fabsf(a[i]) * gain;
+		if (level > knee) a[i] = copysignf((knee + room * tanhf((level - knee) / room)) / gain, a[i]);
 	}
 }
 
