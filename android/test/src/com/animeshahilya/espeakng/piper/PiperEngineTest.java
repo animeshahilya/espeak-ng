@@ -76,9 +76,9 @@ public class PiperEngineTest {
 
     @Test
     public void compactKeyReplacesTheQuality() {
-        assertEquals("hi_IN-kavya-compact", PiperDownloads.compactKey("hi_IN-kavya-medium"));
-        assertEquals("en_US-ljspeech-compact", PiperDownloads.compactKey("en_US-ljspeech-high"));
-        assertTrue(PiperDownloads.isOffered("compact"));
+        assertEquals("hi_IN-kavya-compact", PiperCatalog.compactKey("hi_IN-kavya-medium"));
+        assertEquals("en_US-ljspeech-compact", PiperCatalog.compactKey("en_US-ljspeech-high"));
+        assertTrue(PiperCatalog.isOffered("compact"));
     }
 
     @Test
@@ -139,5 +139,19 @@ public class PiperEngineTest {
                 PiperPhonemes.toIds(java.util.Arrays.asList(".", ",", "."), piper, null, null), piper, vitsNonSpeech));
         assertTrue(PiperEngine.hasSpeechIds(
                 PiperPhonemes.toIds(java.util.Collections.singletonList("a"), piper, null, null), piper, vitsNonSpeech));
+    }
+
+    /** Three languages on a phone that keeps two voices: the third no longer pushes out one in use. */
+    @Test
+    public void aVoiceInUseKeepsItsPlace() {
+        final long now = 100 * PiperEngine.IN_USE_NANOS;
+        final java.util.Set<String> loaded = new java.util.LinkedHashSet<>(java.util.Arrays.asList("en", "hi"));
+        final java.util.Map<String, Long> used = new java.util.HashMap<>();
+        used.put("en", now - 1);
+        used.put("hi", now - PiperEngine.IN_USE_NANOS / 2);
+        assertFalse(PiperEngine.hasPlace(2, 2, "ta", loaded, used, now));
+        assertTrue(PiperEngine.hasPlace(2, 3, "ta", loaded, used, now));
+        used.put("hi", now - 2 * PiperEngine.IN_USE_NANOS);
+        assertTrue(PiperEngine.hasPlace(2, 2, "ta", loaded, used, now));
     }
 }

@@ -640,7 +640,7 @@ public final class LanguageRuns {
             return Collections.singletonList(new Run(0, text, language));
         }
         final List<Run> runs = identify(split(text, language,
-                new FastLanguageResolver(text, language, chosen, numbers)), text, chosen, detect);
+                new FastLanguageResolver(text, language, chosen, numbers)), text, language, chosen, detect);
         return applySensitivity(runs, language, sensitivityFor, lettersOnly);
     }
 
@@ -651,16 +651,19 @@ public final class LanguageRuns {
      * was read with Hindi rules), and the European languages
      * {@link LatinLanguageDetector} finds while it is on. The rest is the
      * request's language, so eSpeak switches there by itself exactly as
-     * without the settings.
+     * without the settings. With {@code japanese} ({@link KanjiReader}) Japanese
+     * parts keep their language too: only its own voice is given their kana.
      */
     public static List<Run> detectedRuns(String text, String language, Map<UnicodeScript, String> chosen,
-                                         boolean scripts) {
+                                         boolean scripts, boolean japanese) {
         final List<Run> runs = split(text, language, chosen, null, l -> null, false, scripts);
         final List<Run> out = new ArrayList<>(runs.size());
         for (Run run : runs) {
             // A European language is in the runs only while its detector is on.
             final boolean keep = (scripts && isDetectable(scriptOf(run.language)))
-                    || LatinLanguageDetector.detects(run.language);
+                    || LatinLanguageDetector.detects(run.language)
+                    || (isLatinDetected(run.language) && isLatinDetected(language))
+                    || (japanese && "jpn".equals(run.language));
             final String lang = keep ? run.language : language;
             final Run last = out.isEmpty() ? null : out.get(out.size() - 1);
             if (last != null && last.language.equals(lang)) {
@@ -717,11 +720,16 @@ public final class LanguageRuns {
      * Russian request, an Arabic quotation in Urdu. Before, one marker letter
      * moved the whole run ("Слава Україні" read a Russian request in
      * Ukrainian) and the speaking language's own text was never looked at.
+     * A sentence nothing decides follows the ones around it ({@link #settle}).
      */
-    private static List<Run> identify(List<Run> runs, String text, Map<UnicodeScript, String> chosen,
-                                      boolean detect) {
+    private static List<Run> identify(List<Run> runs, String text, String own,
+                                      Map<UnicodeScript, String> chosen, boolean detect) {
         boolean changed = false;
         final List<Run> out = new ArrayList<>(runs.size());
+        // Per run in out: the script whose languages were told apart, and whether anything told them.
+        final List<UnicodeScript> judged = new ArrayList<>(runs.size());
+        final List<Boolean> sure = new ArrayList<>(runs.size());
+        final boolean[] decided = new boolean[1];
         for (Run run : runs) {
             final UnicodeScript script = letterScript(run.language);
             if (script != null && (detect || chosen == null || !chosen.containsKey(script))) {
@@ -732,15 +740,18 @@ public final class LanguageRuns {
                 for (Run sentence : sentences(run)) {
                     // No letters (an emoji or number after "?"): it belongs
                     // to the sentence before it, not to the script's default.
+                    decided[0] = false;
                     final String better = previous != null && !hasLetter(sentence.text) ? previous
-                            : bySentence(script, run.language, sentence.text, preferred);
+                            : bySentence(script, run.language, sentence.text, preferred, decided);
                     previous = better;
                     changed |= !better.equals(run.language);
                     out.add(new Run(sentence.start, sentence.text, better));
+                    judged.add(script);
+                    sure.add(decided[0]);
                 }
                 continue;
             }
-            final List<Run> latinSentences = "eng".equals(run.language) && LatinLanguageDetector.isEnabled()
+            final List<Run> latinSentences = isLatinDetected(run.language)
                     && (chosen == null || !chosen.containsKey(UnicodeScript.LATIN)) ? sentences(run) : null;
             if (latinSentences != null && latinSentences.size() > 1) {
                 // English and a European language in one Latin run ("See you
@@ -750,20 +761,25 @@ public final class LanguageRuns {
                 for (Run sentence : latinSentences) {
                     String found = previous != null && !hasLetter(sentence.text) ? previous
                             : LatinLanguageDetector.detect(sentence.text, run.language);
+                    sure.add(found != null || LatinLanguageDetector.hasWordOf(run.language, sentence.text));
                     found = found != null ? found : run.language;
                     previous = found;
                     changed |= !found.equals(run.language);
                     out.add(new Run(sentence.start, sentence.text, found));
+                    judged.add(UnicodeScript.LATIN);
                 }
                 continue;
             }
             final String better = identify(run.language, run.text, text, chosen);
             changed |= !better.equals(run.language);
             out.add(better.equals(run.language) ? run : new Run(run.start, run.text, better));
+            judged.add(null);
+            sure.add(false);
         }
         if (!changed) {
             return runs;
         }
+        settle(out, judged, sure, own);
         final List<Run> joined = new ArrayList<>(out.size());
         for (Run run : out) {
             final Run last = joined.isEmpty() ? null : joined.get(joined.size() - 1);
@@ -776,12 +792,83 @@ public final class LanguageRuns {
         return joined;
     }
 
+    /**
+     * Gives a sentence nothing decided the language of the decided ones around
+     * it in the same script: "Слава Україні. Так. Дякую." read "Так." with the
+     * Russian voice between two Ukrainian ones. Neighbours that agree decide;
+     * where only one side is known it must also be the text's usual language,
+     * and the sentence's label only a guess, not the language speaking;
+     * between two different ones the sentence keeps its label if it is one of
+     * them. Latin text needs both sides: names and commands have no marks of
+     * their own.
+     */
+    private static void settle(List<Run> out, List<UnicodeScript> judged, List<Boolean> sure, String own) {
+        final List<String> settled = new ArrayList<>(out.size());
+        for (int i = 0; i < out.size(); i++) {
+            final Run run = out.get(i);
+            final UnicodeScript script = judged.get(i);
+            settled.add(run.language);
+            if (script == null || sure.get(i) || !hasLetter(run.text)) {
+                continue;
+            }
+            final String before = nearestSure(out, judged, sure, i, -1);
+            final String after = nearestSure(out, judged, sure, i, 1);
+            String better = null;
+            if (before != null && after != null) {
+                better = before.equals(after) || !(run.language.equals(before) || run.language.equals(after))
+                        ? before : null;
+            } else if (script != UnicodeScript.LATIN && !own.equals(run.language) && (before != null || after != null)) {
+                final String near = before != null ? before : after;
+                int same = 0;
+                int all = 0;
+                for (int k = 0; k < out.size(); k++) {
+                    if (judged.get(k) == script && sure.get(k)) {
+                        all++;
+                        same += near.equals(out.get(k).language) ? 1 : 0;
+                    }
+                }
+                better = same * 2 > all ? near : null;
+            }
+            if (better != null && writes(better, run.text)) {
+                settled.set(i, better);
+            }
+        }
+        for (int i = 0; i < out.size(); i++) {
+            final Run run = out.get(i);
+            // A piece without letters stays with the sentence before it.
+            final String language = i > 0 && judged.get(i) != null && judged.get(i) == judged.get(i - 1)
+                    && !hasLetter(run.text) ? settled.get(i - 1) : settled.get(i);
+            settled.set(i, language);
+            if (!language.equals(run.language)) {
+                out.set(i, new Run(run.start, run.text, language));
+            }
+        }
+    }
+
+    private static String nearestSure(List<Run> out, List<UnicodeScript> judged, List<Boolean> sure,
+                                      int from, int step) {
+        for (int i = from + step; i >= 0 && i < out.size(); i += step) {
+            if (judged.get(i) == judged.get(from) && sure.get(i)) {
+                return out.get(i).language;
+            }
+        }
+        return null;
+    }
+
+    /** Whether text in {@code language} is looked at by {@link LatinLanguageDetector}, while it is on. */
+    private static boolean isLatinDetected(String language) {
+        return LatinLanguageDetector.isEnabled()
+                && ("eng".equals(language) || LatinLanguageDetector.detects(language));
+    }
+
     private static String identify(String language, String run, String text, Map<UnicodeScript, String> chosen) {
         final UnicodeScript script;
-        switch (language) {
-            case "zho": script = UnicodeScript.HAN; break;
-            case "eng": script = UnicodeScript.LATIN; break;
-            default: return language;
+        if ("zho".equals(language)) {
+            script = UnicodeScript.HAN;
+        } else if (isLatinDetected(language)) {
+            script = UnicodeScript.LATIN;
+        } else {
+            return language;
         }
         if (chosen != null && chosen.containsKey(script)) {
             return language;
@@ -855,18 +942,22 @@ public final class LanguageRuns {
      * letters (Persian's ی ک) count only where the label is just the
      * script's default, or for Arabic with two of its letters: a short Urdu
      * sentence ("کیا؟") has only ی ک and must stay Urdu.
+     *
+     * @param decided set when the sentence itself says its language, not the label
      */
     private static String bySentence(UnicodeScript script, String language, String sentence,
-                                     String preferred) {
+                                     String preferred, boolean[] decided) {
         final int[] count = new int[1];
         final boolean[] weak = new boolean[1];
         final String found = byLetters(script, sentence, count, weak);
+        decided[0] = found != null;
         if (language.equals(found)) {
             return language;
         }
         if (found == null || weak[0]) {
             final String byWords = byWords(script, language, sentence);
             if (byWords != null) {
+                decided[0] = true;
                 return byWords;
             }
         }

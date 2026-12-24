@@ -20,7 +20,8 @@ import java.util.Set;
  * German, Italian, Portuguese, Dutch, Polish, Turkish, Indonesian and Kurdish
  * (Kurmanji) phrases
  * inside other text (since 2026-10-29 also sentence by sentence inside
- * English, and without natural voices).
+ * English, and without natural voices; since 2026-12-24 also English and the
+ * others inside a voice of one of these languages).
  *
  * <p>Opt-in ({@link #setEnabled}): eSpeak NG and NVDA read all Latin text as
  * the voice's Latin language. Words that are also everyday English or
@@ -119,8 +120,55 @@ public final class LatinLanguageDetector {
         });
     }
 
+    /**
+     * English words of the list that the language writes too: they say nothing
+     * while it speaks ("Was war in Berlin an dem Tag?" is German).
+     */
+    private static final Map<String, Set<String>> ALSO_ENGLISH = new HashMap<>();
+
+    static {
+        alsoEnglish("deu", "in", "an", "was", "will", "at", "i", "a");
+        alsoEnglish("fra", "on", "a", "or", "an", "i", "at");
+        alsoEnglish("spa", "a", "he", "has", "i", "an");
+        alsoEnglish("ita", "a", "i", "in", "or", "at");
+        alsoEnglish("por", "a", "i", "at", "an");
+        alsoEnglish("nld", "in", "is", "was", "we", "of", "on", "he", "an", "a", "i", "at", "can");
+        alsoEnglish("pol", "a", "i", "to", "on", "by", "we", "my", "was", "at", "in");
+        alsoEnglish("tur", "on", "an", "at", "in", "it", "and", "a", "i", "is");
+        alsoEnglish("ind", "a", "i", "an", "at", "be", "of", "is");
+        alsoEnglish("kur", "an", "a", "i", "in", "we", "he", "on", "at", "to", "be", "or");
+    }
+
+    /** English words of the list no other listed language writes: English needs one of them. */
+    private static final Set<String> ONLY_ENGLISH = new HashSet<>(STOPWORDS.get(ENGLISH));
+
+    static {
+        for (Set<String> shared : ALSO_ENGLISH.values()) {
+            ONLY_ENGLISH.removeAll(shared);
+        }
+    }
+
+    private static void alsoEnglish(String lang, String... words) {
+        final Set<String> set = new HashSet<>();
+        Collections.addAll(set, words);
+        ALSO_ENGLISH.put(lang, set);
+    }
+
     public static boolean isEnabled() {
         return sEnabled;
+    }
+
+    /** Whether {@code text} has one of the common words of {@code language}. */
+    static boolean hasWordOf(String language, String text) {
+        final Set<String> words = STOPWORDS.get(language);
+        if (words != null) {
+            for (String word : text.toLowerCase(java.util.Locale.ROOT).split("[^\\p{L}]+")) {
+                if (words.contains(word)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Whether {@code language} is one this detector finds (never English). */
@@ -136,12 +184,12 @@ public final class LatinLanguageDetector {
 
     /**
      * The language of the Latin-script text {@code run} when it is clearly
-     * Spanish, French, German, Italian or Portuguese, else null (also while
-     * detection is off).
+     * another of the listed ones, or English in a voice of one of them; else
+     * null (also while detection is off).
      *
      * @param run the text of the Latin run
      * @param speakingLanguage the language the run is read in now; never returned
-     * @return the ISO 639-2 code (e.g. "spa", "fra", "deu", "ita", "por"), or null
+     * @return the ISO 639-2 code (e.g. "spa", "fra", "deu", "eng"), or null
      */
     public static String detect(String run, String speakingLanguage) {
         if (!sEnabled || run == null || run.length() < 8) {
@@ -151,8 +199,12 @@ public final class LatinLanguageDetector {
         int wordCount = 0;
         final int len = run.length();
         int inWordStart = -1;
+        boolean onlyEnglish = false;
 
         final Map<String, Integer> scores = new HashMap<>(4);
+        // English is looked for only where another listed language speaks.
+        final boolean fromEnglish = !detects(speakingLanguage);
+        final Set<String> notEnglish = fromEnglish ? Collections.emptySet() : ALSO_ENGLISH.get(speakingLanguage);
 
         for (int i = 0; i <= len; i++) {
             final boolean atEnd = (i == len);
@@ -167,23 +219,29 @@ public final class LatinLanguageDetector {
                 final String word = run.substring(inWordStart, i).toLowerCase(java.util.Locale.ROOT);
                 inWordStart = -1;
                 wordCount++;
+                onlyEnglish |= ONLY_ENGLISH.contains(word);
 
                 for (Map.Entry<String, Set<String>> entry : STOPWORDS.entrySet()) {
-                    if (entry.getValue().contains(word)) {
+                    if (entry.getValue().contains(word)
+                            && !(ENGLISH.equals(entry.getKey()) && notEnglish.contains(word))) {
                         scores.merge(entry.getKey(), 1, Integer::sum);
                     }
                 }
             }
         }
 
+        if (!fromEnglish && !onlyEnglish) {
+            scores.remove(ENGLISH); // "was", "in" and "an" are German too
+        }
         final int english = scores.getOrDefault(ENGLISH, 0);
+        final int speaking = fromEnglish ? english : scores.getOrDefault(speakingLanguage, 0);
         String bestLang = null;
         int bestScore = 0;
         int secondScore = 0;
 
         for (Map.Entry<String, Integer> entry : scores.entrySet()) {
             final String lang = entry.getKey();
-            if (lang.equals(ENGLISH) || lang.equals(speakingLanguage)) {
+            if ((fromEnglish && lang.equals(ENGLISH)) || lang.equals(speakingLanguage)) {
                 continue;
             }
             final int score = entry.getValue();
@@ -197,9 +255,9 @@ public final class LatinLanguageDetector {
         }
 
         // A strict winner with 2+ hits, a quarter of the words, and well
-        // ahead of English (names like "El Paso and La Jolla" stay English).
+        // ahead of the language speaking (names like "El Paso and La Jolla" stay English).
         if (bestScore >= 2 && bestScore > secondScore
-                && bestScore * 4 >= wordCount && bestScore > 2 * english) {
+                && bestScore * 4 >= wordCount && bestScore > 2 * speaking) {
             return bestLang;
         }
         return null;

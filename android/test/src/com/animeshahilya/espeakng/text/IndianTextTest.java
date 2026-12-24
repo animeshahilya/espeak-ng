@@ -8,11 +8,11 @@ import org.junit.Test;
 public class IndianTextTest {
 
     private static String hindi(String s) {
-        return TextPreprocessor.preprocessIndianText(s, "hi");
+        return IndianText.preprocessIndianText(s, "hi");
     }
 
     private static String english(String s) {
-        return TextPreprocessor.preprocessIndianText(s, "en-IN");
+        return IndianText.preprocessIndianText(s, "en-IN");
     }
 
     @Test
@@ -32,7 +32,7 @@ public class IndianTextTest {
 
     @Test
     public void marathiCrore() {
-        assertEquals("1 कोटी रुपये", TextPreprocessor.preprocessIndianText("₹1,00,00,000", "mr"));
+        assertEquals("1 कोटी रुपये", IndianText.preprocessIndianText("₹1,00,00,000", "mr"));
         assertEquals("1 करोड़ रुपये", hindi("₹1,00,00,000"));
     }
 
@@ -46,17 +46,17 @@ public class IndianTextTest {
 
     @Test
     public void multiplicationIsNotEmphasis() {
-        assertEquals("2*3*4", TextPreprocessor.cleanMarkdown("2*3*4"));
-        assertEquals("very important.", TextPreprocessor.cleanMarkdown("*very* important."));
+        assertEquals("2*3*4", MarkdownText.cleanMarkdown("2*3*4"));
+        assertEquals("very important.", MarkdownText.cleanMarkdown("*very* important."));
     }
 
     @Test
     public void ignoringEmojiKeepsLettersAndSigns() {
         // The joiner inside a conjunct is not an emoji's.
         final String sinhala = "\u0DC1\u0DCA\u200D\u0DBB\u0DD3 ලංකා";
-        assertEquals(sinhala, TextPreprocessor.filterEmojis(sinhala));
-        assertEquals("20° © ™ ㎏ ⅓", TextPreprocessor.filterEmojis("20° © ™ ㎏ ⅓"));
-        assertEquals("a b", TextPreprocessor.filterEmojis("a 👩\u200D❤\uFE0F\u200D👩🏽 b").replaceAll(" +", " "));
-        assertEquals("a b", TextPreprocessor.filterEmojis("a ☀ ©\uFE0F 🇮🇳 b").replaceAll(" +", " "));
+        assertEquals(sinhala, EmojiText.filterEmojis(sinhala));
+        assertEquals("20° © ™ ㎏ ⅓", EmojiText.filterEmojis("20° © ™ ㎏ ⅓"));
+        assertEquals("a b", EmojiText.filterEmojis("a 👩\u200D❤\uFE0F\u200D👩🏽 b").replaceAll(" +", " "));
+        assertEquals("a b", EmojiText.filterEmojis("a ☀ ©\uFE0F 🇮🇳 b").replaceAll(" +", " "));
     }
 }

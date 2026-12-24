@@ -39,3 +39,151 @@ done, cancel), not yet inside a real NVDA.
   speed, 170-200 MB more memory), memory pattern, denormals as zero, spinning between
   runs, 3 threads (slower). Over 95% of a phrase's time is the model itself.
   A Kitten voice takes 0.5 s to load because its folded copy is not kept on disk (67 MB).
+
+## How it is built and works
+
+Moved out of CLAUDE.md.
+
+The fork's engine and data as an NVDA synth driver, "eSpeak NG Advanced"
+(`espeakAdvanced`), built with NV Access's AddonTemplate files (sconstruct,
+site_scons, manifest templates, buildVars.py), as the nvdaaddons devGuide
+recommends. `buildEngine.py` (MSVC via vswhere + vcvarsall, NMake) compiles
+the data once (root CMake, x64, target `data`) into
+`addon/synthDrivers/espeak-ng-data` - the same layout as NVDA's program folder
+- and the DLL for x64 (NVDA 2026.1+) and x86 (older NVDA) through
+`engine/CMakeLists.txt`: shared library, vendored libsonic linked in (rate
+boost), static C runtime (`MultiThreaded`), no CLI, no data step. Outputs go
+to `addon/synthDrivers/espeakAdvanced/<arch>/espeak-ng.dll` (gitignored);
+`scons` packages `espeakAdvanced-<version>.nvda-addon` (needs `pip install scons
+markdown babel`; Babel compiles `addon/locale/<lang>/LC_MESSAGES/nvda.po`).
+A new or changed add-on string needs its Hindi in `locale/hi` too (a test
+checks), and settings the app also has use the app's names.
+
+`readKanji` (a driver setting) and the Mixed-language options' European phrases
+(`detectLatin`) are the app's settings of the same names, both off by default
+(2026-12-24). `naturalLanguageData.py` and `naturalRuns.py` are the app's
+`LanguageRuns` and `LatinLanguageDetector`; the app's `language_runs.tsv` tests both.
+
+The driver (`addon/synthDrivers/espeakAdvanced/__init__.py`) is NVDA's own
+eSpeak driver: it re-executes NVDA's `synthDrivers._espeak` and
+`synthDrivers.espeak` modules (from NVDA's library.zip, through their own
+loader) as private copies, gives the engine copy a `globalVars` whose
+`appDir` is the add-on folder and a `cdll` that loads the add-on's DLL, and
+subclasses the copied `SynthDriver` with a new name. So it tracks NVDA's driver
+release by release, and NVDA's built-in eSpeak is untouched. It depends on
+`_espeak` finding the DLL, data and `!v` variants through `globalVars.appDir`
+and `cdll.LoadLibrary`; recheck that when NVDA's `_espeak.py` changes.
+NVDA's callback feeds the player a `c_void_p` with its size in bytes, and
+`None` with size 0 at an index, never bytes: `_Player.feed` must take all three
+(2026-12-18: `len(data)` raised there, so the audio enhancer silenced eSpeak).
+Unit tests cannot see this kind of fault; run the build inside NVDA.
+
+UTF-16 surrogates (`encoding.c` `string_decoder_getc_wchar`): NVDA passes text
+as `espeakCHARS_WCHAR`, which is UTF-16 on Windows; eSpeak returned each half
+of a surrogate pair, so every character above U+FFFF was dropped (NVDA's own
+2026.3.2 eSpeak: "😀 smile" 0.46 s, the emoji silent - 1.06 s once it is
+read; 𝐇𝐞𝐥𝐥𝐨 silent). The
+decoder now joins the pair where `WCHAR_MAX <= 0xFFFF`; compiled out where
+wchar_t is 32-bit, so Android is unchanged. After it, 𝐇𝐞𝐥𝐥𝐨 reads as "hello"
+through NormalizeStyledLatin in both encodings. `tests/checkEngine.py` checks
+the x64 DLL outside NVDA (64-bit Python).
+
+**Natural voices** (2026-12-04, 64-bit NVDA only, off by default): the
+Android app's graded voices - every kind (Piper, SYSPIN/Rasa letter voices,
+Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
+- `engine/natural.c`, compiled into the x64 DLL with
+  `android/jni/jni/piperPhonemizer.c`: a thin ONNX Runtime binding loaded at
+  run time (LoadLibrary + OrtGetApiBase, opaque tensor handles, `nv_stop` =
+  RunOptionsSetTerminate), the phonemizer (puts the driver's eSpeak voice
+  back), libsonic for speed/pitch/volume and the voice-rate -> player-rate
+  change, and the level/trim helpers. Audio and Pocket's KV cache never pass
+  through Python as numbers; no NumPy.
+- `natural.py`: Python ports of the input building (PiperPhonemes ids and
+  trained spellings, Kitten, TinyVoca, Pocket's tokenizer and stream loop),
+  chunking (`sentence_chunks`, ported from `SentenceChunks`), treble cut (`nv_treble_cut`),
+  SYSPIN lead-in trim (`LEAD_IN = 8` via `durations`), `DEFAULT_SPEAKER`
+  (`af_ZA-google-medium: 7`, `ku_TR-berfin_renas-medium: 1`, `si_LK-google-medium: 1`),
+  levelling to eSpeak's speech RMS (0.15 at NVDA's default
+  volume), and expanded script/alias routing (`_FAMILY_ALIASES`, `LANGUAGE_SCRIPT`,
+  `ALSO_WRITTEN_IN`, `SCRIPT_LANGUAGE`).
+- `naturalRuns.py`: which script and language each part of a text is (the tables
+  above); `naturalCache.py`: the phrase cache. `natural` re-exports both.
+- `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
+  `android/assets/piper`: kept_voices order plus English tiny-voca,
+  preserving `extra_files` and generating `sample_url`; 231 voices in 67 languages;
+  gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
+  content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
+  ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
+  requests (7 MB of 184 MB, SHA-256 pinned). Everything lives in
+  `<NVDA config>/espeakAdvanced`. buildEngine fetches the C API headers the
+  same way.
+- `naturalImport.py` (2026-12-18): imports the same files as Android's `VoiceImport`
+  (archives, configs by content, sherpa-onnx tokens.txt, MMS, tiny-voca, Kitten 2).
+  Reads the model's inputs and metadata from its protobuf, so it needs no ONNX
+  Runtime; raises `LanguageNeeded`, which the panel answers with a list. 19
+  original files imported and spoken on the PC, refusals included.
+- The driver plans each sequence into eSpeak SSML parts (NVDA's own speak(),
+  captured) and natural parts, queued as one `_speak` call so NVDA's stop()
+  drops it; `_Player` holds back eSpeak's idle/done between parts. Natural
+  off, or nothing natural in a sequence: NVDA's own path, unchanged.
+- The on/off switch and language -> voice choices are in
+  `<NVDA config>/espeakAdvanced/settings.json`, set from the panel, NOT a
+  driver setting: NVDA's Voice panel would save its stale copy over the
+  panel's change on OK. `naturalPanel.py` downloads run at module level (the
+  dialog may close; NVDA announces the end); the first download for a
+  language assigns it and turns natural voices on. Listen: installed ->
+  `preview()` (the voice reads the Android `sample_text`); not installed ->
+  the voice's recording (catalog `sample_url`, same URLs as Android's
+  `PiperCatalog.CatalogVoice.sampleUrl`, cached in `samples/`) played by Windows MCI
+  (`mpegvideo`, Windows' default output device, not NVDA's).
+  Voices are not deleted in onUninstall (NVDA runs it on every update).
+- Loading (2026-12-24): voices load on the engine's one loader thread
+  (`Engine.load`, a queue; `first=True` for what speech wants now). `Engine.lock`,
+  like `Store._lock`, is only held for a moment; `Store._files_lock` is held for a whole
+  download, so never take it on NVDA's main or speech thread. Speech waits for a
+  load 1.2 s from when it was asked for (5 s with "Natural voices only"), then
+  eSpeak reads (`NotLoaded`, no rest for the voice); Listen waits as long as it takes.
+  A voice that speaks is never closed under it: `_close` retires it until it ends.
+- Updates: `naturalUpdate.Updater` runs 30 s after the start: `Store.tidy()`, then
+  every voice in `Store.outdated()` (the catalog has other MD5s, or a file is gone) is
+  downloaded again, hourly while that fails. `install()` builds the voice in
+  `incoming/` and swaps the folder, so a failure keeps the old copy; `Engine.reload`
+  then replaces the loaded one. Nothing is written or fetched on secure screens.
+- Robustness: a natural text entry carries eSpeak's SSML for it, made on
+  NVDA's thread at plan time (the fallback when the voice fails; `_ssml`
+  swaps `_engine.speak`, so never call it on the speech thread); the
+  fallback holds eSpeak's done; a failed voice rests 60 s. The
+  "Better pronunciation" setter cancels speech, then takes `_SPEAK_LOCK`
+  (held by `_speakPlan`) before `setParameter`, because changing bit 1
+  reloads dictionaries under the speech thread otherwise. Lone characters
+  (`_isLoneCharacter`: an Indic syllable with vowel signs/virama counts as
+  one) stay with eSpeak.
+- NVDA's built-in eSpeak NG is untouched: private module copies (not in
+  sys.modules), own DLL/data/player/settings; the scratch harness asserts
+  NVDA's `_espeak`/`espeak` modules are identical before, during and after.
+- Android parity (2026-12-09): speaking style (`STYLES`, noise multipliers,
+  VITS only), "Switch natural voices" (`switchLanguages`; off = only the
+  speaking language's natural voice), per-voice speed (`VOICE_SPEEDS`, percent of
+  NVDA's rate) and speaker (`Config.speaker_names`), all in settings.json and the
+  panel; a phrase cache (`naturalCache.PhraseCache`, raw model output of chunks up
+  to 3 s, 16 MB, keyed on voice/speaker/model speed/style/chunk; PC: Amy repeat
+  59 -> 1 ms, Kitten 90 -> 2 ms). Kitten's style pack is read once per voice.
+- Not ported: word timing, number words for letter voices (digits go to
+  eSpeak), Lithuanian.
+- `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
+  counts (`231` voices / `67` languages), `extra_files` byte sizes, download
+  cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
+  13 languages in `dictsource/better/` since 2026-12-23 (Russian is only a word list, `ru-yo.bin`: е typed for ё, `RestoreYo` in dictionary.c) - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
+  reloaded across translators via `ReloadDictionariesForOptions`).
+- `tests/testNaturalLoading.py`: loading, updates, tidying and damaged settings.
+- `tests/runInNvda.py STORE_DIR` runs `nvdaHarness.py` inside the installed NVDA,
+  silently, on a Windows desktop of its own: the user's NVDA keeps running. Do this
+  after every change to the driver, instead of replacing the user's NVDA. It also
+  opens NVDA's own Speech page: NVDA looks a choice setting's values up as
+  `available` + `id.capitalize()` + `s` (`availableAudiooptimizers`), and a wrong name
+  broke NVDA's whole settings window in 1.2.0 and 1.3.0. On the natural voices
+  page each shortcut letter is used once, C and A being NVDA's.
+- `tests/checkNatural.py` installs voices into a scratch folder, speaks each
+kind and compares levels with eSpeak. Download timings, the runs inside a real
+NVDA and what they found are in [docs/nvda-addon.md](#nvda-add-on-measurements-and-history): use 4
+threads, and check `stopped()` before every feed.

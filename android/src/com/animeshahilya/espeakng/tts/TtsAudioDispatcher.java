@@ -13,6 +13,7 @@ import com.animeshahilya.espeakng.text.TextOffsetMap;
 
 import android.speech.tts.SynthesisCallback;
 import android.speech.tts.TextToSpeech;
+import android.util.Log;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -34,6 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * deduplicating audio piping across engines.
  */
 public final class TtsAudioDispatcher {
+    private static final String TAG = "TtsAudioDispatcher";
 
     /**
      * Target sink for synthesized audio and word events.
@@ -70,6 +72,7 @@ public final class TtsAudioDispatcher {
                 try {
                     callback.rangeStart(markerInFrames, start, end);
                 } catch (Throwable ignored) {
+                    // Word positions are a hint; the audio goes on without them.
                 }
             }
 
@@ -97,6 +100,7 @@ public final class TtsAudioDispatcher {
     private final Runnable mOnAbort;
 
     private int mChunkBase = 0;
+    private int[] mPlaces; // see setPlaces
     private long mUnitFrameBase = 0;
     private volatile long mRequestFrames = 0;
     private int mAnchorCodePoint = 0;
@@ -134,6 +138,16 @@ public final class TtsAudioDispatcher {
     public void setChunkContext(int chunkBase, long unitFrameBase) {
         mChunkBase = chunkBase;
         mUnitFrameBase = unitFrameBase;
+        mPlaces = null;
+    }
+
+    /**
+     * For a chunk said in other words than written (kana for kanji): the chunk's
+     * code point behind each code point said, and one entry more for the end.
+     * Null, and after every {@link #setChunkContext}: said as written.
+     */
+    public void setPlaces(int[] places) {
+        mPlaces = places;
     }
 
     public long getRequestFrames() {
@@ -186,7 +200,8 @@ public final class TtsAudioDispatcher {
                     }
                     offset += chunk;
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable e) {
+                Log.w(TAG, "Could not write the closing fade", e);
             }
         }
     }
@@ -293,7 +308,8 @@ public final class TtsAudioDispatcher {
                     if (mOnAbort != null) {
                         try {
                             mOnAbort.run();
-                        } catch (Throwable ignored) {
+                        } catch (Throwable e) {
+                            Log.w(TAG, "Could not stop the engine after a refused write", e);
                         }
                     }
                     return false;
@@ -335,9 +351,21 @@ public final class TtsAudioDispatcher {
         }
 
         // textPosition is 1-based code point in current chunk, re-base with mChunkBase:
-        final int wordStart = Math.max(0, textPosition - 1 + mChunkBase);
+        int first = textPosition - 1;
+        int last = first + Math.max(textLength, 0);
+        final int[] places = mPlaces;
+        if (places != null) {
+            first = places[Math.max(0, Math.min(first, places.length - 1))];
+            // A piece is known by its start only, so a word ends where the next piece starts.
+            int next = Math.max(0, Math.min(last, places.length - 1));
+            while (next < places.length - 1 && places[next] <= first) {
+                next++;
+            }
+            last = places[next];
+        }
+        final int wordStart = Math.max(0, first + mChunkBase);
         int start = codePointToOffset(wordStart);
-        int end = codePointToOffset(wordStart + Math.max(textLength, 0));
+        int end = codePointToOffset(Math.max(wordStart, last + mChunkBase));
         final TextOffsetMap offsetMap = mOffsetMap;
         if (offsetMap != null) {
             start = offsetMap.toPrevious(start);

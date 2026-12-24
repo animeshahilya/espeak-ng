@@ -172,3 +172,63 @@ Upstream #2862, #2863, PRs 2858, 2856, 2851 and #2748, each with a vector in
 before the exact comparison. The old 32-character split gave up on ordinary
 paragraphs with several edits and mapped nearly every word to the end of the
 text (101 of 109 in the test paragraph).
+
+### Digits and numbers (2026-12-24)
+
+- A digit of another script was read only by voices with a `.replace` rule for it;
+  the others skipped the number without a word. `TranslateChar` now turns it into
+  the ASCII digit (`NonAsciiNumber`; N'Ko, Khmer and Mongolian were added).
+- A number whose tens, hundred or thousand word is missing from the dictionary was
+  said without that part: 45 as "five". Its digits are read one by one now
+  (`number_word_missing`, numbers.c), and whole tens (`_40`) serve where `_4X` is
+  not listed.
+- Number words were added to the `*_list` of ab, chr, cop, cv, gn, haw, ht, lb, ps,
+  quc, qya, shn, sjn and uk. Those of gn, haw, ps, qya, quc and shn need a native
+  speaker's check.
+- Checked against the engine before it: of 160 voices only mto, nci and qya read
+  text with ASCII digits otherwise, because they lack number words.
+  `PipelineSnapshotTest` differs from its line with Devanagari digits on (the noise
+  generator carries over).
+
+### Indian English (`en-in`) and voice variants
+
+`espeak-ng-data/lang/gmw/en-in` (added on this fork; upstream espeak-ng ships
+no Indian English voice at all) uses its own `en-in` phoneme table
+(`phsource/ph_english_in`: retroflex `t.`/`d.` stops, monophthongal `eI`/`oU`,
+clear `l`) plus `replace` directives in the voice file: `w`/`v` to the
+labiodental approximant `v#`, dental `t[`/`d[` stops for `T`/`D`, retroflex
+`t.`/`d.` (including the `t2`/`t#`/`d#` allophones `en_rules` emits),
+rhotic `r.`/`r-`, `Z` to `dZ`, `eI`/`oU` to `e:`/`o:`, with `dictrules 1 2 8`
+for syllable-timed rhythm with unreduced full vowels. Keep phonetic tuning
+in these two files (table for phonemes missing from base `en`, `replace`
+rules for remapping) rather than copying a whole phoneme table - an upstream
+attempt at en-IN that did the latter ([espeak-ng#1981](https://github.com/espeak-ng/espeak-ng/pull/1981))
+was closed unmerged and covers less ground than this setup does.
+
+`espeak-ng-data/voices/!v/klatt*` (`klatt`, `klatt2`-`klatt6`) are the
+upstream cascade-parallel formant models, exposed as "Klatt 1"-"Klatt 6" in
+the Klatt category of `VoiceVariantPreference`'s picker
+(`android/src/.../ui/preference/VoiceVariantPreference.java`), each needing a
+matching `variant_klatt_N` string in `res/values/strings.xml` and a
+`VariantData` entry - `VoiceVariantCatalogTest` (see Testing) catches a
+mismatch between the two. The "NVDA" variant category was renamed to
+"Character voices" (`R.string.variant_character`); code comments crediting
+NVDA as the source of specific fixes (control-character stripping, symbol
+expansion, the Sonic-engagement rate cap) stay, since those are provenance
+notes, not user-facing branding.
+
+Klatt 6 is `src/speechPlayer/`, cut down on 2026-12-24 to the one file eSpeak
+uses (vibrato, turbulence, frication and the parallel formants were always
+zero). Its loop runs once per sample: skip work whose result is known, and
+never call `rand()` there without need (Android's takes a lock). Its sums must
+stay as they are, so the sound stays NVDA's. Checked on a Pixel 11 Pro with
+Edward 2's own frames: 2.86 -> 1.71 ms per second of speech, bit for bit the same;
+breathy variants differ only in the order of their random noise.
+
+The Character voices category holds 248 entries (2026-11-14). 79 of them
+were added by `b34f8ab1`, whose commit message calls them "79 Klatt 6 voice
+variants": they are ordinary `voices/!v/` files exposed through new
+`VariantData` entries and `variant_*` strings in
+`android/res/values/donottranslate.xml`. Klatt itself is unchanged at six
+models. Keep the three in sync (voice file, `VariantData`, string); the
+catalog test compares the picker against the shipped `!v/` files.

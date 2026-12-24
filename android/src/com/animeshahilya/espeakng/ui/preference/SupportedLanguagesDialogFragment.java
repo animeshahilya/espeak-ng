@@ -168,6 +168,7 @@ public class SupportedLanguagesDialogFragment extends ButtonDialogFragment {
                     view.performHapticFeedback(
                             android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                 } catch (Exception ignored) {
+                    // The sample plays without the buzz.
                 }
                 playLanguageSample(sampledPreference, item);
                 return true;

@@ -132,6 +132,14 @@ android {
         versionName = "2.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "boolean", "NATURAL_VOICES", naturalVoices.toString()
+        // Where problem reports go (util/ProblemReporter): "problems.url" in local.properties, which is
+        // not in git. Without it, as in anyone else's build, the app has no reports and no switch.
+        def localProperties = new Properties()
+        def localPropertiesFile = rootProject.file("local.properties")
+        if (localPropertiesFile.exists()) {
+            localPropertiesFile.withInputStream { localProperties.load(it) }
+        }
+        buildConfigField "String", "PROBLEMS_URL", "\"${localProperties.getProperty('problems.url', '')}\""
         // ImportVoiceActivity: the lite APK offers no "open with" for voice archives.
         manifestPlaceholders = [naturalVoices: naturalVoices.toString()]
 
@@ -445,5 +453,13 @@ tasks.matching { it.name == 'packageRelease' }.configureEach {
 if (lite) {
     base {
         archivesName = 'espeak-lite'
+    }
+}
+
+// Both variants' native builds copy the compiled data into build/generated/espeak-ng-data:
+// side by side, after a dictionary change, one failed with "Error copying directory".
+tasks.configureEach { task ->
+    if (task.name.startsWith('buildCMakeDebug')) {
+        task.mustRunAfter(tasks.matching { it.name.startsWith('buildCMakeRel') })
     }
 }

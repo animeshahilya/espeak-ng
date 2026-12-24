@@ -183,6 +183,8 @@
   <string name="setting_restore_summary">From a backup file</string>
   <string name="setting_export_log">Export activity log</string>
   <string name="setting_export_log_summary">Share a log for troubleshooting</string>
+  <string name="setting_problem_reports">Send anonymous problem reports</string>
+  <string name="setting_problem_reports_summary">When the app fails, sends where in its code it failed, the app and Android versions and the phone model. Never what was read.</string>
   <string name="export_log_collecting">Collecting log…</string>
   <string name="dict_import_started">Importing dictionary…</string>
   <string name="dict_import_none">No rules found in that file. Use an NVDA dictionary (.dic), a list of word=replacement lines, or a file exported from this app.</string>
@@ -345,6 +347,11 @@
   <string name="setting_smooth_harmonics">Smoother sound</string>
   <string name="setting_better_pronunciation">Better pronunciation</string>
   <string name="setting_better_pronunciation_summary">Newer word fixes for 13 languages. Off reads exactly like NVDA.</string>
+  <string name="setting_read_kanji">Read Japanese kanji</string>
+  <string name="setting_read_kanji_summary">eSpeak reads Japanese words instead of saying \"Chinese letter\". Downloads a 14 MB dictionary.</string>
+  <string name="kanji_downloading">Downloading the Japanese dictionary</string>
+  <string name="kanji_ready">Japanese kanji are now read</string>
+  <string name="kanji_failed">The Japanese dictionary could not be downloaded. It will be tried again later.</string>
   <string name="setting_smooth_harmonics_summary">Softer, less buzzy eSpeak voice. Off sounds exactly like NVDA.</string>
   <string name="setting_phrase_pauses">Pauses in long sentences</string>
   <string name="setting_phrase_pauses_summary">A short pause before \"and\" or \"because\" when there are no commas. English and Hindi.</string>
@@ -359,33 +366,15 @@
 
   <!-- Customization: Intonation style -->
   <string name="setting_intonation_style">Intonation</string>
-  <string-array name="intonation_style_entries">
-    <item>Natural</item>
-    <item>Natural, clearer questions</item>
-    <item>Flat, clearer when fast</item>
-    <item>Flat, clearer questions</item>
-    <item>Expressive</item>
-    <item>Expressive, clearer questions</item>
-  </string-array>
-  <string-array name="intonation_style_values">
-    <item>natural</item>
-    <item>natural_questions</item>
-    <item>flat</item>
-    <item>flat_questions</item>
-    <item>expressive</item>
-    <item>expressive_questions</item>
-  </string-array>
+  <string name="intonation_natural">Natural</string>
+  <string name="intonation_natural_questions">Natural, clearer questions</string>
+  <string name="intonation_flat">Flat, clearer when fast</string>
+  <string name="intonation_flat_questions">Flat, clearer questions</string>
+  <string name="intonation_expressive">Expressive</string>
+  <string name="intonation_expressive_questions">Expressive, clearer questions</string>
 
   <!-- Customization: Capital letter announcement scope -->
   <string name="setting_capitals_scope">Announce capitals when</string>
-  <string-array name="capitals_scope_entries">
-    <item>When moving by character</item>
-    <item>Always</item>
-  </string-array>
-  <string-array name="capitals_scope_values">
-    <item>char_only</item>
-    <item>all</item>
-  </string-array>
 
   <!-- Customization: Web address simplification -->
   <string name="setting_simplify_urls">Shorten web addresses</string>
@@ -589,7 +578,7 @@
   </plurals>
   <string name="piper_quality_imported">Imported</string>
   <string name="setting_piper_import">Import natural voices</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 files. You can pick several voices at once.</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 or Pocket TTS files. You can pick several voices at once.</string>
   <string name="piper_import_started">Importing…</string>
   <string name="piper_import_done">%1$s imported for %2$s</string>
   <string name="piper_import_done_several">%1$d voices imported:</string>
@@ -600,8 +589,11 @@
   <string name="piper_import_only_config">This is only the voice\'s settings file. Pick its .onnx file together with it.</string>
   <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import natural voices.</string>
   <string name="piper_import_several">These files hold more than one voice, and the app cannot tell which files belong together. Import them one voice at a time.</string>
-  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices can.</string>
+  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices can.</string>
   <string name="piper_import_kitten_voices">A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together.</string>
+  <string name="piper_import_missing_file">The voice needs %1$s beside its model. Pick both files together.</string>
+  <string name="piper_import_pocket_other">This is not a voice for the Pocket model this app uses. Export it with Pocket TTS for the model %1$s.</string>
+  <string name="piper_import_pocket_download">Could not download the Pocket model this voice speaks with (about 20 MB). Check your internet connection and try again.</string>
   <string name="piper_import_tiny_voca_note">Voices of this kind can say some words wrong, because each maker writes sounds differently.</string>
   <string name="piper_import_speakers_note">It has %1$d voices. Choose one under Speaker in this voice\'s settings.</string>
   <string name="piper_import_title">Import a natural voice?</string>
@@ -609,7 +601,7 @@
   <string name="piper_import_open_settings">Open settings</string>
   <string name="piper_import_turn_on">Turn on Natural voices to hear it.</string>
   <string name="piper_import_share_label">Import as natural voice</string>
-  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca and Kitten TTS 2 voices are.</string>
+  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices are.</string>
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
   <string name="piper_import_result_title">Import natural voices</string>

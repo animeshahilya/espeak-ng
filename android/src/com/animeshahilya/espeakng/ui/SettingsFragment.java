@@ -25,6 +25,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -58,6 +59,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class SettingsFragment extends PreferenceFragmentCompat {
+    private static final String TAG = "SettingsFragment";
     private static final String DIALOG_FRAGMENT_TAG =
             "androidx.preference.PreferenceFragment.DIALOG";
 
@@ -289,7 +291,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     } else {
                         focusFirstRow();
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not move TalkBack focus", e);
                 }
             }
         };
@@ -364,7 +367,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                                 android.view.accessibility.AccessibilityNodeInfo
                                         .ACTION_ACCESSIBILITY_FOCUS, null);
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not move TalkBack focus", e);
                 }
             }
         });
@@ -433,7 +437,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     } else if (attempts[0]++ < 5) {
                         recycler.postDelayed(this, 60);
                     }
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not move TalkBack focus", e);
                 }
             }
         };

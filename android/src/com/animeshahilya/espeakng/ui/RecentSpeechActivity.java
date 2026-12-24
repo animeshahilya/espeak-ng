@@ -23,6 +23,7 @@ import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.speech.tts.TextToSpeech;
 import android.text.format.DateUtils;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -41,6 +42,7 @@ import java.util.List;
  * not itself kept ({@link AppCards#callerPackage}).
  */
 public class RecentSpeechActivity extends AppCompatActivity {
+    private static final String TAG = "RecentSpeechActivity";
     private static final float SLOW_RATE = 0.6f;
     private static final int MAX_SPELLED = 300;
     private static final int LABEL_CHARS = 160;
@@ -150,7 +152,8 @@ public class RecentSpeechActivity extends AppCompatActivity {
                     SettingsDialogs.focusForTalkBack(row);
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Could not move TalkBack focus", e);
         }
     }
 

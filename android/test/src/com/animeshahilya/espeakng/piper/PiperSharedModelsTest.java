@@ -30,17 +30,17 @@ public class PiperSharedModelsTest {
         final File from = new File(tmp.getRoot(), "a.onnx");
         Files.write(from.toPath(), "model-bytes".getBytes(StandardCharsets.UTF_8));
         final File to = new File(tmp.getRoot(), "sub/b.onnx");
-        assertTrue(PiperDownloads.linkOrCopy(from, to));
+        assertTrue(SharedModels.linkOrCopy(from, to));
         assertArrayEquals(Files.readAllBytes(from.toPath()), Files.readAllBytes(to.toPath()));
         // Linking onto an existing file replaces it.
         Files.write(to.toPath(), "stale".getBytes(StandardCharsets.UTF_8));
-        assertTrue(PiperDownloads.linkOrCopy(from, to));
+        assertTrue(SharedModels.linkOrCopy(from, to));
         assertArrayEquals(Files.readAllBytes(from.toPath()), Files.readAllBytes(to.toPath()));
     }
 
     @Test
     public void linkOrCopyFailsCleanlyForMissingSource() throws Exception {
-        assertFalse(PiperDownloads.linkOrCopy(
+        assertFalse(SharedModels.linkOrCopy(
                 new File(tmp.getRoot(), "nope.onnx"),
                 new File(tmp.getRoot(), "out.onnx")));
     }
@@ -49,8 +49,8 @@ public class PiperSharedModelsTest {
     public void sameFileComparesCanonicalPaths() throws Exception {
         final File a = new File(tmp.getRoot(), "a.onnx");
         Files.write(a.toPath(), new byte[]{1});
-        assertTrue(PiperDownloads.sameFile(a, new File(tmp.getRoot(), "sub/../a.onnx")));
-        assertFalse(PiperDownloads.sameFile(a, new File(tmp.getRoot(), "b.onnx")));
+        assertTrue(SharedModels.sameFile(a, new File(tmp.getRoot(), "sub/../a.onnx")));
+        assertFalse(SharedModels.sameFile(a, new File(tmp.getRoot(), "b.onnx")));
     }
 
     @Test
@@ -64,14 +64,14 @@ public class PiperSharedModelsTest {
         try {
             Files.createLink(b.toPath(), a.toPath());
             // Hard links have different canonical paths but sameFile resolves to the same underlying file
-            assertTrue(PiperDownloads.sameFile(a, b));
-            assertTrue(PiperDownloads.sameFile(b, a));
+            assertTrue(SharedModels.sameFile(a, b));
+            assertTrue(SharedModels.sameFile(b, a));
         } catch (UnsupportedOperationException | java.io.IOException ignored) {
             // OS or filesystem doesn't support hard links in tmp
         }
         final File different = new File(dirB, "other.onnx");
         Files.write(different.toPath(), new byte[]{1, 2, 3});
-        assertFalse(PiperDownloads.sameFile(a, different));
+        assertFalse(SharedModels.sameFile(a, different));
     }
 
     @Test
@@ -98,7 +98,7 @@ public class PiperSharedModelsTest {
         final File beingWritten = new File(sharedDir, "other.onnx.tmp");
         Files.write(beingWritten.toPath(), new byte[]{6});
 
-        PiperDownloads.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep));
+        SharedModels.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep));
 
         assertTrue(keepOnnx.isFile());
         assertTrue(keepEnc.isFile());
@@ -116,7 +116,7 @@ public class PiperSharedModelsTest {
         Files.write(older.toPath(), new byte[]{7});
         Files.write(newer.toPath(), new byte[]{8});
         Files.write(lone.toPath(), new byte[]{9});
-        PiperDownloads.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep), "1.20.0");
+        SharedModels.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep), "1.20.0");
         assertFalse(older.exists());
         assertFalse(newer.exists());
         assertTrue(keepEnc.isFile());
@@ -136,7 +136,7 @@ public class PiperSharedModelsTest {
         for (String n : names) {
             Files.write(new File(voice, n).toPath(), new byte[]{1});
         }
-        PiperDownloads.collectVoiceGarbage(voice, "1.30.0");
+        SharedModels.collectVoiceGarbage(voice, "1.30.0");
         assertFalse(new File(voice, "model.1.29.0.enc.ort").exists());
         assertFalse(new File(voice, "model.1.29.0.npuenc.6739950.ctx.onnx").exists());
         assertTrue(new File(voice, "model.1.29.0.dec.ort").isFile());
@@ -146,7 +146,7 @@ public class PiperSharedModelsTest {
         assertTrue(new File(voice, "npuenc.onnx").isFile());
         // Runtime not loaded yet: nothing is judged superseded.
         Files.write(new File(voice, "model.1.29.0.enc.ort").toPath(), new byte[]{1});
-        PiperDownloads.collectVoiceGarbage(voice, null);
+        SharedModels.collectVoiceGarbage(voice, null);
         assertTrue(new File(voice, "model.1.29.0.enc.ort").isFile());
     }
 }

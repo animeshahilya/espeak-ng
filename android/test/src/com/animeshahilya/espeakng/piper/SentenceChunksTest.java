@@ -91,10 +91,10 @@ public class SentenceChunksTest {
     @Test
     public void pocketDownloadSizeCountsOnlyWhatThePhoneLacks() throws Exception {
         final String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperDownloads.POCKET_CATALOG_ASSET)), StandardCharsets.UTF_8);
-        final List<PiperDownloads.CatalogVoice> all = PiperDownloads.parseCatalog(json, true);
+                java.nio.file.Paths.get("assets", PiperCatalog.POCKET_CATALOG_ASSET)), StandardCharsets.UTF_8);
+        final List<PiperCatalog.CatalogVoice> all = PiperCatalog.parseCatalog(json, true);
         assertEquals(21, all.size());
-        final PiperDownloads.CatalogVoice v = all.get(0);
+        final PiperCatalog.CatalogVoice v = all.get(0);
         assertEquals(Pocket.FILES.size(), v.extraFiles.size());
         final long first = v.downloadBytes(new java.util.HashMap<>());
         // Flow model, decoder, tokenizer, metadata and the voice state: about 22 MB.

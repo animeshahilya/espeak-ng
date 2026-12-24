@@ -304,6 +304,12 @@
             android:summary="@string/setting_better_pronunciation_summary"
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="espeak_read_kanji"
+            android:title="@string/setting_read_kanji"
+            android:summary="@string/setting_read_kanji_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
       <com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory
           android:title="@string/category_reading_modes"
@@ -679,6 +685,12 @@
         <Preference
             android:key="action_check_updates"
             android:title="@string/update_check_title"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="send_problem_reports"
+            android:title="@string/setting_problem_reports"
+            android:summary="@string/setting_problem_reports_summary"
+            android:defaultValue="true"
             app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>

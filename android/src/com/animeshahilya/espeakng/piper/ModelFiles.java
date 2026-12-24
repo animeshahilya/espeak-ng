@@ -258,7 +258,7 @@ public final class ModelFiles {
      * deleting that voice left every other voice's link dangling.
      */
     private static void share(File built, File shared) {
-        if (built.renameTo(shared) && !PiperDownloads.linkOrCopy(shared, built)) {
+        if (built.renameTo(shared) && !SharedModels.linkOrCopy(shared, built)) {
             shared.renameTo(built); // keep this voice working without a share
         }
     }

@@ -79,7 +79,7 @@ public final class LanguageLabels {
             new java.util.HashMap<String, String>();
 
     public static String getVoiceLabel(Voice voice) {
-        final String cacheKey = voice.name + '' + Locale.getDefault().toLanguageTag();
+        final String cacheKey = voice.name + '\u0001' + Locale.getDefault().toLanguageTag();
         synchronized (LanguageLabels.class) {
             final String hit = sLabelCache.get(cacheKey);
             if (hit != null) {

@@ -189,7 +189,7 @@ final class Pocket implements Closeable {
      * Where a graph's optimized copy goes: beside the real file, which for an installed voice is
      * the shared store's {@code <md5>.onnx}, so {@code <md5>.<runtime version>.ort} - one copy
      * for every Pocket voice, kept by the store's collection while the model is, and dropped for
-     * the next runtime version's copy (PiperDownloads.collectSharedGarbage). Null when the name
+     * the next runtime version's copy (SharedModels.collectSharedGarbage). Null when the name
      * is not an .onnx one.
      */
     static File optimizedCopy(File model) {
@@ -459,6 +459,38 @@ final class Pocket implements Closeable {
             }
             return new Voice(cache, (int) (count / perPosition));
         }
+    }
+
+    /** Digits of other scripts as 0-9, one for one: Pocket knows no others and passed over them. */
+    static String asciiDigits(String text) {
+        StringBuilder out = null;
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (c > 0x7f && Character.isDigit(c)) {
+                if (out == null) {
+                    out = new StringBuilder(text);
+                }
+                out.setCharAt(i, (char) ('0' + Character.digit(c, 10)));
+            }
+        }
+        return out != null ? out.toString() : text;
+    }
+
+    /** The nearest float16, ties to even, as numpy's. */
+    static short floatToHalf(float f) {
+        final int bits = Float.floatToRawIntBits(f);
+        final int sign = (bits >>> 16) & 0x8000;
+        final int magnitude = bits & 0x7fffffff;
+        if (magnitude >= 0x477ff000) { // rounds past 65504, or no number
+            return (short) (sign | (magnitude > 0x7f800000 ? 0x7e00 : 0x7c00));
+        }
+        if (magnitude < 0x38800000) { // subnormal: steps of 2^-24
+            return (short) (sign | (int) Math.rint(Math.abs((double) f) * (1 << 24)));
+        }
+        final int value = magnitude - 0x38000000;
+        final int half = value >>> 13;
+        final int rest = value & 0x1fff;
+        return (short) (sign | (half + (rest > 0x1000 || rest == 0x1000 && (half & 1) != 0 ? 1 : 0)));
     }
 
     static float halfToFloat(short h) {

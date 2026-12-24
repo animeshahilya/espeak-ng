@@ -27,6 +27,13 @@ char *japanese_phonemize(const void *japanese, const char *text_utf8);
 
 void japanese_close(void *japanese);
 
+/* Japanese text as kana for eSpeak's own Japanese voice, which has no kanji:
+ * pieces of "<place>\x1F<text>\x1E", the place being the code point of the
+ * text the piece stands for. Kana, a space after each phrase; Latin words,
+ * marks and what the dictionary lacks stay as written. Uses no eSpeak state.
+ * malloc'd; NULL when the dictionary cannot be read. */
+char *japanese_kana(const char *dictionary, const char *text_utf8);
+
 /* piper_phonemize, or for an absolute path in place of an eSpeak voice the
  * dictionary there, open for this call only (mapped, not read: ~0.1 ms). */
 char *natural_phonemize(const char *reader, const char *text_utf8, int tie);

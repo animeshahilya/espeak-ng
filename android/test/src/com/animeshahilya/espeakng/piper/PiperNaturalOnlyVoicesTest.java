@@ -3,7 +3,7 @@ package com.animeshahilya.espeakng.piper;
 import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.text.LanguageRuns;
-import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.LanguageTags;
 
 import android.content.SharedPreferences;
 
@@ -59,7 +59,7 @@ public class PiperNaturalOnlyVoicesTest {
         assertEquals("hne", hne.locale.getISO3Language());
         assertEquals("IN", hne.locale.getCountry());
         assertEquals("inc/hi", hne.identifier);
-        assertEquals("hi", TextPreprocessor.languageTag(hne));
+        assertEquals("hi", LanguageTags.languageTag(hne));
         assertEquals("hne", PiperVoiceStore.languageKey(hne.locale));
         assertEquals("san", PiperVoiceStore.languageKey(voices.get(1).locale));
     }

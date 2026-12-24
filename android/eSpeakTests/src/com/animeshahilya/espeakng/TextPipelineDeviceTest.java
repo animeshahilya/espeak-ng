@@ -24,6 +24,9 @@ import com.animeshahilya.espeakng.text.NvdaEmoji;
 import com.animeshahilya.espeakng.text.NvdaSymbolProcessor;
 import com.animeshahilya.espeakng.text.PhrasePauses;
 import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.Spelling;
+import com.animeshahilya.espeakng.text.LanguageTags;
+import com.animeshahilya.espeakng.text.EmojiText;
 import com.animeshahilya.espeakng.text.UserDictionary;
 import com.animeshahilya.espeakng.tts.AudioOptimizer;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
@@ -53,12 +56,12 @@ public class TextPipelineDeviceTest {
     /** English-text extras reach English and non-Latin voices, never Latin ones like French. */
     @Test
     public void testReadsEnglishText() {
-        assertThat(TextPreprocessor.readsEnglishText("en-us"), is(true));
-        assertThat(TextPreprocessor.readsEnglishText("en-in"), is(true));
-        assertThat(TextPreprocessor.readsEnglishText("hi"), is(true));
-        assertThat(TextPreprocessor.readsEnglishText("ru"), is(true));
-        assertThat(TextPreprocessor.readsEnglishText("fr-fr"), is(false));
-        assertThat(TextPreprocessor.readsEnglishText("de"), is(false));
+        assertThat(LanguageTags.readsEnglishText("en-us"), is(true));
+        assertThat(LanguageTags.readsEnglishText("en-in"), is(true));
+        assertThat(LanguageTags.readsEnglishText("hi"), is(true));
+        assertThat(LanguageTags.readsEnglishText("ru"), is(true));
+        assertThat(LanguageTags.readsEnglishText("fr-fr"), is(false));
+        assertThat(LanguageTags.readsEnglishText("de"), is(false));
     }
 
     @Test
@@ -144,35 +147,35 @@ public class TextPipelineDeviceTest {
         // Flag pairs use \\u escapes (raw RI chars have been mangled by
         // tooling before); other emoji are literals with codepoints noted.
         String flag = "\uD83C\uDDEE\uD83C\uDDF3"; // U+1F1EE U+1F1F3
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(flag), is("flag India"));
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements("Go " + flag + "!"), is("Go flag India !"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(flag), is("flag India"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements("Go " + flag + "!"), is("Go flag India !"));
 
         // Two flags name *between* pairs, never within one.
         String fr = "\uD83C\uDDEB\uD83C\uDDF7"; // U+1F1EB U+1F1F7
         String de = "\uD83C\uDDE9\uD83C\uDDEA"; // U+1F1E9 U+1F1EA
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(fr + de), is("flag France flag Germany"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(fr + de), is("flag France flag Germany"));
 
         // Adjacent plain emoji each get their name; ZWJ families, skin tones
         // and VS16 sequences resolve to a single name.
         String tears = "😂"; // U+1F602
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(tears + tears),
+        assertThat(EmojiText.clarifyEmojiAnnouncements(tears + tears),
                 is("face with tears of joy face with tears of joy"));
         String family = "👨‍👩‍👧"; // U+1F468 U+200D U+1F469 U+200D U+1F467
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(family), is("family man, woman, girl"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(family), is("family man, woman, girl"));
         String toned = "👍🏽"; // U+1F44D U+1F3FD
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(toned), is("thumbs up medium skin tone"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(toned), is("thumbs up medium skin tone"));
         String heart = "❤️"; // U+2764 U+FE0F
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements(heart), is("red heart"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(heart), is("red heart"));
 
         // Abutting text is padded with spaces, as NVDA pads a replacement.
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements("a⏯b"), is("a play or pause button b"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements("a⏯b"), is("a play or pause button b"));
 
         // A ZWJ pulls in whatever follows it even when that codepoint is not
         // emoji on its own: U+1F642 U+200D U+2194 is the single "head shaking
         // horizontally" emoji, and cutting the arrow off would announce two
         // wrong symbols instead (same failure mode as split flags).
         String shaking = "🙂‍↔";
-        assertThat(TextPreprocessor.clarifyEmojiAnnouncements("a" + shaking + "b"),
+        assertThat(EmojiText.clarifyEmojiAnnouncements("a" + shaking + "b"),
                 is("a head shaking horizontally b"));
     }
 
@@ -200,24 +203,24 @@ public class TextPipelineDeviceTest {
     @Test
     public void testCondenseRepeatedEmojisCountMode() {
         // Simple repeating emoji run
-        String counted = TextPreprocessor.condenseRepeatedEmojis("So funny 😂😂😂😂😂!");
+        String counted = EmojiText.condenseRepeatedEmojis("So funny 😂😂😂😂😂!");
         assertThat(counted, containsString("😂, 5 times"));
         assertThat(counted, not(containsString("😂😂")));
 
         // Whitespace-separated repeating emoji run
-        String spaced = TextPreprocessor.condenseRepeatedEmojis("Fire 🔥 🔥 🔥 🔥 🔥 here");
+        String spaced = EmojiText.condenseRepeatedEmojis("Fire 🔥 🔥 🔥 🔥 🔥 here");
         assertThat(spaced, containsString("🔥, 5 times"));
 
         // Repeating emoji with skin tones
-        String toned = TextPreprocessor.condenseRepeatedEmojis("Nice 👍🏽👍🏽👍🏽👍🏽");
+        String toned = EmojiText.condenseRepeatedEmojis("Nice 👍🏽👍🏽👍🏽👍🏽");
         assertThat(toned, containsString("👍🏽, 4 times"));
 
         // 3 emojis trigger repeat collapsing
-        String three = TextPreprocessor.condenseRepeatedEmojis("Three 😂😂😂 end");
+        String three = EmojiText.condenseRepeatedEmojis("Three 😂😂😂 end");
         assertThat(three, containsString("😂, 3 times"));
 
         // 2 emojis are below the repeat threshold (threshold is 3)
-        String justTwo = TextPreprocessor.condenseRepeatedEmojis("Pair 😂 😂 ok");
+        String justTwo = EmojiText.condenseRepeatedEmojis("Pair 😂 😂 ok");
         assertThat(justTwo, containsString("Pair 😂 😂 ok"));
     }
 
@@ -322,8 +325,8 @@ public class TextPipelineDeviceTest {
         assertThat(NumberReading.readMoney("echo $HOME", true), is("echo $HOME"));
         // Left for the Indian pass when it owns rupee amounts.
         assertThat(NumberReading.readMoney("₹250", false), is("₹250"));
-        assertThat(TextPreprocessor.isEnglish("en-US"), is(true));
-        assertThat(TextPreprocessor.isEnglish("hi"), is(false));
+        assertThat(LanguageTags.isEnglish("en-US"), is(true));
+        assertThat(LanguageTags.isEnglish("hi"), is(false));
     }
 
     /** Opt-in code reading: only numbers near a code word, never money or quantities. */
@@ -356,12 +359,12 @@ public class TextPipelineDeviceTest {
         assertThat(NumberReading.englishNumbersInEnglishText("У меня 25 яблок"), is("У меня 25 яблок"));
         assertThat(NumberReading.englishNumbersInEnglishText("1,00,000 people"), is("one hundred thousand people"));
         // Which voices need it: Latin-script languages read Latin words as their own.
-        assertThat(TextPreprocessor.isLatinScript("hi"), is(false));
-        assertThat(TextPreprocessor.isLatinScript("ur"), is(false));
-        assertThat(TextPreprocessor.isLatinScript("ru"), is(false));
-        assertThat(TextPreprocessor.isLatinScript("ar"), is(false));
-        assertThat(TextPreprocessor.isLatinScript("fr"), is(true));
-        assertThat(TextPreprocessor.isLatinScript("en-in"), is(true));
+        assertThat(LanguageTags.isLatinScript("hi"), is(false));
+        assertThat(LanguageTags.isLatinScript("ur"), is(false));
+        assertThat(LanguageTags.isLatinScript("ru"), is(false));
+        assertThat(LanguageTags.isLatinScript("ar"), is(false));
+        assertThat(LanguageTags.isLatinScript("fr"), is(true));
+        assertThat(LanguageTags.isLatinScript("en-in"), is(true));
     }
 
     /** Opt-in punctuation sounds: only symbols the level would name become markers. */
@@ -409,9 +412,9 @@ public class TextPipelineDeviceTest {
     /** Phonetic letters on character navigation: Devanagari letters get the primer word. */
     @Test
     public void testDevanagariLetterWords() {
-        assertThat(TextPreprocessor.expandNatoSpelling("क"), is("क से कबूतर"));
-        assertThat(TextPreprocessor.expandNatoSpelling("ह"), is("ह से हल"));
-        assertThat(TextPreprocessor.expandNatoSpelling("b"), is("b, Bravo"));
+        assertThat(Spelling.expandNatoSpelling("क"), is("क से कबूतर"));
+        assertThat(Spelling.expandNatoSpelling("ह"), is("ह से हल"));
+        assertThat(Spelling.expandNatoSpelling("b"), is("b, Bravo"));
     }
 
     /** Beta Hinglish reading: Hindi sentences in Latin letters become Devanagari, English stays. */

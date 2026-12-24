@@ -30,15 +30,15 @@ public class NvdaCharacterDescriptionsTest {
 
     @Test
     public void lettersUseTheVoicesLanguage() {
-        assertEquals("b, Bravo", TextPreprocessor.expandNatoSpelling("b", "en-us"));
-        assertEquals("b, Berlin", TextPreprocessor.expandNatoSpelling("b", "de"));
+        assertEquals("b, Bravo", Spelling.expandNatoSpelling("b", "en-us"));
+        assertEquals("b, Berlin", Spelling.expandNatoSpelling("b", "de"));
         // Upper case looks up the lower-case entry, as NVDA does.
-        assertEquals("B, Berlin", TextPreprocessor.expandNatoSpelling("B", "de-at"));
-        assertEquals("б, Борис", TextPreprocessor.expandNatoSpelling("б", "ru"));
+        assertEquals("B, Berlin", Spelling.expandNatoSpelling("B", "de-at"));
+        assertEquals("б, Борис", Spelling.expandNatoSpelling("б", "ru"));
         // NVDA ships this one as Windows-1252; read as UTF-8 it said "C�sar".
-        assertEquals("c, Cäsar", TextPreprocessor.expandNatoSpelling("c", "de-ch"));
+        assertEquals("c, Cäsar", Spelling.expandNatoSpelling("c", "de-ch"));
         // A language without a file of its own uses English.
-        assertEquals("b, Bravo", TextPreprocessor.expandNatoSpelling("b", "xx"));
+        assertEquals("b, Bravo", Spelling.expandNatoSpelling("b", "xx"));
     }
 
     /** Every loader reads data/ as UTF-8 (BundledData.reader); a stray encoding garbles silently. */
@@ -58,26 +58,26 @@ public class NvdaCharacterDescriptionsTest {
 
     @Test
     public void chineseCharactersGetExampleWords() {
-        final String out = TextPreprocessor.expandNatoSpelling("一", "zh-cn");
+        final String out = Spelling.expandNatoSpelling("一", "zh-cn");
         assertTrue(out, out.startsWith("一, ") && out.length() > 4);
         assertNotNull(NvdaCharacterDescriptions.get("cmn", "一"));
     }
 
     @Test
     public void hindiPrimerWordsStayFirst() {
-        assertEquals("क से कबूतर", TextPreprocessor.expandNatoSpelling("क", "hi"));
+        assertEquals("क से कबूतर", Spelling.expandNatoSpelling("क", "hi"));
     }
 
     @Test
     public void alwaysModeSpellsLettersButNotCjkText() {
-        assertEquals("Aachen Berlin", TextPreprocessor.expandPhoneticMode("ab", "de"));
-        assertEquals("一二三", TextPreprocessor.expandPhoneticMode("一二三", "zh-cn"));
+        assertEquals("Aachen Berlin", Spelling.expandPhoneticMode("ab", "de"));
+        assertEquals("一二三", Spelling.expandPhoneticMode("一二三", "zh-cn"));
     }
 
     @Test
     public void withoutFilesNatoStillWorks() {
         NvdaCharacterDescriptions.setDataSource(null);
-        assertEquals("b, Bravo", TextPreprocessor.expandNatoSpelling("b", "de"));
-        assertEquals("Alfa Bravo", TextPreprocessor.expandPhoneticMode("ab", "de"));
+        assertEquals("b, Bravo", Spelling.expandNatoSpelling("b", "de"));
+        assertEquals("Alfa Bravo", Spelling.expandPhoneticMode("ab", "de"));
     }
 }

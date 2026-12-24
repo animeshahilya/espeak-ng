@@ -16,7 +16,8 @@
 
 package com.animeshahilya.espeakng;
 
-import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.LanguageTags;
+import com.animeshahilya.espeakng.text.IndianText;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
@@ -102,99 +103,99 @@ public class IndianFeaturesDeviceTest {
     @Test
     public void testPreprocessIndianText_CurrencyAndCommas() {
         // Indian Rupee currency normalization with lakh verbalization
-        String res1 = TextPreprocessor.preprocessIndianText("Paid ₹1,50,000 for service");
+        String res1 = IndianText.preprocessIndianText("Paid ₹1,50,000 for service");
         assertThat(res1, containsString("1 lakh 50000 rupees"));
 
-        String res2 = TextPreprocessor.preprocessIndianText("Total is Rs. 25,000 only");
+        String res2 = IndianText.preprocessIndianText("Total is Rs. 25,000 only");
         assertThat(res2, containsString("25000 rupees"));
 
         // Indian comma grouping verbalization
-        String res3 = TextPreprocessor.preprocessIndianText("Population count 12,34,567 registered");
+        String res3 = IndianText.preprocessIndianText("Population count 12,34,567 registered");
         assertThat(res3, containsString("12 lakh 34567"));
 
         // Paise for decimal rupee amounts
-        assertThat(TextPreprocessor.preprocessIndianText("Paid ₹10.50 only"),
+        assertThat(IndianText.preprocessIndianText("Paid ₹10.50 only"),
                 containsString("10 rupees 50 paise"));
-        assertThat(TextPreprocessor.preprocessIndianText("Paid ₹10.00 only"),
+        assertThat(IndianText.preprocessIndianText("Paid ₹10.00 only"),
                 containsString("10 rupees"));
     }
 
     @Test
     public void testPreprocessIndianText_HindiDevanagariUnits() {
         // Devanagari-script voices get native units, not Latin transliterations.
-        String res1 = TextPreprocessor.preprocessIndianText("कुल राशि ₹1,50,000 प्राप्त हुई।", "hi");
+        String res1 = IndianText.preprocessIndianText("कुल राशि ₹1,50,000 प्राप्त हुई।", "hi");
         assertThat(res1, containsString("1 लाख 50000 रुपये"));
 
-        assertThat(TextPreprocessor.preprocessIndianText("₹10.50", "hi"), is("10 रुपये 50 पैसे"));
-        assertThat(TextPreprocessor.preprocessIndianText("Population 12,34,567", "hi"),
+        assertThat(IndianText.preprocessIndianText("₹10.50", "hi"), is("10 रुपये 50 पैसे"));
+        assertThat(IndianText.preprocessIndianText("Population 12,34,567", "hi"),
                 containsString("12 लाख 34567"));
-        assertThat(TextPreprocessor.preprocessIndianText("Budget of 5L allocated", "hi"),
+        assertThat(IndianText.preprocessIndianText("Budget of 5L allocated", "hi"),
                 containsString("5 लाख"));
-        assertThat(TextPreprocessor.preprocessIndianText("Turnover 2cr expected", "hi"),
+        assertThat(IndianText.preprocessIndianText("Turnover 2cr expected", "hi"),
                 containsString("2 करोड़"));
-        assertThat(TextPreprocessor.preprocessIndianText("Salary is 50k", "hi"),
+        assertThat(IndianText.preprocessIndianText("Salary is 50k", "hi"),
                 containsString("50 हज़ार"));
 
         // Marathi shares the Devanagari units; English keeps Latin ones.
-        assertThat(TextPreprocessor.preprocessIndianText("₹1,00,000", "mr"), is("1 लाख रुपये"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹1,00,000", "en-in"), is("1 lakh rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹1,00,000", ""), is("1 lakh rupees"));
+        assertThat(IndianText.preprocessIndianText("₹1,00,000", "mr"), is("1 लाख रुपये"));
+        assertThat(IndianText.preprocessIndianText("₹1,00,000", "en-in"), is("1 lakh rupees"));
+        assertThat(IndianText.preprocessIndianText("₹1,00,000", ""), is("1 lakh rupees"));
 
         // Space after rupee symbol, trailing /- marks, and Re. abbreviation
-        assertThat(TextPreprocessor.preprocessIndianText("₹ 500", "en-in"), is("500 rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("Rs. 500/-", "en-in"), is("500 rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("Rs 500/=", "en-in"), is("500 rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("Re. 1", "en-in"), is("1 rupee"));
-        assertThat(TextPreprocessor.preprocessIndianText("Re. 1/-", "en-in"), is("1 rupee"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹1", "en-in"), is("1 rupee"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹1", "hi"), is("1 रुपया"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹0.50", "en-in"), is("50 paise"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹0.01", "en-in"), is("1 paisa"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹0.01", "hi"), is("1 पैसा"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹10.5", "en-in"), is("10 rupees 50 paise"));
+        assertThat(IndianText.preprocessIndianText("₹ 500", "en-in"), is("500 rupees"));
+        assertThat(IndianText.preprocessIndianText("Rs. 500/-", "en-in"), is("500 rupees"));
+        assertThat(IndianText.preprocessIndianText("Rs 500/=", "en-in"), is("500 rupees"));
+        assertThat(IndianText.preprocessIndianText("Re. 1", "en-in"), is("1 rupee"));
+        assertThat(IndianText.preprocessIndianText("Re. 1/-", "en-in"), is("1 rupee"));
+        assertThat(IndianText.preprocessIndianText("₹1", "en-in"), is("1 rupee"));
+        assertThat(IndianText.preprocessIndianText("₹1", "hi"), is("1 रुपया"));
+        assertThat(IndianText.preprocessIndianText("₹0.50", "en-in"), is("50 paise"));
+        assertThat(IndianText.preprocessIndianText("₹0.01", "en-in"), is("1 paisa"));
+        assertThat(IndianText.preprocessIndianText("₹0.01", "hi"), is("1 पैसा"));
+        assertThat(IndianText.preprocessIndianText("₹10.5", "en-in"), is("10 rupees 50 paise"));
 
         // Currency-prefixed lakh/crore/thousand shorthand ("₹5L") previously ran the
         // "L"/"Cr" suffix straight into "rupees" as a stray letter ("5 rupeesL") since the
         // currency regex only captured the digits; it must verbalize as a unit instead.
-        assertThat(TextPreprocessor.preprocessIndianText("₹5L", "en-in"), is("5 lakh rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("Rs 2.5Cr", "en-in"), is("2.5 crore rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹10k", "en-in"), is("10 thousand rupees"));
-        assertThat(TextPreprocessor.preprocessIndianText("₹5L", "hi"), is("5 लाख रुपये"));
+        assertThat(IndianText.preprocessIndianText("₹5L", "en-in"), is("5 lakh rupees"));
+        assertThat(IndianText.preprocessIndianText("Rs 2.5Cr", "en-in"), is("2.5 crore rupees"));
+        assertThat(IndianText.preprocessIndianText("₹10k", "en-in"), is("10 thousand rupees"));
+        assertThat(IndianText.preprocessIndianText("₹5L", "hi"), is("5 लाख रुपये"));
 
         // A plain amount followed by unrelated text must not have its separating space
         // swallowed by the optional shorthand-unit lookahead ("₹500 dollars" is not "500L").
-        assertThat(TextPreprocessor.preprocessIndianText("₹500 dollars", "en-in"), is("500 rupees dollars"));
+        assertThat(IndianText.preprocessIndianText("₹500 dollars", "en-in"), is("500 rupees dollars"));
     }
 
     @Test
     public void testPreprocessIndianText_DandaAndBankingSlash() {
         // Danda spacing
-        String res1 = TextPreprocessor.preprocessIndianText("नमस्ते।आप कैसे हैं?");
+        String res1 = IndianText.preprocessIndianText("नमस्ते।आप कैसे हैं?");
         assertThat(res1, is("नमस्ते। आप कैसे हैं?"));
 
         // Banking transaction slash separation
-        String res2 = TextPreprocessor.preprocessIndianText("Transaction UPI/423891028341/PAYTM completed");
+        String res2 = IndianText.preprocessIndianText("Transaction UPI/423891028341/PAYTM completed");
         assertThat(res2, containsString("UPI / 423891028341 / PAYTM"));
     }
 
     @Test
     public void testPreprocessIndianText_ShorthandQuantities() {
-        assertThat(TextPreprocessor.preprocessIndianText("Salary is 50k"), containsString("50 thousand"));
-        assertThat(TextPreprocessor.preprocessIndianText("Budget of 5L allocated"), containsString("5 lakh"));
-        assertThat(TextPreprocessor.preprocessIndianText("Turnover 2cr expected"), containsString("2 crore"));
+        assertThat(IndianText.preprocessIndianText("Salary is 50k"), containsString("50 thousand"));
+        assertThat(IndianText.preprocessIndianText("Budget of 5L allocated"), containsString("5 lakh"));
+        assertThat(IndianText.preprocessIndianText("Turnover 2cr expected"), containsString("2 crore"));
         // Lowercase l is litres, not lakh.
-        assertThat(TextPreprocessor.preprocessIndianText("Add 2 l of water"), is("Add 2 l of water"));
+        assertThat(IndianText.preprocessIndianText("Add 2 l of water"), is("Add 2 l of water"));
     }
 
     @Test
     public void testIndianRewritingOnlyForIndianVoices() {
-        assertThat(TextPreprocessor.isIndianLanguage("hi"), is(true));
-        assertThat(TextPreprocessor.isIndianLanguage("en-in"), is(true));
-        assertThat(TextPreprocessor.isIndianLanguage("ta"), is(true));
-        assertThat(TextPreprocessor.isIndianLanguage("en-us"), is(false));
-        assertThat(TextPreprocessor.isIndianLanguage("en"), is(false));
-        assertThat(TextPreprocessor.isIndianLanguage("de"), is(false));
-        assertThat(TextPreprocessor.isIndianLanguage(""), is(false));
+        assertThat(LanguageTags.isIndianLanguage("hi"), is(true));
+        assertThat(LanguageTags.isIndianLanguage("en-in"), is(true));
+        assertThat(LanguageTags.isIndianLanguage("ta"), is(true));
+        assertThat(LanguageTags.isIndianLanguage("en-us"), is(false));
+        assertThat(LanguageTags.isIndianLanguage("en"), is(false));
+        assertThat(LanguageTags.isIndianLanguage("de"), is(false));
+        assertThat(LanguageTags.isIndianLanguage(""), is(false));
     }
 
     @Test

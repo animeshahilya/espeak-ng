@@ -281,31 +281,31 @@ public class NumberReadingTest {
     @Test
     public void testCleanMarkdown() {
         // Fast bypass on plain text
-        assertEquals("Hello world", TextPreprocessor.cleanMarkdown("Hello world"));
+        assertEquals("Hello world", MarkdownText.cleanMarkdown("Hello world"));
 
         // Bold and italic
-        assertEquals("Hello world", TextPreprocessor.cleanMarkdown("**Hello world**"));
-        assertEquals("Hello world", TextPreprocessor.cleanMarkdown("*Hello world*"));
+        assertEquals("Hello world", MarkdownText.cleanMarkdown("**Hello world**"));
+        assertEquals("Hello world", MarkdownText.cleanMarkdown("*Hello world*"));
         assertEquals("This is bold and italic text",
-                TextPreprocessor.cleanMarkdown("This is **bold** and *italic* text"));
+                MarkdownText.cleanMarkdown("This is **bold** and *italic* text"));
 
         // Inline code and code fences
-        assertEquals("status_code", TextPreprocessor.cleanMarkdown("`status_code`"));
-        assertEquals("code block", TextPreprocessor.cleanMarkdown("```python\ncode block\n```"));
+        assertEquals("status_code", MarkdownText.cleanMarkdown("`status_code`"));
+        assertEquals("code block", MarkdownText.cleanMarkdown("```python\ncode block\n```"));
 
         // Strikethrough
-        assertEquals("cancelled", TextPreprocessor.cleanMarkdown("~~cancelled~~"));
+        assertEquals("cancelled", MarkdownText.cleanMarkdown("~~cancelled~~"));
 
         // Headings
-        assertEquals("Main Heading", TextPreprocessor.cleanMarkdown("# Main Heading"));
-        assertEquals("Subheading", TextPreprocessor.cleanMarkdown("### Subheading"));
+        assertEquals("Main Heading", MarkdownText.cleanMarkdown("# Main Heading"));
+        assertEquals("Subheading", MarkdownText.cleanMarkdown("### Subheading"));
 
         // Blockquotes
-        assertEquals("quote: Important notice", TextPreprocessor.cleanMarkdown("> Important notice"));
+        assertEquals("quote: Important notice", MarkdownText.cleanMarkdown("> Important notice"));
 
         // Checkboxes / task lists
-        assertEquals("todo: Buy groceries", TextPreprocessor.cleanMarkdown("- [ ] Buy groceries"));
-        assertEquals("done: Pay electric bill", TextPreprocessor.cleanMarkdown("- [x] Pay electric bill"));
+        assertEquals("todo: Buy groceries", MarkdownText.cleanMarkdown("- [ ] Buy groceries"));
+        assertEquals("done: Pay electric bill", MarkdownText.cleanMarkdown("- [x] Pay electric bill"));
     }
 
     @Test

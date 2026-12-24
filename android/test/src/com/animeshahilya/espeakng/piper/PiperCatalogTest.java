@@ -39,17 +39,17 @@ public class PiperCatalogTest {
                 + " \"language\": {\"code\": \"en_US\", \"family\": \"en\"}, \"quality\": \"medium\","
                 + " \"files\": {\"a.onnx\": {\"md5_digest\": \"%s\"},"
                 + " \"a.onnx.json\": {\"md5_digest\": \"0123456789abcdef0123456789abcdef\"}}}}";
-        assertEquals(0, PiperDownloads.parseCatalog(String.format(entry, "../../files/x")).size());
-        assertEquals(0, PiperDownloads.parseCatalog(entry.replace("\"md5_digest\": \"%s\"", "")).size());
-        assertEquals(1, PiperDownloads.parseCatalog(
+        assertEquals(0, PiperCatalog.parseCatalog(String.format(entry, "../../files/x")).size());
+        assertEquals(0, PiperCatalog.parseCatalog(entry.replace("\"md5_digest\": \"%s\"", "")).size());
+        assertEquals(1, PiperCatalog.parseCatalog(
                 String.format(entry, "0123456789abcdef0123456789abcdef")).size());
     }
 
     @Test
     public void parsesEntriesAndRejectsUnsafeKeys() throws Exception {
-        final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(CATALOG);
+        final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(CATALOG);
         assertEquals(1, voices.size());
-        final PiperDownloads.CatalogVoice v = voices.get(0);
+        final PiperCatalog.CatalogVoice v = voices.get(0);
         assertEquals("hi_IN-priyamvada-medium", v.key);
         assertEquals("Priyamvada", v.displayName());
         assertEquals("hi", v.family);
@@ -70,7 +70,7 @@ public class PiperCatalogTest {
 
     @Test
     public void offersEveryQuality() throws Exception {
-        final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog("{"
+        final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog("{"
                 + entry("en_US-amy-high", "high") + ","
                 + entry("en_US-amy-low", "low") + ","
                 + entry("en_US-amy-x_low", "x_low") + ","
@@ -81,8 +81,8 @@ public class PiperCatalogTest {
         assertEquals("en_US-amy-high", voices.get(1).key);
         assertEquals("en_US-amy-low", voices.get(2).key);
         assertEquals("en_US-amy-x_low", voices.get(3).key);
-        assertTrue(PiperDownloads.isEnhanced(voices.get(1).quality));
-        assertTrue(PiperDownloads.isLight(voices.get(3).quality));
+        assertTrue(PiperCatalog.isEnhanced(voices.get(1).quality));
+        assertTrue(PiperCatalog.isLight(voices.get(3).quality));
     }
 
     /** base_url is honored only in the bundled list: the remote catalog cannot redirect downloads. */
@@ -93,15 +93,15 @@ public class PiperCatalogTest {
                 + " \"base_url\": \"https://huggingface.co/someone/voice/resolve/abc/\","
                 + " \"source\": \"someone\", \"license\": \"MIT\","
                 + " \"files\": {\"a.onnx\": {\"md5_digest\": \"0123456789abcdef0123456789abcdef\"}, \"a.onnx.json\": {\"md5_digest\": \"0123456789abcdef0123456789abcdef\"}}}}";
-        final PiperDownloads.CatalogVoice remote = PiperDownloads.parseCatalog(json).get(0);
-        assertEquals(PiperDownloads.REPO_BASE, remote.baseUrl);
+        final PiperCatalog.CatalogVoice remote = PiperCatalog.parseCatalog(json).get(0);
+        assertEquals(PiperCatalog.REPO_BASE, remote.baseUrl);
         assertEquals(null, remote.source);
-        final PiperDownloads.CatalogVoice bundled = PiperDownloads.parseCatalog(json, true).get(0);
+        final PiperCatalog.CatalogVoice bundled = PiperCatalog.parseCatalog(json, true).get(0);
         assertEquals("https://huggingface.co/someone/voice/resolve/abc/", bundled.baseUrl);
         assertEquals("someone", bundled.source);
-        assertEquals(PiperDownloads.EXTRA_SAMPLES + bundled.key + ".mp3", bundled.sampleUrl());
+        assertEquals(PiperCatalog.EXTRA_SAMPLES + bundled.key + ".mp3", bundled.sampleUrl());
         // Anything but a Hugging Face repo is dropped.
-        assertEquals(0, PiperDownloads.parseCatalog(json.replace("https://huggingface.co/",
+        assertEquals(0, PiperCatalog.parseCatalog(json.replace("https://huggingface.co/",
                 "http://evil.example/"), true).size());
     }
 
@@ -109,30 +109,30 @@ public class PiperCatalogTest {
     @Test
     public void bundledExtrasParse() throws Exception {
         final String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
-        final List<PiperDownloads.CatalogVoice> voices = PiperDownloads.parseCatalog(json, true);
+                java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
+        final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
         assertEquals(212, voices.size()); // 203 + Italian, Persian, Vietnamese and Japanese tiny-voca (community-v1)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
-        final List<PiperDownloads.CatalogVoice> listed = PiperDownloads.keptFirst(voices, keptAsset());
+        final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
         assertEquals(voices.size() - 2, listed.size());
         final List<String> urdu = new java.util.ArrayList<>();
-        for (PiperDownloads.CatalogVoice v : listed) {
+        for (PiperCatalog.CatalogVoice v : listed) {
             if ("ur".equals(v.family)) {
                 urdu.add(v.key);
             }
         }
         assertEquals(java.util.Arrays.asList("ur_PK-tiny_voca_f-medium", "ur_PK-tiny_voca_m-medium",
                 "ur_PK-tiny_urdu-medium"), urdu);
-        for (PiperDownloads.CatalogVoice v : voices) {
-            if (PiperDownloads.RESPIN_SYSPIN_RELEASES.equals(v.baseUrl)) {
+        for (PiperCatalog.CatalogVoice v : voices) {
+            if (PiperCatalog.RESPIN_SYSPIN_RELEASES.equals(v.baseUrl)) {
                 // Release assets: each path starts with its tag; the MD5s pin the bytes.
                 // Every model is the INT8-weight build (int8-v1; int8-v2 for the
                 // voices rhasspy retrained in 2026-11, int8-v3 for the community voices
                 // added 2026-11-19, int8-v4 for the voices rhasspy retrained again
                 // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains, int8-v8 for the last seven shrunk).
                 // One version of every voice: no Compact twins listed
-                assertFalse(v.key, PiperDownloads.isCompact(v.quality));
+                assertFalse(v.key, PiperCatalog.isCompact(v.quality));
                 assertFalse(v.key, v.modelPath.startsWith("syspin-v2/"));
                 if (v.modelPath.startsWith("int8-v1/vits-")) {
                     // SYSPIN / Rasa: one version, the Compact model under the Standard key
@@ -154,7 +154,7 @@ public class PiperCatalogTest {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
                     assertEquals(v.key, "ckb-v1/" + v.key + ".onnx.json", v.configPath);
-                } else if (v.modelPath.startsWith(PiperDownloads.KITTEN_RELEASE_PREFIX)) {
+                } else if (v.modelPath.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)) {
                     // Kitten Nano: one shared model per language, a config per voice
                     final String release = "hi".equals(v.family) ? "kitten-v1/" : "kitten-v2/";
                     assertEquals(v.key, release + "kitten-2-nano-" + v.family + ".onnx", v.modelPath);
@@ -180,25 +180,25 @@ public class PiperCatalogTest {
     }
 
     private static java.util.Map<String, java.util.Set<String>> keptAsset() throws Exception {
-        return PiperDownloads.parseKept(new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperDownloads.KEPT_ASSET)), "UTF-8"));
+        return PiperCatalog.parseKept(new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("assets", PiperCatalog.KEPT_ASSET)), "UTF-8"));
     }
 
     /** A bundled entry replaces Piper's of the same key (its INT8 copy); the rest keep their order. */
     @Test
     public void bundledEntryReplacesPipersOfTheSameKey() {
-        final List<PiperDownloads.CatalogVoice> piper = new java.util.ArrayList<>();
-        final List<PiperDownloads.CatalogVoice> extras = new java.util.ArrayList<>();
+        final List<PiperCatalog.CatalogVoice> piper = new java.util.ArrayList<>();
+        final List<PiperCatalog.CatalogVoice> extras = new java.util.ArrayList<>();
         for (String key : new String[] {"hi_IN-priyamvada-medium", "hi_IN-pratham-medium"}) {
-            final PiperDownloads.CatalogVoice v = new PiperDownloads.CatalogVoice();
+            final PiperCatalog.CatalogVoice v = new PiperCatalog.CatalogVoice();
             v.key = key;
             piper.add(v);
         }
-        final PiperDownloads.CatalogVoice small = new PiperDownloads.CatalogVoice();
+        final PiperCatalog.CatalogVoice small = new PiperCatalog.CatalogVoice();
         small.key = "hi_IN-priyamvada-medium";
-        small.baseUrl = PiperDownloads.RESPIN_SYSPIN_RELEASES;
+        small.baseUrl = PiperCatalog.RESPIN_SYSPIN_RELEASES;
         extras.add(small);
-        final List<PiperDownloads.CatalogVoice> out = PiperDownloads.mergeExtras(piper, extras);
+        final List<PiperCatalog.CatalogVoice> out = PiperCatalog.mergeExtras(piper, extras);
         assertEquals(2, out.size());
         assertSame(small, out.get(0));
         assertEquals("hi_IN-pratham-medium", out.get(1).key);
@@ -208,42 +208,42 @@ public class PiperCatalogTest {
     @Test
     public void slowVoicesAreMarkedNotHidden() throws Exception {
         final String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperDownloads.EXTRA_CATALOG_ASSET)), "UTF-8");
+                java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         int letters = 0;
-        for (PiperDownloads.CatalogVoice v : PiperDownloads.parseCatalog(json, true)) {
+        for (PiperCatalog.CatalogVoice v : PiperCatalog.parseCatalog(json, true)) {
             final boolean letter = v.modelPath.contains("/vits-");
             letters += letter ? 1 : 0;
             // SYSPIN/Rasa: slow only on a phone below flagship speed.
-            assertEquals(v.key, letter, PiperDownloads.mayBeSlow(v, false));
-            assertFalse(v.key, PiperDownloads.mayBeSlow(v, true));
+            assertEquals(v.key, letter, PiperCatalog.mayBeSlow(v, false));
+            assertFalse(v.key, PiperCatalog.mayBeSlow(v, true));
         }
         assertTrue(letters > 10);
-        assertTrue(PiperDownloads.isOffered("low"));
-        assertTrue(PiperDownloads.isOffered("x_low"));
-        assertFalse(PiperDownloads.isOffered("unknown"));
+        assertTrue(PiperCatalog.isOffered("low"));
+        assertTrue(PiperCatalog.isOffered("x_low"));
+        assertFalse(PiperCatalog.isOffered("unknown"));
     }
 
     @Test
     public void recommendedIsTheBestGradedVoiceThatKeepsUpHere() throws Exception {
-        final java.util.Map<String, java.util.Set<String>> kept = PiperDownloads.parseKept(
+        final java.util.Map<String, java.util.Set<String>> kept = PiperCatalog.parseKept(
                 "{\"ta\": [\"ta_IN-rasa_male-medium\", \"ta_IN-rasa_female-medium\"]}");
-        final List<PiperDownloads.CatalogVoice> tamil = new java.util.ArrayList<>();
+        final List<PiperCatalog.CatalogVoice> tamil = new java.util.ArrayList<>();
         for (String key : new String[] {"ta_IN-other-medium", "ta_IN-rasa_female-medium",
                 "ta_IN-rasa_male-medium"}) {
-            final PiperDownloads.CatalogVoice v = new PiperDownloads.CatalogVoice();
+            final PiperCatalog.CatalogVoice v = new PiperCatalog.CatalogVoice();
             v.key = key;
             v.family = "ta";
             tamil.add(v);
         }
         // The kept list's order is the ranking, whatever order the catalog has.
         assertEquals("ta_IN-rasa_male-medium",
-                PiperDownloads.recommended(tamil, kept.get("ta"), v -> false));
+                PiperCatalog.recommended(tamil, kept.get("ta"), v -> false));
         // Too slow here: the next best graded voice; none graded keeps up: none.
-        assertEquals("ta_IN-rasa_female-medium", PiperDownloads.recommended(tamil, kept.get("ta"),
+        assertEquals("ta_IN-rasa_female-medium", PiperCatalog.recommended(tamil, kept.get("ta"),
                 v -> v.key.equals("ta_IN-rasa_male-medium")));
-        assertNull(PiperDownloads.recommended(tamil, kept.get("ta"), v -> v.key.contains("rasa")));
+        assertNull(PiperCatalog.recommended(tamil, kept.get("ta"), v -> v.key.contains("rasa")));
         // A language never graded recommends nothing.
-        assertNull(PiperDownloads.recommended(tamil, kept.get("hi"), v -> false));
+        assertNull(PiperCatalog.recommended(tamil, kept.get("hi"), v -> false));
         // RL10x Indic (tinyindic-v1, 2026-12-08), IndicConformer in one run with each language's
         // voices, two rounds: ta 1.1/1.4% vs Rasa female 2.3/3.7, kn 1.0 vs Chetan 1.7, bn 3.4/2.3
         // vs Anirban 3.1/9.6; first in te ta kn ml gu mr pa bn, the Rasa voices after it.
@@ -283,17 +283,17 @@ public class PiperCatalogTest {
     @Test
     public void keptVoicesComeFirstAndNoneIsHidden() throws Exception {
         final java.util.Map<String, java.util.Set<String>> kept =
-                PiperDownloads.parseKept("{\"hi\": [\"hi_IN-rohan-medium\", \"hi_IN-priyamvada-medium\"]}");
-        final List<PiperDownloads.CatalogVoice> in = new java.util.ArrayList<>();
+                PiperCatalog.parseKept("{\"hi\": [\"hi_IN-rohan-medium\", \"hi_IN-priyamvada-medium\"]}");
+        final List<PiperCatalog.CatalogVoice> in = new java.util.ArrayList<>();
         for (String key : new String[] {"bho_IN-kajal-medium", "hi_IN-pratham-medium",
                 "hi_IN-rohan-medium", "hi_IN-arjun-medium"}) {
-            final PiperDownloads.CatalogVoice v = new PiperDownloads.CatalogVoice();
+            final PiperCatalog.CatalogVoice v = new PiperCatalog.CatalogVoice();
             v.key = key;
             v.family = key.substring(0, key.indexOf('_'));
             in.add(v);
         }
         final List<String> out = new java.util.ArrayList<>();
-        for (PiperDownloads.CatalogVoice v : PiperDownloads.keptFirst(in, kept)) {
+        for (PiperCatalog.CatalogVoice v : PiperCatalog.keptFirst(in, kept)) {
             out.add(v.key);
         }
         // Every voice stays; within Hindi the kept one first, the rest in order.
@@ -301,7 +301,7 @@ public class PiperCatalogTest {
                 "hi_IN-pratham-medium", "hi_IN-arjun-medium"), out);
         // Several kept ones stand in their graded order, not by name.
         assertEquals(java.util.Arrays.asList("hi_IN-rohan-medium", "hi_IN-arjun-medium", "hi_IN-pratham-medium"),
-                PiperDownloads.keptFirst(in.subList(1, 4), PiperDownloads.parseKept(
+                PiperCatalog.keptFirst(in.subList(1, 4), PiperCatalog.parseKept(
                         "{\"hi\": [\"hi_IN-rohan-medium\", \"hi_IN-arjun-medium\"]}"))
                         .stream().map(v -> v.key).collect(java.util.stream.Collectors.toList()));
         // English: tiny-voca read best in one run with every other engine (2026-12-22).
@@ -316,15 +316,15 @@ public class PiperCatalogTest {
     @Test
     public void everyVoiceHasItsEngine() throws Exception {
         final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
-        final List<PiperDownloads.CatalogVoice> voices = new java.util.ArrayList<>();
-        for (String asset : new String[] {PiperDownloads.EXTRA_CATALOG_ASSET, PiperDownloads.POCKET_CATALOG_ASSET}) {
-            voices.addAll(PiperDownloads.parseCatalog(new String(java.nio.file.Files.readAllBytes(
+        final List<PiperCatalog.CatalogVoice> voices = new java.util.ArrayList<>();
+        for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.POCKET_CATALOG_ASSET}) {
+            voices.addAll(PiperCatalog.parseCatalog(new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("assets", asset)), "UTF-8"), true));
         }
-        for (PiperDownloads.CatalogVoice v : voices) {
-            counts.merge(PiperDownloads.engine(v), 1, Integer::sum);
+        for (PiperCatalog.CatalogVoice v : voices) {
+            counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
-        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperDownloads.ENGINES)), counts.keySet());
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
         assertEquals(53, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(6, (int) counts.get("paradee"));
@@ -352,8 +352,8 @@ public class PiperCatalogTest {
 
     @Test
     public void nameFromKey() {
-        assertEquals("Libritts R", PiperDownloads.nameFromKey("en_US-libritts_r-medium"));
-        assertEquals("Amy", PiperDownloads.nameFromKey("en_US-amy-low"));
+        assertEquals("Libritts R", PiperCatalog.nameFromKey("en_US-libritts_r-medium"));
+        assertEquals("Amy", PiperCatalog.nameFromKey("en_US-amy-low"));
     }
 
     @Test

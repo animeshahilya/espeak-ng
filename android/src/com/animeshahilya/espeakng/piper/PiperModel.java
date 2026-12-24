@@ -334,10 +334,10 @@ public final class PiperModel implements Closeable {
             final File sharedDec = ModelFiles.sharedDerivedFile(onnx, DECODER_SUFFIX);
             final File sharedOpt = ModelFiles.sharedDerivedFile(onnx, OPTIMIZED_SUFFIX);
             if (sharedEnc != null && sharedEnc.isFile() && sharedDec != null && sharedDec.isFile()) {
-                PiperDownloads.linkOrCopy(sharedEnc, encoder);
-                PiperDownloads.linkOrCopy(sharedDec, decoderFile);
+                SharedModels.linkOrCopy(sharedEnc, encoder);
+                SharedModels.linkOrCopy(sharedDec, decoderFile);
             } else if (sharedOpt != null && sharedOpt.isFile()) {
-                PiperDownloads.linkOrCopy(sharedOpt, optimized);
+                SharedModels.linkOrCopy(sharedOpt, optimized);
             }
         }
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && !onnx.isFile()) {

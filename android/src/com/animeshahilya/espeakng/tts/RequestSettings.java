@@ -81,6 +81,7 @@ public final class RequestSettings {
             try {
                 return Float.parseFloat((String) volObj);
             } catch (NumberFormatException ignored) {
+                // Not a number: the normal volume below.
             }
         }
         return 1.0f;

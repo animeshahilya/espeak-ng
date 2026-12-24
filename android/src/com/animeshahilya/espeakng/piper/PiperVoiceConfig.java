@@ -429,7 +429,7 @@ public final class PiperVoiceConfig {
     }
 
     /** "f", "m2", "f07" after a name: a woman's voice, the second man's, the seventh woman's. */
-    private static final java.util.regex.Pattern SPEAKER_WORD = java.util.regex.Pattern.compile("([fm])0*(\\d*)");
+    private static final java.util.regex.Pattern SPEAKER_WORD = java.util.regex.Pattern.compile("([fm])0*([1-9]\\d*)?");
 
     public static String titleCase(String name) {
         if (name == null || name.isEmpty()) {
@@ -448,7 +448,7 @@ public final class PiperVoiceConfig {
                 sb.append(known); // "mms" -> "MMS", not "Mms"
             } else if (i > 0 && speaker.matches()) {
                 sb.append("f".equals(speaker.group(1)) ? "Woman" : "Man");
-                if (!speaker.group(2).isEmpty()) {
+                if (speaker.group(2) != null) {
                     sb.append(' ').append(speaker.group(2));
                 }
             } else if (!word.isEmpty()) {

@@ -1,0 +1,29 @@
+# Which language each part of a text is read in: LanguageRunsTest and the add-on's testNaturalUnit both check it.
+# language speaking <tab> European languages told apart (1/0) <tab> parts as language:text, joined by |
+en	0	en:Hello|hi: नमस्ते|en: world
+hi	0	hi:यह|en: iPhone 15|hi: है
+hi	0	hi:हो|en: (Arijit Singh)
+hi	0	hi:बैठक|en: 10:30am|hi: पर है
+hi	0	hi:कीमत|en: $50k|hi: है
+en	0	en:See https://example.com/नमस्ते now
+ru	0	ru:Привет,|en: "John"|ru: пришёл
+en	0	en:Message:|uk: Слава Україні. Так. Дякую, все добре.
+en	0	uk:Мій брат живе в Києві. Погода тепла. Він не прийде.
+ru	0	ru:Мы ждём тебя. Погода тепла. Она читает.
+ru	0	ru:Это он. |uk:Слава Україні. |ru:Погода тепла. Мы ждём.
+uk	0	uk:Дякую. |ru:Это очень хорошо. |uk:Так. Він вдома.
+en	0	ur:یہ ایک کتاب ہے۔ آپ کیسے ہیں؟
+en	0	fa:این یک کتاب است. من ایرانی هستم.
+en	0	ar:مرحبا بكم في مدينة أربيل. نعم.
+en	0	ja:東京タワー|en: is tall
+en	0	zh:北京|en: is big
+en	0	en:See you soon. Muchas gracias por todo, mi amigo. Bye now.
+en	1	en:See you soon. |es:Muchas gracias por todo, mi amigo. |en:Bye now.
+en	1	es:Muchas gracias por todo, mi amigo. Nos vemos. Hola amigo, como estas hoy?
+de	1	de:Ich bin nicht zu Hause. |en:Please call me when you are at the station. |de:Danke, das ist sehr gut.
+de	1	de:Was war in Berlin an dem Tag?
+fr	1	fr:Merci beaucoup pour votre aide. |en:This is the last message for you.
+es	1	es:Hola, estoy muy bien. |de:Das ist ein sehr gutes Buch.
+nl	1	nl:We zijn in de stad en het is warm.
+pl	1	pl:To jest my dom, a ty jak?
+fr	1	fr:Merci beaucoup. An was denkst du, was will er in Hamburg?

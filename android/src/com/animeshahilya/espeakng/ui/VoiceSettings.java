@@ -85,6 +85,7 @@ public class VoiceSettings {
     public static final String PREF_PHRASE_PAUSES = "espeak_phrase_pauses";
     public static final String PREF_SMOOTH_HARMONICS = "espeak_smooth_harmonics";
     public static final String PREF_BETTER_PRONUNCIATION = "espeak_better_pronunciation";
+    public static final String PREF_READ_KANJI = "espeak_read_kanji";
     /** A lone symbol in quotes is named ("press '_' to"), espeak-ng #150. */
     public static final String PREF_NAME_QUOTED_SYMBOLS = "espeak_name_quoted_symbols";
     /** Other apps (Tasker...) may change settings by broadcast: {@code tts.SettingsReceiver}. */
@@ -162,6 +163,8 @@ public class VoiceSettings {
     public static final String PREF_READING_MODE = "espeak_reading_mode";
     /** Four or more of one symbol, or three of one emoji, as a count ("20 dash"), as NVDA does. */
     public static final String PREF_COUNT_REPEATED = "espeak_count_repeated";
+    /** On by default, as in Tarang; {@link com.animeshahilya.espeakng.util.ProblemReporter}. */
+    public static final String PREF_PROBLEM_REPORTS = "send_problem_reports";
     public static final String PREF_INTONATION_STYLE = "espeak_intonation_style";
     public static final String PREF_CAPITALS_SCOPE = "espeak_capitals_scope";
     public static final String PREF_SIMPLIFY_URLS = "espeak_simplify_urls";
@@ -920,7 +923,7 @@ public class VoiceSettings {
             PREF_UNICODE_NORMALIZATION, PREF_EMOJI_PROCESSING, PREF_EMOJI_LANGUAGE,
             PREF_READING_MODE, PREF_COUNT_REPEATED, PREF_INTONATION_STYLE, PREF_PHONETIC_LETTERS,
             PREF_NATO_SPELLING, PREF_PUNCTUATION_SOUNDS, PREF_NAME_QUOTED_SYMBOLS, PREF_PHRASE_PAUSES,
-            PREF_BETTER_PRONUNCIATION, PREF_CLEAN_MARKDOWN, PREF_SIMPLIFY_URLS,
+            PREF_BETTER_PRONUNCIATION, PREF_READ_KANJI, PREF_CLEAN_MARKDOWN, PREF_SIMPLIFY_URLS,
             PREF_EXPAND_ABBREVIATIONS, PREF_NORMALIZE_TECH_WORDS, PREF_SPLIT_CAMEL_CASE,
             PREF_INDIAN_NUMBERING_VOICES, PREF_INDIAN_NUMBERING, PREF_SPOKEN_DIACRITICS, PREF_HINGLISH,
             PREF_DIGIT_GROUPING, PREF_DIGIT_GROUP_THRESHOLD, PREF_SPEAK_DIGITS,

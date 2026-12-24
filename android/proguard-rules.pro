@@ -39,3 +39,11 @@
     java.nio.ByteBuffer[] mapped;
 }
 
+# Problem reports (util/ProblemReporter) name the class and method that failed; renamed, one bug
+# would get a new name, and a new issue, in every release. Names only: unused code still goes and
+# the rest is still optimized.
+-keep,allowshrinking,allowoptimization class com.animeshahilya.espeakng.** {
+    <methods>;
+}
+-keepnames class * extends java.lang.Throwable
+-keepattributes SourceFile,LineNumberTable

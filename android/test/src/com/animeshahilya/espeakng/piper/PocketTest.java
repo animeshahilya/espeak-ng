@@ -79,4 +79,10 @@ public class PocketTest {
         assertTrue(c.companionFiles.keySet().containsAll(Pocket.FILES));
         assertEquals(1f, PiperEngine.maxModelSpeed(c), 0f);
     }
+
+    @Test
+    public void digitsOfEveryScriptAreRead() {
+        assertEquals("Room 12, 34 and 56.", Pocket.asciiDigits("Room \u0967\u0968, \u0663\u0664 and \u06f5\u06f6."));
+        assertEquals("x\u00b2 \u00e9", Pocket.asciiDigits("x\u00b2 \u00e9"));
+    }
 }

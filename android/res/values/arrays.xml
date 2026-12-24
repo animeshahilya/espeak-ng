@@ -195,14 +195,14 @@
     <item>espeak_opt_limiter</item>
     <item>espeak_opt_declicker</item>
   </string-array>
-  <!-- PiperDownloads.ENGINES -->
+  <!-- PiperCatalog.ENGINES -->
   <string-array name="piper_engine_entries" translatable="false">
     <item>Piper</item>
     <item>tiny-voca</item>
     <item>Kitten</item>
     <item>Paradee</item>
     <item>Pocket</item>
-    <item>SYSPIN and Rasa</item>
+    <item>SYSPIN, Rasa</item>
   </string-array>
   <string-array name="piper_engine_values" translatable="false">
     <item>piper_engine_piper</item>
@@ -283,5 +283,29 @@
     <item>espeak_force_rate</item>
     <item>espeak_force_pitch</item>
     <item>espeak_force_volume</item>
+  </string-array>
+  <string-array name="intonation_style_entries" translatable="false">
+    <item>@string/intonation_natural</item>
+    <item>@string/intonation_natural_questions</item>
+    <item>@string/intonation_flat</item>
+    <item>@string/intonation_flat_questions</item>
+    <item>@string/intonation_expressive</item>
+    <item>@string/intonation_expressive_questions</item>
+  </string-array>
+  <string-array name="intonation_style_values" translatable="false">
+    <item>natural</item>
+    <item>natural_questions</item>
+    <item>flat</item>
+    <item>flat_questions</item>
+    <item>expressive</item>
+    <item>expressive_questions</item>
+  </string-array>
+  <string-array name="capitals_scope_entries" translatable="false">
+    <item>@string/phonetic_letters_character</item>
+    <item>@string/phonetic_letters_always</item>
+  </string-array>
+  <string-array name="capitals_scope_values" translatable="false">
+    <item>char_only</item>
+    <item>all</item>
   </string-array>
 </resources>

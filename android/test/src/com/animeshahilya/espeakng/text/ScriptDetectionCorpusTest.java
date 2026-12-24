@@ -164,7 +164,7 @@ public class ScriptDetectionCorpusTest {
         assertEquals("ckb ara ckb", route(text.substring(13), "ckb", Collections.emptyMap(), true));
         // eSpeak alone: only the Arabic-script parts get their own voice.
         final StringBuilder b = new StringBuilder();
-        for (LanguageRuns.Run r : LanguageRuns.detectedRuns(text, "eng", arabicScriptAs("ckb"), true)) {
+        for (LanguageRuns.Run r : LanguageRuns.detectedRuns(text, "eng", arabicScriptAs("ckb"), true, false)) {
             b.append(r.language).append(' ');
         }
         assertEquals("eng ckb ara ckb", b.toString().trim());
@@ -184,17 +184,17 @@ public class ScriptDetectionCorpusTest {
     public void espeakAloneFollowsEveryDetector() {
         // Marathi in Hindi text: eSpeak read it with Hindi rules; detection gives it its voice.
         final String marathi = "आज बहुत गर्मी है। मी उद्या पुण्याला जाणार आहे।";
-        assertEquals("hin mar", languages(LanguageRuns.detectedRuns(marathi, "hin", Collections.emptyMap(), true)));
-        assertEquals("hin", languages(LanguageRuns.detectedRuns(marathi, "hin", Collections.emptyMap(), false)));
+        assertEquals("hin mar", languages(LanguageRuns.detectedRuns(marathi, "hin", Collections.emptyMap(), true, false)));
+        assertEquals("hin", languages(LanguageRuns.detectedRuns(marathi, "hin", Collections.emptyMap(), false, false)));
         assertEquals("eng mar", languages(LanguageRuns.detectedRuns(
-                "Meeting at ten. मी उद्या पुण्याला जाणार आहे।", "eng", Collections.emptyMap(), true)));
+                "Meeting at ten. मी उद्या पुण्याला जाणार आहे।", "eng", Collections.emptyMap(), true, false)));
         // "Recognise European languages" did nothing without natural voices.
         final String spanish = "See you soon. Muchas gracias por todo, mi amigo.";
         try {
             LatinLanguageDetector.setEnabled(true);
-            assertEquals("eng spa", languages(LanguageRuns.detectedRuns(spanish, "eng", Collections.emptyMap(), false)));
+            assertEquals("eng spa", languages(LanguageRuns.detectedRuns(spanish, "eng", Collections.emptyMap(), false, false)));
             LatinLanguageDetector.setEnabled(false);
-            assertEquals("eng", languages(LanguageRuns.detectedRuns(spanish, "eng", Collections.emptyMap(), false)));
+            assertEquals("eng", languages(LanguageRuns.detectedRuns(spanish, "eng", Collections.emptyMap(), false, false)));
         } finally {
             LatinLanguageDetector.setEnabled(false);
         }
@@ -211,5 +211,12 @@ public class ScriptDetectionCorpusTest {
         // In its own script eSpeak never switches: the Arabic voice spelled Sorani out.
         assertEquals(false, LanguageRuns.espeakReadsItself("ckb", "ara",
                 ScriptLanguages.runLanguages(Collections.singletonMap("ar", "ckb"))));
+    }
+
+    @Test
+    public void japaneseKeepsItsVoiceWhileKanjiAreRead() {
+        final String text = "Open 設定を開く now";
+        assertEquals("eng", languages(LanguageRuns.detectedRuns(text, "eng", Collections.emptyMap(), false, false)));
+        assertEquals("eng jpn eng", languages(LanguageRuns.detectedRuns(text, "eng", Collections.emptyMap(), false, true)));
     }
 }

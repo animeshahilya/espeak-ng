@@ -177,6 +177,8 @@ public final class PiperEngine {
 
     /** key -> model, least recently used first. Guarded by itself. */
     private final LinkedHashMap<String, PiperModel> mLoaded = new LinkedHashMap<>(4, 0.75f, true);
+    /** When each voice was last asked for (nanoTime). */
+    private final Map<String, Long> mUsed = new ConcurrentHashMap<>();
     private final Map<String, java.util.concurrent.CountDownLatch> mLoading =
             new ConcurrentHashMap<>();
     /** Keys that failed to load, so a broken file isn't retried per utterance. */
@@ -257,6 +259,7 @@ public final class PiperEngine {
             try {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
             } catch (Throwable ignored) {
+                // The thread then runs at the normal priority.
             }
             r.run();
         }, "piper-render");
@@ -269,6 +272,7 @@ public final class PiperEngine {
             try {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
             } catch (Throwable ignored) {
+                // The thread then runs at the normal priority.
             }
             r.run();
         }, "piper-stream");
@@ -335,7 +339,11 @@ public final class PiperEngine {
     public PiperModel getLoaded(String key) {
         synchronized (mLoaded) {
             final PiperModel model = mLoaded.get(key);
-            return model != null && !model.isClosed() ? model : null;
+            if (model == null || model.isClosed()) {
+                return null;
+            }
+            mUsed.put(key, System.nanoTime());
+            return model;
         }
     }
 
@@ -392,7 +400,39 @@ public final class PiperEngine {
      * eSpeak meanwhile: a screen reader must never go silent waiting.
      */
     public void preload(final String key, final File onnx, final PiperVoiceConfig config) {
-        preload(key, onnx, config, false);
+        preload(key, onnx, config, null);
+    }
+
+    /** How long a voice in use holds its place against another language's. */
+    static final long IN_USE_NANOS = 30_000_000_000L;
+
+    /**
+     * As {@link #preload}, for another language inside a request's text: a
+     * voice used in the last half minute is not evicted for it. With more
+     * languages in use than voices kept, each load pushed out the next one
+     * needed, so every language went back and forth between its natural
+     * voice and eSpeak; now eSpeak reads the one too many each time.
+     */
+    public void preloadBeside(final String key, final File onnx, final PiperVoiceConfig config) {
+        preload(key, onnx, config, () -> {
+            synchronized (mLoaded) {
+                return hasPlace(distinctModels(), mMaxLoaded, key, mLoaded.keySet(), mUsed, System.nanoTime());
+            }
+        });
+    }
+
+    /** Whether a voice may load: there is room, or a loaded one has not been used lately. */
+    static boolean hasPlace(int models, int max, String key, Set<String> loaded, Map<String, Long> used, long now) {
+        if (models < max) {
+            return true;
+        }
+        for (String other : loaded) {
+            final Long at = used.get(other);
+            if (!other.equals(key) && (at == null || now - at > IN_USE_NANOS)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -403,11 +443,12 @@ public final class PiperEngine {
      * from the recent list, and two Marathi requests went to eSpeak).
      */
     public void preloadIfRoom(final String key, final File onnx, final PiperVoiceConfig config) {
-        preload(key, onnx, config, true);
+        preload(key, onnx, config, this::hasRoom);
     }
 
+    /** {@code place}: asked when the load's turn comes, null for a voice that takes one anyway. */
     private void preload(final String key, final File onnx, final PiperVoiceConfig config,
-                         final boolean ifRoom) {
+                         final java.util.function.BooleanSupplier place) {
         if (key == null || onnx == null || config == null || getLoaded(key) != null) {
             return;
         }
@@ -423,11 +464,11 @@ public final class PiperEngine {
         mLoader.execute(() -> {
             final long t0 = System.currentTimeMillis();
             try {
-                if (ifRoom && !hasRoom()) {
+                if (place != null && !place.getAsBoolean() && !sharesLoaded(onnx)) {
                     return;
                 }
                 if (getLoaded(key) == null) {
-                    install(key, loadModel(key, onnx, config), ifRoom);
+                    install(key, loadModel(key, onnx, config), place);
                 }
                 mFailed.remove(key);
                 final Listener l = mListener;
@@ -624,17 +665,30 @@ public final class PiperEngine {
         }
     }
 
+    /** Whether a loaded voice uses this model file already: one more costs no memory. */
+    private boolean sharesLoaded(File onnx) {
+        synchronized (mLoaded) {
+            final Object stamp = ModelFiles.stamp(onnx);
+            for (PiperModel m : mLoaded.values()) {
+                if (!m.isClosed() && m.stamp.equals(stamp)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     private void install(String key, PiperModel model) {
-        install(key, model, false);
+        install(key, model, null);
     }
 
     /**
      * Makes a freshly loaded model current, evicting beyond {@link #setMaxLoaded};
-     * with {@code ifRoom}, a model that no longer fits (a request's voice
+     * with {@code place}, a model that no longer has one (a request's voice
      * loaded meanwhile) is dropped instead.
      */
-    private void install(String key, PiperModel model, boolean ifRoom) {
-        if (ifRoom) {
+    private void install(String key, PiperModel model, java.util.function.BooleanSupplier place) {
+        if (place != null && !place.getAsBoolean()) {
             boolean kept = false;
             synchronized (mLoaded) {
                 if (!mLoaded.containsKey(key)) {
@@ -1069,7 +1123,7 @@ public final class PiperEngine {
                 : Math.max(MIN_MODEL_SPEED, Math.min(maxModelSpeed(config), speed));
         // Pocket reads numbers, currency and units itself, from whole sentences.
         final List<PiperPhonemes.Chunk> chunks = config.readsText()
-                ? SentenceChunks.chunks(text, config.isPocket() ? speed : modelSpeed)
+                ? SentenceChunks.chunks(Pocket.asciiDigits(text), config.isPocket() ? speed : modelSpeed)
                 : PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
                 config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop,
                 config.maxChunkPhonemes());

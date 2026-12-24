@@ -820,6 +820,27 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
   return result;
 }
 
+/* Japanese as kana, for eSpeak to read (japanese.h). The dictionary's path is
+ * ASCII; the text goes and comes back as real UTF-8 bytes,
+ * since NewStringUTF cannot take a character beyond U+FFFF. */
+JNIEXPORT jbyteArray
+JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeJapaneseKana(
+    JNIEnv *env, jclass clazz, jstring dictionary, jstring text) {
+  if (dictionary == NULL || text == NULL) return NULL;
+  const char *path = (*env)->GetStringUTFChars(env, dictionary, NULL);
+  if (path == NULL) return NULL;
+  char *c_text = utf16_to_utf8(env, text, NULL);
+  char *pieces = c_text != NULL ? japanese_kana(path, c_text) : NULL;
+  (*env)->ReleaseStringUTFChars(env, dictionary, path);
+  free(c_text);
+  if (pieces == NULL) return NULL;
+  const jsize length = (jsize)strlen(pieces);
+  jbyteArray result = (*env)->NewByteArray(env, length);
+  if (result != NULL) (*env)->SetByteArrayRegion(env, result, 0, length, (const jbyte *)pieces);
+  free(pieces);
+  return result;
+}
+
 /* Speed/pitch change of already-synthesized PCM with libsonic - the same
  * library eSpeak uses above 450 wpm - for Piper speeds past what the model
  * can do itself, and for the pitch setting (a VITS model has no pitch knob).

@@ -137,6 +137,7 @@ public final class LogExporter {
             try {
                 p.waitFor();
             } catch (InterruptedException ignored) {
+                // The log is already read.
             }
         } catch (Throwable t) {
             sb.append("logcat unavailable: ").append(t).append('\n');
@@ -146,6 +147,7 @@ public final class LogExporter {
                 try {
                     br.close();
                 } catch (Exception ignored) {
+                    // Nothing left to read from it.
                 }
             }
             // A Process has three streams regardless of whether the caller uses
@@ -160,10 +162,12 @@ public final class LogExporter {
                 try {
                     p.getOutputStream().close();
                 } catch (Exception ignored) {
+                    // As above.
                 }
                 try {
                     p.getErrorStream().close();
                 } catch (Exception ignored) {
+                    // As above.
                 }
             }
         }

@@ -23,6 +23,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.util.Log;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import androidx.appcompat.app.AlertDialog;
@@ -40,6 +41,7 @@ import java.util.List;
  * Speech the settings screen plays through this app's own engine: test samples, a language's sample, and the routing preview (who reads which part of mixed text).
  */
 public final class SpeechPreview {
+    private static final String TAG = "SpeechPreview";
     private SpeechPreview() {
     }
 
@@ -78,7 +80,8 @@ public final class SpeechPreview {
                 android.speech.tts.Voice previous = null;
                 try {
                     previous = sTts.getVoice();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not read the current voice", e);
                 }
                 final android.speech.tts.Voice restoreTo = previous;
                 sPreviewToken = utteranceId;
@@ -100,7 +103,8 @@ public final class SpeechPreview {
                             restorePreviewVoice(restoreTo, id);
                         }
                     });
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Could not watch the sample", e);
                 }
                 try {
                     sTts.setLanguage(locale);
@@ -137,11 +141,13 @@ public final class SpeechPreview {
             } else {
                 sTts.setLanguage(java.util.Locale.getDefault());
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Could not put the voice back after a sample", e);
         }
         try {
             sTts.setOnUtteranceProgressListener(null);
         } catch (Exception ignored) {
+            // Nothing is listening then.
         }
     }
 
@@ -296,6 +302,7 @@ public final class SpeechPreview {
                 sTts.stop();
                 sTts.shutdown();
             } catch (Exception ignored) {
+                // The engine is already gone.
             }
             sTts = null;
         }
@@ -331,6 +338,7 @@ public final class SpeechPreview {
                                 try {
                                     sTts.shutdown();
                                 } catch (Exception ignored) {
+                                    // The engine is already gone.
                                 }
                                 sTts = null;
                             }

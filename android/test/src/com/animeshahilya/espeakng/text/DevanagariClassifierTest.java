@@ -240,48 +240,48 @@ public class DevanagariClassifierTest {
     @Test
     public void marathiTextPreprocessing_natoSpellingAndDiacritics() {
         // Marathi letters take the Marathi primer's words, ळ included
-        assertEquals("ळ, बाळ", TextPreprocessor.expandNatoSpelling("ळ", "mr-IN"));
-        assertEquals("क, कमळ", TextPreprocessor.expandNatoSpelling("क", "mr-IN"));
-        assertEquals("ह, हरीण", TextPreprocessor.expandNatoSpelling("ह", "mr-IN"));
-        assertEquals("क से कबूतर", TextPreprocessor.expandNatoSpelling("क", "hi-IN"));
+        assertEquals("ळ, बाळ", Spelling.expandNatoSpelling("ळ", "mr-IN"));
+        assertEquals("क, कमळ", Spelling.expandNatoSpelling("क", "mr-IN"));
+        assertEquals("ह, हरीण", Spelling.expandNatoSpelling("ह", "mr-IN"));
+        assertEquals("क से कबूतर", Spelling.expandNatoSpelling("क", "hi-IN"));
 
         // Diacritics in Marathi use 'ची मात्रा'
-        assertEquals("आ ची मात्रा", TextPreprocessor.expandDevanagariDiacritic("\u093E", "mr-IN"));
-        assertEquals("आ की मात्रा", TextPreprocessor.expandDevanagariDiacritic("\u093E", "hi-IN"));
-        assertEquals("आ को मात्रा", TextPreprocessor.expandDevanagariDiacritic("\u093E", "ne-NP"));
+        assertEquals("आ ची मात्रा", Spelling.expandDevanagariDiacritic("\u093E", "mr-IN"));
+        assertEquals("आ की मात्रा", Spelling.expandDevanagariDiacritic("\u093E", "hi-IN"));
+        assertEquals("आ को मात्रा", Spelling.expandDevanagariDiacritic("\u093E", "ne-NP"));
 
         // Currency shorthand
-        final String marText = TextPreprocessor.preprocessIndianText("किंमत 15k आहे आणि 2cr आहे", "mr-IN");
+        final String marText = IndianText.preprocessIndianText("किंमत 15k आहे आणि 2cr आहे", "mr-IN");
         assertTrue(marText.contains("हजार"));
         assertTrue(marText.contains("कोटी"));
 
-        final String nepText = TextPreprocessor.preprocessIndianText("मूल्य 15k छ र 2cr छ", "ne-NP");
+        final String nepText = IndianText.preprocessIndianText("मूल्य 15k छ र 2cr छ", "ne-NP");
         assertTrue(nepText.contains("हजार"));
         assertTrue(nepText.contains("करोड"));
 
-        final String hinText = TextPreprocessor.preprocessIndianText("कीमत 15k है और 2cr है", "hi-IN");
+        final String hinText = IndianText.preprocessIndianText("कीमत 15k है और 2cr है", "hi-IN");
         assertTrue(hinText.contains("हज़ार"));
         assertTrue(hinText.contains("करोड़"));
 
         // Other Indian scripts keep their numbers (no English "lakh"/"rupees"):
         // eSpeak and the natural voices read them in the language itself.
-        assertEquals("দাম ₹1,00,000", TextPreprocessor.preprocessIndianText("দাম ₹1,00,000", "bn-IN"));
-        assertEquals("ಬೆಲೆ 12,34,567", TextPreprocessor.preprocessIndianText("ಬೆಲೆ 12,34,567", "kn-IN"));
+        assertEquals("দাম ₹1,00,000", IndianText.preprocessIndianText("দাম ₹1,00,000", "bn-IN"));
+        assertEquals("ಬೆಲೆ 12,34,567", IndianText.preprocessIndianText("ಬೆಲೆ 12,34,567", "kn-IN"));
         // Indian English still gets its words.
-        assertEquals("price 1 lakh", TextPreprocessor.preprocessIndianText("price 1,00,000", "en-IN"));
+        assertEquals("price 1 lakh", IndianText.preprocessIndianText("price 1,00,000", "en-IN"));
     }
 
     @Test
     public void colonTypedForVisargaIsRead() {
         // Inside a word, and closing a common visarga word.
-        assertEquals("दुःख और निःशुल्क", TextPreprocessor.preprocessIndianText("दु:ख और नि:शुल्क", "hi-IN"));
-        assertEquals("पुनः स्थापना, अतः हम चले", TextPreprocessor.preprocessIndianText("पुन: स्थापना, अत: हम चले", "hi-IN"));
-        assertEquals("क्रमशः", TextPreprocessor.preprocessIndianText("क्रमश:", "hi-IN"));
+        assertEquals("दुःख और निःशुल्क", IndianText.preprocessIndianText("दु:ख और नि:शुल्क", "hi-IN"));
+        assertEquals("पुनः स्थापना, अतः हम चले", IndianText.preprocessIndianText("पुन: स्थापना, अत: हम चले", "hi-IN"));
+        assertEquals("क्रमशः", IndianText.preprocessIndianText("क्रमश:", "hi-IN"));
         // A real colon stays: after other words, in times, and inside a longer word.
-        assertEquals("नाम: राम", TextPreprocessor.preprocessIndianText("नाम: राम", "hi-IN"));
-        assertEquals("भारत: एक परिचय", TextPreprocessor.preprocessIndianText("भारत: एक परिचय", "hi-IN"));
-        assertEquals("समय 10:30", TextPreprocessor.preprocessIndianText("समय 10:30", "hi-IN"));
-        assertEquals("अनुपुन: अब", TextPreprocessor.preprocessIndianText("अनुपुन: अब", "hi-IN"));
+        assertEquals("नाम: राम", IndianText.preprocessIndianText("नाम: राम", "hi-IN"));
+        assertEquals("भारत: एक परिचय", IndianText.preprocessIndianText("भारत: एक परिचय", "hi-IN"));
+        assertEquals("समय 10:30", IndianText.preprocessIndianText("समय 10:30", "hi-IN"));
+        assertEquals("अनुपुन: अब", IndianText.preprocessIndianText("अनुपुन: अब", "hi-IN"));
     }
 
     @Test

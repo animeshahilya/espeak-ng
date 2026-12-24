@@ -40,6 +40,7 @@ import com.animeshahilya.espeakng.text.NvdaSymbolProcessor;
 import com.animeshahilya.espeakng.tts.PcmResampler;
 import com.animeshahilya.espeakng.piper.PiperCrashGuard;
 import com.animeshahilya.espeakng.piper.PiperDownloads;
+import com.animeshahilya.espeakng.piper.SharedModels;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperModel;
 import com.animeshahilya.espeakng.tts.PiperVoiceEngine;
@@ -49,6 +50,7 @@ import com.animeshahilya.espeakng.text.ReadIn;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
 import com.animeshahilya.espeakng.text.TextOffsetMap;
 import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.util.ProblemReporter;
 import com.animeshahilya.espeakng.util.TolerantPreferences;
 import com.animeshahilya.espeakng.tts.TtsAudioDispatcher;
 import com.animeshahilya.espeakng.text.KeyboardLanguage;
@@ -75,7 +77,9 @@ import android.util.Log;
 import android.util.Pair;
 
 import com.animeshahilya.espeakng.SpeechSynthesis.SynthReadyCallback;
+import com.animeshahilya.espeakng.text.KanjiReader;
 
+import java.io.File;
 import java.util.MissingResourceException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -320,15 +324,15 @@ public class TtsService extends TextToSpeechService {
             new HashMap<String, Pair<Voice, Integer>>();
 
     private String voiceRequestKey(SynthesisRequest request, SharedPreferences prefs) {
-        // '' separators: engine voice names never contain it, so two
+        // U+0001 separators: engine voice names never contain it, so two
         // different requests cannot fold into the same key.
         final Locale span = wholeTextLocale(request);
         final String keyboard = keyboardLanguage(request, prefs);
-        return String.valueOf(request.getVoiceName()) + ''
-                + String.valueOf(request.getLanguage()) + ''
-                + String.valueOf(request.getCountry()) + ''
-                + String.valueOf(request.getVariant()) + ''
-                + (span != null ? span.toLanguageTag() : "") + ''
+        return String.valueOf(request.getVoiceName()) + '\u0001'
+                + String.valueOf(request.getLanguage()) + '\u0001'
+                + String.valueOf(request.getCountry()) + '\u0001'
+                + String.valueOf(request.getVariant()) + '\u0001'
+                + (span != null ? span.toLanguageTag() : "") + '\u0001'
                 + (keyboard != null ? keyboard : "");
     }
 
@@ -626,10 +630,13 @@ public class TtsService extends TextToSpeechService {
                 if (mPreferences != null && PiperVoiceStore.isEnabled(TolerantPreferences.of(mPreferences))) {
                     PiperDownloads.checkForUpdates(getApplicationContext(), mStorageContext);
                     PiperDownloads.fetchVoiceExtras(getApplicationContext(), mStorageContext);
-                    PiperDownloads.collectVoiceGarbage(mStorageContext);
+                    SharedModels.collectVoiceGarbage(mStorageContext);
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "Natural voice update check failed", t);
+            }
+            if (mPreferences != null) {
+                KanjiReader.fetchIfWanted(mStorageContext, TolerantPreferences.of(mPreferences));
             }
         });
         final IntentFilter filter = new IntentFilter(DownloadVoiceData.BROADCAST_LANGUAGES_UPDATED);
@@ -686,6 +693,7 @@ public class TtsService extends TextToSpeechService {
         try {
             unregisterReceiver(mPiperVoicesReceiver);
         } catch (IllegalArgumentException ignored) {
+            // As above.
         }
     }
 
@@ -1167,6 +1175,7 @@ public class TtsService extends TextToSpeechService {
         try {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
         } catch (Throwable ignored) {
+            // The request then runs at the normal priority.
         }
         // One request at a time (see mSynthLock); the reload path never takes it.
         synchronized (mSynthLock) {
@@ -1178,9 +1187,11 @@ public class TtsService extends TextToSpeechService {
                 // so an uncaught throw here hangs the utterance (and every
                 // request behind mSynthLock) instead of failing it.
                 Log.e(TAG, "Synthesis request failed; reporting an error", t);
+                ProblemReporter.error(t);
                 try {
                     reportError(callback, TextToSpeech.ERROR_SERVICE);
                 } catch (Throwable ignored) {
+                    // The caller is gone; the log line above says what failed.
                 }
             }
         }
@@ -1293,6 +1304,8 @@ public class TtsService extends TextToSpeechService {
          */
         TextOffsetMap offsetMap;
         boolean singleCharacter;
+        /** The dictionary eSpeak reads kanji with, or null ({@link KanjiReader}). */
+        File kanji;
         List<SynthUnit> units;
 
         /** For a capital letter read by a natural voice: its pitch multiplier, and whether it beeps first. */
@@ -1452,8 +1465,10 @@ public class TtsService extends TextToSpeechService {
         // language of each sentence" (Arabic, Cyrillic, Bengali, Devanagari
         // script) and "Recognise European languages" split the text and each
         // part is read by its language's eSpeak voice.
+        job.kanji = job.isSsml ? null : KanjiReader.dictionary(mStorageContext, prefs);
         final boolean detectOnly = espeakOnly && !job.isSsml && !job.voice.isScriptVariant() && !job.singleCharacter
-                && ((VoiceSettings.isDetectScriptLanguages(prefs) && hasDetectableScript(job.text))
+                && ((job.kanji != null && !isJapanese(job.voice) && KanjiReader.hasKana(job.text))
+                        || (VoiceSettings.isDetectScriptLanguages(prefs) && hasDetectableScript(job.text))
                         || (VoiceSettings.isDetectLatinLanguages(prefs) && hasLatinLetter(job.text)));
         if (singleCapital && !espeakOnly) {
             applyNaturalCapitals(job, natural);
@@ -1515,6 +1530,19 @@ public class TtsService extends TextToSpeechService {
                 }
             }
         }
+    }
+
+    private static boolean isJapanese(Voice voice) {
+        return "jpn".equals(PiperVoiceStore.languageKey(voice.locale));
+    }
+
+    /** Says a text in the voice the engine has, Japanese as kana when the user turned "Read Japanese kanji" on. */
+    private static boolean say(Job job, Voice voice, String text) {
+        final KanjiReader.Spoken kana = job.kanji != null && isJapanese(voice) ? KanjiReader.read(job.kanji, text) : null;
+        if (kana != null) {
+            job.dispatcher.setPlaces(kana.places);
+        }
+        return job.engine.synthesize(kana != null ? kana.text : text, job.isSsml);
     }
 
     /** Waits for a voice already loading, within the request's one deadline; whether it is loaded. */
@@ -1626,7 +1654,7 @@ public class TtsService extends TextToSpeechService {
         job.dispatcher.setChunkContext(0, 0);
         try {
             // Marks left only after the text (an empty match) shift no word.
-            if (!mIsStopped.get() && !job.engine.synthesize(ReadIn.strip(job.text), job.isSsml)) {
+            if (!mIsStopped.get() && !say(job, job.voice, ReadIn.strip(job.text))) {
                 reportError(job.callback, TextToSpeech.ERROR_SERVICE);
             }
         } catch (Throwable t) {
@@ -1714,6 +1742,7 @@ public class TtsService extends TextToSpeechService {
             }
         } catch (Throwable t) {
             Log.e(TAG, "Natural voice " + unit.modelKey + " failed; eSpeak reads it", t);
+            ProblemReporter.error(t);
         }
         return job.dispatcher.getRequestFrames() > framesBefore;
     }
@@ -1818,6 +1847,7 @@ public class TtsService extends TextToSpeechService {
             // A model failure mid-request: whatever was spoken stands, the
             // request ends cleanly, and the next one retries.
             Log.e(TAG, "Natural voice synthesis failed", t);
+            ProblemReporter.error(t);
             failed = true;
         }
         // Nothing spoken (every piece fell through at a mismatched rate, or the
@@ -1842,7 +1872,7 @@ public class TtsService extends TextToSpeechService {
         job.engine.setVoice(unit.voice, variant);
         RequestSettings.setProsody(job.engine, job.prefs, unit.language, job.rate, job.pitch, job.volume,
                 job.settings.isRateBoostEnabled());
-        return job.engine.synthesize(unit.text, false);
+        return say(job, unit.voice, unit.text);
     }
 
     /**
@@ -2088,7 +2118,11 @@ public class TtsService extends TextToSpeechService {
             @Override
             public void preload(String key) {
                 final PiperVoiceStore.Installed v = chosen.get(key);
-                mPiper.preload(v.key, v.model(), v.config);
+                if (naturalOnly) {
+                    mPiper.preload(v.key, v.model(), v.config); // no eSpeak to read it instead
+                } else {
+                    mPiper.preloadBeside(v.key, v.model(), v.config);
+                }
             }
 
             @Override
@@ -2138,7 +2172,7 @@ public class TtsService extends TextToSpeechService {
             final List<LanguageRuns.Run> runs = unit.readIn != null
                     ? Collections.singletonList(new LanguageRuns.Run(0, unit.text, unit.readIn))
                     : espeakOnly ? LanguageRuns.detectedRuns(unit.text, own, runLanguages,
-                            VoiceSettings.isDetectScriptLanguages(prefs))
+                            VoiceSettings.isDetectScriptLanguages(prefs), KanjiReader.isOn(prefs))
                     : naturalSwitching
                     ? naturalRuns(unit.text, own, runLanguages, numbers, prefs)
                     : digitHelp ? LanguageRuns.splitDigits(whole, ESPEAK_ONLY)

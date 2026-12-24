@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.animeshahilya.espeakng.piper.PiperDownloads;
+import com.animeshahilya.espeakng.piper.PiperCatalog;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 
 import org.junit.Assume;
@@ -49,8 +50,8 @@ public class NaturalVoiceSetupDeviceTest {
         final SharedPreferences prefs = EspeakApp.prefs(storage);
         prefs.edit().putBoolean(PiperVoiceStore.PREF_ENABLED, true).commit();
         for (String key : voices.split(",")) {
-            PiperDownloads.CatalogVoice voice = null;
-            for (PiperDownloads.CatalogVoice v : PiperDownloads.loadCatalog(storage, false)) {
+            PiperCatalog.CatalogVoice voice = null;
+            for (PiperCatalog.CatalogVoice v : PiperCatalog.loadCatalog(storage, false)) {
                 if (v.key.equals(key)) {
                     voice = v;
                 }

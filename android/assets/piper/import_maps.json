@@ -530,5 +530,34 @@
   "ˤ": 26,
   "ʑ": 27,
   "ʏ": 28
+ },
+ "pocket": {
+  "model": "english_18m_refl_2026-10",
+  "sample_rate": 24000,
+  "layers": 8,
+  "heads": 8,
+  "head_dim": 64,
+  "onnx": {
+   "path": "fast-v1/pocket-flow.int8.onnx",
+   "size_bytes": 15986978,
+   "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+  },
+  "files": {
+   "decoder.onnx": {
+    "path": "pocket-v2/pocket-decoder-stream.int8.onnx",
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "path": "pocket-v2/pocket-tokenizer.json",
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "path": "pocket-v2/pocket.json",
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   }
+  }
  }
 }

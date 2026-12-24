@@ -215,7 +215,7 @@ deleted to free space.
   heard almost no commas; Telugu's comma pause is 80 ms against Kannada's 100.
 - **Sentences without a space** (2026-12-22, Telugu tester): eSpeak ends a
   sentence only before a space, so "వెళ్ళాను.తర్వాత" ran on with no pause.
-  `TextPreprocessor.separateIndicSentences` puts the space back for Indian
+  `IndianText.separateIndicSentences` puts the space back for Indian
   scripts (natural voices, and Indian languages on eSpeak); one-syllable words
   before the stop are initials or abbreviations and stay.
 - **Never silent.** `TtsService` only uses a model that is already loaded
@@ -296,7 +296,7 @@ deleted to free space.
   where it may be slow"): Enhanced says "may pause" on LOW tier (and
   heavy ones without a fast CPU); SYSPIN/Rasa letter voices on a phone
   below performance class 33 say "may pause on this phone"
-  (`PiperDownloads.mayBeSlow`). Samsung declares no media performance class,
+  (`PiperCatalog.mayBeSlow`). Samsung declares no media performance class,
   even on the Galaxy S25 Ultra (8 Elite, 12 GB), so every heavy Enhanced
   voice there said "may pause" (screen check, 2026-11-19);
   `PiperDevice.effectiveClass` counts an undeclared
@@ -304,14 +304,14 @@ deleted to free space.
   **One "recommended" per language** (2026-11-29, user's plan): the best
   graded voice (first in `kept_voices.json`, whose order is the ranking -
   `parseKept` keeps it) that is not slow on this phone says "<quality>,
-  recommended" (`PiperDownloads.recommended`, `PiperSettings.recommendedKey`);
+  recommended" (`PiperCatalog.recommended`, `PiperSettings.recommendedKey`);
   if it is slow, the next graded one; ungraded languages recommend none.
   Enhanced voices no longer say "recommended for this phone" themselves.
   **Voice engines** (2026-12-22, user: a better graded voice gets the
   recommended spot, nothing is removed, engines can be switched off to keep the
   lists short): Natural voices -> Voice engines, a `SwitchSetPreference` over
-  `piper_engine_<engine>` (`PiperDownloads.ENGINES`, all on by default).
-  `PiperDownloads.engine` tells a voice's engine from its key and model path;
+  `piper_engine_<engine>` (`PiperCatalog.ENGINES`, all on by default).
+  `PiperCatalog.engine` tells a voice's engine from its key and model path;
   the add-on's `naturalStore.engine` must match. Off only leaves the voice out
   of the download lists: a downloaded one stays listed and keeps speaking, every
   language stays listed, "Show N more voices" brings the rest back for that
@@ -352,7 +352,7 @@ deleted to free space.
   the default 40 pitched every voice 7% down through libsonic (Kannada user:
   "annoying sound"). SSML stays on eSpeak; single
   characters too unless `piper_espeak_for_characters` is off. In Indian
-  scripts a "character" is an akshara (`TextPreprocessor.isSingleIndicCluster`:
+  scripts a "character" is an akshara (`IndianText.isSingleIndicCluster`:
   a letter with its vowel signs, nukta, and virama-joined consonants), as
   TalkBack types, deletes and moves over them; counted as code points,
   कि/क्ष/क्/ड़ reached the natural voices, which garble a lone syllable
@@ -448,7 +448,7 @@ deleted to free space.
   best (character error rate over six levels: lone words, random words,
   rare words, short and long sentences, a paragraph; close calls rerun on
   a second corpus; harness and full results in scratch/voice-eval).
-  `PiperDownloads.keptFirst` lists them first in their language; since
+  `PiperCatalog.keptFirst` lists them first in their language; since
   2026-11-16 the rest stay listed after them (they were hidden before). The
   other bundled extras and NPU decoders were removed.
   2026-10-06: Norwegian keeps only talesyntese (nvcc garbled plain
@@ -526,7 +526,7 @@ deleted to free space.
   (default speaker 1, ranked #1 Sinhala), `gu_IN-google-medium` (#2 behind Nita),
   and `ta_IN-google-medium` (#3 behind Rasa). `PiperVoiceConfig.DEFAULT_SPEAKER`
   sets their best speaker IDs on both Android and NVDA (`natural.py`), and
-  `PiperDownloads.sampleUrl()` / `nvda-addon/buildEngine.py` map pinned
+  `PiperCatalog.CatalogVoice.sampleUrl()` / `nvda-addon/buildEngine.py` map pinned
   `rhasspy/piper-voices` entries to `rhasspy.github.io/piper-samples`.
   Since 2026-12-23 these six and `ku_TR-kurmanci-medium` ship from `int8-v8`: 63-77 MB -> 17-27 MB
   (ta, gu and af with `build_small.py --half-text`), same configs, log-mel 0.58-1.09 dB from the originals.
@@ -601,7 +601,7 @@ deleted to free space.
   `num_speakers` 1 and `default_speaker_id` = its speaker, which
   `PiperModel.putInputs` passes as `sid`, so the shared file downloads once
   per voice). Hosted on animeshahilya/sherpa-onnx-respin-syspin releases
-  (`PiperDownloads.RESPIN_SYSPIN_RELEASES`, the one non-Hugging-Face
+  (`PiperCatalog.RESPIN_SYSPIN_RELEASES`, the one non-Hugging-Face
   `base_url` allowed; paths carry the tag, MD5s pin the bytes); configs
   and catalog entries come from that repo's `build_piper_configs.py`.
   `_`/`^`/`$` map to the model's blank, which reproduces its add_blank
@@ -628,7 +628,7 @@ deleted to free space.
   natural voice is chosen for them (`PiperVoiceStore.naturalOnlyVoices`,
   `Voice.naturalOnly`): eSpeak stands in with the rules of the script's
   language (`LanguageRuns.standIn`, Devanagari -> Hindi), which also drives
-  text processing (`TextPreprocessor.languageTag`). They must be added in
+  text processing (`LanguageTags.languageTag`). They must be added in
   `CheckVoiceData` too: Android Settings' TTS language list comes from
   CHECK_TTS_DATA, not `onGetVoices`. Native `sample_text` in
   `values-b+hne` etc. Android has no name for "hne" (its lists say
@@ -743,7 +743,7 @@ deleted to free space.
   49 corpus items (scratch/voice-eval grade_tinyurdu.py). IndicConformer: 7.0%
   (lone words 15.8%) vs Fasih 12.9% (25.0%) and Fasih v2 21.6% (73.7%; its
   opset-18 export also lacks slim-runtime kernels). Urdu now lists only it
-  (`PiperDownloads.ONLY_KEPT`, user: "for Urdu just keep the tiny voca");
+  (`PiperCatalog.ONLY_KEPT`, user: "for Urdu just keep the tiny voca");
   Fasih and Aegis stay bundled so installed copies stay pinned and working.
   Pixel 8 through the TTS framework: 4 Urdu sentences, IndicConformer 0%.
   **tiny-voca-ru** (2026-12-08, keys `ru_RU-tiny_voca_<f|m>-medium`, release
@@ -1117,7 +1117,7 @@ deleted to free space.
   widened back to float by a DequantizeLinear in front of its consumer, so
   compute stays float (no activation clipping, no noise floor). Piper and
   community voices are bundled under their own keys (63 -> 17 MB; Piper high
-  114-128 -> 43-47 MB, below); `PiperDownloads.mergeExtras` lets a bundled entry replace
+  114-128 -> 43-47 MB, below); `PiperCatalog.mergeExtras` lets a bundled entry replace
   rhasspy's of the same key, and `checkForUpdates` moves installed copies to
   it. There is no second version of these: the user heard them as the same.
   Heavy voices kept Standard + Compact until 2026-10-11 (SYSPIN/Rasa now
@@ -1460,6 +1460,21 @@ deleted to free space.
   are refused, int4 exports lack kernels. Every voice in a file is a speaker. The
   language comes from the settings, then the names, else the user is asked (it used
   to pass for English). `tiny_voca_import_cases.json` keeps Java and Python alike.
+  **Pocket, and every engine's own files** (2026-12-24, both importers): a voice of
+  any engine in the app imports from the files we publish. Companion files (style,
+  decoder, tokenizer, `japanese.dic`) may keep our release names or carry the
+  voice's, and a missing one is downloaded if a release of ours has it.
+  A Pocket voice is the `.safetensors` that the makers' `pocket-tts export-voice`
+  writes: `pocketState` keeps the filled part of each layer's cache as float16,
+  byte for byte what our `voice.bin` holds (checked with Kyutai's Alba and Vera).
+  Only `english_18m_refl_2026-10` runs here; the 100M, 7M and other-language models
+  have other shapes and are refused with that reason. A voice made for
+  `english_18m_2026-10` has the same shape and cannot be told apart.
+  Kokoro, Matcha, MeloTTS, Supertonic, ZipVoice, CosyVoice and F5 stay refused: the
+  app has no engine for them. Pixel 11 Pro: Pocket (three ways), Kitten, Paradee,
+  tiny-voca Indic and Japanese, Google, Natasha and Vekol import and speak
+  (`VoiceImportDeviceTest`).
+  Pocket reads ASCII digits only, so `Pocket.asciiDigits` runs before the text is cut.
 - Not on Wear (`PiperSettings.KEY_SCREEN` is dropped there).
 - **Lite build** (`./gradlew assembleRelease -Plite` -> `espeak-lite-release.apk`,
   2026-10-31): armeabi-v7a for 32-bit phones, eSpeak only (18.5 MB vs 28.4).

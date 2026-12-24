@@ -7,12 +7,35 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android)
+### Unreleased (Android and NVDA add-on)
 
+*  **Languages**:
+   *  The whole app is now in Spanish, Brazilian Portuguese, French, German, Russian, Turkish and Arabic, as it already was in Hindi. If something reads oddly in your language, please tell us.
+   *  On Android 13 and newer, you can choose the language of this app alone in Android's settings.
+*  **Mixed languages**:
+   *  With language detection on, the voice no longer jumps to another language and back: a short sentence like "Так." stays with the language of the sentences around it.
+   *  Recognising Spanish, French, German, Italian and Portuguese phrases now also works while a voice of one of these languages reads, and finds English there too.
+   *  In texts with several languages, natural voices no longer push each other out of memory, so eSpeak steps in less often.
+*  **Numbers**:
+   *  Numbers written in another script's digits, such as २०२४ in English text, are now read. They were skipped before.
+   *  Many languages that skipped numbers or said them wrongly now read them, among them Ukrainian, Luxembourgish, Haitian Creole, Pashto, Hawaiian, Chuvash, Abkhaz and Guarani. If a number sounds wrong in your language, please tell us.
+   *  Pocket voices read digits of every script.
+*  **Japanese**:
+   *  New "Read Japanese kanji" for eSpeak's own Japanese voice, which only said "Chinese letter". It is off by default, in Reading, Pronunciation, and downloads a dictionary (14 MB) once.
+*  **Import natural voices**:
+   *  Voices of every engine in the app can now be imported, Pocket TTS, Paradee and Japanese voices too.
+   *  Pocket TTS voices you made with its "export-voice" work, if they are for its small English model.
+   *  Files a voice needs but that you did not pick are downloaded when we have them.
+*  **Problem reports**:
+   *  When the app crashes or a voice fails, it can now report that by itself, so it gets fixed sooner. A report says where in the app's code it failed, the app and Android versions and the phone model, never what was read. You can turn it off in Backup and about.
 *  **Voices**:
    *  Klatt 6 and the 139 character voices that use it, such as Edward 2, now need less processing power, with the same sound.
 *  **User dictionary**:
    *  When a rule cannot be saved, the reason now shows under the field that needs a change.
+*  **NVDA add-on**:
+   *  The language switching, number reading and import changes above are in the add-on too.
+   *  New "Read Japanese kanji" in NVDA's Speech settings, off by default.
+   *  New in Mixed-language options: Spanish, French, German, Italian and Portuguese phrases inside other text, off by default.
 
 ### NVDA add-on 1.3.1
 

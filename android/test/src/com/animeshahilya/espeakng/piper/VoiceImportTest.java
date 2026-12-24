@@ -549,4 +549,115 @@ public class VoiceImportTest {
         assertFalse(VoiceImport.isNaturalVoiceFile("en_dict", new ByteArrayInputStream(new byte[0])));
         assertFalse(VoiceImport.isNaturalVoiceFile(null, new ByteArrayInputStream(text)));
     }
+
+    // Pocket voices from "pocket-tts export-voice"
+
+    /** A voice in its makers' layout: {@code positions} tables, {@code used} of them filled. */
+    private static byte[] pocketExport(int layers, int heads, int positions, int used) throws Exception {
+        final JSONObject head = new JSONObject();
+        final int bytes = 2 * positions * heads * 64 * 4;
+        for (int i = 0; i < layers; i++) {
+            final String layer = "transformer.layers." + i + ".self_attn/";
+            head.put(layer + "offset", new JSONObject().put("dtype", "I64").put("shape", new org.json.JSONArray("[1]"))
+                    .put("data_offsets", new org.json.JSONArray("[0,8]")));
+            head.put(layer + "cache", new JSONObject().put("dtype", "F32")
+                    .put("shape", new org.json.JSONArray(new int[] {2, 1, positions, heads, 64}))
+                    .put("data_offsets", new org.json.JSONArray(new int[] {8 + i * bytes, 8 + (i + 1) * bytes})));
+        }
+        final byte[] text = head.toString().getBytes(StandardCharsets.UTF_8);
+        final java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(8 + text.length + 8 + layers * bytes)
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.putLong(text.length).put(text).putLong(used);
+        for (int i = 0; i < layers; i++) {
+            for (int kv = 0; kv < 2; kv++) {
+                for (int p = 0; p < positions; p++) {
+                    for (int d = 0; d < heads * 64; d++) {
+                        out.putFloat(p < used ? i * 100 + kv * 10 + p : Float.NaN); // not filled: NaN, as theirs
+                    }
+                }
+            }
+        }
+        return out.array();
+    }
+
+    private static JSONObject pocketModel() throws Exception {
+        return new JSONObject(new String(java.nio.file.Files.readAllBytes(
+                new File("assets/piper/import_maps.json").toPath()), StandardCharsets.UTF_8)).getJSONObject("pocket");
+    }
+
+    @Test
+    public void exportedPocketVoiceKeepsWhatIsFilled() throws Exception {
+        final byte[] state = VoiceImport.pocketState(pocketExport(8, 8, 5, 3), pocketModel());
+        assertEquals(8 * 2 * 3 * 8 * 64 * 2, state.length);
+        final java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(state).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        final int position = 8 * 64 * 2;
+        assertEquals(2f, Pocket.halfToFloat(b.getShort(2 * position)), 0);
+        assertEquals(10f, Pocket.halfToFloat(b.getShort(3 * position)), 0); // the values follow the filled keys
+        assertEquals(712f, Pocket.halfToFloat(b.getShort(state.length - 2)), 0);
+        final File voice = tmp.newFile("voice.bin");
+        java.nio.file.Files.write(voice.toPath(), state);
+        final JSONObject config = VoiceImport.configFromPocket(pocketModel(), "my_voice", voice);
+        final PiperVoiceConfig parsed = PiperVoiceConfig.parse("en_US-my_voice-imported", config.toString());
+        assertTrue(parsed.isSupported());
+        assertTrue(parsed.isPocket());
+        assertEquals("My voice", parsed.displayName().substring(0, 1) + parsed.displayName().substring(1).toLowerCase(java.util.Locale.ROOT));
+    }
+
+    @Test
+    public void otherPocketModelsVoicesAreRefused() throws Exception {
+        final byte[] cut = java.util.Arrays.copyOf(pocketExport(8, 8, 5, 3), 9000);
+        for (byte[] file : new byte[][] {pocketExport(6, 16, 5, 3), pocketExport(8, 2, 5, 3), pocketExport(8, 8, 5, 0),
+                pocketExport(8, 8, 5, 6), cut, new byte[3], new byte[100]}) {
+            try {
+                VoiceImport.pocketState(file, pocketModel());
+                fail(file.length + " bytes were taken for a voice");
+            } catch (VoiceImport.ImportException e) {
+                assertEquals(com.animeshahilya.espeakng.R.string.piper_import_pocket_other, e.messageRes);
+            }
+        }
+    }
+
+    @Test
+    public void floatsHalveAsNumpys() {
+        for (int h = 0; h < 0x7c00; h++) {
+            final float f = Pocket.halfToFloat((short) h);
+            assertEquals(h, Pocket.floatToHalf(f));
+            assertEquals((short) (h | 0x8000), Pocket.floatToHalf(-f));
+            if (h < 0x7bff) { // halfway to the next: the even one
+                final float next = Pocket.halfToFloat((short) (h + 1));
+                assertEquals((h & 1) == 0 ? h : h + 1, Pocket.floatToHalf((float) (((double) f + next) / 2)));
+            }
+        }
+        assertEquals(0x7c00, Pocket.floatToHalf(70000f));
+    }
+
+    @Test
+    public void exportedPocketVoicesAreEachAVoice() throws Exception {
+        final File folder = tmp.newFolder("picked");
+        write(new File(folder, "anna.safetensors"), "x");
+        write(new File(folder, "my german friend.safetensors"), "y");
+        assertEquals(2, VoiceImport.separate(folder).size());
+        final VoiceImport.Hint h = VoiceImport.Hint.named("my german friend.safetensors");
+        assertEquals("en", h.family); // the model speaks English whoever's voice it is
+        assertEquals("my_german_friend", h.slug);
+        assertTrue(VoiceImport.isNaturalVoiceFile("anna.safetensors", new ByteArrayInputStream(new byte[] {1, 2, 3, 4})));
+    }
+
+    /** Our own Pocket files, picked as they are published: the decoder and the voice are found by those names. */
+    @Test
+    public void publishedPocketFilesPairUp() throws Exception {
+        final File folder = tmp.newFolder("published");
+        final String config = new String(java.nio.file.Files.readAllBytes(
+                new File("test/resources/pocket_alba.onnx.json").toPath()), StandardCharsets.UTF_8);
+        for (String name : new String[] {"a", "b"}) {
+            write(new File(folder, name + ".onnx"), name);
+            write(new File(folder, name + ".onnx.json"), config);
+        }
+        write(new File(folder, "pocket-voice-alba.bin"), "voice");
+        write(new File(folder, "decoder.onnx"), "decoder");
+        for (File own : VoiceImport.separate(folder).subList(0, 2)) {
+            assertTrue(new File(own, "pocket-voice-alba.bin").isFile());
+            assertTrue(new File(own, "decoder.onnx").isFile());
+        }
+    }
 }

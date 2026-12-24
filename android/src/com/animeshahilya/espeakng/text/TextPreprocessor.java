@@ -16,7 +16,6 @@
 
 package com.animeshahilya.espeakng.text;
 import com.animeshahilya.espeakng.SpeechSynthesis;
-import com.animeshahilya.espeakng.TtsService;
 import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
@@ -24,8 +23,6 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -65,18 +62,6 @@ public final class TextPreprocessor {
     public static final int MAX_CHUNK_CHARS = 800;
     public static final int MAX_REQUEST_CHARS = 300000;
     public static final int MAX_CHUNKS = MAX_REQUEST_CHARS / MAX_CHUNK_CHARS + 1;
-
-    /**
-     * A colon typed for the visarga (ः), common where keyboards lack it:
-     * eSpeak reads ':' as punctuation, so "पुन:" came out as "pun" and a
-     * pause. Only where the colon cannot be punctuation: inside a word
-     * (दु:ख, नि:शुल्क) or closing a common visarga word (अत:, पुन:). A
-     * colon after any other word ("नाम: राम") stays a pause.
-     */
-    private static final Pattern VISARGA_COLON = Pattern.compile(
-            "(?<=[\\u0900-\\u0963]):(?=[\\u0915-\\u0939\\u0958-\\u095F])"
-            + "|(?<![\\u0900-\\u097F])(अत|पुन|प्रात|प्राय|नम|स्वत|क्रमश|मुख्यत|सामान्यत|विशेषत|अंतत"
-            + "|अन्तत|वस्तुत|संभवत|सम्भवत|पूर्णत|मूलत|अंशत|प्रथमत|फलत|तत):");
     // Multi-script punctuation marks (Arabic, Urdu, Indic, CJK, Khmer, Tibetan, fullwidth)
     // that require a trailing space to prevent merging with subsequent words.
     private static final Pattern SCRIPT_PUNCTUATION_BOUNDARY = Pattern.compile(
@@ -104,92 +89,11 @@ public final class TextPreprocessor {
         return SCRIPT_PUNCTUATION_BOUNDARY.matcher(text).replaceAll("$1 $2");
     }
 
-    /** The Indian scripts' letters and signs, U+0900-U+0DFF. */
-    private static final String INDIC = "[\\u0900-\\u0963\\u0970-\\u0DFF]";
-    /** A word of an Indian script, its closing . ! or ?, and the next word with no space between. */
-    private static final Pattern INDIC_SENTENCE_JOIN = Pattern.compile(
-            "(" + INDIC + "+)([.!?]+)(?=" + INDIC + "+(\\.?))");
-    /** Verbs of one syllable that end sentences in Devanagari. */
-    private static final Set<String> SHORT_ENDINGS = new java.util.HashSet<>(
-            java.util.Arrays.asList("है", "हैं", "हूँ", "हूं", "हो", "था", "थी", "थे", "थीं", "दो", "लो"));
-
-    /**
-     * Puts the space back after a sentence's end in Indian scripts
-     * ("వెళ్ళాను.తర్వాత"): eSpeak ends a sentence only before a space, so
-     * the two were read as one without a pause (Telugu tester, 2026-12-22).
-     * These scripts have no capitals to tell a new sentence by. Initials and
-     * abbreviations ("ఎన్.టి.ఆర్", "डॉ.राम") have one syllable and stay.
-     */
-    static String separateIndicSentences(String text) {
-        final Matcher m = INDIC_SENTENCE_JOIN.matcher(text);
-        StringBuilder out = null;
-        int copied = 0;
-        while (m.find()) {
-            final boolean stop = m.group(2).equals(".");
-            if (stop && (!m.group(3).isEmpty() && syllables(m.group(1)) < 3
-                    || syllables(m.group(1)) < 2 && !SHORT_ENDINGS.contains(m.group(1)))) {
-                continue;
-            }
-            if (out == null) {
-                out = new StringBuilder(text.length() + 8);
-            }
-            out.append(text, copied, m.end()).append(' ');
-            copied = m.end();
-        }
-        return out == null ? text : out.append(text, copied, text.length()).toString();
-    }
-
-    /** Letters that carry a vowel: a consonant with a virama after it does not. */
-    private static int syllables(String word) {
-        int n = 0;
-        for (int i = 0; i < word.length(); i++) {
-            if (Character.isLetter(word.charAt(i))
-                    && (i + 1 == word.length() || !isVirama(word.charAt(i + 1)))) {
-                n++;
-            }
-        }
-        return n;
-    }
-
-    private static boolean isVirama(char c) {
-        return c == '\u0DCA' || (c >= '\u0900' && c <= '\u0D7F' && (c & 0x7F) == 0x4D);
-    }
-
-    private static final Pattern BANKING_SLASH_TXN =
-            Pattern.compile("(?i)\\b(UPI|TXN|REF|IMPS|NEFT|RTGS)/([A-Za-z0-9/]+)");
-    /** A scale word right after an amount: "rupees" goes after it ("₹5 लाख"). */
-    private static final String AMOUNT_UNITS = "k|l|lacs?|lakhs?|cr|crores?|thousand|hazar|million|billion"
-            + "|लाख|करो(?:\\x{95C}|ड\\x{93C}?)|कोटी|ह(?:\\x{95B}|ज\\x{93C}?)ार|अरब";
-    private static final Pattern CURRENCY_PREFIX =
-            Pattern.compile("(?i)(?:₹\\s*|\\b(?:Rs\\.?|Re\\.?|INR)\\s*)([0-9]+(?:,[0-9]+)*(?:\\.[0-9]+)?)(?:\\s*("
-                    + AMOUNT_UNITS + "))?(?![\\p{L}\\p{M}\\p{N}_])(?:\\s*(?:/-|/=|--))?");
-    private static final Pattern INDIAN_NUMBER_COMMAS =
-            Pattern.compile("\\b(\\d{1,2}(?:,\\d{2})+,\\d{3})(\\.\\d+)?\\b");
-    private static final Pattern SHORTHAND_THOUSAND =
-            Pattern.compile("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*k\\b");
-    // Capital L only: a bare lowercase "l" is litres ("2 l of water").
-    private static final Pattern SHORTHAND_LAKH =
-            Pattern.compile("\\b(\\d+(?:\\.\\d+)?)\\s*(?:L|(?i:lacs?|lakhs?))\\b");
-    private static final Pattern SHORTHAND_CRORE =
-            Pattern.compile("(?i)\\b(\\d+(?:\\.\\d+)?)\\s*(?:cr|crore|crores)\\b");
-    private static final Pattern SLASH_RUN =
-            Pattern.compile("/+");
-
     private static final Pattern PATTERN_URL = Pattern.compile(
             "\\b(?:https?://|www\\.)[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(?:/[^\\s]*)?",
             Pattern.CASE_INSENSITIVE);
 
-    private static final Pattern SPACE_RUNS = Pattern.compile(" {2,}");
-
-    // ICAO spellings, matching NVDA's characterDescriptions.dic ("Alfa",
-    // "Juliett", "Xray" - the Consultative Committee's spellings, chosen for
-    // cross-accent clarity, not the common misspellings).
-    private static final String[] NATO_PHONETICS = {
-            "Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf",
-            "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike", "November",
-            "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform",
-            "Victor", "Whiskey", "Xray", "Yankee", "Zulu"
-    };
+    static final Pattern SPACE_RUNS = Pattern.compile(" {2,}");
 
     // ==========================================
     // Core Pipeline Execution
@@ -250,11 +154,11 @@ public final class TextPreprocessor {
             this.settings = settings;
             this.isSsml = isSsml;
             this.naturalVoice = naturalVoice;
-            lang = languageTag(voice);
+            lang = LanguageTags.languageTag(voice);
             numbersKey = voice == null ? null : Voice.iso3Language(voice.locale);
             numbers = settings.getNumbersLanguage(numbersKey);
             indianNumbers = indianNumbers(settings, lang);
-            readsEnglishText = readsEnglishText(lang);
+            readsEnglishText = LanguageTags.readsEnglishText(lang);
             readingMode = settings.getReadingMode();
             normalReading = !isSsml && VoiceSettings.READING_NORMAL.equals(readingMode);
         }
@@ -319,8 +223,8 @@ public final class TextPreprocessor {
                 track(preprocessScriptPunctuation(text));
             }
             // Not for eSpeak in other languages: it gets the text NVDA would send.
-            if (naturalVoice || isIndianLanguage(lang)) {
-                track(separateIndicSentences(text));
+            if (naturalVoice || LanguageTags.isIndianLanguage(lang)) {
+                track(IndianText.separateIndicSentences(text));
             }
         }
 
@@ -332,33 +236,33 @@ public final class TextPreprocessor {
             }
             if (text.equals(before)) {
                 if (!VoiceSettings.PHONETIC_OFF.equals(settings.getPhoneticLetters())) {
-                    track(expandNatoSpelling(text, lang));
+                    track(Spelling.expandNatoSpelling(text, lang));
                 }
                 // Any voice: it only names Devanagari signs.
                 if (settings.isSpokenDiacriticsEnabled()) {
-                    track(expandDevanagariDiacritic(text, lang));
+                    track(Spelling.expandDevanagariDiacritic(text, lang));
                 }
                 // NVDA processSpeechSymbol: character navigation always names
                 // the character, independent of the symbol level. No-op for
                 // letters and whitespace (the lookup trims first).
                 track(NvdaSymbolProcessor.processSingleSymbol(text, lang));
             }
-            if (containsPotentialEmoji(text)) {
+            if (EmojiText.containsPotentialEmoji(text)) {
                 // A lone emoji has no words around it: the voice's language,
                 // or English if that is the choice.
-                track(settings.isEmojiIgnoreEnabled() ? filterEmojis(text)
-                        : clarifyEmojiAnnouncements(skinTones(text, settings), VoiceSettings.EMOJI_ENGLISH.equals(
+                track(settings.isEmojiIgnoreEnabled() ? EmojiText.filterEmojis(text)
+                        : EmojiText.clarifyEmojiAnnouncements(EmojiText.skinTones(text, settings), VoiceSettings.EMOJI_ENGLISH.equals(
                                 settings.getEmojiLanguage(numbersKey)) ? "en" : lang));
             }
             // A lone digit keeps the two number settings the full path applies.
             if (containsDigit(text)) {
                 if (VoiceSettings.NUMBERS_ENGLISH.equals(numbers)
                         && VoiceSettings.READING_NORMAL.equals(readingMode)
-                        && !isEnglish(lang) && !isLatinScript(lang)) {
+                        && !LanguageTags.isEnglish(lang) && !LanguageTags.isLatinScript(lang)) {
                     track(NumberReading.englishNumbers(text, true));
                 }
                 if (indianNumbers) {
-                    track(normalizeIndicDigits(text));
+                    track(IndianText.normalizeIndicDigits(text));
                 }
             }
         }
@@ -372,7 +276,7 @@ public final class TextPreprocessor {
                 return;
             }
             if (settings.isCleanMarkdownEnabled()) {
-                track(cleanMarkdown(text));
+                track(MarkdownText.cleanMarkdown(text));
             }
             if (naturalVoice || settings.isNormalizeTechWordsEnabled()) {
                 track(TechWordsNormalizer.process(text));
@@ -436,7 +340,7 @@ public final class TextPreprocessor {
             // language; written out as English words, numbers inside English
             // text follow the English, or all of them are English.
             final boolean all = VoiceSettings.NUMBERS_ENGLISH.equals(numbers);
-            if (normalReading && !isEnglish(lang) && !isLatinScript(lang)
+            if (normalReading && !LanguageTags.isEnglish(lang) && !LanguageTags.isLatinScript(lang)
                     && (all || VoiceSettings.NUMBERS_AROUND.equals(numbers))) {
                 track(NumberReading.englishNumbers(text, all));
             }
@@ -444,7 +348,7 @@ public final class TextPreprocessor {
             // NVDA's eSpeak does ("5k", "2 l", "12,34,567" untouched) unless the
             // user picks "All voices".
             if (indianNumbers) {
-                track(preprocessIndianText(text, lang));
+                track(IndianText.preprocessIndianText(text, lang));
             }
         }
 
@@ -453,9 +357,9 @@ public final class TextPreprocessor {
             // on; it replaces spelling (which it already implies) but not code mode.
             if (VoiceSettings.PHONETIC_ALWAYS.equals(settings.getPhoneticLetters())
                     && !VoiceSettings.READING_CODE.equals(readingMode)) {
-                track(expandPhoneticMode(text, lang));
+                track(Spelling.expandPhoneticMode(text, lang));
             } else if (VoiceSettings.READING_SPELLING.equals(readingMode)) {
-                track(expandSpellingMode(text));
+                track(Spelling.expandSpellingMode(text));
             }
         }
 
@@ -493,13 +397,13 @@ public final class TextPreprocessor {
         }
 
         private void nameEmojis() {
-            if (!containsPotentialEmoji(text)) {
+            if (!EmojiText.containsPotentialEmoji(text)) {
                 return;
             }
             if (settings.isCountRepeatedEnabled()) {
-                track(condenseRepeatedEmojis(text)); // keeps at least one copy of each
+                track(EmojiText.condenseRepeatedEmojis(text)); // keeps at least one copy of each
             }
-            track(settings.isEmojiIgnoreEnabled() ? filterEmojis(text) : nameEmoji(text, lang, numbersKey, settings));
+            track(settings.isEmojiIgnoreEnabled() ? EmojiText.filterEmojis(text) : EmojiText.nameEmoji(text, lang, numbersKey, settings));
         }
     }
 
@@ -590,7 +494,7 @@ public final class TextPreprocessor {
     /**
      * True if {@code text} contains exactly one Unicode code point after
      * trimming leading/trailing chars {@code <= ' '} (matching {@code String.trim()} semantics),
-     * or one Indian akshara ({@link #isSingleIndicCluster}): what a screen reader
+     * or one Indian akshara ({@link IndianText#isSingleIndicCluster}): what a screen reader
      * types or moves over as one character in those scripts.
      * Correctly handles supplementary code points (surrogate pairs) such as emoji or astral symbols.
      */
@@ -617,55 +521,7 @@ public final class TextPreprocessor {
                 && Character.isLowSurrogate(text.charAt(start + 1))) {
             return true;
         }
-        return text.codePointCount(start, end) == 1 || isSingleIndicCluster(text, start, end);
-    }
-
-    /**
-     * One akshara of an Indian (Brahmic) script, U+0900-U+0DFF: a letter
-     * with its vowel signs, nukta and other marks, and consonants joined to
-     * it by a virama (कि, ड़, क्, क्ष, श्र, கி). TalkBack sends these as one
-     * character when typing, deleting and moving by character; counted as
-     * several code points they skipped the character path and reached the
-     * natural voices, which garble a lone syllable. Other scripts still
-     * count code points, as NVDA does.
-     */
-    static boolean isSingleIndicCluster(CharSequence text, int start, int end) {
-        int cp = Character.codePointAt(text, start);
-        if (!isBrahmic(cp) || !Character.isLetter(cp)) {
-            return false;
-        }
-        boolean afterVirama = false;
-        for (int i = start + Character.charCount(cp); i < end; i += Character.charCount(cp)) {
-            cp = Character.codePointAt(text, i);
-            final int type = Character.getType(cp);
-            final boolean mark = type == Character.NON_SPACING_MARK
-                    || type == Character.COMBINING_SPACING_MARK || type == Character.ENCLOSING_MARK;
-            if (cp == 0x200C || cp == 0x200D) {
-                continue; // (non-)joiners keep a half form or conjunct together
-            }
-            if (mark && isBrahmic(cp)) {
-                afterVirama = isVirama(cp);
-            } else if (afterVirama && isBrahmic(cp) && Character.isLetter(cp)) {
-                afterVirama = false;
-            } else {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean isBrahmic(int cp) {
-        return cp >= 0x0900 && cp <= 0x0DFF;
-    }
-
-    private static boolean isVirama(int cp) {
-        switch (cp) {
-            case 0x094D: case 0x09CD: case 0x0A4D: case 0x0ACD: case 0x0B4D:
-            case 0x0BCD: case 0x0C4D: case 0x0CCD: case 0x0D4D: case 0x0DCA:
-                return true;
-            default:
-                return false;
-        }
+        return text.codePointCount(start, end) == 1 || IndianText.isSingleIndicCluster(text, start, end);
     }
 
     private static boolean containsHangControls(String text) {
@@ -684,60 +540,11 @@ public final class TextPreprocessor {
         return false;
     }
 
-    public static boolean containsPotentialEmoji(String text) {
-        final int len = text.length();
-        for (int i = 0; i < len; i++) {
-            if (text.charAt(i) >= 0x2600) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // Language helpers every utterance needs: here, not in NumberReading, so its
-    // ~30 regexes (all opt-in features) are compiled only when one is used.
-    private static final java.util.Map<String, Boolean> LATIN_SCRIPT_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    /**
-     * Whether the language is written in Latin script. Such a voice reads
-     * Latin words as its own language, so its numbers already match; any
-     * other voice switches to English for Latin words but not for numbers.
-     */
-    public static boolean isLatinScript(String languageTag) {
-        if (languageTag == null || languageTag.isEmpty()) return true;
-        Boolean cached = LATIN_SCRIPT_CACHE.get(languageTag);
-        if (cached != null) return cached;
-        String script = android.icu.util.ULocale.addLikelySubtags(
-                android.icu.util.ULocale.forLanguageTag(languageTag)).getScript();
-        boolean isLatin = script.isEmpty() || "Latn".equals(script);
-        LATIN_SCRIPT_CACHE.put(languageTag, isLatin);
-        return isLatin;
-    }
-
-    public static boolean isEnglish(String languageTag) {
-        if (languageTag == null || languageTag.isEmpty()) return false;
-        int len = languageTag.length();
-        int start = 0;
-        while (start < len && languageTag.charAt(start) <= ' ') {
-            start++;
-        }
-        if (start + 2 <= len) {
-            char c0 = languageTag.charAt(start);
-            char c1 = languageTag.charAt(start + 1);
-            if ((c0 == 'e' || c0 == 'E') && (c1 == 'n' || c1 == 'N')) {
-                int end = start + 2;
-                return end == len || languageTag.charAt(end) == '-' || languageTag.charAt(end) == '_' || languageTag.charAt(end) <= ' ';
-            }
-        }
-        return false;
-    }
-
     /** Indian number reading for this voice: Indian voices by default, or every voice. */
     private static boolean indianNumbers(VoiceSettings settings, String lang) {
         final String voices = settings.getIndianNumberingVoices();
         return VoiceSettings.INDIAN_NUMBERING_ALL.equals(voices)
-                || (VoiceSettings.INDIAN_NUMBERING_INDIAN.equals(voices) && isIndianLanguage(lang));
+                || (VoiceSettings.INDIAN_NUMBERING_INDIAN.equals(voices) && LanguageTags.isIndianLanguage(lang));
     }
 
     private static boolean containsDigit(String text) {
@@ -749,185 +556,6 @@ public final class TextPreprocessor {
             i += Character.charCount(cp);
         }
         return false;
-    }
-
-    /**
-     * The voices the fork's Indian-language work targets: eSpeak's Indo-Aryan
-     * and Dravidian voices (lang/inc, lang/dra) plus Indian English. Every
-     * other voice must read text exactly as NVDA's eSpeak does.
-     */
-    public static boolean isIndianLanguage(String languageTag) {
-        if (languageTag == null || languageTag.isEmpty()) return false;
-        if (languageTag.regionMatches(true, 0, "en-in", 0, 5)
-                && (languageTag.length() == 5 || languageTag.charAt(5) == '-' || languageTag.charAt(5) == '_')) {
-            return true;
-        }
-        final String base = AsciiUtils.baseLanguage(languageTag);
-        switch (base) {
-            case "as": case "asm":
-            case "bn": case "ben":
-            case "gu": case "guj":
-            case "hi": case "hin":
-            case "mr": case "mar":
-            case "ml": case "mal":
-            case "ne": case "nep":
-            case "or": case "ori":
-            case "pa": case "pan":
-            case "sd": case "snd":
-            case "si": case "sin":
-            case "ur": case "urd":
-            case "kn": case "kan":
-            case "ta": case "tam":
-            case "te": case "tel":
-            case "sa": case "san":
-            case "ks": case "kas":
-            case "kok": case "bpy":
-            case "bho": case "mai": case "hne": case "mag":
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    /**
-     * English voices, and non-Latin voices, which read Latin words in English:
-     * the English-text extras (Hinglish, abbreviations, money) apply to both.
-     * A Latin-script voice such as French would read their English output
-     * as French, so it is left out.
-     */
-    public static boolean readsEnglishText(String languageTag) {
-        return isEnglish(languageTag) || !isLatinScript(languageTag);
-    }
-
-    /** Lower-case language subtag of a tag ("mr" for "mr-IN"); "" for null. */
-    private static String baseLanguage(String languageTag) {
-        return AsciiUtils.baseLanguage(languageTag);
-    }
-
-    public static boolean isDevanagariNumberLang(String languageTag) {
-        final String base = baseLanguage(languageTag);
-        return base.equals("hi") || base.equals("hin") || base.equals("mr") || base.equals("mar")
-                || base.equals("ne") || base.equals("nep") || base.equals("sa") || base.equals("san")
-                || base.equals("bho") || base.equals("mai") || base.equals("hne") || base.equals("kok");
-    }
-
-    public static boolean isMarathi(String languageTag) {
-        final String base = baseLanguage(languageTag);
-        return base.equals("mr") || base.equals("mar");
-    }
-
-    public static boolean isNepali(String languageTag) {
-        final String base = baseLanguage(languageTag);
-        return base.equals("ne") || base.equals("nep");
-    }
-
-    public static boolean isEmojiCodePoint(int codePoint) {
-        final int type = Character.getType(codePoint);
-        return (type == Character.OTHER_SYMBOL)
-                || (codePoint >= 0x1F000 && codePoint <= 0x1FAFF)
-                || (codePoint >= 0x2600 && codePoint <= 0x27BF)
-                || (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
-                || (codePoint >= 0x1F900 && codePoint <= 0x1F9FF)
-                || (codePoint >= 0x1F000 && codePoint <= 0x1FFFF);
-    }
-
-    public static boolean isRegionalIndicator(int codePoint) {
-        return codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF;
-    }
-
-    public static boolean isEmojiJoiner(int codePoint) {
-        return (codePoint == 0x200D)
-                || (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
-                || (codePoint >= 0x1F3FB && codePoint <= 0x1F3FF)
-                || (codePoint >= 0xE0020 && codePoint <= 0xE007F)
-                || (codePoint == 0x20E3);
-    }
-
-    public static int getEmojiClusterLength(String text, int start) {
-        if (text == null || start < 0 || start >= text.length()) {
-            return 0;
-        }
-        final int len = text.length();
-        final int firstCp = text.codePointAt(start);
-        if (isRegionalIndicator(firstCp)) {
-            int step = Character.charCount(firstCp);
-            if (start + step < len) {
-                int secondCp = text.codePointAt(start + step);
-                if (isRegionalIndicator(secondCp)) {
-                    return step + Character.charCount(secondCp);
-                }
-            }
-            return step;
-        }
-        if (!isEmojiCodePoint(firstCp)) {
-            return 0;
-        }
-
-        int i = start + Character.charCount(firstCp);
-        boolean prevWasZwj = false;
-        while (i < len) {
-            int cp = text.codePointAt(i);
-            if (isRegionalIndicator(cp)) {
-                break;
-            }
-            if (prevWasZwj) {
-                prevWasZwj = (cp == 0x200D);
-                i += Character.charCount(cp);
-                continue;
-            }
-            if (isEmojiJoiner(cp)) {
-                prevWasZwj = (cp == 0x200D);
-                i += Character.charCount(cp);
-                continue;
-            }
-            break;
-        }
-        return i - start;
-    }
-
-    /** Three or more of one emoji as the emoji and its count. */
-    public static String condenseRepeatedEmojis(String text) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        final int len = text.length();
-        StringBuilder sb = new StringBuilder(len);
-        int i = 0;
-        while (i < len) {
-            int clusterLen = getEmojiClusterLength(text, i);
-            if (clusterLen == 0) {
-                int cp = text.codePointAt(i);
-                sb.appendCodePoint(cp);
-                i += Character.charCount(cp);
-                continue;
-            }
-
-            String cluster = text.substring(i, i + clusterLen);
-            int count = 1;
-            int nextPos = i + clusterLen;
-
-            while (nextPos < len) {
-                int peek = nextPos;
-                while (peek < len && (text.charAt(peek) == ' ' || text.charAt(peek) == ',')) {
-                    peek++;
-                }
-                int nextClusterLen = getEmojiClusterLength(text, peek);
-                if (nextClusterLen > 0 && text.regionMatches(peek, cluster, 0, cluster.length())) {
-                    count++;
-                    nextPos = peek + nextClusterLen;
-                } else {
-                    break;
-                }
-            }
-
-            if (count >= 3) {
-                sb.append(cluster).append(", ").append(count).append(" times ");
-            } else {
-                sb.append(text, i, nextPos);
-            }
-            i = nextPos;
-        }
-        return sb.toString();
     }
 
     // ==========================================
@@ -1052,7 +680,7 @@ public final class TextPreprocessor {
         } else if (!query.isEmpty()) {
             s = s + query;
         }
-        s = SLASH_RUN.matcher(s).replaceAll(" slash ");
+        s = IndianText.SLASH_RUN.matcher(s).replaceAll(" slash ");
         if (!trailing.isEmpty()) {
             return " link " + s.trim() + " " + trailing;
         }
@@ -1089,574 +717,6 @@ public final class TextPreprocessor {
         String s = CAMEL_CASE_LOWER_UPPER.matcher(text).replaceAll(" ");
         s = CAMEL_CASE_UPPER_RUN.matcher(s).replaceAll(" ");
         return s;
-    }
-
-    // ==========================================
-    // Markdown Formatting Cleaner
-    // ==========================================
-
-    private static final Pattern MD_CHECKBOX_TODO = Pattern.compile("(?m)^[ \\t]*[-*+][ \\t]+\\[[ \\t]*\\][ \\t]+");
-    private static final Pattern MD_CHECKBOX_DONE = Pattern.compile("(?m)^[ \\t]*[-*+][ \\t]+\\[[xX]\\][ \\t]+");
-    private static final Pattern MD_IMAGE = Pattern.compile("!\\[([^\\]]*)\\]\\([^)]+\\)");
-    private static final Pattern MD_LINK = Pattern.compile("\\[([^\\]]+)\\]\\([^)]+\\)");
-    private static final Pattern MD_HEADING = Pattern.compile("(?m)^[ \\t]*#{1,6}[ \\t]+");
-    private static final Pattern MD_BLOCKQUOTE = Pattern.compile("(?m)^[ \\t]*>[ \\t]+");
-    private static final Pattern MD_HR = Pattern.compile("(?m)^[ \\t]*[-*_]{3,}[ \\t]*$");
-    private static final Pattern MD_CODE_FENCE = Pattern.compile("(?s)```[a-zA-Z0-9_-]*\\r?\\n?(.*?)\\r?\\n?```");
-    private static final Pattern MD_INLINE_CODE = Pattern.compile("`([^`]+)`");
-    private static final Pattern MD_BOLD = Pattern.compile("\\*\\*([^*\n]+)\\*\\*");
-    private static final Pattern MD_STRIKE = Pattern.compile("~~([^~\n]+)~~");
-    private static final Pattern MD_ITALIC = Pattern.compile("(?<![*\\p{L}\\p{M}\\p{N}])\\*(\\S(?:[^*\n]*\\S)?)\\*(?![*\\p{L}\\p{N}])");
-
-    public static boolean containsMarkdown(String text) {
-        if (text == null || text.length() < 2) return false;
-        for (int i = 0, n = text.length(); i < n; i++) {
-            char c = text.charAt(i);
-            if (c == '*' || c == '`' || c == '~' || c == '#' || c == '>' || c == '[') return true;
-        }
-        return false;
-    }
-
-    public static String cleanMarkdown(String text) {
-        if (!containsMarkdown(text)) return text;
-
-        if (text.indexOf('[') != -1) {
-            text = MD_CHECKBOX_DONE.matcher(text).replaceAll("done: ");
-            text = MD_CHECKBOX_TODO.matcher(text).replaceAll("todo: ");
-            text = MD_IMAGE.matcher(text).replaceAll("$1");
-            text = MD_LINK.matcher(text).replaceAll("$1");
-        }
-        if (text.indexOf('#') != -1) {
-            text = MD_HEADING.matcher(text).replaceAll("");
-        }
-        if (text.indexOf('>') != -1) {
-            text = MD_BLOCKQUOTE.matcher(text).replaceAll("quote: ");
-        }
-        if (text.indexOf('`') != -1) {
-            text = MD_CODE_FENCE.matcher(text).replaceAll("$1");
-            text = MD_INLINE_CODE.matcher(text).replaceAll("$1");
-        }
-        if (text.indexOf('*') != -1) {
-            text = MD_BOLD.matcher(text).replaceAll("$1");
-            text = MD_ITALIC.matcher(text).replaceAll("$1");
-        }
-        if (text.indexOf('~') != -1) {
-            text = MD_STRIKE.matcher(text).replaceAll("$1");
-        }
-        if (text.indexOf('-') != -1 || text.indexOf('_') != -1) {
-            text = MD_HR.matcher(text).replaceAll("");
-        }
-        return text;
-    }
-
-    public static String normalizeIndicDigits(String text) {
-        if (text == null || text.isEmpty()) return text;
-        final int len = text.length();
-        StringBuilder sb = null;
-        for (int i = 0; i < len; i++) {
-            char c = text.charAt(i);
-            char ascii = 0;
-            if (c >= 0x0966 && c <= 0x0D6F) {
-                if (c <= 0x096F) ascii = (char) ('0' + (c - 0x0966));
-                else if (c >= 0x09E6 && c <= 0x09EF) ascii = (char) ('0' + (c - 0x09E6));
-                else if (c >= 0x0A66 && c <= 0x0A6F) ascii = (char) ('0' + (c - 0x0A66));
-                else if (c >= 0x0AE6 && c <= 0x0AEF) ascii = (char) ('0' + (c - 0x0AE6));
-                else if (c >= 0x0B66 && c <= 0x0B6F) ascii = (char) ('0' + (c - 0x0B66));
-                else if (c >= 0x0BE6 && c <= 0x0BEF) ascii = (char) ('0' + (c - 0x0BE6));
-                else if (c >= 0x0C66 && c <= 0x0C6F) ascii = (char) ('0' + (c - 0x0C66));
-                else if (c >= 0x0CE6 && c <= 0x0CEF) ascii = (char) ('0' + (c - 0x0CE6));
-                else if (c >= 0x0D66 && c <= 0x0D6F) ascii = (char) ('0' + (c - 0x0D66));
-            }
-
-            if (ascii != 0) {
-                if (sb == null) {
-                    sb = new StringBuilder(len);
-                    sb.append(text, 0, i);
-                }
-                sb.append(ascii);
-            } else if (sb != null) {
-                sb.append(c);
-            }
-        }
-        return sb != null ? sb.toString() : text;
-    }
-
-    public static String expandNatoSpelling(String text) {
-        return expandNatoSpelling(text, "en");
-    }
-
-    /**
-     * A lone character with the words that tell it apart: NVDA's
-     * characterDescriptions for the voice's language ("b, Berlin" in German,
-     * example words for a Chinese character), else NATO for a-z.
-     */
-    public static String expandNatoSpelling(String text, String languageTag) {
-        if (text == null) return text;
-        String trimmed = text.trim();
-        if (trimmed.codePointCount(0, trimmed.length()) == 1) {
-            char c = trimmed.charAt(0);
-            // Devanagari: the word every school primer teaches ("क से कबूतर"
-            // in Hindi, "क, कमळ" in Marathi), the way NATO words disambiguate
-            // Latin letters.
-            if (isMarathi(languageTag)) {
-                final int m = MARATHI_LETTERS.indexOf(c);
-                if (m >= 0) {
-                    return c + ", " + MARATHI_WORDS[m];
-                }
-            }
-            int i = DEVANAGARI_LETTERS.indexOf(c);
-            if (i >= 0) {
-                return c + " से " + DEVANAGARI_WORDS[i];
-            }
-            final String[] described = NvdaCharacterDescriptions.get(languageTag, trimmed);
-            if (described != null && described.length > 0) {
-                return trimmed + ", " + String.join(" ", described);
-            }
-            if (c >= 'a' && c <= 'z') {
-                return c + ", " + NATO_PHONETICS[c - 'a'];
-            } else if (c >= 'A' && c <= 'Z') {
-                return c + ", " + NATO_PHONETICS[c - 'A'];
-            }
-        }
-        return text;
-    }
-
-    private static final String DEVANAGARI_LETTERS =
-            "अआइईउऊएऐओऔकखगघचछजझटठडढतथदधनपफबभमयरलवशषसह";
-    private static final String[] DEVANAGARI_WORDS = {
-            "अनार", "आम", "इमली", "ईख", "उल्लू", "ऊन", "एड़ी", "ऐनक", "ओखली", "औरत",
-            "कबूतर", "खरगोश", "गमला", "घड़ी", "चम्मच", "छतरी", "जहाज़", "झंडा",
-            "टमाटर", "ठठेरा", "डमरू", "ढक्कन", "तरबूज़", "थरमस", "दवात", "धनुष", "नल",
-            "पतंग", "फल", "बकरी", "भालू", "मछली", "यज्ञ", "रथ", "लट्टू", "वकील",
-            "शलगम", "षट्कोण", "सपेरा", "हल",
-    };
-    /** Marathi primer (मुळाक्षरे) words; Marathi also has ळ. */
-    private static final String MARATHI_LETTERS = DEVANAGARI_LETTERS + "ळ";
-    private static final String[] MARATHI_WORDS = {
-            "अननस", "आई", "इमारत", "ईडलिंबू", "उखळ", "ऊस", "एडका", "ऐरण", "ओठ", "औषध",
-            "कमळ", "खटारा", "गणपती", "घर", "चमचा", "छत्री", "जहाज", "झबले",
-            "टरबूज", "ठसा", "डमरू", "ढग", "तलवार", "थवा", "दप्तर", "धनुष्य", "नळ",
-            "पतंग", "फणस", "बदक", "भटजी", "मगर", "यज्ञ", "रथ", "लसूण", "वजन",
-            "शहामृग", "षटकोन", "ससा", "हरीण", "बाळ",
-    };
-
-    public static String expandDevanagariDiacritic(String text) {
-        return expandDevanagariDiacritic(text, "");
-    }
-
-    public static String expandDevanagariDiacritic(String text, String languageTag) {
-        if (text == null) return text;
-        String trimmed = text.trim();
-        if (trimmed.length() == 1) {
-            char c = trimmed.charAt(0);
-            final boolean marathi = isMarathi(languageTag);
-            final boolean nepali = isNepali(languageTag);
-            final String matra = marathi ? " ची मात्रा" : (nepali ? " को मात्रा" : " की मात्रा");
-            switch (c) {
-                case '\u093E': return "आ" + matra; // ा
-                case '\u093F': return "इ" + matra; // ि
-                case '\u0940': return "ई" + matra; // ी
-                case '\u0941': return "उ" + matra; // ु
-                case '\u0942': return "ऊ" + matra; // ू
-                case '\u0943': return "ऋ" + matra; // ृ
-                case '\u0947': return "ए" + matra; // े
-                case '\u0948': return "ऐ" + matra; // ै
-                case '\u094B': return "ओ" + matra; // ो
-                case '\u094C': return "औ" + matra; // ौ
-                case '\u0902': return "अनुस्वार"; // ं
-                case '\u0903': return "विसर्ग"; // ः
-                case '\u0901': return "चन्द्रबिन्दु"; // ँ
-                case '\u094D': return "हलन्त"; // ्
-                case '\u093C': return "नुक्ता"; // ़
-            }
-        }
-        // A half letter (consonant + virama, क्): eSpeak alone says a bare,
-        // near-silent "k" (0.07 s on a Pixel 8); name the letter and the sign.
-        if (trimmed.length() == 2 && trimmed.charAt(1) == '\u094D'
-                && trimmed.charAt(0) >= '\u0915' && trimmed.charAt(0) <= '\u0939') {
-            return trimmed.charAt(0) + " हलन्त";
-        }
-        return text;
-    }
-
-    public static String indianGroupedNumberToWords(String grouped, boolean devanagari) {
-        return indianGroupedNumberToWords(grouped, devanagari, false);
-    }
-
-    public static String indianGroupedNumberToWords(String grouped, boolean devanagari, boolean marathi) {
-        String lakhWord = devanagari ? "लाख" : "lakh";
-        String croreWord = devanagari ? (marathi ? "कोटी" : "करोड़") : "crore";
-        if (grouped == null || grouped.isEmpty()) return grouped;
-        String digits = grouped.replace(",", "");
-        long value;
-        try {
-            value = Long.parseLong(digits);
-        } catch (NumberFormatException e) {
-            return digits;
-        }
-        if (value < 100000 || value > 9999999999L) {
-            return digits;
-        }
-        StringBuilder out = new StringBuilder();
-        long crore = value / 10000000L;
-        long rest = value % 10000000L;
-        if (crore > 0) {
-            out.append(crore).append(' ').append(croreWord);
-            if (rest > 0) out.append(' ');
-        }
-        if (rest > 0) {
-            long lakh = rest / 100000L;
-            long rest2 = rest % 100000L;
-            if (lakh > 0) {
-                out.append(lakh).append(' ').append(lakhWord);
-                if (rest2 > 0) out.append(' ').append(rest2);
-            } else {
-                out.append(rest2);
-            }
-        }
-        return out.toString();
-    }
-
-    private static String paiseWord(int paise, boolean devanagari) {
-        return AsciiUtils.singularOrPlural(paise,
-                devanagari ? "पैसा" : "paisa", devanagari ? "पैसे" : "paise");
-    }
-
-    public static String indianRupeeAmountToWords(String amount, boolean devanagari, boolean marathi) {
-        if (amount == null || amount.isEmpty()) return devanagari ? " रुपये" : " rupees";
-        int dot = amount.indexOf('.');
-        String intPart = dot >= 0 ? amount.substring(0, dot) : amount;
-        String fracPart = dot >= 0 ? amount.substring(dot + 1) : "";
-        String intWords = intPart.contains(",")
-                ? indianGroupedNumberToWords(intPart, devanagari, marathi)
-                : intPart.replace(",", "");
-        if (intWords.isEmpty()) intWords = "0";
-
-        int paise = -1;
-        if (fracPart.length() >= 1 && fracPart.length() <= 2) {
-            try {
-                paise = Integer.parseInt(fracPart);
-                if (fracPart.length() == 1) {
-                    paise *= 10; // e.g. .5 is 50 paise, not 5 paise
-                }
-            } catch (NumberFormatException ignored) {
-            }
-        }
-
-        // Fractional-only amount, e.g. "₹0.50" -> "50 paise"
-        if ("0".equals(intWords) && paise > 0) {
-            return paise + " " + paiseWord(paise, devanagari);
-        }
-
-        String rupeesWord = AsciiUtils.singularOrPlural(intWords,
-                devanagari ? "रुपया" : "rupee", devanagari ? "रुपये" : "rupees");
-
-        // Long fractions ("10.567") stay decimal for the engine, and the
-        // fraction belongs with the amount, before "rupees". Checked first:
-        // paise is -1 for 3+ digit fractions, so the branch below used to
-        // win and produced "10 rupees.567".
-        if (fracPart.length() > 2) {
-            return intPart.replace(",", "") + "." + fracPart + " " + rupeesWord;
-        }
-        StringBuilder out = new StringBuilder(intWords).append(' ').append(rupeesWord);
-        if (paise > 0) {
-            out.append(' ').append(paise).append(' ').append(paiseWord(paise, devanagari));
-        } else if (paise < 0 && !fracPart.isEmpty()) {
-            out.append('.').append(fracPart);
-        }
-        return out.toString();
-    }
-
-    public static String indianRupeeShorthandToWords(String amount, String unit, boolean devanagari, boolean marathi) {
-        String unitWord;
-        char u = Character.toLowerCase(unit.charAt(0));
-        if (u == 'k') {
-            unitWord = devanagari ? (marathi ? "हजार" : "हज़ार") : "thousand";
-        } else if (u == 'l') {
-            unitWord = devanagari ? "लाख" : "lakh";
-        } else if (u == 'c') {
-            unitWord = devanagari ? (marathi ? "कोटी" : "करोड़") : "crore";
-        } else {
-            unitWord = unit; // written out already
-        }
-        String rupeesWord = devanagari ? "रुपये" : "rupees";
-        return amount + " " + unitWord + " " + rupeesWord;
-    }
-
-    public static String preprocessIndianText(String text) {
-        return preprocessIndianText(text, "");
-    }
-
-    public static String preprocessIndianText(String text, String languageTag) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        final boolean devanagari = isDevanagariNumberLang(languageTag);
-        final boolean marathi = isMarathi(languageTag);
-        final boolean nepali = isNepali(languageTag);
-        // normalizeIndicDigits is already a single allocation-free char scan;
-        // every regex below is additionally gated on a trigger its own
-        // pattern provably requires (danda chars, '/', ',', ASCII digits),
-        // so ordinary prose without such triggers skips all of them. Each
-        // gate is exact, not an approximation: a pattern cannot match when
-        // its trigger is absent, and the full pattern still decides whenever
-        // the trigger is present.
-        text = normalizeIndicDigits(text);
-        if (text.indexOf('।') >= 0 || text.indexOf('॥') >= 0) {
-            text = preprocessScriptPunctuation(text);
-        }
-        if (text.indexOf(':') >= 0) {
-            // $1 is empty for a colon inside a word, the word for a visarga word.
-            text = VISARGA_COLON.matcher(text).replaceAll("$1ः");
-        }
-        if (text.indexOf('/') >= 0) {
-            text = AsciiUtils.replaceMatches(BANKING_SLASH_TXN, text, txnMatcher ->
-                    SLASH_RUN.matcher(txnMatcher.group(0)).replaceAll(" / "));
-        }
-
-        // The rewrites below write English (or Devanagari) words. Other Indian
-        // scripts keep their numbers: eSpeak reads "12,34,567" in lakhs in
-        // each of them and names ₹ from the language's symbols, and natural
-        // voices have their own number words - "1 lakh" in Bengali text made
-        // eSpeak (and the natural voices) switch to English for "lakh".
-        if (!devanagari && isIndianLanguage(languageTag) && !isEnglish(languageTag)) {
-            return text;
-        }
-
-        // CURRENCY_PREFIX, INDIAN_NUMBER_COMMAS and every SHORTHAND_*
-        // pattern all require ASCII digits; computed once for all of them.
-        final boolean hasDigit = AsciiUtils.hasDigit(text);
-        if (hasDigit) {
-            text = AsciiUtils.replaceMatches(CURRENCY_PREFIX, text, currMatcher -> {
-                String amount = currMatcher.group(1);
-                String unit = currMatcher.group(2);
-                return (unit != null && !unit.isEmpty())
-                        ? indianRupeeShorthandToWords(amount, unit, devanagari, marathi)
-                        : indianRupeeAmountToWords(amount, devanagari, marathi);
-            });
-        }
-
-        if (text.indexOf(',') >= 0) {
-            text = AsciiUtils.replaceMatches(INDIAN_NUMBER_COMMAS, text, numMatcher ->
-                    // "1 lakh.50" is no number: one with decimals keeps its digits.
-                    numMatcher.group(2) != null ? numMatcher.group(0).replace(",", "")
-                            : indianGroupedNumberToWords(numMatcher.group(1), devanagari, marathi));
-        }
-
-        if (hasDigit) {
-            if (devanagari) {
-                final String thousand = (marathi || nepali) ? "$1 हजार" : "$1 हज़ार";
-                final String crore = marathi ? "$1 कोटी" : (nepali ? "$1 करोड" : "$1 करोड़");
-                text = SHORTHAND_THOUSAND.matcher(text).replaceAll(thousand);
-                text = SHORTHAND_LAKH.matcher(text).replaceAll("$1 लाख");
-                text = SHORTHAND_CRORE.matcher(text).replaceAll(crore);
-            } else {
-                text = SHORTHAND_THOUSAND.matcher(text).replaceAll("$1 thousand");
-                text = SHORTHAND_LAKH.matcher(text).replaceAll("$1 lakh");
-                text = SHORTHAND_CRORE.matcher(text).replaceAll("$1 crore");
-            }
-        }
-        return text;
-    }
-
-    public static String expandSpellingMode(String text) {
-        if (text == null || text.isEmpty()) return text;
-        StringBuilder out = new StringBuilder(text.length() * 2);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            if (Character.isLetter(cp)) {
-                if (out.length() > 0) {
-                    int last = out.length() - 1;
-                    if (out.charAt(last) != ' ') out.append(' ');
-                }
-                out.appendCodePoint(cp);
-            } else {
-                out.appendCodePoint(cp);
-            }
-            i += Character.charCount(cp);
-        }
-        return SPACE_RUNS.matcher(out.toString()).replaceAll(" ");
-    }
-
-    /**
-     * Every letter as its word, in the voice's language (NVDA's
-     * characterDescriptions, NATO for a-z otherwise). Not for Chinese,
-     * Japanese or Korean characters: their example words would replace
-     * every character of running text.
-     */
-    public static String expandPhoneticMode(String text, String languageTag) {
-        if (text == null || text.isEmpty()) return text;
-        StringBuilder out = new StringBuilder(text.length() * 6);
-        for (int i = 0; i < text.length(); ) {
-            int cp = text.codePointAt(i);
-            final String[] described = Character.isLetter(cp) && !isCjk(cp)
-                    ? NvdaCharacterDescriptions.get(languageTag, new String(Character.toChars(cp)))
-                    : null;
-            if (described != null && described.length > 0) {
-                if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') out.append(' ');
-                out.append(described[0]);
-            } else if ((cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')) {
-                int idx = Character.toUpperCase(cp) - 'A';
-                if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') out.append(' ');
-                out.append(NATO_PHONETICS[idx]);
-            } else {
-                out.appendCodePoint(cp);
-            }
-            i += Character.charCount(cp);
-        }
-        return out.toString();
-    }
-
-    private static boolean isCjk(int cp) {
-        final Character.UnicodeScript script = Character.UnicodeScript.of(cp);
-        return script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HANGUL
-                || script == Character.UnicodeScript.HIRAGANA
-                || script == Character.UnicodeScript.KATAKANA;
-    }
-
-    /**
-     * Emoji names in the language the user chose (Mixed languages -> Emoji):
-     * the voice's (NVDA's way), English, or the words around each emoji,
-     * from the same language runs speech uses ({@link LanguageRuns#split}),
-     * so a 😊 after a Russian sentence in English text is read in Russian by
-     * the voice reading that sentence, not as English words between them.
-     */
-    static String nameEmoji(String text, String lang, String ownIso3, VoiceSettings settings) {
-        text = skinTones(text, settings);
-        // The voice language's card (Speech by language), else the main setting.
-        final String choice = settings.getEmojiLanguage(ownIso3);
-        if (VoiceSettings.EMOJI_ENGLISH.equals(choice)) {
-            return clarifyEmojiAnnouncements(text, "en");
-        }
-        if (!VoiceSettings.EMOJI_AROUND.equals(choice) || ownIso3 == null) {
-            return clarifyEmojiAnnouncements(text, lang);
-        }
-        final List<LanguageRuns.Run> runs = LanguageRuns.split(text, ownIso3, settings.scriptRunLanguages(),
-                null, l -> null, false, settings.detectsScriptLanguages());
-        if (runs.size() <= 1) {
-            return clarifyEmojiAnnouncements(text, lang);
-        }
-        final StringBuilder out = new StringBuilder(text.length() + 32);
-        for (LanguageRuns.Run run : runs) {
-            final String tag = run.language.equals(ownIso3) || "zxx".equals(run.language)
-                    ? lang : LanguageRuns.languageTag(run.language);
-            out.append(containsPotentialEmoji(run.text) ? clarifyEmojiAnnouncements(run.text, tag) : run.text);
-        }
-        return out.toString();
-    }
-
-    /**
-     * The emoji without their skin-tone modifiers (U+1F3FB..U+1F3FF) when
-     * the user chose names without them; a lone modifier stays (it is named).
-     * Both halves are surrogates, so a single pass over chars suffices.
-     */
-    static String skinTones(String text, VoiceSettings settings) {
-        if (!settings.isEmojiSkinToneSkipped() || text.indexOf('\uD83C') < 0) {
-            return text;
-        }
-        final StringBuilder out = new StringBuilder(text.length());
-        for (int i = 0; i < text.length(); ) {
-            final int c = text.codePointAt(i);
-            final int n = Character.charCount(c);
-            if (c >= 0x1F3FB && c <= 0x1F3FF && i > 0 && isEmojiCodePoint(text.codePointBefore(i))) {
-                i += n;
-                continue;
-            }
-            out.appendCodePoint(c);
-            i += n;
-        }
-        return out.toString();
-    }
-
-    /** {@link #clarifyEmojiAnnouncements(String, String)} with English names. */
-    public static String clarifyEmojiAnnouncements(String text) {
-        return clarifyEmojiAnnouncements(text, "en");
-    }
-
-    /**
-     * NVDA-style emoji announcement: each emoji run is replaced by its CLDR
-     * name in the voice's language ({@link NvdaEmoji}, longest match first,
-     * so flags, ZWJ families and skin tones resolve to one name), padded
-     * with spaces the way NVDA's symbol processor pads a replacement.
-     */
-    public static String clarifyEmojiAnnouncements(String text, String languageTag) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        final int len = text.length();
-        final StringBuilder out = new StringBuilder(len + 16);
-        int i = 0;
-        while (i < len) {
-            final int codePoint = text.codePointAt(i);
-            if (!isEmojiCodePoint(codePoint)) {
-                out.appendCodePoint(codePoint);
-                i += Character.charCount(codePoint);
-                continue;
-            }
-
-            final int runStart = i;
-            boolean prevWasZwj = false;
-            while (i < len) {
-                final int c = text.codePointAt(i);
-                if (!isEmojiCodePoint(c) && !isEmojiJoiner(c) && !prevWasZwj) break;
-                prevWasZwj = (c == 0x200D);
-                i += Character.charCount(c);
-            }
-
-            if (out.length() > 0 && out.charAt(out.length() - 1) != ' ') {
-                out.append(' ');
-            }
-            out.append(NvdaEmoji.substitute(text.substring(runStart, i), languageTag));
-            if (i < len && text.charAt(i) != ' ') {
-                out.append(' ');
-            }
-        }
-        return out.toString();
-    }
-
-    /**
-     * Whether "Ignore emoji" drops this character: ©, °, ℃ or ㎏ are text unless
-     * an emoji variation selector follows, and so are digits in a keycap.
-     */
-    private static boolean isIgnoredEmoji(int codePoint, int next) {
-        if (codePoint >= 0x1F000) {
-            return isEmojiCodePoint(codePoint);
-        }
-        final int type = Character.getType(codePoint);
-        if (next == 0xFE0F && (type == Character.OTHER_SYMBOL || type == Character.MATH_SYMBOL)) {
-            return true;
-        }
-        return (codePoint >= 0x2300 && codePoint <= 0x27BF || codePoint >= 0x2B00 && codePoint <= 0x2BFF)
-                ? isEmojiCodePoint(codePoint)
-                : codePoint == 0x3030 || codePoint == 0x303D || codePoint == 0x3297 || codePoint == 0x3299;
-    }
-
-    public static String filterEmojis(String text) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        final StringBuilder sb = new StringBuilder(text.length());
-        final int len = text.length();
-        // A joiner belongs to an emoji only after one: Sinhala, Hindi and
-        // Marathi conjuncts are written with the same character.
-        boolean afterEmoji = false;
-        boolean afterJoiner = false;
-        for (int i = 0; i < len; ) {
-            final int codePoint = text.codePointAt(i);
-            i += Character.charCount(codePoint);
-            final int next = i < len ? text.codePointAt(i) : 0;
-            final boolean drop = afterJoiner || isIgnoredEmoji(codePoint, next)
-                    || codePoint == 0xFE0F || codePoint == 0x20E3
-                    || afterEmoji && isEmojiJoiner(codePoint);
-            if (drop) {
-                sb.append(' ');
-            } else {
-                sb.appendCodePoint(codePoint);
-            }
-            afterJoiner = afterEmoji && codePoint == 0x200D;
-            afterEmoji = drop;
-        }
-        return sb.toString();
     }
 
     public static String formatDigitGrouping(String text, String mode, int threshold) {
@@ -1914,21 +974,6 @@ public final class TextPreprocessor {
         // Commas (Arabic, CJK) never end a chunk: a cut there breaks the sentence's tune.
         return c == '.' || c == '!' || c == '?' || c == ';' || c == '\n'
                 || (isScriptPunctuation(c) && c != '،' && c != '、' && c != '，');
-    }
-
-    public static String languageTag(Voice voice) {
-        if (voice != null && voice.standIn != null) {
-            voice = voice.standIn; // text rules of the eSpeak voice that reads it
-        }
-        if (voice == null || voice.locale == null) return "";
-        String language = voice.locale.getLanguage();
-        if (language == null) return "";
-        language = AsciiUtils.toAsciiLowerCase(language);
-        String country = voice.locale.getCountry();
-        if (country != null && !country.isEmpty()) {
-            language += "-" + AsciiUtils.toAsciiLowerCase(country);
-        }
-        return language;
     }
 }
 

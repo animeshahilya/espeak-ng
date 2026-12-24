@@ -17,6 +17,8 @@
  *  3. words join into phrases, by a table asked of Open JTalk;
  *  4. kana become the voice's phonemes: a space between phrases, the stress
  *     mark on each phrase's first vowel, as the voices were trained.
+ *
+ * japanese_kana stops after step 3 and gives the kana, for eSpeak to read.
  */
 
 #include <stdint.h>
@@ -341,6 +343,7 @@ typedef struct {
   char *data;
   size_t len, cap;
   int failed;
+  int kana; /* the kana of the phrases (japanese_kana), not phonemes */
 } out_t;
 
 static void put(out_t *o, const char *s, size_t n) {
@@ -362,6 +365,32 @@ static void put(out_t *o, const char *s, size_t n) {
 
 static void puts_(out_t *o, const char *s) {
   put(o, s, strlen(s));
+}
+
+/* japanese_kana: starts a piece, which stands for the text from `cp` on. */
+static void put_place(out_t *o, int cp) {
+  char head[16];
+  snprintf(head, sizeof(head), "%d%c", cp, PIPER_FIELD_SEP);
+  puts_(o, head);
+}
+
+static void put_char(out_t *o, uint32_t cp) {
+  char s[4];
+  int n = 0;
+  if (cp < 0x80) {
+    s[n++] = (char)cp;
+  } else if (cp < 0x800) {
+    s[n++] = (char)(0xC0 | cp >> 6);
+  } else if (cp < 0x10000) {
+    s[n++] = (char)(0xE0 | cp >> 12);
+    s[n++] = (char)(0x80 | (cp >> 6 & 0x3F));
+  } else {
+    s[n++] = (char)(0xF0 | cp >> 18);
+    s[n++] = (char)(0x80 | (cp >> 12 & 0x3F));
+    s[n++] = (char)(0x80 | (cp >> 6 & 0x3F));
+  }
+  if (cp >= 0x80) s[n++] = (char)(0x80 | (cp & 0x3F));
+  put(o, s, (size_t)n);
 }
 
 /* Katakana U+30A1-30FA: consonant (what a small vowel after it keeps) and vowel. */
@@ -388,8 +417,17 @@ static void put_vowel(out_t *o, char v, int *stressed) {
   puts_(o, v == 'a' ? "\xC3\xA6" : v == 'i' ? "i" : v == 'u' ? "\xC9\xAF\xE1\xB5\x9D" : v == 'e' ? "e\xC9\xAA" : "o\xCA\x8A");
 }
 
-/* One phrase's kana (bytes as KANA) as phonemes. */
-static void put_phrase(out_t *o, const uint8_t *k, int n) {
+/* One phrase's kana (bytes as KANA) as phonemes; `cp`: where it starts in the text. */
+static void put_phrase(out_t *o, const uint8_t *k, int n, int cp) {
+  if (o->kana) {
+    if (n == 0) return;
+    put_place(o, cp);
+    for (int i = 0; i < n; i++) put_char(o, 0x30A0u + k[i]);
+    const char tail[] = {' ', PIPER_RECORD_SEP};
+    put(o, tail, 2);
+    return;
+  }
+  if (o->len > 0 && o->data[o->len - 1] != ' ') puts_(o, " ");
   const uint8_t small_a = KANA(0x30A1), small_o = KANA(0x30A9), small_ya = KANA(0x30E3), small_yo = KANA(0x30E7);
   int stressed = 0, doubled = 0;
   char before = 0;
@@ -460,6 +498,7 @@ typedef struct {
   int pattern;          /* of a counter, or -1 */
   int64_t value;        /* of a number word, or -1 */
   int joins;            /* the phrase before it */
+  int apart;            /* a space before it: 1 2 3 is not 123 */
 } word_t;
 
 typedef struct {
@@ -717,12 +756,13 @@ static int read_numbers(const dict_t *d, const uint16_t *s, const word_t *in, in
     /* The run's digits; a comma counts only where it parts thousands */
     int at[24], digits = 0, since = 0, commas = 0, j = i;
     const int arabic = is_digit(s[in[i].from]);
-    while (j < n && digits < 24) {
+    while (j < n && digits < 24 && !(j > i && in[j].apart)) {
       const int v = digit_of(s, &in[j]);
       if (v >= 0) {
         at[digits++] = j++;
         since++;
-      } else if (arabic && s[in[j].from] == 0xFF0C && in[j].to - in[j].from == 1 && (commas ? since == 3 : since <= 3)
+      } else if (arabic && s[in[j].from] == 0xFF0C && in[j].to - in[j].from == 1 && !in[j + 1 < n ? j + 1 : j].apart
+                 && (commas ? since == 3 : since <= 3)
                  && j + 3 < n && digit_of(s, &in[j + 1]) >= 0 && digit_of(s, &in[j + 2]) >= 0
                  && digit_of(s, &in[j + 3]) >= 0 && !(j + 4 < n && digit_of(s, &in[j + 4]) >= 0)) {
         commas++;
@@ -760,11 +800,13 @@ static int read_numbers(const dict_t *d, const uint16_t *s, const word_t *in, in
           }
           if (left % 4 != 0) {
             out[count] = in[at[k]];
+            if (v > 1) out[count].apart = 0;
             say_unit(&out[count++], UNIT[left % 4]);
           }
         }
         if (left > 0 && left % 4 == 0 && group) {
           out[count] = in[at[k]];
+          out[count].apart = 0;
           say_unit(&out[count++], BIG[left / 4]);
           group = 0;
         }
@@ -807,7 +849,7 @@ static void join_numbers(const dict_t *d, const uint16_t *s, word_t *w, int n, u
     const int asks = w[i].value < 0 && w[i].to - w[i].from == 1 && (s[w[i].from] == 0x4F55 || s[w[i].from] == 0x6570);
     if (w[i].value < 0 && !asks) continue;
     const int start = i;
-    while (!asks && i + 1 < n && w[i + 1].value >= 0 && (w[i + 1].value >= 10 || w[i].value >= 10)) i++;
+    while (!asks && i + 1 < n && !w[i + 1].apart && w[i + 1].value >= 0 && (w[i + 1].value >= 10 || w[i].value >= 10)) i++;
     const int counted = i + 1 < n && w[i + 1].pattern >= 0;
     const int after = i + 1 < n && (w[i + 1].value == -2 || !(d->class_rows[5 * w[i + 1].cls + 4] & SYMBOL));
     for (int k = start + 1; k <= i; k++) {
@@ -885,8 +927,26 @@ static char vowel_of(const uint8_t *kana, int n) {
   return 0;
 }
 
-/* Japanese without marks, s[0..n), as phonemes. */
-static void read_run(const dict_t *d, const uint16_t *s, int n, out_t *o) {
+typedef struct {
+  uint16_t c;
+  int cp;       /* its place in the caller's text */
+  uint32_t raw; /* as written */
+} char_t;
+
+/* japanese_kana: text as written, one piece. */
+static void put_written(out_t *o, const char_t *c, int n) {
+  if (n <= 0) return;
+  put_place(o, c[0].cp);
+  for (int i = 0; i < n; i++) {
+    /* a character beyond U+FFFF is two of these */
+    if (i == 0 || c[i].cp != c[i - 1].cp) put_char(o, c[i].raw);
+  }
+  const char end = PIPER_RECORD_SEP;
+  put(o, &end, 1);
+}
+
+/* Japanese without marks, s[0..n), as phonemes; written: the same characters in the caller's text. */
+static void read_run(const dict_t *d, const uint16_t *s, const char_t *written, int n, out_t *o) {
   word_t *in = malloc((size_t)n * sizeof(word_t));
   word_t *w = malloc((size_t)n * 2 * sizeof(word_t) + sizeof(word_t));
   /* phrase: at most 255 kana a word; changed: counters */
@@ -903,6 +963,7 @@ static void read_run(const dict_t *d, const uint16_t *s, int n, out_t *o) {
       continue;
     }
     in[kept] = in[i];
+    in[kept].apart = space;
     /* A space parts phrases ("Wi-Fi on"), as does a number's start */
     if (kept > 0 && !space && !is_number(d, &in[kept])) {
       in[kept].joins = d->joins[d->class_rows[5 * in[kept - 1].cls + 2] * d->rights + d->class_rows[5 * in[kept].cls + 3]];
@@ -912,7 +973,7 @@ static void read_run(const dict_t *d, const uint16_t *s, int n, out_t *o) {
   }
   const int count = read_numbers(d, s, in, kept, w);
   join_numbers(d, s, w, count, changed, n * 8 + 256);
-  int length = 0;
+  int length = 0, place = 0; /* of the phrase */
   for (int i = 0; i <= count; i++) {
     uint8_t own[MAX_RUN];
     const uint8_t *kana = i < count ? w[i].kana : NULL;
@@ -952,15 +1013,17 @@ static void read_run(const dict_t *d, const uint16_t *s, int n, out_t *o) {
         continue;
       }
     }
-    if (breaks && length > 0) {
-      if (o->len > 0 && o->data[o->len - 1] != ' ') puts_(o, " ");
-      put_phrase(o, phrase, length);
+    /* No reading (a rare kanji): eSpeak has a name for it */
+    const int unread = o->kana && i < count && size == 0 && w[i].kana == NULL;
+    if ((breaks || unread) && length > 0) {
+      put_phrase(o, phrase, length, place);
       length = 0;
     }
+    if (unread) put_written(o, written + w[i].from, w[i].to - w[i].from);
+    if (length == 0 && i < count) place = written[w[i].from].cp;
     for (int k = 0; k < size; k++) {
       if (kana[k] == PHRASE_BREAK) {
-        if (o->len > 0 && o->data[o->len - 1] != ' ') puts_(o, " ");
-        put_phrase(o, phrase, length);
+        put_phrase(o, phrase, length, place);
         length = 0;
       } else {
         phrase[length++] = kana[k];
@@ -975,12 +1038,6 @@ done:
 }
 
 /* ---- text ---- */
-
-typedef struct {
-  uint16_t c;
-  int cp;       /* its place in the caller's text */
-  uint32_t raw; /* as written */
-} char_t;
 
 /* A Latin word the dictionary has in another case (usb, google) is respelled in it. */
 static int respell(const dict_t *d, uint16_t *s, int n) {
@@ -1002,6 +1059,10 @@ static int respell(const dict_t *d, uint16_t *s, int n) {
 
 /* English by eSpeak, its records' phonemes without their marks. */
 static void read_english(const char_t *c, int n, out_t *o) {
+  if (o->kana) { /* eSpeak changes to English itself */
+    put_written(o, c, n);
+    return;
+  }
   char *text = malloc((size_t)n * 3 + 1);
   if (text == NULL) {
     o->failed = 1;
@@ -1071,7 +1132,7 @@ static void read_clause(const dict_t *d, char_t *c, int n, out_t *o) {
       if (i - from < MAX_RUN) continue;
       end = i;
     }
-    if (i > from && !o->failed) read_run(d, s + from, i - from, o);
+    if (i > from && !o->failed) read_run(d, s + from, c + from, i - from, o);
     if (i >= n) break;
     if (end > i) read_english(c + i, end - i, o);
     from = i = end;
@@ -1095,7 +1156,7 @@ static char mark_of(const char_t *c, int n, int i) {
   return c[i].raw == '\n' ? '.' : 0;
 }
 
-char *japanese_phonemize(const void *japanese, const char *text) {
+static char *read_text(const void *japanese, const char *text, int kana) {
   const dict_t *d = japanese;
   if (d == NULL || text == NULL) return NULL;
   const size_t bytes = strlen(text);
@@ -1141,6 +1202,7 @@ char *japanese_phonemize(const void *japanese, const char *text) {
   }
 
   out_t out = {0}, clause = {0};
+  out.kana = kana;
   puts_(&out, "");
   for (int from = 0; from < n && !out.failed;) {
     int i = from;
@@ -1150,6 +1212,12 @@ char *japanese_phonemize(const void *japanese, const char *text) {
     while (end < n && mark_of(c, n, end) != 0) {
       const char m = mark_of(c, n, end++);
       if (mark == ',' || (mark == '.' && m == '?')) mark = m == ',' ? mark : m;
+    }
+    if (kana) {
+      read_clause(d, c + from, i - from, &out);
+      put_written(&out, c + i, end - i);
+      from = end;
+      continue;
     }
     clause.len = 0;
     read_clause(d, c + from, i - from, &clause);
@@ -1173,6 +1241,17 @@ char *japanese_phonemize(const void *japanese, const char *text) {
     return NULL;
   }
   return out.data;
+}
+
+char *japanese_phonemize(const void *japanese, const char *text_utf8) {
+  return read_text(japanese, text_utf8, 0);
+}
+
+char *japanese_kana(const char *dictionary, const char *text_utf8) {
+  void *japanese = japanese_open(dictionary);
+  char *pieces = japanese != NULL ? read_text(japanese, text_utf8, 1) : NULL;
+  japanese_close(japanese);
+  return pieces;
 }
 
 char *natural_phonemize(const char *reader, const char *text_utf8, int tie)

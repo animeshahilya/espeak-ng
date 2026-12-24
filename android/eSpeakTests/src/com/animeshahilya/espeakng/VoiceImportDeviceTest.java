@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.animeshahilya.espeakng.piper.PiperDownloads;
+import com.animeshahilya.espeakng.piper.PiperCatalog;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.piper.VoiceImport;
@@ -113,7 +114,7 @@ public class VoiceImportDeviceTest {
         for (String key : voices.split(",")) {
             final boolean mine = PiperVoiceStore.find(storage, key) == null;
             try {
-                for (PiperDownloads.CatalogVoice c : PiperDownloads.loadCatalog(storage, false)) {
+                for (PiperCatalog.CatalogVoice c : PiperCatalog.loadCatalog(storage, false)) {
                     if (mine && c.key.equals(key)) {
                         final long id = PiperDownloads.start(app, storage, c);
                         for (int i = 0; i < 180 && PiperVoiceStore.find(storage, key) == null; i++) {

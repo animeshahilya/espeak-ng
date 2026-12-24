@@ -145,9 +145,9 @@ public final class PiperSettings {
         final com.animeshahilya.espeakng.ui.preference.SwitchSetPreference engines =
                 screen.findPreference(KEY_ENGINES);
         if (engines != null) {
-            final String[] keys = new String[PiperDownloads.ENGINES.length];
+            final String[] keys = new String[PiperCatalog.ENGINES.length];
             for (int i = 0; i < keys.length; i++) {
-                keys[i] = PiperDownloads.PREF_ENGINE + PiperDownloads.ENGINES[i];
+                keys[i] = PiperCatalog.PREF_ENGINE + PiperCatalog.ENGINES[i];
             }
             engines.setDefaultOn(keys);
         }
@@ -461,7 +461,7 @@ public final class PiperSettings {
             if (p != null && p.status != DownloadManager.STATUS_SUCCESSFUL
                     && p.status != DownloadManager.STATUS_FAILED) {
                 download.setSummary(context.getString(R.string.piper_downloading_summary,
-                        PiperDownloads.nameFromKey(key), p.percent()));
+                        PiperCatalog.nameFromKey(key), p.percent()));
                 return true;
             }
         }
@@ -490,9 +490,9 @@ public final class PiperSettings {
 
     /** "Enhanced", "Light" or "Imported"; null for the ordinary quality nearly every voice has. */
     private static String qualityLabel(Context context, String quality) {
-        final int label = PiperDownloads.isEnhanced(quality) ? R.string.piper_quality_enhanced
+        final int label = PiperCatalog.isEnhanced(quality) ? R.string.piper_quality_enhanced
                 : VoiceImport.QUALITY.equals(quality) ? R.string.piper_quality_imported
-                : PiperDownloads.isLight(quality) ? R.string.piper_quality_light : 0;
+                : PiperCatalog.isLight(quality) ? R.string.piper_quality_light : 0;
         return label == 0 ? null : context.getString(label);
     }
 
@@ -513,8 +513,8 @@ public final class PiperSettings {
      * by whether the CPU is a flagship's. Every voice is listed; a slow one is
      * only marked. One voice per language is recommended ({@link #recommendedKey}).
      */
-    private static String catalogLabel(Context context, PiperDownloads.CatalogVoice v, long bytes) {
-        final boolean enhancedSlow = PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v);
+    private static String catalogLabel(Context context, PiperCatalog.CatalogVoice v, long bytes) {
+        final boolean enhancedSlow = PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v);
         final boolean recommended = !enhancedSlow && v.key.equals(recommendedKey(context, v.family));
         return joined(recommended ? context.getString(R.string.piper_quality_recommended) : null,
                 qualityLabel(context, v.quality), Formatter.formatShortFileSize(context, bytes),
@@ -522,14 +522,14 @@ public final class PiperSettings {
                         ? context.getString(R.string.piper_quality_may_pause) : null);
     }
 
-    private static boolean enhancedSlow(Context context, PiperDownloads.CatalogVoice v) {
+    private static boolean enhancedSlow(Context context, PiperCatalog.CatalogVoice v) {
         return PiperDevice.enhancedFit(PiperDevice.tier(context), PiperDevice.performanceClass(),
                 v.modelSize) == PiperDevice.Fit.SLOW;
     }
 
-    private static boolean mayBeSlow(PiperDownloads.CatalogVoice v) {
+    private static boolean mayBeSlow(PiperCatalog.CatalogVoice v) {
         final boolean fastCpu = PiperDevice.performanceClass() >= android.os.Build.VERSION_CODES.TIRAMISU;
-        return PiperDownloads.mayBeSlow(v, fastCpu);
+        return PiperCatalog.mayBeSlow(v, fastCpu);
     }
 
     /** The kept list, read once: the recommendation is asked for every row. */
@@ -539,36 +539,36 @@ public final class PiperSettings {
      * Whether the lists offer a voice: its engine is on (Voice engines), or it
      * is on the phone already - turning an engine off only tidies the lists.
      */
-    private static boolean isOffered(Context context, PiperDownloads.CatalogVoice v) {
+    private static boolean isOffered(Context context, PiperCatalog.CatalogVoice v) {
         return isEngineOn(v) || PiperVoiceStore.find(storage(context), v.key) != null
                 || PiperDownloads.pendingKeys(storage(context)).contains(v.key);
     }
 
-    private static boolean isEngineOn(PiperDownloads.CatalogVoice v) {
+    private static boolean isEngineOn(PiperCatalog.CatalogVoice v) {
         return com.animeshahilya.espeakng.util.TolerantPreferences.of(
                 com.animeshahilya.espeakng.TtsSettingsActivity.getPrefs())
-                .getBoolean(PiperDownloads.PREF_ENGINE + PiperDownloads.engine(v), true);
+                .getBoolean(PiperCatalog.PREF_ENGINE + PiperCatalog.engine(v), true);
     }
 
     /**
      * The voice its language recommends on this phone: the best graded one
-     * that does not fall behind speech here (PiperDownloads.recommended).
+     * that does not fall behind speech here (PiperCatalog.recommended).
      */
     private static String recommendedKey(Context context, String family) {
         if (sCatalog == null || family == null) {
             return null;
         }
         if (sKept == null) {
-            sKept = PiperDownloads.keptVoices(storage(context));
+            sKept = PiperCatalog.keptVoices(storage(context));
         }
-        final List<PiperDownloads.CatalogVoice> voices = new ArrayList<>();
-        for (PiperDownloads.CatalogVoice v : sCatalog) {
+        final List<PiperCatalog.CatalogVoice> voices = new ArrayList<>();
+        for (PiperCatalog.CatalogVoice v : sCatalog) {
             if (family.equals(v.family) && isEngineOn(v)) {
                 voices.add(v);
             }
         }
-        return PiperDownloads.recommended(voices, sKept.get(family),
-                v -> (PiperDownloads.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v));
+        return PiperCatalog.recommended(voices, sKept.get(family),
+                v -> (PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v));
     }
 
     /** "Priyamvada", "Zürich, Switzerland" or "Amy, Enhanced" for an installed voice. */
@@ -621,7 +621,7 @@ public final class PiperSettings {
     /** {build, tick} per page: rebuilt when shown again, ticked while downloading. */
     private static final Map<PreferenceScreen, Runnable[]> PAGES = new WeakHashMap<>();
     /** The catalog the Download page loaded; null until then. */
-    private static List<PiperDownloads.CatalogVoice> sCatalog;
+    private static List<PiperCatalog.CatalogVoice> sCatalog;
     /** The recorded sample playing, so leaving or a second sample stops it. */
     private static final MediaPlayer[] SAMPLE = {null};
 
@@ -729,13 +729,13 @@ public final class PiperSettings {
         screen.removeAll();
         screen.addPreference(row(context, null, context.getString(R.string.piper_loading_catalog), null, null));
         EspeakApp.runAsync(() -> {
-            List<PiperDownloads.CatalogVoice> catalog = null;
+            List<PiperCatalog.CatalogVoice> catalog = null;
             try {
-                catalog = PiperDownloads.loadCatalog(storage(context), refresh);
+                catalog = PiperCatalog.loadCatalog(storage(context), refresh);
             } catch (Exception e) {
                 Log.w(TAG, "Catalog load failed", e);
             }
-            final List<PiperDownloads.CatalogVoice> result = catalog;
+            final List<PiperCatalog.CatalogVoice> result = catalog;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if (!f.isAdded()) {
                     return;
@@ -759,8 +759,8 @@ public final class PiperSettings {
                                        final PreferenceScreen screen, final SharedPreferences prefs) {
         final Context context = f.requireContext();
         final Context storage = storage(context);
-        final Map<String, List<PiperDownloads.CatalogVoice>> byLanguage =
-                groupBy(sCatalog, PiperDownloads.CatalogVoice::languageKey);
+        final Map<String, List<PiperCatalog.CatalogVoice>> byLanguage =
+                groupBy(sCatalog, PiperCatalog.CatalogVoice::languageKey);
         final List<String> keys = new ArrayList<>(byLanguage.keySet());
         final String system = PiperVoiceStore.languageKey(Locale.getDefault());
         Collections.sort(keys, (a, b) -> {
@@ -773,14 +773,14 @@ public final class PiperSettings {
         });
         screen.removeAll();
         for (String key : keys) {
-            final List<PiperDownloads.CatalogVoice> voices = byLanguage.get(key);
-            final PiperDownloads.CatalogVoice first = voices.get(0);
+            final List<PiperCatalog.CatalogVoice> voices = byLanguage.get(key);
+            final PiperCatalog.CatalogVoice first = voices.get(0);
             final String name = languageName(first.family);
             final String title = name.equalsIgnoreCase(first.nameNative) ? name
                     : context.getString(R.string.piper_language_row, name, first.nameNative);
             int have = 0;
             int offered = 0;
-            for (PiperDownloads.CatalogVoice v : voices) {
+            for (PiperCatalog.CatalogVoice v : voices) {
                 if (isOffered(context, v)) {
                     offered++;
                 }
@@ -803,20 +803,20 @@ public final class PiperSettings {
 
     private static void openLanguage(final SettingsFragment f,
                                      final SharedPreferences prefs,
-                                     final List<PiperDownloads.CatalogVoice> voices,
+                                     final List<PiperCatalog.CatalogVoice> voices,
                                      final String openerKey) {
         final Context context = f.requireContext();
         final boolean[] showAll = {false};
         open(f, newPage(f, context.getString(R.string.piper_choose_voice, languageName(voices.get(0).family)),
                 s -> {
                     s.removeAll();
-                    final List<PiperDownloads.CatalogVoice> shown = new ArrayList<>(voices);
+                    final List<PiperCatalog.CatalogVoice> shown = new ArrayList<>(voices);
                     if (!showAll[0]) {
                         shown.removeIf(v -> !isOffered(context, v));
                     }
                     // Grouped by country under headings, the phone's country
                     // first: English alone has 40 voices.
-                    final Map<String, List<PiperDownloads.CatalogVoice>> byRegion =
+                    final Map<String, List<PiperCatalog.CatalogVoice>> byRegion =
                             groupBy(shown, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
                     final String home = Locale.getDefault().getCountry();
@@ -825,7 +825,7 @@ public final class PiperSettings {
                             : regionName(byRegion.get(a).get(0)).compareToIgnoreCase(regionName(byRegion.get(b).get(0))));
                     final boolean grouped = regions.size() > 1;
                     for (String region : regions) {
-                        final List<PiperDownloads.CatalogVoice> list = byRegion.get(region);
+                        final List<PiperCatalog.CatalogVoice> list = byRegion.get(region);
                         androidx.preference.PreferenceGroup group = s;
                         if (grouped) {
                             final PreferenceCategory heading =
@@ -835,7 +835,7 @@ public final class PiperSettings {
                             s.addPreference(heading);
                             group = heading;
                         }
-                        for (PiperDownloads.CatalogVoice v : list) {
+                        for (PiperCatalog.CatalogVoice v : list) {
                             group.addPreference(row(context, v.key, v.displayName(),
                                     voiceSummary(context, v, !grouped), () -> openVoice(f, prefs, v)));
                         }
@@ -847,7 +847,7 @@ public final class PiperSettings {
                                 context.getString(R.string.piper_engine_hidden_summary), () -> {
                             showAll[0] = true;
                             String first = null;
-                            for (PiperDownloads.CatalogVoice v : voices) {
+                            for (PiperCatalog.CatalogVoice v : voices) {
                                 if (first == null && !shown.contains(v)) {
                                     first = v.key;
                                 }
@@ -857,7 +857,7 @@ public final class PiperSettings {
                     }
                 },
                 s -> {
-                    for (PiperDownloads.CatalogVoice v : voices) {
+                    for (PiperCatalog.CatalogVoice v : voices) {
                         final Preference p = s.findPreference(v.key);
                         if (p != null) {
                             p.setSummary(voiceSummary(context, v, p.getParent() == s));
@@ -867,7 +867,7 @@ public final class PiperSettings {
     }
 
     /** "India" in the phone's language, from the voice's region code. */
-    private static String regionName(PiperDownloads.CatalogVoice v) {
+    private static String regionName(PiperCatalog.CatalogVoice v) {
         final String name = countryName(v.region);
         return name == null || name.equals(v.region) ? v.country : name;
     }
@@ -901,20 +901,20 @@ public final class PiperSettings {
     private static long sSharedFilesAt;
 
     /**
-     * What downloading {@code v} would take now ({@link PiperDownloads.CatalogVoice#downloadBytes}):
+     * What downloading {@code v} would take now ({@link PiperCatalog.CatalogVoice#downloadBytes}):
      * the shared store is listed once for a whole list of rows, not per row.
      */
-    private static long downloadBytes(Context context, PiperDownloads.CatalogVoice v) {
+    private static long downloadBytes(Context context, PiperCatalog.CatalogVoice v) {
         final long now = android.os.SystemClock.elapsedRealtime();
         if (sSharedFiles == null || now - sSharedFilesAt > 2000) {
-            sSharedFiles = PiperDownloads.sharedFiles(storage(context));
+            sSharedFiles = SharedModels.sharedFiles(storage(context));
             sSharedFilesAt = now;
         }
         return v.downloadBytes(sSharedFiles);
     }
 
     /** "Recommended, 63 MB, 2 speakers, downloaded" for a catalog voice; no country under its heading. */
-    private static String voiceSummary(Context context, PiperDownloads.CatalogVoice v, boolean country) {
+    private static String voiceSummary(Context context, PiperCatalog.CatalogVoice v, boolean country) {
         final Context storage = storage(context);
         final PiperVoiceStore.Installed installed = PiperVoiceStore.find(storage, v.key);
         String s = joined(country && tellsMore(v.family, v.region) ? regionName(v) : null,
@@ -942,7 +942,7 @@ public final class PiperSettings {
 
     /** A catalog voice: about, sample, download (or its installed actions). */
     private static void openVoice(final SettingsFragment f,
-                                  final SharedPreferences prefs, final PiperDownloads.CatalogVoice v) {
+                                  final SharedPreferences prefs, final PiperCatalog.CatalogVoice v) {
         final Context context = f.requireContext();
         final Context storage = storage(context);
         open(f, newPage(f, v.displayName(), s -> {
@@ -987,7 +987,7 @@ public final class PiperSettings {
     }
 
     /** Language, country, quality and size; who made a community voice and its license. */
-    private static String aboutText(Context context, PiperDownloads.CatalogVoice v) {
+    private static String aboutText(Context context, PiperCatalog.CatalogVoice v) {
         String text = context.getString(R.string.piper_voice_about,
                 catalogLabel(context, v, downloadBytes(context, v)));
         if (v.numSpeakers > 1) {
@@ -1001,7 +1001,7 @@ public final class PiperSettings {
         return text;
     }
 
-    private static void addSampleRow(Context context, PreferenceScreen s, PiperDownloads.CatalogVoice v) {
+    private static void addSampleRow(Context context, PreferenceScreen s, PiperCatalog.CatalogVoice v) {
         if (v.sampleUrl() != null) {
             s.addPreference(row(context, null, context.getString(R.string.piper_play_sample),
                     context.getString(R.string.piper_play_sample_summary),
@@ -1132,14 +1132,15 @@ public final class PiperSettings {
     }
 
     /** Streams the voice's recorded sample. Tapping again while playing stops playback. */
-    private static void playSample(Context context, PiperDownloads.CatalogVoice v, MediaPlayer[] player) {
+    private static void playSample(Context context, PiperCatalog.CatalogVoice v, MediaPlayer[] player) {
         if (player[0] != null) {
             try {
                 if (player[0].isPlaying()) {
                     releasePlayer(player);
                     return;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w(TAG, "Could not stop the sample", e);
             }
             releasePlayer(player);
         }
@@ -1184,7 +1185,7 @@ public final class PiperSettings {
     }
 
     /** @param then run on the main thread once the download is under way (or installed) */
-    private static void startDownload(final Context context, final PiperDownloads.CatalogVoice v,
+    private static void startDownload(final Context context, final PiperCatalog.CatalogVoice v,
                                       final Runnable then) {
         final Context app = context.getApplicationContext();
         EspeakApp.runAsync(() -> {
@@ -1474,6 +1475,7 @@ public final class PiperSettings {
                 }
                 sTestTrack.release();
             } catch (Exception ignored) {
+                // Already released.
             }
             sTestTrack = null;
         }
@@ -1513,6 +1515,7 @@ public final class PiperSettings {
                         try {
                             t.release();
                         } catch (Exception ignored) {
+                            // Already released.
                         }
                         if (sTestTrack == t) {
                             sTestTrack = null;

@@ -115,6 +115,7 @@ public final class ScriptLanguages {
                     try {
                         sChosenPrefs.unregisterOnSharedPreferenceChangeListener(sChosenListener);
                     } catch (Exception ignored) {
+                        // The old store is dropped either way.
                     }
                 }
                 sChosenPrefs = store;

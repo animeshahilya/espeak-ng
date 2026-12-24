@@ -38,7 +38,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
-import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.LanguageTags;
 import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.R;
@@ -46,6 +46,7 @@ import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.piper.PiperSettings;
+import com.animeshahilya.espeakng.text.KanjiReader;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.ui.preference.FavoriteVoicesDialogFragment;
@@ -54,6 +55,7 @@ import com.animeshahilya.espeakng.ui.preference.SpeakPunctuationPreference;
 import com.animeshahilya.espeakng.ui.preference.SwitchSetPreference;
 import com.animeshahilya.espeakng.ui.preference.SupportedLanguagesPreference;
 import com.animeshahilya.espeakng.ui.preference.VoiceVariantPreference;
+import com.animeshahilya.espeakng.util.ProblemReporter;
 import com.animeshahilya.espeakng.util.LogExporter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -202,6 +204,7 @@ public final class SettingsBuilder {
                         // the same failure toast, not kill the process with
                         // the settings screen half-built.
                         Log.e(TAG, "Failed to build settings preferences", t);
+                        com.animeshahilya.espeakng.util.ProblemReporter.error(t);
                         Toast.makeText(context, R.string.settings_load_failed,
                                 Toast.LENGTH_LONG).show();
                         ((SettingsFragment) fragment).showLoadFailed();
@@ -213,6 +216,7 @@ public final class SettingsBuilder {
                 // failure became an uncaught exception that killed the
                 // whole process with zero UI feedback.
                 Log.e(TAG, "Failed to build settings preferences", t);
+                com.animeshahilya.espeakng.util.ProblemReporter.error(t);
                 handler.post(() -> {
                     if (TtsSettingsActivity.isGone(context)) {
                         return;
@@ -307,6 +311,7 @@ public final class SettingsBuilder {
         configureSeekBar(context, screen, engine.WordGap, VoiceSettings.PREF_WORD_GAP, R.string.setting_wordgap);
         configureSeekBar(context, screen, engine.PauseScale, VoiceSettings.PREF_PAUSE_SCALE, R.string.setting_pause_scale);
 
+        configureKanji(context, screen, prefs);
         showDependentRows(context, screen, fragment, prefs);
         if (!prefs.getBoolean(VoiceSettings.PREF_SHOW_ADVANCED, false)) {
             hideAdvanced(screen);
@@ -389,7 +394,7 @@ public final class SettingsBuilder {
         boolean shown = selected == null;
         for (int i = 0; !shown && i < voices.size(); i++) {
             shown = selected.contains(voices.get(i).toString())
-                    && TextPreprocessor.isIndianLanguage(TextPreprocessor.languageTag(voices.get(i)));
+                    && LanguageTags.isIndianLanguage(LanguageTags.languageTag(voices.get(i)));
         }
         category.setVisible(shown);
     }
@@ -461,6 +466,14 @@ public final class SettingsBuilder {
                 TtsSettingsActivity.REQUEST_CODE_EXPORT_BACKUP));
         onClick(screen, "action_restore", () -> openFile(context, "*/*", TtsSettingsActivity.REQUEST_CODE_IMPORT_BACKUP));
         onClick(screen, "action_export_log", () -> exportLog(context));
+        final Preference reports = screen.findPreference(VoiceSettings.PREF_PROBLEM_REPORTS);
+        if (reports != null) {
+            reports.setVisible(ProblemReporter.isAvailable());
+            reports.setOnPreferenceChangeListener((p, on) -> {
+                if (Boolean.FALSE.equals(on)) EspeakApp.runAsync(ProblemReporter::clear);
+                return true;
+            });
+        }
         onClick(screen, "action_import_voice",
                 () -> pickVoiceFiles(context, TtsSettingsActivity.REQUEST_CODE_IMPORT_VOICE));
         onClick(screen, "action_favorite_voices", () ->
@@ -546,6 +559,7 @@ public final class SettingsBuilder {
                 if (v > 12) v = 12;
                 p.setSummary(context.getString(R.string.summary_digit_threshold, v));
             } catch (NumberFormatException ignored) {
+                // Not a number: the summary stays as it is.
             }
             return true;
         });
@@ -572,6 +586,31 @@ public final class SettingsBuilder {
                 rate.setRateBoost(!VoiceSettings.RATE_BOOST_OFF.equals(level),
                         VoiceSettings.boostMultiplier(level));
             }
+            return true;
+        });
+    }
+
+    /** Turning "Read Japanese kanji" on downloads its dictionary, unless a Japanese voice brought it. */
+    private static void configureKanji(Context context, PreferenceScreen screen, SharedPreferences prefs) {
+        final Context app = context.getApplicationContext();
+        final Context storage = EspeakApp.requireStorageContext(context);
+        screen.findPreference(VoiceSettings.PREF_READ_KANJI).setOnPreferenceChangeListener((p, value) -> {
+            if (!Boolean.TRUE.equals(value)) {
+                return true;
+            }
+            // Stored first: the download runs only while the setting is on.
+            prefs.edit().putBoolean(VoiceSettings.PREF_READ_KANJI, true).apply();
+            if (KanjiReader.dictionary(storage, prefs) != null) {
+                return true;
+            }
+            Toast.makeText(app, R.string.kanji_downloading, Toast.LENGTH_SHORT).show();
+            EspeakApp.runAsync(() -> {
+                final boolean ready = KanjiReader.fetchIfWanted(storage, prefs);
+                if (KanjiReader.isOn(prefs)) {
+                    new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(app,
+                            ready ? R.string.kanji_ready : R.string.kanji_failed, Toast.LENGTH_LONG).show());
+                }
+            });
             return true;
         });
     }
@@ -794,7 +833,7 @@ public final class SettingsBuilder {
             "espeak_symbol_set", VoiceSettings.PREF_CAPITALS_SCOPE,
             "action_preview_reading", VoiceSettings.PREF_READING_MODE, VoiceSettings.PREF_INTONATION_STYLE,
             VoiceSettings.PREF_EMOJI_PROCESSING, VoiceSettings.PREF_PHONETIC_LETTERS,
-            VoiceSettings.PREF_PHRASE_PAUSES, VoiceSettings.PREF_BETTER_PRONUNCIATION,
+            VoiceSettings.PREF_PHRASE_PAUSES, VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_READ_KANJI,
             "espeak_cleanup_set",
             "sub_number_reading", "sub_mixed_languages", "sub_app_cards",
             com.animeshahilya.espeakng.piper.PiperVoiceStore.PREF_NATURAL_ONLY,

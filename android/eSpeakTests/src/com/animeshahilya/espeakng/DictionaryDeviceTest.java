@@ -17,7 +17,8 @@
 package com.animeshahilya.espeakng;
 
 import com.animeshahilya.espeakng.text.TextOffsetMap;
-import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.Spelling;
+import com.animeshahilya.espeakng.text.IndianText;
 import com.animeshahilya.espeakng.text.UserDictionary;
 import com.animeshahilya.espeakng.text.UserDictionaryManager;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
@@ -78,45 +79,45 @@ public class DictionaryDeviceTest {
     @Test
     public void testNormalizeIndicDigitsAcrossScripts() {
         // Devanagari numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("०१२३४५६७८९"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("०१२३४५६७८९"), is("0123456789"));
         // Gurmukhi numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("੦੧੨੩੪੫੬੭੮੯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("੦੧੨੩੪੫੬੭੮੯"), is("0123456789"));
         // Bengali numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("০১২৩৪৫৬৭৮৯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("০১২৩৪৫৬৭৮৯"), is("0123456789"));
         // Gujarati numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("૦૧૨૩૪૫૬૭૮૯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("૦૧૨૩૪૫૬૭૮૯"), is("0123456789"));
         // Odia numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("୦୧୨୩୪୫୬୭୮୯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("୦୧୨୩୪୫୬୭୮୯"), is("0123456789"));
         // Tamil numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("௦௧௨௩௪௫௬௭௮௯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("௦௧௨௩௪௫௬௭௮௯"), is("0123456789"));
         // Telugu numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("౦౧౨౩౪౫౬౭౮౯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("౦౧౨౩౪౫౬౭౮౯"), is("0123456789"));
         // Kannada numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("೦೧೨೩೪೫೬೭೮೯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("೦೧೨೩೪೫೬೭೮೯"), is("0123456789"));
         // Malayalam numerals
-        assertThat(TextPreprocessor.normalizeIndicDigits("൦൧൨൩൪൫൬൭൮൯"), is("0123456789"));
+        assertThat(IndianText.normalizeIndicDigits("൦൧൨൩൪൫൬൭൮൯"), is("0123456789"));
 
         // Full Indian formatting on Devanagari digits: ₹१,५०,००० -> 1 lakh 50000 rupees
-        String res = TextPreprocessor.preprocessIndianText("कुल राशि ₹१,५०,००० प्राप्त हुई।");
+        String res = IndianText.preprocessIndianText("कुल राशि ₹१,५०,००० प्राप्त हुई।");
         assertThat(res, containsString("1 lakh 50000 rupees"));
     }
 
     @Test
     public void testNatoPhoneticSpelling() {
-        assertThat(TextPreprocessor.expandNatoSpelling("a"), is("a, Alfa"));
-        assertThat(TextPreprocessor.expandNatoSpelling("B"), is("B, Bravo"));
-        assertThat(TextPreprocessor.expandNatoSpelling("z"), is("z, Zulu"));
+        assertThat(Spelling.expandNatoSpelling("a"), is("a, Alfa"));
+        assertThat(Spelling.expandNatoSpelling("B"), is("B, Bravo"));
+        assertThat(Spelling.expandNatoSpelling("z"), is("z, Zulu"));
         // Full words unaffected
-        assertThat(TextPreprocessor.expandNatoSpelling("cat"), is("cat"));
+        assertThat(Spelling.expandNatoSpelling("cat"), is("cat"));
     }
 
     @Test
     public void testDevanagariDiacriticsExploration() {
-        assertThat(TextPreprocessor.expandDevanagariDiacritic("\u093E"), is("आ की मात्रा"));
-        assertThat(TextPreprocessor.expandDevanagariDiacritic("\u094D"), is("हलन्त"));
-        assertThat(TextPreprocessor.expandDevanagariDiacritic("\u0902"), is("अनुस्वार"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u093E"), is("आ की मात्रा"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u094D"), is("हलन्त"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u0902"), is("अनुस्वार"));
         // Normal text unaffected
-        assertThat(TextPreprocessor.expandDevanagariDiacritic("नमस्ते"), is("नमस्ते"));
+        assertThat(Spelling.expandDevanagariDiacritic("नमस्ते"), is("नमस्ते"));
     }
 
     @Test

@@ -117,7 +117,7 @@ public class TextSanitizeTest {
     public void condenseRepeatedEmojisWithSurrogates() {
         // Mathematical bold capital A is U+1D400 (surrogate pair \uD835\uDC00)
         String mathText = "\uD835\uDC00\uD835\uDC01";
-        assertEquals(mathText, TextPreprocessor.condenseRepeatedEmojis(mathText));
+        assertEquals(mathText, EmojiText.condenseRepeatedEmojis(mathText));
     }
 
     @Test
@@ -159,83 +159,83 @@ public class TextSanitizeTest {
 
     @Test
     public void halfLetterIsNamed() {
-        assertEquals("क हलन्त", TextPreprocessor.expandDevanagariDiacritic("क्"));
-        assertEquals("हलन्त", TextPreprocessor.expandDevanagariDiacritic("्"));
-        assertEquals("कि", TextPreprocessor.expandDevanagariDiacritic("कि"));
+        assertEquals("क हलन्त", Spelling.expandDevanagariDiacritic("क्"));
+        assertEquals("हलन्त", Spelling.expandDevanagariDiacritic("्"));
+        assertEquals("कि", Spelling.expandDevanagariDiacritic("कि"));
     }
 
     @Test
     public void testIsIndianLanguage() {
         // Null & empty
-        assertFalse(TextPreprocessor.isIndianLanguage(null));
-        assertFalse(TextPreprocessor.isIndianLanguage(""));
+        assertFalse(LanguageTags.isIndianLanguage(null));
+        assertFalse(LanguageTags.isIndianLanguage(""));
 
         // Indian English
-        assertTrue(TextPreprocessor.isIndianLanguage("en-in"));
-        assertTrue(TextPreprocessor.isIndianLanguage("en-IN"));
-        assertTrue(TextPreprocessor.isIndianLanguage("en-IN-variant"));
+        assertTrue(LanguageTags.isIndianLanguage("en-in"));
+        assertTrue(LanguageTags.isIndianLanguage("en-IN"));
+        assertTrue(LanguageTags.isIndianLanguage("en-IN-variant"));
 
         // 2-letter ISO 639 codes
-        assertTrue(TextPreprocessor.isIndianLanguage("hi"));
-        assertTrue(TextPreprocessor.isIndianLanguage("hi-IN"));
-        assertTrue(TextPreprocessor.isIndianLanguage("mr"));
-        assertTrue(TextPreprocessor.isIndianLanguage("ta"));
-        assertTrue(TextPreprocessor.isIndianLanguage("te"));
-        assertTrue(TextPreprocessor.isIndianLanguage("kn"));
-        assertTrue(TextPreprocessor.isIndianLanguage("ml"));
-        assertTrue(TextPreprocessor.isIndianLanguage("gu"));
-        assertTrue(TextPreprocessor.isIndianLanguage("bn"));
-        assertTrue(TextPreprocessor.isIndianLanguage("pa"));
-        assertTrue(TextPreprocessor.isIndianLanguage("ur"));
+        assertTrue(LanguageTags.isIndianLanguage("hi"));
+        assertTrue(LanguageTags.isIndianLanguage("hi-IN"));
+        assertTrue(LanguageTags.isIndianLanguage("mr"));
+        assertTrue(LanguageTags.isIndianLanguage("ta"));
+        assertTrue(LanguageTags.isIndianLanguage("te"));
+        assertTrue(LanguageTags.isIndianLanguage("kn"));
+        assertTrue(LanguageTags.isIndianLanguage("ml"));
+        assertTrue(LanguageTags.isIndianLanguage("gu"));
+        assertTrue(LanguageTags.isIndianLanguage("bn"));
+        assertTrue(LanguageTags.isIndianLanguage("pa"));
+        assertTrue(LanguageTags.isIndianLanguage("ur"));
 
         // 3-letter ISO 639 codes
-        assertTrue(TextPreprocessor.isIndianLanguage("hin"));
-        assertTrue(TextPreprocessor.isIndianLanguage("mar"));
-        assertTrue(TextPreprocessor.isIndianLanguage("tam"));
-        assertTrue(TextPreprocessor.isIndianLanguage("tel"));
-        assertTrue(TextPreprocessor.isIndianLanguage("kan"));
-        assertTrue(TextPreprocessor.isIndianLanguage("mal"));
-        assertTrue(TextPreprocessor.isIndianLanguage("guj"));
-        assertTrue(TextPreprocessor.isIndianLanguage("ben"));
-        assertTrue(TextPreprocessor.isIndianLanguage("pan"));
-        assertTrue(TextPreprocessor.isIndianLanguage("urd"));
-        assertTrue(TextPreprocessor.isIndianLanguage("kok"));
-        assertTrue(TextPreprocessor.isIndianLanguage("bpy"));
-        assertTrue(TextPreprocessor.isIndianLanguage("bho"));
+        assertTrue(LanguageTags.isIndianLanguage("hin"));
+        assertTrue(LanguageTags.isIndianLanguage("mar"));
+        assertTrue(LanguageTags.isIndianLanguage("tam"));
+        assertTrue(LanguageTags.isIndianLanguage("tel"));
+        assertTrue(LanguageTags.isIndianLanguage("kan"));
+        assertTrue(LanguageTags.isIndianLanguage("mal"));
+        assertTrue(LanguageTags.isIndianLanguage("guj"));
+        assertTrue(LanguageTags.isIndianLanguage("ben"));
+        assertTrue(LanguageTags.isIndianLanguage("pan"));
+        assertTrue(LanguageTags.isIndianLanguage("urd"));
+        assertTrue(LanguageTags.isIndianLanguage("kok"));
+        assertTrue(LanguageTags.isIndianLanguage("bpy"));
+        assertTrue(LanguageTags.isIndianLanguage("bho"));
 
         // Non-Indian languages must be false
-        assertFalse(TextPreprocessor.isIndianLanguage("en"));
-        assertFalse(TextPreprocessor.isIndianLanguage("en-US"));
-        assertFalse(TextPreprocessor.isIndianLanguage("en-GB"));
-        assertFalse(TextPreprocessor.isIndianLanguage("fr"));
-        assertFalse(TextPreprocessor.isIndianLanguage("de"));
-        assertFalse(TextPreprocessor.isIndianLanguage("es"));
-        assertFalse(TextPreprocessor.isIndianLanguage("ja"));
-        assertFalse(TextPreprocessor.isIndianLanguage("zh"));
+        assertFalse(LanguageTags.isIndianLanguage("en"));
+        assertFalse(LanguageTags.isIndianLanguage("en-US"));
+        assertFalse(LanguageTags.isIndianLanguage("en-GB"));
+        assertFalse(LanguageTags.isIndianLanguage("fr"));
+        assertFalse(LanguageTags.isIndianLanguage("de"));
+        assertFalse(LanguageTags.isIndianLanguage("es"));
+        assertFalse(LanguageTags.isIndianLanguage("ja"));
+        assertFalse(LanguageTags.isIndianLanguage("zh"));
     }
 
     @Test
     public void testCleanMarkdown() {
         assertEquals("Visit Google for search",
-                TextPreprocessor.cleanMarkdown("Visit [Google](https://google.com) for search"));
+                MarkdownText.cleanMarkdown("Visit [Google](https://google.com) for search"));
         assertEquals("Here is Company Logo",
-                TextPreprocessor.cleanMarkdown("Here is ![Company Logo](https://logo.png)"));
+                MarkdownText.cleanMarkdown("Here is ![Company Logo](https://logo.png)"));
         assertEquals("todo: buy milk",
-                TextPreprocessor.cleanMarkdown("- [ ] buy milk"));
+                MarkdownText.cleanMarkdown("- [ ] buy milk"));
         assertEquals("done: write tests",
-                TextPreprocessor.cleanMarkdown("- [x] write tests"));
+                MarkdownText.cleanMarkdown("- [x] write tests"));
         assertEquals("Important Title",
-                TextPreprocessor.cleanMarkdown("## Important Title"));
+                MarkdownText.cleanMarkdown("## Important Title"));
         assertEquals("quote: famous words",
-                TextPreprocessor.cleanMarkdown("> famous words"));
+                MarkdownText.cleanMarkdown("> famous words"));
         assertEquals("use println here",
-                TextPreprocessor.cleanMarkdown("use `println` here"));
+                MarkdownText.cleanMarkdown("use `println` here"));
         assertEquals("code block",
-                TextPreprocessor.cleanMarkdown("```python\ncode block\n```"));
+                MarkdownText.cleanMarkdown("```python\ncode block\n```"));
         assertEquals("bold text and italic text",
-                TextPreprocessor.cleanMarkdown("**bold text** and *italic text*"));
+                MarkdownText.cleanMarkdown("**bold text** and *italic text*"));
         assertEquals("strikethrough text",
-                TextPreprocessor.cleanMarkdown("~~strikethrough text~~"));
+                MarkdownText.cleanMarkdown("~~strikethrough text~~"));
     }
 
     @Test
@@ -252,7 +252,7 @@ public class TextSanitizeTest {
                 {"5.5 शाम.com file.txt", "5.5 शाम.com file.txt"},
         };
         for (String[] c : cases) {
-            assertEquals(c[1], TextPreprocessor.separateIndicSentences(c[0]));
+            assertEquals(c[1], IndianText.separateIndicSentences(c[0]));
         }
     }
 

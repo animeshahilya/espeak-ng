@@ -518,4 +518,31 @@ public class LanguageRunsTest {
         // Shared 'і' alone falls back to ukr tie-breaker
         assertEquals("ukr@0[Мінск і Гродна]", describe(LanguageRuns.split("Мінск і Гродна", "eng")));
     }
+
+    /** One list of texts for the app and the NVDA add-on (testNaturalUnit.py), so both split alike. */
+    @Test
+    public void sharedCases() throws Exception {
+        try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(
+                getClass().getResourceAsStream("/language_runs.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                if (line.startsWith("#")) {
+                    continue;
+                }
+                final String[] f = line.split("\t");
+                final StringBuilder text = new StringBuilder();
+                for (String part : f[2].split("\\|")) {
+                    text.append(part.substring(part.indexOf(':') + 1));
+                }
+                LatinLanguageDetector.setEnabled(f[1].equals("1"));
+                final List<String> got = new java.util.ArrayList<>();
+                for (LanguageRuns.Run r : LanguageRuns.split(text.toString(),
+                        java.util.Locale.forLanguageTag(f[0]).getISO3Language())) {
+                    got.add(LanguageRuns.languageTag(r.language) + ":" + r.text);
+                }
+                assertEquals(line, f[2], String.join("|", got));
+            }
+        } finally {
+            LatinLanguageDetector.setEnabled(false);
+        }
+    }
 }

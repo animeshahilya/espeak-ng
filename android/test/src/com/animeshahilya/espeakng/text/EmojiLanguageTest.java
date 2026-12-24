@@ -69,7 +69,7 @@ public class EmojiLanguageTest {
 
     @Test
     public void voiceLanguageByDefault() {
-        final String out = TextPreprocessor.nameEmoji("Привіт, як справи? " + SMILE, "en", "eng",
+        final String out = EmojiText.nameEmoji("Привіт, як справи? " + SMILE, "en", "eng",
                 settings(VoiceSettings.EMOJI_IN_VOICE, false));
         assertTrue(out, out.contains(name("en")));
     }
@@ -77,21 +77,21 @@ public class EmojiLanguageTest {
     @Test
     public void wordsAroundThem() {
         final VoiceSettings around = settings(VoiceSettings.EMOJI_AROUND, false);
-        String out = TextPreprocessor.nameEmoji("Hello. Привіт, як справи? " + SMILE + " Bye.", "en", "eng", around);
+        String out = EmojiText.nameEmoji("Hello. Привіт, як справи? " + SMILE + " Bye.", "en", "eng", around);
         assertTrue(out, out.contains(name("uk")) && !out.contains(name("en")));
-        out = TextPreprocessor.nameEmoji("Meeting at ten. मैं ठीक हूँ " + SMILE, "en", "eng", around);
+        out = EmojiText.nameEmoji("Meeting at ten. मैं ठीक हूँ " + SMILE, "en", "eng", around);
         assertTrue(out, out.contains(name("hi")));
         // In the voice's own words: the voice's language.
-        out = TextPreprocessor.nameEmoji("All good " + SMILE + " Привет", "en", "eng", around);
+        out = EmojiText.nameEmoji("All good " + SMILE + " Привет", "en", "eng", around);
         assertTrue(out, out.contains(name("en")));
         // A Russian voice with a Ukrainian sentence, the emoji after its "?".
-        out = TextPreprocessor.nameEmoji("Как дела? Дякую, все добре? " + SMILE, "ru", "rus", around);
+        out = EmojiText.nameEmoji("Как дела? Дякую, все добре? " + SMILE, "ru", "rus", around);
         assertTrue(out, out.contains(name("uk")) && !out.contains(name("ru")));
     }
 
     @Test
     public void alwaysEnglish() {
-        final String out = TextPreprocessor.nameEmoji("Как дела? " + SMILE, "ru", "rus",
+        final String out = EmojiText.nameEmoji("Как дела? " + SMILE, "ru", "rus",
                 settings(VoiceSettings.EMOJI_ENGLISH, false));
         assertTrue(out, out.contains(name("en")));
     }
@@ -100,11 +100,11 @@ public class EmojiLanguageTest {
     public void skinTonesSkipped() {
         final VoiceSettings plain = settings(VoiceSettings.EMOJI_IN_VOICE, false, VoiceSettings.EMOJI_NO_SKIN_TONE);
         // 👍🏽, 👩🏻‍💻 (a ZWJ sequence) and a lone tone, which stays named.
-        final String out = TextPreprocessor.nameEmoji("ok 👍🏽 and "
+        final String out = EmojiText.nameEmoji("ok 👍🏽 and "
                 + "👩🏻‍💻 done 🏾", "en", "eng", plain);
         assertTrue(out, out.contains("thumbs up") && out.contains("woman technologist"));
         assertEquals(out, 1, out.split("skin tone", -1).length - 1);
-        final String toned = TextPreprocessor.nameEmoji("ok 👍🏽", "en", "eng",
+        final String toned = EmojiText.nameEmoji("ok 👍🏽", "en", "eng",
                 settings(VoiceSettings.EMOJI_IN_VOICE, false));
         assertTrue(toned, toned.contains("medium skin tone"));
     }
@@ -117,13 +117,13 @@ public class EmojiLanguageTest {
         final VoiceSettings cards = settings(VoiceSettings.EMOJI_IN_VOICE, false, VoiceSettings.EMOJI_ANNOUNCE,
                 values);
         // Russian text: its card says English; Ukrainian has no card, so the voice's language.
-        assertTrue(TextPreprocessor.nameEmoji("Как дела? " + SMILE, "ru", "rus", cards).contains(name("en")));
-        assertTrue(TextPreprocessor.nameEmoji("Як справи? " + SMILE, "uk", "ukr", cards).contains(name("uk")));
+        assertTrue(EmojiText.nameEmoji("Как дела? " + SMILE, "ru", "rus", cards).contains(name("en")));
+        assertTrue(EmojiText.nameEmoji("Як справи? " + SMILE, "uk", "ukr", cards).contains(name("uk")));
         values.put(com.animeshahilya.espeakng.ui.LanguageCards.key("rus",
                 com.animeshahilya.espeakng.ui.LanguageCards.EMOJI),
                 com.animeshahilya.espeakng.ui.LanguageCards.EMOJI_VOICE);
         values.put(VoiceSettings.PREF_EMOJI_LANGUAGE, VoiceSettings.EMOJI_ENGLISH);
-        assertTrue(TextPreprocessor.nameEmoji("Как дела? " + SMILE, "ru", "rus", cards).contains(name("ru")));
+        assertTrue(EmojiText.nameEmoji("Как дела? " + SMILE, "ru", "rus", cards).contains(name("ru")));
     }
 
     @Test

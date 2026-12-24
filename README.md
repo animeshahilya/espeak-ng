@@ -61,7 +61,7 @@ Everything the app adds on top, such as money, maths or code reading, is off by 
 
 ## Settings
 
-Settings are grouped the way they appear in the app. At first you see only the settings NVDA has; **Show advanced options** shows the rest. The search button in the top bar finds any setting, hidden ones too, and jumps straight to it. The settings are in English, Hindi and many other languages.
+Settings are grouped the way they appear in the app. At first you see only the settings NVDA has; **Show advanced options** shows the rest. The search button in the top bar finds any setting, hidden ones too, and jumps straight to it. The settings are fully in English, Arabic, Brazilian Portuguese, French, German, Hindi, Russian, Spanish and Turkish, and partly in many more. On Android 13 and newer you can pick the language for this app alone in Android's settings.
 
 ### Voice
 
@@ -83,6 +83,7 @@ Settings are grouped the way they appear in the app. At first you see only the s
   - **Cleanup:** Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
 - **Pronunciation**
   - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for French, Turkish, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Oromo, Haitian Creole and Russian).
+  - **Read Japanese kanji:** lets eSpeak's Japanese voice read kanji, with a dictionary (14 MB) that downloads once. Off by default.
   - **Reading style:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions) and phonetic letters (Alfa, Bravo).
   - **Pauses:** how long pauses last, a gap between words, and short pauses in long sentences without commas (English and Hindi), with a preview.
   - **Indian languages:** lakh, crore and rupees (₹1,00,000, 5L, 2cr), named Devanagari vowel signs, and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
@@ -120,7 +121,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Voice engines:** turn off the kinds of voices you do not want, for a shorter download list. Voices you already have keep speaking.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample. **Delete unused voices** removes every voice that no language or preset uses.
-- **Import natural voices:** add Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voices you downloaded elsewhere, several at once, from files or shared from another app.
+- **Import natural voices:** add Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2, Paradee or Pocket TTS voices you downloaded elsewhere, several at once, from files or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
 - **Natural voices only (eSpeak off):** an advanced option for people who never want to hear eSpeak. It then reads only languages that have no natural voice, or steps in if a natural voice fails.
 
@@ -246,20 +247,22 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
-- **Feedback and bug reports:** in the app, open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**
+- **Problems, ideas and translation fixes:** [open an issue](https://github.com/animeshahilya/espeak-ng/issues/new/choose), in any language
+- **Chat:** in the app, open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**
 
 ---
 
 ## Security and privacy
 
-Speech never uses the network. The app has the `INTERNET` permission for two things only:
+Speech never uses the network. The app has the `INTERNET` permission for three things only:
 
 - **Natural voices:** the voice list, samples and downloads, from `huggingface.co`, `github.com` and `rhasspy.github.io`. Every file is checked against its catalog checksum before use. If you have downloaded voices, the app also looks for newer versions of them, at most once a day.
 - **App updates:** when you open the settings, at most once a day, it reads a small version file on `raw.githubusercontent.com`. The update itself downloads in your browser, from GitHub only.
+- **Problem reports:** when the app crashes, freezes or fails to speak, it sends where in its code that happened, the app and Android versions and the phone model. Never what was read, your settings, or anything that identifies you. The reports become public issues in this repository. Turn them off in **Backup and about**.
 
 What the engine reads is never stored, except in **Recent speech**: only while you have its Quick Settings tile, only in memory, and only for 5 minutes.
 
-The NVDA add-on uses the internet only for natural voices: the same voice files, and the speech runtime from `api.nuget.org`.
+The NVDA add-on sends no reports. It uses the internet only for natural voices: the same voice files, the Japanese dictionary, and the speech runtime from `api.nuget.org`.
 
 See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 

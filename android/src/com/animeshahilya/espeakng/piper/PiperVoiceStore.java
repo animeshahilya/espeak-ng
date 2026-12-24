@@ -403,7 +403,7 @@ public final class PiperVoiceStore {
         // which kept its shared file alive after the last user was deleted.
         invalidate();
         // A removed voice's shared bytes stay while another voice uses them.
-        PiperDownloads.collectSharedGarbage(storageContext, null);
+        SharedModels.collectSharedGarbage(storageContext, null);
         // Languages it spoke go back to eSpeak rather than to a missing voice.
         final SharedPreferences.Editor editor = prefs.edit();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {

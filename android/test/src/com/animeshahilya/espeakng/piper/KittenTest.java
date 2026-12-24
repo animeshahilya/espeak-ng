@@ -40,7 +40,7 @@ public class KittenTest {
         assertEquals(24000, c.sampleRate);
         assertEquals(600, c.hopLength);
         assertEquals(new HashSet<>(Arrays.asList(Kitten.STYLE)), c.companionFiles.keySet());
-        assertTrue(c.companionFiles.get(Kitten.STYLE)[0].startsWith(PiperDownloads.KITTEN_RELEASE_PREFIX));
+        assertTrue(c.companionFiles.get(Kitten.STYLE)[0].startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX));
         assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
         assertTrue(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
         assertFalse(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));

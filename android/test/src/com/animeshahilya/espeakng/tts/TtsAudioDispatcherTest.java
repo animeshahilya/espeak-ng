@@ -155,6 +155,25 @@ public class TtsAudioDispatcherTest {
         assertEquals(9, boundary[2]);   // mapped end: index 9
     }
 
+    /** 日本語を読む said as "ニホンゴヲ ヨム ": each word is known by where it was written. */
+    @Test
+    public void placesWordsSaidInOtherWords() {
+        RecordingSink sink = new RecordingSink(512);
+        TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
+                sink, null, null, "A: 日本語を読む", 0, 9, null, null, null);
+        dispatcher.writeAudio(new byte[100]);
+        dispatcher.setChunkContext(3, 0);
+        dispatcher.setPlaces(new int[] {0, 0, 0, 0, 0, 0, 4, 4, 4, 6});
+        dispatcher.dispatchWordBoundary(1, 5, 0);
+        dispatcher.dispatchWordBoundary(7, 2, 50);
+        assertEquals("[3, 7]", java.util.Arrays.toString(java.util.Arrays.copyOfRange(sink.wordBoundaries.get(0), 1, 3)));
+        assertEquals("[7, 9]", java.util.Arrays.toString(java.util.Arrays.copyOfRange(sink.wordBoundaries.get(1), 1, 3)));
+        // The next chunk is said as written again.
+        dispatcher.setChunkContext(0, 0);
+        dispatcher.dispatchWordBoundary(1, 1, 60);
+        assertEquals(1, sink.wordBoundaries.get(2)[2]);
+    }
+
     @Test
     public void clampsWordBoundariesToOriginalTextLength() {
         RecordingSink sink = new RecordingSink(512);

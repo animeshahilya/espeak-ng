@@ -62,10 +62,12 @@ public class Voice {
             try {
                 lang = locale.getISO3Language();
             } catch (MissingResourceException ignored) {
+                // No three-letter code for this language: stays null.
             }
             try {
                 country = locale.getISO3Country();
             } catch (MissingResourceException ignored) {
+                // No three-letter code for this country: stays empty.
             }
         }
         mIso3Language = lang;

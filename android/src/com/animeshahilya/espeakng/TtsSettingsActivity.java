@@ -232,7 +232,8 @@ public class TtsSettingsActivity extends AppCompatActivity {
                     SettingsBuilder.updateSleepSummary(this, (ListPreference) sleep, getPrefs());
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Could not refresh the sleep timer row", e);
         }
     }
 

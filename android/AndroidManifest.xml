@@ -23,6 +23,7 @@
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:localeConfig="@xml/locales_config"
         tools:ignore="WearRecents" >
         <uses-library
             android:name="com.google.android.wearable"

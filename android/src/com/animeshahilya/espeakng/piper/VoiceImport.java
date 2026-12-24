@@ -50,6 +50,8 @@ import java.util.zip.ZipInputStream;
  * tiny-voca voices (the .onnx with the .json that lists its symbols) and
  * KittenTTS 2 voices (the .onnx with its voices_*.npz) get a config too; each
  * voice in such a file is a speaker, picked in the voice's Speaker setting.
+ * A Pocket TTS voice made with its makers' "export-voice" (.safetensors) needs
+ * the model it was made for, which is downloaded once for all of them.
  * Other sherpa-onnx models (Kokoro, Matcha...) take other inputs and are
  * refused.
  *
@@ -69,6 +71,9 @@ public final class VoiceImport {
     private static final String JSON_SUFFIX = ".json";
     private static final String ONNX_SUFFIX = ".onnx";
     private static final String NPZ_SUFFIX = ".npz";
+    private static final String STATE_SUFFIX = ".safetensors";
+    /** A minute of Pocket's prompt is about 25 MB; its whole model, which is no voice, over 70. */
+    private static final long MAX_STATE_BYTES = 32L * 1024 * 1024;
     /** A voice config is a few kB (a multi-speaker one ~100 kB); larger .json files are kept out. */
     static final long MAX_JSON_BYTES = 4L * 1024 * 1024;
 
@@ -155,7 +160,8 @@ public final class VoiceImport {
                         unpack(in, names.get(i), staging, budget);
                     }
                 }
-                if (onnxCount(staging) > 0 && (hasConfig(staging) || kittenVoices(staging) != null)) {
+                if (pocketStates(staging).length > 0
+                        || onnxCount(staging) > 0 && (hasConfig(staging) || kittenVoices(staging) != null)) {
                     for (File folder : separate(staging)) {
                         voices.put(folder, names.get(i));
                     }
@@ -175,7 +181,7 @@ public final class VoiceImport {
             ImportException first = null;
             for (java.util.Map.Entry<File, String> v : voices.entrySet()) {
                 try {
-                    ready.add(prepare(appContext, v.getKey(), v.getValue(), names, language));
+                    ready.add(prepare(appContext, storageContext, v.getKey(), v.getValue(), names, language));
                 } catch (ImportException e) {
                     if (e.messageRes == R.string.piper_import_language && language == null) {
                         throw e; // asked before anything is installed, so the retry repeats nothing
@@ -231,6 +237,14 @@ public final class VoiceImport {
      */
     static List<File> separate(File folder) throws IOException {
         final List<File> out = new java.util.ArrayList<>();
+        for (File state : pocketStates(folder)) {
+            final File own = ownFolder(folder, out);
+            move(state, new File(own, state.getName()));
+            out.add(own);
+        }
+        if (!out.isEmpty() && FileUtils.isEmptyDir(folder)) {
+            return out;
+        }
         final File[] models = folder.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX)
                 && piperConfig(new File(d, n + JSON_SUFFIX)) != null);
         if (models == null || models.length < 2) {
@@ -239,15 +253,17 @@ public final class VoiceImport {
         }
         java.util.Arrays.sort(models);
         for (File m : models) {
-            final File own = new File(folder.getParentFile(), folder.getName() + "-" + out.size());
-            if (!own.isDirectory() && !own.mkdirs()) {
-                throw new IOException("Cannot create " + own);
-            }
-            move(new File(folder, m.getName() + JSON_SUFFIX), new File(own, m.getName() + JSON_SUFFIX));
+            final File own = ownFolder(folder, out);
+            final File config = new File(own, m.getName() + JSON_SUFFIX);
+            move(new File(folder, m.getName() + JSON_SUFFIX), config);
             move(m, new File(own, m.getName()));
-            final File dictionary = new File(folder, PiperVoiceConfig.JAPANESE); // one for all Japanese voices
-            if (dictionary.isFile()) {
-                java.nio.file.Files.copy(dictionary.toPath(), new File(own, dictionary.getName()).toPath());
+            final Map<String, JSONObject> beside = companions(piperConfig(config));
+            beside.put(PiperVoiceConfig.JAPANESE, new JSONObject());
+            for (Map.Entry<String, JSONObject> c : beside.entrySet()) {
+                final File file = companion(folder, c.getKey(), c.getValue()); // may serve several voices
+                if (file != null) {
+                    java.nio.file.Files.copy(file.toPath(), new File(own, file.getName()).toPath());
+                }
             }
             out.add(own);
         }
@@ -255,6 +271,207 @@ public final class VoiceImport {
             out.add(folder);
         }
         return out;
+    }
+
+    private static File ownFolder(File folder, List<File> made) throws IOException {
+        final File own = new File(folder.getParentFile(), folder.getName() + "-" + made.size());
+        if (!own.isDirectory() && !own.mkdirs()) {
+            throw new IOException("Cannot create " + own);
+        }
+        return own;
+    }
+
+    /** A config's files beside the model (Pocket's, Kitten's style, a dictionary) by name, wherever its engine lists them. */
+    private static Map<String, JSONObject> companions(JSONObject config) {
+        final Map<String, JSONObject> out = new java.util.LinkedHashMap<>();
+        for (String engine : new String[] {"pocket", "kitten", "tiny_voca"}) {
+            final JSONObject block = config == null ? null : config.optJSONObject(engine);
+            final JSONObject files = block == null ? null : block.optJSONObject("files");
+            for (java.util.Iterator<String> it = files == null ? java.util.Collections.emptyIterator() : files.keys();
+                 it.hasNext(); ) {
+                final String name = it.next();
+                if (files.optJSONObject(name) != null) {
+                    out.put(name, files.optJSONObject(name));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** A companion among the picked files, under its own name or the one it is published as; null if not picked. */
+    private static File companion(File folder, String name, JSONObject info) {
+        final String path = info.optString("path");
+        for (String n : new String[] {name, path.substring(path.lastIndexOf('/') + 1)}) {
+            final File f = new File(folder, n);
+            if (!n.isEmpty() && f.isFile()) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Puts the picked companions under the names the voice loads them by, and
+     * records what they are; one not picked is downloaded after, if our
+     * releases have it ({@link PiperDownloads#fetchCompanionFiles}).
+     */
+    private static java.util.Set<String> placeCompanions(File staging, JSONObject config)
+            throws IOException, JSONException {
+        final Map<String, JSONObject> wanted = companions(config);
+        for (Map.Entry<String, JSONObject> c : wanted.entrySet()) {
+            final File picked = companion(staging, c.getKey(), c.getValue());
+            if (picked == null) {
+                if (c.getValue().optString("path").isEmpty()) {
+                    throw new ImportException(R.string.piper_import_missing_file, "no " + c.getKey(), c.getKey());
+                }
+                continue;
+            }
+            final File file = new File(staging, c.getKey());
+            if (!picked.equals(file)) {
+                move(picked, file);
+            }
+            final String md5 = PiperDownloads.md5(file);
+            if (!md5.equalsIgnoreCase(c.getValue().optString("md5_digest"))) {
+                c.getValue().put("path", ""); // not the published one: never replaced by it
+            }
+            c.getValue().put("size_bytes", file.length()).put("md5_digest", md5);
+        }
+        return wanted.keySet();
+    }
+
+    // Pocket TTS voices from "pocket-tts export-voice"
+
+    private static File[] pocketStates(File folder) {
+        final File[] files = folder.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(STATE_SUFFIX));
+        if (files == null) {
+            return new File[0];
+        }
+        java.util.Arrays.sort(files);
+        return files;
+    }
+
+    /**
+     * Pocket's voice.bin from the voice its makers' tool writes: the model's
+     * memory after hearing the speaker, one "...layers.N.self_attn/cache" table
+     * per layer [2, 1, positions, heads, size], of which "offset" are filled.
+     * As sherpa-onnx-respin-syspin build_pocket.py voice_cache: the same bytes
+     * for the voices we ship.
+     *
+     * @throws ImportException when it is no such voice, or one for another Pocket model
+     */
+    static byte[] pocketState(byte[] file, JSONObject pocket) throws ImportException {
+        try {
+            final java.nio.ByteBuffer in = java.nio.ByteBuffer.wrap(file).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            final long length = in.getLong();
+            if (length <= 0 || length > file.length - 8) {
+                throw new JSONException("header " + length);
+            }
+            final JSONObject head = new JSONObject(new String(file, 8, (int) length, StandardCharsets.UTF_8));
+            final int data = 8 + (int) length;
+            final int layers = pocket.getInt("layers");
+            final int heads = pocket.getInt("heads");
+            final int size = pocket.getInt("head_dim");
+            final java.util.TreeMap<Integer, String> names = new java.util.TreeMap<>();
+            for (java.util.Iterator<String> it = head.keys(); it.hasNext(); ) {
+                final String name = it.next();
+                final Matcher m = POCKET_LAYER.matcher(name);
+                if (m.find()) {
+                    names.put(Integer.parseInt(m.group(1)), name);
+                }
+            }
+            if (names.size() != layers) {
+                throw new JSONException(names.size() + " layers");
+            }
+            int filled = -1;
+            java.nio.ByteBuffer out = null;
+            for (String name : names.values()) {
+                final JSONObject cache = head.getJSONObject(name);
+                final JSONArray shape = cache.getJSONArray("shape");
+                final boolean half = "F16".equals(cache.getString("dtype"));
+                if (shape.length() != 5 || shape.getInt(0) != 2 || shape.getInt(1) != 1 || shape.getInt(3) != heads
+                        || shape.getInt(4) != size || !half && !"F32".equals(cache.getString("dtype"))) {
+                    throw new JSONException(name + " " + cache);
+                }
+                final JSONObject offset = head.getJSONObject(name.substring(0, name.length() - "cache".length()) + "offset");
+                final int positions = shape.getInt(2);
+                final long used = in.getLong(data + offset.getJSONArray("data_offsets").getInt(0));
+                if (used < 1 || used > positions || filled != -1 && filled != used) {
+                    throw new JSONException("offset " + used + " of " + positions);
+                }
+                if (out == null) {
+                    filled = (int) used;
+                    out = java.nio.ByteBuffer.allocate(Math.multiplyExact(4 * layers * heads * size, filled))
+                            .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                }
+                final int start = data + cache.getJSONArray("data_offsets").getInt(0);
+                final int width = half ? 2 : 4;
+                for (int kv = 0; kv < 2; kv++) {
+                    final int from = start + kv * positions * heads * size * width;
+                    for (int i = 0; i < filled * heads * size; i++) {
+                        final short value = half ? in.getShort(from + i * 2) : Pocket.floatToHalf(in.getFloat(from + i * 4));
+                        if ((value & 0x7c00) == 0x7c00) {
+                            throw new JSONException("not a number in " + name);
+                        }
+                        out.putShort(value);
+                    }
+                }
+            }
+            return out.array();
+        } catch (JSONException | IndexOutOfBoundsException | java.nio.BufferUnderflowException
+                 | ArithmeticException e) {
+            throw new ImportException(R.string.piper_import_pocket_other, String.valueOf(e),
+                    pocket.optString("model"));
+        }
+    }
+
+    private static final Pattern POCKET_LAYER = Pattern.compile("layers\\.(\\d{1,3})\\.self_attn/cache$");
+
+    /** The config of a Pocket voice made with its makers' tool; {@code voice} is its voice.bin. */
+    static JSONObject configFromPocket(JSONObject pocket, String name, File voice) throws IOException, JSONException {
+        final JSONObject files = new JSONObject(pocket.getJSONObject("files").toString());
+        files.put(Pocket.VOICE, new JSONObject().put("path", "").put("size_bytes", voice.length())
+                .put("md5_digest", PiperDownloads.md5(voice)));
+        return new JSONObject().put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_POCKET).put("dataset", name)
+                .put("audio", new JSONObject().put("sample_rate", pocket.getInt("sample_rate")).put("quality", QUALITY))
+                .put("language", new JSONObject().put("code", "en_US").put("family", "en").put("region", "US")
+                        .put("name_english", "English").put("name_native", "English"))
+                .put("num_speakers", 1).put("speaker_id_map", new JSONObject())
+                .put("inference", new JSONObject().put("noise_scale", 0.667).put("length_scale", 1.0).put("noise_w", 0.8))
+                .put("pocket", new JSONObject().put("voice", name).put("model", pocket.getString("model")).put("files", files));
+    }
+
+    /** One exported Pocket voice, with the model it speaks through: downloaded here, once for all of them. */
+    private static Ready preparePocket(Context appContext, Context storageContext, File staging, File state,
+                                       String archive) throws IOException, JSONException {
+        final JSONObject pocket = maps(appContext).getJSONObject("pocket");
+        if (state.length() > MAX_STATE_BYTES) {
+            throw new ImportException(R.string.piper_import_pocket_other, state.length() + " bytes",
+                    pocket.getString("model"));
+        }
+        final File voice = new File(staging, Pocket.VOICE);
+        FileUtils.write(voice, pocketState(java.nio.file.Files.readAllBytes(state.toPath()), pocket));
+        final Hint hint = Hint.named(state.getName());
+        final JSONObject config = configFromPocket(pocket, hint.slug, voice);
+        //noinspection ResultOfMethodCallIgnored
+        state.delete();
+        final Map<String, JSONObject> files = new java.util.LinkedHashMap<>(companions(config));
+        files.remove(Pocket.VOICE);
+        files.put(PiperVoiceStore.MODEL_FILE, pocket.getJSONObject("onnx"));
+        for (Map.Entry<String, JSONObject> f : files.entrySet()) {
+            final String name = f.getKey();
+            final File shared;
+            try {
+                shared = PiperDownloads.fetchShared(storageContext, f.getValue().getString("path"),
+                        f.getValue().getString("md5_digest"), f.getValue().getLong("size_bytes"),
+                        name.substring(name.lastIndexOf('.')));
+            } catch (IOException e) {
+                throw new ImportException(R.string.piper_import_pocket_download, String.valueOf(e));
+            }
+            if (!SharedModels.linkOrCopy(shared, new File(staging, name))) {
+                throw new IOException("Cannot link " + name);
+            }
+        }
+        return new Ready(staging, archive != null ? archive : state.getName(), hint, config);
     }
 
     /** What to call a voice that failed: the archive picked, else its model or config. */
@@ -269,12 +486,19 @@ public final class VoiceImport {
     }
 
     /** Checks one voice's files and writes the config it will use. */
-    private static Ready prepare(Context appContext, File staging, String archive, List<String> names,
-                                 String language) throws ImportException {
+    private static Ready prepare(Context appContext, Context storageContext, File staging, String archive,
+                                 List<String> names, String language) throws ImportException {
         try {
+            final File[] states = pocketStates(staging);
+            if (states.length > 0) { // on its own: separate() saw to it
+                return preparePocket(appContext, storageContext, staging, states[0], archive);
+            }
             final File model = pickModel(staging);
             final File json = model == null ? null : pickConfig(staging, model);
             final File tokens = new File(staging, TOKENS);
+            if (json != null && model.equals(companion(staging, Pocket.DECODER, new JSONObject()))) {
+                throw new ImportException(R.string.piper_import_no_model, "only Pocket's decoder");
+            }
             final boolean tinyVoca = json == null && !tokens.isFile() && tinyVocaSymbols(staging) != null;
             final File kittenStyles = json == null ? kittenVoices(staging) : null;
             if (json == null && !tinyVoca && kittenStyles == null) {
@@ -299,6 +523,10 @@ public final class VoiceImport {
             }
             final String picked = archive != null ? archive : model.getName();
             Hint hint = Hint.of(model.getName(), picked);
+            if (json != null && !json.getName().equals(model.getName() + JSON_SUFFIX)
+                    && Hint.of(json.getName()).family != null) {
+                hint = Hint.of(json.getName()); // one model of many voices ("pocket-flow.onnx"): the config names this one
+            }
             if (kittenStyles != null) {
                 hint = hint.orLanguageOf(kittenStyles.getName()); // Mini is one model for every language
             }
@@ -326,11 +554,11 @@ public final class VoiceImport {
             if (!parsed.isSupported()) {
                 throw new ImportException(R.string.piper_import_unsupported, "config not supported");
             }
+            final java.util.Set<String> beside = placeCompanions(staging, config);
             final File[] files = staging.listFiles();
             if (files != null) {
                 for (File f : files) {
-                    if (!f.equals(model) && !(kittenStyles != null && f.getName().equals(Kitten.STYLE))
-                            && !(parsed.hasDictionary() && f.getName().equals(PiperVoiceConfig.JAPANESE))) {
+                    if (!f.equals(model) && !beside.contains(f.getName())) {
                         //noinspection ResultOfMethodCallIgnored
                         f.delete();
                     }
@@ -362,7 +590,8 @@ public final class VoiceImport {
         final String model = PiperDownloads.md5(new File(folder, PiperVoiceStore.MODEL_FILE));
         for (File v : installed) {
             if (model.equals(modelMd5(v))
-                    && sameFile(new File(v, Kitten.STYLE), new File(folder, Kitten.STYLE))) {
+                    && sameFile(new File(v, Kitten.STYLE), new File(folder, Kitten.STYLE))
+                    && sameFile(new File(v, Pocket.VOICE), new File(folder, Pocket.VOICE))) {
                 return v.getName();
             }
         }
@@ -447,7 +676,7 @@ public final class VoiceImport {
     public static boolean isNaturalVoiceFile(String name, InputStream raw) throws IOException {
         final String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
         if (n.endsWith(ONNX_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)
-                || n.equals(PiperVoiceConfig.JAPANESE)) {
+                || n.endsWith(STATE_SUFFIX) || n.equals(PiperVoiceConfig.JAPANESE)) {
             return true;
         }
         final BufferedInputStream in = new BufferedInputStream(raw, 64 * 1024);
@@ -461,7 +690,8 @@ public final class VoiceImport {
         if (a == 'P' && b == 'K') {
             final ZipInputStream zip = new ZipInputStream(in);
             for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
-                if (e.getName().toLowerCase(Locale.ROOT).endsWith(ONNX_SUFFIX)) {
+                final String entry = e.getName().toLowerCase(Locale.ROOT);
+                if (entry.endsWith(ONNX_SUFFIX) || entry.endsWith(STATE_SUFFIX)) {
                     return true;
                 }
             }
@@ -626,6 +856,7 @@ public final class VoiceImport {
         final String name = path == null ? "" : path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
         final boolean json = name.endsWith(JSON_SUFFIX);
         if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS) || name.endsWith(NPZ_SUFFIX)
+                || name.endsWith(".bin") || name.toLowerCase(Locale.ROOT).endsWith(STATE_SUFFIX)
                 || name.equals(PiperVoiceConfig.JAPANESE))
                 || name.startsWith(".")) {
             return; // espeak-ng-data, scripts, model cards: not needed
@@ -707,14 +938,15 @@ public final class VoiceImport {
         return files != null ? files : new File[0];
     }
 
-    /** {@code file} as a Piper config (the phoneme id map is what only it has), else null. */
+    /** {@code file} as a voice's config (the phoneme id map, or Pocket's block, is what only it has), else null. */
     static JSONObject piperConfig(File file) {
         if (!file.isFile() || file.length() > MAX_JSON_BYTES) {
             return null;
         }
         try {
             final JSONObject config = new JSONObject(FileUtils.readText(file));
-            return config.optJSONObject("phoneme_id_map") != null ? config : null;
+            return config.optJSONObject("phoneme_id_map") != null || config.optJSONObject("pocket") != null
+                    ? config : null;
         } catch (IOException | JSONException e) {
             return null;
         }
@@ -1015,7 +1247,7 @@ public final class VoiceImport {
     private static final String[][] OTHER_KINDS = {
             {"kokoro", "Kokoro"}, {"kitten", "Older Kitten TTS"}, {"matcha", "Matcha-TTS"},
             {"supertonic", "Supertonic"}, {"zipvoice", "ZipVoice"}, {"cosyvoice", "CosyVoice"},
-            {"pocket", "Pocket TTS"}, {"=melo", "MeloTTS"}, {"=f5", "F5-TTS"},
+            {"pocket", "Pocket TTS ONNX"}, {"=melo", "MeloTTS"}, {"=f5", "F5-TTS"},
     };
 
     /**
@@ -1064,7 +1296,7 @@ public final class VoiceImport {
         }
         File best = null;
         for (File m : models) {
-            if (new File(staging, m.getName() + ".json").isFile()) {
+            if (piperConfig(new File(staging, m.getName() + JSON_SUFFIX)) != null) {
                 return m;
             }
             if (best == null || m.length() > best.length()) {
@@ -1077,6 +1309,10 @@ public final class VoiceImport {
     /** What {@code PiperModel.putInputs} feeds a tiny-voca voice, the Indic model's included. */
     private static final List<String> TINY_VOCA_INPUTS = java.util.Arrays.asList("tokens", "stress", "voice",
             "speed", "pitch_shift", "pitch_range", "pitch_offset", "nasal", "langs", "style");
+
+    /** What {@link Pocket}'s flow model takes; its makers' own exports differ. */
+    private static final java.util.Set<String> POCKET_INPUTS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tokens", "latent", "noise", "past", "offset"));
 
     /**
      * Opens the model once, as the app will: refuses what this app's ONNX
@@ -1097,7 +1333,8 @@ public final class VoiceImport {
                 final boolean tinyVoca = PiperModel.hasTinyVocaInputs(inputs)
                         && TINY_VOCA_INPUTS.containsAll(inputs);
                 if (!PiperModel.hasPiperInputs(inputs) && !PiperModel.hasMmsInputs(inputs)
-                        && !tinyVoca && !PiperModel.hasParadeeInputs(inputs) && !kitten) {
+                        && !tinyVoca && !PiperModel.hasParadeeInputs(inputs) && !kitten
+                        && !POCKET_INPUTS.equals(inputs)) {
                     throw new ImportException(R.string.piper_import_unsupported, "inputs " + inputs);
                 }
                 return s.getMetadata().getCustomMetadata();
@@ -1294,7 +1531,7 @@ public final class VoiceImport {
         }
 
         private static final Pattern EXTENSION = Pattern.compile(
-                "(?i)(\\.tar)?\\.(bz2|gz|tgz|zip|tar|onnx|json|npz)$");
+                "(?i)(\\.tar)?\\.(bz2|gz|tgz|zip|tar|onnx|json|npz|safetensors)$");
         private static final Pattern PREFIX = Pattern.compile("^(vits|piper|coqui|mimic3|mms|sherpa-onnx"
                 + "|kitten[-_]tts([-_]2)?([-_](nano|mini|pico))?|tiny[-_]voca|voices)[-_]");
         private static final Pattern LANG = Pattern.compile("^([a-z]{2,3})(?:_([A-Z]{2}))?[-_](.+)$");
@@ -1343,6 +1580,12 @@ public final class VoiceImport {
                 slug = NO_NAME;
             }
             return new Hint(original, family, region, slug);
+        }
+
+        /** A Pocket voice's file: all of it is the name ("german_teacher" speaks English too), and English its language. */
+        static Hint named(String fileName) {
+            final String slug = slug(EXTENSION.matcher(fileName).replaceAll(""));
+            return new Hint(fileName, "en", "US", slug.isEmpty() ? NO_NAME : slug);
         }
 
         /** The name part of a voice's file when it names none ("model.onnx"). */

@@ -4,7 +4,8 @@ Thank you for your interest in contributing. This project is a fork of [espeak-n
 
 ## Ways to Contribute
 
-- **Bug reports and feature requests** - In the app, open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**. The [bug report](.github/ISSUE_TEMPLATE/bug_report.md) and [feature request](.github/ISSUE_TEMPLATE/feature_request.md) templates list what is useful to include
+- **Bug reports and ideas** - [Open an issue](https://github.com/animeshahilya/espeak-ng/issues/new/choose), or in the app open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**
+- **Translations** - Most were made by machine. If a text reads oddly in your language, open an issue with the "Correct a translation" form, or edit `android/res/values-<language>/strings.xml`
 - **Code contributions** - Fork, branch, and open a PR
 - **Translations** - Help translate the UI via [Transifex](https://www.transifex.com/espeak-ng/espeak-ng-android/)
 - **Testing** - Try new releases on your phone or in NVDA and report what goes wrong
@@ -127,4 +128,4 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## Questions?
 
-Use **Give feedback** in the app, as described under [Ways to Contribute](#ways-to-contribute).
+[Open an issue](https://github.com/animeshahilya/espeak-ng/issues/new/choose), or use **Give feedback** in the app.

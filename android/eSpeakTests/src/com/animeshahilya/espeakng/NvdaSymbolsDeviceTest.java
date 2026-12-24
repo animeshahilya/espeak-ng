@@ -10,7 +10,7 @@
 package com.animeshahilya.espeakng;
 
 import com.animeshahilya.espeakng.text.NvdaSymbolProcessor;
-import com.animeshahilya.espeakng.text.TextPreprocessor;
+import com.animeshahilya.espeakng.text.Spelling;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -62,9 +62,9 @@ public class NvdaSymbolsDeviceTest {
     /** NVDA's characterDescriptions load from the APK: phonetic letters per language. */
     @Test
     public void phoneticLettersUseTheVoicesLanguage() {
-        assertEquals("b, Berlin", TextPreprocessor.expandNatoSpelling("b", "de"));
-        assertEquals("б, Борис", TextPreprocessor.expandNatoSpelling("б", "ru"));
-        assertEquals("b, Bravo", TextPreprocessor.expandNatoSpelling("b", "en-us"));
+        assertEquals("b, Berlin", Spelling.expandNatoSpelling("b", "de"));
+        assertEquals("б, Борис", Spelling.expandNatoSpelling("б", "ru"));
+        assertEquals("b, Bravo", Spelling.expandNatoSpelling("b", "en-us"));
     }
 
     @Test

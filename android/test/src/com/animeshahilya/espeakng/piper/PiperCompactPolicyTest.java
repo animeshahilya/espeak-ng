@@ -9,8 +9,8 @@ import static org.junit.Assert.*;
 
 public class PiperCompactPolicyTest {
 
-    private static PiperDownloads.CatalogVoice voice(String key, String quality) {
-        final PiperDownloads.CatalogVoice v = new PiperDownloads.CatalogVoice();
+    private static PiperCatalog.CatalogVoice voice(String key, String quality) {
+        final PiperCatalog.CatalogVoice v = new PiperCatalog.CatalogVoice();
         v.key = key;
         v.quality = quality;
         return v;
@@ -19,7 +19,7 @@ public class PiperCompactPolicyTest {
     /** Installed Compact copies move to their Standard key (SYSPIN/Rasa and Piper "high"). */
     @Test
     public void aCompactVoiceMergesOnlyWhenItsKeyIsNoLongerListed() {
-        final List<PiperDownloads.CatalogVoice> catalog = new ArrayList<>();
+        final List<PiperCatalog.CatalogVoice> catalog = new ArrayList<>();
         catalog.add(voice("hi_IN-kavya-medium", "medium"));
         catalog.add(voice("de_DE-thorsten-high", "high"));
         assertEquals("hi_IN-kavya-medium",

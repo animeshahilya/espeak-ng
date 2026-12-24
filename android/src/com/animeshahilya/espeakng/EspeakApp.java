@@ -19,6 +19,7 @@ import java.util.Map;
 import com.animeshahilya.espeakng.text.BundledData;
 import com.animeshahilya.espeakng.text.NvdaCharacterDescriptions;
 import com.animeshahilya.espeakng.text.HinglishReader;
+import com.animeshahilya.espeakng.text.IndianText;
 import com.animeshahilya.espeakng.text.NvdaEmoji;
 import com.animeshahilya.espeakng.tts.ImportedVariants;
 import com.animeshahilya.espeakng.text.NvdaSymbolProcessor;
@@ -94,6 +95,7 @@ public class EspeakApp extends Application {
         @Override
         public void onLoadFailed(String key, Throwable error) {
             Log.e(TAG, "Natural voice " + key + " failed to load; using eSpeak", error);
+            com.animeshahilya.espeakng.util.ProblemReporter.error(error);
         }
 
         @Override
@@ -154,6 +156,7 @@ public class EspeakApp extends Application {
                         .penaltyLog()
                         .build());
             } catch (Throwable ignored) {
+                // A debug-build aid only: the app runs the same without it.
             }
         }
         // DynamicColors intentionally not applied: wallpaper-derived palettes
@@ -161,6 +164,7 @@ public class EspeakApp extends Application {
         // action bar against blue chips/fields). Ship one consistent palette.
         final Context appContext = getApplicationContext();
         EspeakApp.storageContext = appContext.createDeviceProtectedStorageContext();
+        com.animeshahilya.espeakng.util.ProblemReporter.install(appContext);
         BundledData.init(appContext);
         NvdaSymbolProcessor.setDataSource(name -> BundledData.open("symbols/" + name));
         NvdaCharacterDescriptions.setDataSource(name -> BundledData.open("chardesc/" + name));
@@ -376,7 +380,7 @@ public class EspeakApp extends Application {
                 VoiceSettings.PREF_SMOOTH_HARMONICS, VoiceSettings.PREF_PUNCTUATION_SOUNDS,
                 VoiceSettings.PREF_NAME_QUOTED_SYMBOLS, VoiceSettings.PREF_COUNT_REPEATED,
                 VoiceSettings.PREF_PHRASE_PAUSES,
-                VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_CLEAN_MARKDOWN,
+                VoiceSettings.PREF_BETTER_PRONUNCIATION, VoiceSettings.PREF_READ_KANJI, VoiceSettings.PREF_CLEAN_MARKDOWN,
                 VoiceSettings.PREF_SIMPLIFY_URLS, VoiceSettings.PREF_EXPAND_ABBREVIATIONS,
                 VoiceSettings.PREF_NORMALIZE_TECH_WORDS, VoiceSettings.PREF_SPLIT_CAMEL_CASE,
                 VoiceSettings.PREF_READ_MONEY, VoiceSettings.PREF_READ_CODES, VoiceSettings.PREF_READ_DATES,
@@ -420,6 +424,7 @@ public class EspeakApp extends Application {
     private static void warmUpText(android.content.SharedPreferences settings) {
         try {
             TextPreprocessor.isSingleCharacter("a"); // compiles its patterns
+            IndianText.normalizeIndicDigits(""); // and these
             final String systemTag = java.util.Locale.getDefault().toLanguageTag();
             NvdaSymbolProcessor.warmup(systemTag);
             NvdaCharacterDescriptions.warmup(systemTag);

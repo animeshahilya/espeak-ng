@@ -129,7 +129,7 @@ public class PiperCustomizationTest {
         assertEquals(1, PiperVoiceConfig.defaultSpeakerFor("si_LK-google-medium"));
         assertEquals(0, PiperVoiceConfig.defaultSpeakerFor("en_US-amy-medium"));
         assertTrue(PiperVoiceConfig.TASHKEEL.contains("ar_JO-clartts-medium"));
-        final PiperDownloads.CatalogVoice af = new PiperDownloads.CatalogVoice();
+        final PiperCatalog.CatalogVoice af = new PiperCatalog.CatalogVoice();
         af.key = "af_ZA-google-medium";
         af.baseUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/";
         af.modelPath = "af/af_ZA/google/medium/af_ZA-google-medium.onnx";

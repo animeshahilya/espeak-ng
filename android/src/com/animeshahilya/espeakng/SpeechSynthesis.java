@@ -753,6 +753,14 @@ public class SpeechSynthesis {
 
     private native String nativePhonemizeForPiper(String espeakVoice, String text, int tie);
 
+    /** Japanese text as kana for eSpeak, in pieces with their places (japanese.h); null on failure. No eSpeak state. */
+    public static String japaneseKana(String dictionary, String text) {
+        final byte[] pieces = nativeJapaneseKana(dictionary, text);
+        return pieces != null ? new String(pieces, java.nio.charset.StandardCharsets.UTF_8) : null;
+    }
+
+    private static native byte[] nativeJapaneseKana(String dictionary, String text);
+
     private static native long nativeSonicOpen(int sampleRate, float speed, float pitch);
 
     private static native short[] nativeSonicWrite(long handle, short[] samples, boolean last);
