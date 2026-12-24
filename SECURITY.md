@@ -31,8 +31,9 @@ Instead, report them privately via:
 
 ## Security Considerations
 
-This app:
-- Never uses the network to speak. The `INTERNET` permission is used only to download natural voices you choose (from `huggingface.co`, `github.com` and `rhasspy.github.io`) and to check for app updates (`raw.githubusercontent.com`)
+The Android app:
+- Never uses the network to speak. The `INTERNET` permission is used only to list, play samples of, download and update natural voices (from `huggingface.co`, `github.com` and `rhasspy.github.io`) and to check for app updates (`raw.githubusercontent.com`)
+- Makes both update checks by itself, at most once a day; the voice check runs only if you have downloaded voices
 - Checks every downloaded voice file against its catalog checksum before use; voices come only from hosts named in the voice list built into the app
 - Has no permission to install apps: updates are downloaded in the browser, from GitHub only, and installed by Android
 - Bundles every eSpeak NG language in the APK; language data is never downloaded
@@ -40,6 +41,11 @@ This app:
 - Keeps what it reads only for Recent speech: in memory, for 5 minutes, and only while its Quick Settings tile is added
 - Runs native code via JNI and exports only its JNI entry points (`ttsespeak.map`)
 - Uses `minifyEnabled true` with explicit `-keep` rules for JNI entry points
+
+The NVDA add-on:
+- Uses the network only for natural voices: the same voice files, and the ONNX Runtime library from `api.nuget.org`
+- Checks each voice file against its catalog checksum, and the library against a fixed SHA-256, before use
+- Keeps its voices and settings in its own folder in NVDA's configuration, apart from NVDA's built-in eSpeak NG
 
 ## Disclosure Policy
 
@@ -54,6 +60,7 @@ We follow [Coordinated Vulnerability Disclosure](https://en.wikipedia.org/wiki/C
 
 This policy covers:
 - The Android app (`android/` directory)
+- The NVDA add-on (`nvda-addon/` directory)
 - The bundled `libespeak-ng` native library
 - Build infrastructure (Gradle, GitHub Actions)
 

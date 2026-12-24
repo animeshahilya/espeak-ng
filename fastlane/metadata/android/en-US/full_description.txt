@@ -3,14 +3,15 @@
 <p>Features:</p>
 
 <ul>
-<li>152 languages are built in. The app works fully offline and has no internet permission.</li>
+<li>More than 150 languages are built in, and speech works fully offline. The internet is used only to download natural voices and to check for updates.</li>
+<li>Optional natural, human-sounding voices that you choose language by language.</li>
 <li>Speaks before the phone is unlocked (Direct Boot).</li>
 <li>Symbols, punctuation and emoji are read the way NVDA reads them.</li>
 <li>Voice variants, pitch, volume up to 200%, and a rate boost for very fast listening.</li>
-<li>An audio optimizer for a warmer, fuller sound.</li>
+<li>Sound enhancement for a warmer, fuller sound.</li>
 <li>Indian number reading in lakh and crore for Indian voices.</li>
-<li>My Words: your own pronunciation dictionary, which can import and export NVDA dictionaries.</li>
-<li>Locks that stop other apps from changing your rate, pitch or volume.</li>
+<li>User dictionary: your own pronunciations, which can import and export NVDA dictionaries.</li>
+<li>A speed, pitch and punctuation for each app, and locks that stop apps from changing your rate, pitch or volume.</li>
 <li>Backup and restore for all settings.</li>
 <li>Runs on phones and on Wear OS.</li>
 </ul>

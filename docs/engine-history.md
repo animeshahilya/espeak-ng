@@ -110,7 +110,7 @@ the last queued one. `piperPhonemizer.c` rolls back what it queued with
 mark would survive that rollback. Where the fork already had its own,
 stricter version (dictionary loader keeping the old dictionary on a bad file,
 `InitGroups` skipping a group past `N_RULE_GROUP2`, `espeak_command.c` NULL
-checks, the voice-name suffix check), the fork's version stays and only
+checks (that file was removed on 2026-12-24 with the threaded playback code), the voice-name suffix check), the fork's version stays and only
 upstream's extra bound was added (`length > 0x8000000` on `_dict` files).
 `ungot_string` (readclause.c) is `wchar_t` now, because `swprintf` fills it;
 as `char` with `sprintf` it cut non-ASCII characters after an `&name;`

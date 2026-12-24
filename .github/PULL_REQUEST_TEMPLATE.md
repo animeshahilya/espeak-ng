@@ -22,12 +22,14 @@ Brief description of changes and motivation.
 ## Testing
 - [ ] Debug build passes (`./gradlew assembleDebug`)
 - [ ] Release build passes (`./gradlew assembleRelease`)
+- [ ] Unit tests pass (`./gradlew testDebugUnitTest`)
 - [ ] Instrumentation tests pass (`./gradlew connectedAndroidTest`)
+- [ ] NVDA add-on changes: `testNaturalUnit.py` and `testNaturalLoading.py` in `nvda-addon/tests/` pass, and tried in NVDA
 - [ ] Added/updated tests for new functionality
 - [ ] Tested on device/emulator (API 34+)
 
 ## Documentation
-- [ ] CHANGELOG.md updated under `## Unreleased`
+- [ ] ChangeLog.md updated under the `Unreleased` section at the top
 - [ ] README.md updated if user-facing change
 - [ ] Code comments added for complex logic
 - [ ] CLAUDE.md updated if architecture changed
@@ -42,10 +44,8 @@ Brief description of changes and motivation.
 ## Screenshots/Videos
 If UI change, attach before/after screenshots or screen recordings.
 
-## Related Issues
-Fixes #(issue number)
-Closes #(issue number)
-Related to #(issue number)
+## Related Links
+Related pull requests or upstream eSpeak NG issues, if any.
 
 ## Additional Notes
 Anything else reviewers should know.

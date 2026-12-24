@@ -12,11 +12,11 @@ eSpeak NG Advanced is eSpeak NG as an Android text-to-speech engine, made for sc
 
 It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already use NVDA. The Indian languages are the one exception: they get extra fixes here, and those fixes change Indian voices only. Everything else beyond NVDA is a setting you turn on yourself.
 
-- **Offline.** More than 150 languages are built in. The internet is used only to download natural voices you choose and to check for app updates.
+- **Offline.** More than 150 languages are built in. Speech never uses the internet: only natural voice downloads and update checks do.
 - **Natural voices, if you want them.** Download human-sounding voices and choose, language by language, whether eSpeak or a natural voice reads each one. They use this app's own pronunciation, including its Indian-language fixes and your dictionary.
 - **Talks before you unlock.** After a restart, your screen reader speaks on the lock screen.
 - **Fast.** Starts speaking at once and stays clear at very high speech rates.
-- **Built for TalkBack.** Headings, clear labels and announcements throughout, and character-by-character reading that handles emoji and other special characters.
+- **Built for TalkBack.** Headings and clear labels throughout, speed, pitch and volume you change by swiping up or down, and character-by-character reading that handles emoji and other special characters.
 - **Phones and watches.** Android 8.0 and newer, including Wear OS.
 - **Also for NVDA.** The same engine and natural voices are an add-on for NVDA on Windows.
 
@@ -25,7 +25,7 @@ It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already
 ## Download
 
 - **Latest release:** [GitHub Releases](https://github.com/animeshahilya/espeak-ng/releases/latest). Download `espeak-ng-<version>.apk` and open it to install.
-- **Updates:** the app checks for a new version once a day, or when you press **Check for updates** in **Backup and about**. **Update** opens the download in your browser, and Android installs it over the old version with your settings and voices kept.
+- **Updates:** the app checks for a new version when you open its settings, at most once a day, or when you press **Check for updates** in **Backup and about**. **Update** opens the download in your browser, and Android installs it over the old version with your settings and voices kept.
 - **NVDA on Windows:** the same engine is also an [NVDA add-on](nvda-addon/readme.md). In NVDA, open **Tools**, then **Add-on store**, and search for **eSpeak NG Advanced**. The newest version is also attached to each release as a file ending in `.nvda-addon`.
 - **Test builds:** every change builds an APK, attached to its [CI run](https://github.com/animeshahilya/espeak-ng/actions/workflows/android.yml).
 
@@ -61,7 +61,7 @@ Everything the app adds on top, such as money, maths or code reading, is off by 
 
 ## Settings
 
-Settings are grouped the way they appear in the app. The search button in the top bar finds any setting and jumps straight to it.
+Settings are grouped the way they appear in the app. At first you see only the settings NVDA has; **Show advanced options** shows the rest. The search button in the top bar finds any setting, hidden ones too, and jumps straight to it. The settings are in English, Hindi and many other languages.
 
 ### Voice
 
@@ -82,7 +82,7 @@ Settings are grouped the way they appear in the app. The search button in the to
   - **Capital letters:** say nothing, play a sound, raise the pitch, or say "capital", always or only when reading by character.
   - **Cleanup:** Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
 - **Pronunciation**
-  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for French, Turkish, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Oromo and Haitian Creole).
+  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for French, Turkish, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Oromo, Haitian Creole and Russian).
   - **Reading style:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions) and phonetic letters (Alfa, Bravo).
   - **Pauses:** how long pauses last, a gap between words, and short pauses in long sentences without commas (English and Hindi), with a preview.
   - **Indian languages:** lakh, crore and rupees (₹1,00,000, 5L, 2cr), named Devanagari vowel signs, and **Read Hinglish (beta)**: Hindi typed in English letters ("aap kaise ho") read with Hindi pronunciation.
@@ -118,16 +118,19 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Download natural voices:** browse voices by language, play a recorded sample, and download. One voice per language is marked **recommended**: the clearest one in our tests that runs well on your phone. Voices that may be slow on your phone say so.
 - **Voice for each language:** pick eSpeak or one of the language's natural voices. The first voice you download for a language is chosen for it.
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
-- **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample.
-- **Import natural voices:** add a Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voice you downloaded elsewhere, from a file or shared from another app.
+- **Voice engines:** turn off the kinds of voices you do not want, for a shorter download list. Voices you already have keep speaking.
+- **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample. **Delete unused voices** removes every voice that no language or preset uses.
+- **Import natural voices:** add Piper, sherpa-onnx, MMS, tiny-voca or Kitten TTS 2 voices you downloaded elsewhere, several at once, from files or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
+- **Natural voices only (eSpeak off):** an advanced option for people who never want to hear eSpeak. It then reads only languages that have no natural voice, or steps in if a natural voice fails.
 
 **The voices**
 
 - [Piper](https://huggingface.co/rhasspy/piper-voices) voices for dozens of languages.
 - Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download.
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
-- Light voices of about 8 MB for English, Russian, Spanish, French and Arabic, and a light Urdu voice.
+- Small, quick tiny-voca voices, most of them under 10 MB, for English, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
+- Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
 
 Every downloaded file is checked against its catalog checksum before it is used, and voices update themselves when a clearer version is published.
@@ -140,9 +143,11 @@ Every downloaded file is checked against its catalog checksum before it is used,
 - **Never silent.** Until a voice has loaded, and if it ever fails, eSpeak speaks instead. Speech starts after the first phrase is ready, long texts play without gaps, and stopping speech stops the voice at once.
 - **Quick to answer.** The voices you used last are loaded when the speech service starts, and short phrases a screen reader repeats ("Button", "Double-tap to activate") are replayed instantly.
 - **Fits the phone.** Voices run on the phone's processor, keep more voices ready on phones with more memory, and give memory back when idle.
-- **Works before unlock and offline.** Voices are stored with eSpeak's data, and once downloaded they never use the internet.
+- **Works before unlock and offline.** Voices are stored with eSpeak's data, and speaking with them never uses the internet.
 
-Some Piper voices cannot be used: Chinese, Japanese, Thai and Hebrew voices that need their own phonemizers instead of eSpeak. The app says so before downloading. Natural voices are not offered on Wear OS.
+Japanese voices read kanji with a dictionary (14 MB) that downloads with the voice. Arabic voices that need vowel marks get them from a small file that downloads once.
+
+Some Piper voices cannot be used: Chinese, Japanese, Thai and Hebrew ones that need their own phonemizers instead of eSpeak. The app says so before downloading. Natural voices are not offered on Wear OS.
 
 ---
 
@@ -190,6 +195,8 @@ The release build is signed when `android/keystore.properties` exists, and unsig
 
 The app supports Android 8.0 and newer (minSdk 26, targetSdk 37) on phones and Wear OS. Native libraries use 16 KB page alignment for Android 15 and later.
 
+The NVDA add-on is built on Windows; see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-nvda-add-on).
+
 For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ---
@@ -198,7 +205,7 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Unit tests (JVM)
 
-563 tests in 64 classes run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
+More than 560 tests run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -206,13 +213,22 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Device tests
 
-230 tests in 44 classes in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
+About 230 tests in `android/eSpeakTests/` run on a connected phone or emulator. They cover synthesis, settings, voice data, the text pipeline, Direct Boot storage, the dictionary and natural voices end to end:
 
 ```bash
 ./gradlew connectedAndroidTest
 ```
 
 Running them uninstalls the app from the device when they finish, so back up your settings first.
+
+### NVDA add-on tests
+
+These run on Windows with Python, after building the add-on's engine. From the repository's main folder:
+
+```bash
+python nvda-addon/tests/testNaturalUnit.py
+python nvda-addon/tests/testNaturalLoading.py
+```
 
 ---
 
@@ -230,19 +246,20 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for:
 
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
-- [GitHub Discussions](https://github.com/animeshahilya/espeak-ng/discussions)
-- [Issue Tracker](https://github.com/animeshahilya/espeak-ng/issues)
+- **Feedback and bug reports:** in the app, open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**
 
 ---
 
 ## Security and privacy
 
-Speech never uses the network. The app has the `INTERNET` permission for two things only, and connects only when you use them:
+Speech never uses the network. The app has the `INTERNET` permission for two things only:
 
-- **Natural voices:** the voice list, samples and downloads, from `huggingface.co`, `github.com` and `rhasspy.github.io`. Every file is checked against its catalog checksum before use.
-- **App updates:** a daily check of a small version file on `raw.githubusercontent.com`. The update itself downloads in your browser, from GitHub only.
+- **Natural voices:** the voice list, samples and downloads, from `huggingface.co`, `github.com` and `rhasspy.github.io`. Every file is checked against its catalog checksum before use. If you have downloaded voices, the app also looks for newer versions of them, at most once a day.
+- **App updates:** when you open the settings, at most once a day, it reads a small version file on `raw.githubusercontent.com`. The update itself downloads in your browser, from GitHub only.
 
 What the engine reads is never stored, except in **Recent speech**: only while you have its Quick Settings tile, only in memory, and only for 5 minutes.
+
+The NVDA add-on uses the internet only for natural voices: the same voice files, and the speech runtime from `api.nuget.org`.
 
 See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 
@@ -252,6 +269,8 @@ See [SECURITY.md](SECURITY.md) for reporting a vulnerability.
 
 - eSpeak NG: [GPL v3 or later](COPYING)
 - getopt compatibility code: [BSD 2-Clause](COPYING.BSD2)
+- Other bundled code keeps its own license, in its folder under `src/`: Barq, bzip2, Sonic, SpeechPlayer, UCD Tools and Zstandard
+- NVDA add-on: its own code is GPL v2 or later (see its [license](nvda-addon/COPYING.txt))
 - Hinglish word list (`android/data/hinglish/`): built by `android/tools/build_hinglish.py` from Google's [Dakshina dataset](https://github.com/google-research-datasets/dakshina), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). English words were identified with CMUdict.
 - Urdu word pronunciations (the generated block at the end of `dictsource/ur_list`): built by `android/tools/urdu/ur_from_hindi.py` from the same Dakshina dataset, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Natural voices are not part of the app. Each is downloaded separately and keeps its own license.
@@ -267,4 +286,5 @@ Android is a trademark of Google LLC.
 - [Transifex translators](https://www.transifex.com/espeak-ng/espeak-ng-android/) for the app's translations
 - Google's [Dakshina dataset](https://github.com/google-research-datasets/dakshina) for Hinglish and Urdu data
 - [Piper](https://github.com/OHF-Voice/piper1-gpl) and the [piper-voices](https://huggingface.co/rhasspy/piper-voices) contributors, SYSPIN, AI4Bharat, KittenML, Kyutai and the community voice authors for the natural voices
-- [ONNX Runtime](https://onnxruntime.ai/) for running them on the phone
+- [Barq](https://github.com/PlanetBlindTech/barq) for Arabic vowel marks
+- [ONNX Runtime](https://onnxruntime.ai/) for running the natural voices

@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea for eSpeak NG for Android
+about: Suggest an idea for eSpeak NG Advanced (Android app or NVDA add-on)
 title: "[Feature] "
 labels: enhancement
 assignees: ''
@@ -24,6 +24,8 @@ A clear and concise description of any alternative solutions or features you've 
 ## Scope
 - [ ] UI / Settings
 - [ ] Text preprocessing pipeline
+- [ ] NVDA add-on
+- [ ] Natural voices
 - [ ] Voice data / pronunciation rules
 - [ ] Native library (libespeak-ng)
 - [ ] Build system

@@ -1,6 +1,6 @@
 # Better pronunciation dictionaries
 
-The "Better pronunciation" setting (Android: Text and symbols; engine:
+The "Better pronunciation" setting (Android: Pronunciation; NVDA: Voice settings; engine:
 `espeakOPTIONS` bit 1; CLI: `--better-pronunciation`) makes a language load
 `<name>-better_dict` instead of `<name>_dict` where one exists. Off, every
 voice reads exactly as NVDA's eSpeak does.

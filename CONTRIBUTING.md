@@ -1,14 +1,13 @@
 # Contributing to eSpeak NG Advanced
 
-Thank you for your interest in contributing. This project is a fork of [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng) that makes eSpeak NG an Android text-to-speech engine for screen reader users.
+Thank you for your interest in contributing. This project is a fork of [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng) that makes eSpeak NG an Android text-to-speech engine for screen reader users. The same engine is also an add-on for NVDA on Windows.
 
 ## Ways to Contribute
 
-- **Bug reports** - Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md)
-- **Feature requests** - Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md)
+- **Bug reports and feature requests** - In the app, open **Backup and about**, then **About eSpeak NG Advanced**, and press **Give feedback**. The [bug report](.github/ISSUE_TEMPLATE/bug_report.md) and [feature request](.github/ISSUE_TEMPLATE/feature_request.md) templates list what is useful to include
 - **Code contributions** - Fork, branch, and open a PR
 - **Translations** - Help translate the UI via [Transifex](https://www.transifex.com/espeak-ng/espeak-ng-android/)
-- **Testing** - Try new releases on your phone and report what goes wrong
+- **Testing** - Try new releases on your phone or in NVDA and report what goes wrong
 
 ## Development Setup
 
@@ -19,7 +18,7 @@ Thank you for your interest in contributing. This project is a fork of [espeak-n
 - CMake 3.22.1
 - Git
 
-### Building
+### Building the app
 ```bash
 cd android
 ./gradlew assembleDebug
@@ -27,13 +26,38 @@ cd android
 
 ### Running Tests
 ```bash
-# JVM unit tests, no device needed (60 classes)
+# JVM unit tests, no device needed
 ./gradlew testDebugUnitTest
 
-# Device tests on a connected phone or emulator (36 classes).
+# Device tests on a connected phone or emulator.
 # They uninstall the app when they finish, so back up your settings first.
 ./gradlew connectedAndroidTest
 ```
+
+### Building the NVDA add-on
+
+You need Windows, Visual Studio with the C++ tools, CMake and 64-bit Python 3, with these packages:
+
+```bash
+pip install scons markdown babel
+```
+
+In `nvda-addon/`, build the engine and voice data, then the add-on file:
+
+```bash
+python buildEngine.py
+scons
+```
+
+Then run its tests:
+
+```bash
+python tests/testNaturalUnit.py
+python tests/testNaturalLoading.py
+python tests/checkEngine.py x64
+```
+
+These run outside NVDA. `python tests/runInNvda.py STORE_DIR` checks the built add-on inside your installed NVDA, silently and on a desktop of its own, so your NVDA keeps running; the file says which voices `STORE_DIR` needs. Also install the add-on and listen to it.
 
 ## Code Style
 
@@ -46,6 +70,10 @@ cd android
 - Use `-O3` only for Release builds (see `android/jni/CMakeLists.txt`)
 - New `native` methods are exported automatically: `android/jni/ttsespeak.map` exports every `Java_*` function and hides the rest
 
+### Python (NVDA add-on)
+- Use tabs, as NVDA does
+- Every string a user can hear needs its translation in `nvda-addon/addon/locale/hi`
+
 ### Native Library (libespeak-ng)
 - Fixes that help every eSpeak NG user belong upstream, at [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng), as well
 - This fork carries its own engine changes (Indian languages, stylized letters, script-language switching, safety fixes); keep each one small and covered by a test
@@ -53,16 +81,16 @@ cd android
 ## Pull Request Process
 
 1. **Fork** the repository and create a feature branch
-2. **Write tests** for new functionality (JVM unit tests in `android/test/` or instrumentation tests in `android/eSpeakTests/`)
+2. **Write tests** for new functionality (JVM unit tests in `android/test/` or instrumentation tests in `android/eSpeakTests/`, add-on tests in `nvda-addon/tests/`)
 3. **Ensure CI passes** - all builds and tests must succeed
 4. **Update documentation** - README.md, and a short, user-facing line under `Unreleased` at the top of ChangeLog.md
 5. **Keep commits focused** - one logical change per commit
-6. **Reference issues** - use `Fixes #123` or `Closes #123` in commit messages
 
 ### PR Requirements
 - [ ] Debug and Release builds pass
 - [ ] Unit tests pass (`./gradlew testDebugUnitTest`)
 - [ ] Device tests pass (`./gradlew connectedAndroidTest`)
+- [ ] NVDA add-on tests pass, if you changed the add-on or the engine
 - [ ] No new warnings in CI
 - [ ] ChangeLog.md updated
 - [ ] Documentation updated if user-facing changes
@@ -99,5 +127,4 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## Questions?
 
-- Open a [discussion](https://github.com/animeshahilya/espeak-ng/discussions)
-- Check existing [issues](https://github.com/animeshahilya/espeak-ng/issues)
+Use **Give feedback** in the app, as described under [Ways to Contribute](#ways-to-contribute).

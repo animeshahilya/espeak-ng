@@ -78,7 +78,7 @@ All from `android/`:
 # Run JVM unit tests (no device required, 64 test classes)
 ./gradlew testDebugUnitTest
 
-# Run on-device instrumentation tests (requires connected device/emulator, 44 classes / ~210 tests)
+# Run on-device instrumentation tests (requires connected device/emulator, 44 classes / ~230 tests)
 ./gradlew connectedAndroidTest
 # On an x86_64 emulator add -Pemulator (as CI does): eSpeak only, natural voices need arm64
 ```
@@ -88,7 +88,7 @@ Output APKs land in `build/outputs/apk/debug/` and `build/outputs/apk/release/`.
 ## Build Configuration
 
 - Package/namespace `com.animeshahilya.espeakng`; app label "eSpeak NG Advanced" (`R.string.app_name`, translatable="false" - single source, no per-locale override)
-- compileSdk 36, minSdk 26 (Android 8.0+), targetSdk 36
+- compileSdk 37, minSdk 26 (Android 8.0+), targetSdk 37
 - NDK 30.0.16248370 (r30), CMake 3.22.1
 - JDK 17 (Temurin) toolchain across dev and CI
 - Native binaries built with 16 KB ELF page alignment for Android 15+ compatibility
@@ -120,8 +120,9 @@ touching a C/C++ source still re-zips correctly - no manual input declaration
 needed here (unlike the old `splitLanguageData` task this replaced, which did
 need one; see git history if resurrecting that split).
 
-Native build disables `USE_ASYNC` (not needed on Android) and
-enables `USE_LIBSONIC` for speech rates above `espeakRATE_MAXIMUM`.
+The engine only synthesizes to a callback: the threaded playback and audio
+output code (pcaudio, the event, fifo and command queues) was removed
+2026-12-24. The native build enables `USE_LIBSONIC` for speech rates above `espeakRATE_MAXIMUM`.
 MBROLA support was removed entirely from this fork (proprietary binary,
 not viable/redistributable on Android); Klatt voices are the alternative. libsonic has
 no NDK sysroot package, so it is vendored in `src/sonic/` (sonic.c, sonic.h,
@@ -157,7 +158,7 @@ silently break every JNI call in the release build with no compile-time
 warning - verify a real release build's TTS synthesis on a real device after
 touching either `proguard-rules.pro` or this class.
 
-The same trap bit natural voices: `PiperModel.SessionGroup.mapped` (and `mappedMid`,
+The same trap bit natural voices: `PiperModel.SessionGroup.mapped` (and
 `mappedDecoder`) is never read in Java
 (it only keeps the memory-mapped model alive while ONNX Runtime reads weights
 from it), so R8 removed it as write-only; the buffer was collected and
@@ -198,7 +199,7 @@ Android TTS Framework
 ```
 
 Both engines write audio through one `TtsAudioDispatcher` per request
-(`TtsService.newDispatcher`): it splits PCM to the framework's buffer size,
+(`TtsService.Job.start`): it splits PCM to the framework's buffer size,
 runs the optional `AudioOptimizer` DSP, and maps synthesizer code-point
 positions back through `TextOffsetMap` to the caller's UTF-16 text for word
 ranges. `VoiceEngineRegistry` holds `EspeakVoiceEngine` and
@@ -389,8 +390,8 @@ Manifest components use the package path (`.tts.CheckVoiceData`, etc.) and
 again means updating both (see Release signing).
 
 - **EspeakApp** — `Application` subclass; owns the device-protected storage context, the one-time migration of pre-2022 preferences into it, the shared daemon executor (`runAsync(Runnable)` daemon thread pool used for background tasks, replacing ad-hoc threads), and the Wear launcher alias state (see below)
-- **TtsService** — Android TTS engine service; handles `onSynthesizeText()`, voice selection, parameter setup, and safe ISO-3 / ISO-2 language code fallbacks. Also registers a receiver for `DownloadVoiceData.BROADCAST_LANGUAGES_UPDATED` and reloads the engine's voice list on receipt, so a voice imported through `TtsSettingsActivity` becomes selectable without restarting the process. Text goes through `TextPreprocessor.process()` before the engine sees it.
-- **TextPreprocessor** — the text pipeline. **NVDA parity rule: every non-Indian voice must reach eSpeak with exactly the text NVDA would hand it.** Handles single-character / character-by-character navigation in TalkBack (`isSingleCharacter`) across supplementary Unicode code points (emojis, mathematical symbols) via code point counting without splitting surrogate pairs. Indian-only steps (lakh/crore and rupee reading, Indic digits, spoken Devanagari matras) are gated on `isIndianLanguage()` (lang/inc, lang/dra voices plus en-in). The lakh/crore/rupee words are English or Devanagari, so since 2026-10-15 other Indian scripts skip them: eSpeak reads "12,34,567" in lakhs in each (checked bn as gu pa or ta te kn ml ur si sd) and names ₹ from the language's symbols, while "1 lakh" made it - and natural voices - switch to English for one word. Extras beyond NVDA are allowed only as opt-in settings that default off: `NumberReading` reads money amounts ("$5.50" -> "5 dollars 50 cents", English voices only), grouped digits (including pairs, pairs with pause, triplets, triplets with pause, with interactive audio preview), and codes near words like OTP/PIN/account digit by digit (every voice), both only in Normal reading mode. Also opt-in: `Abbreviations` (English voices: Prof, vs, govt, units after numbers, months next to numbers), `PhrasePauses` (English/Hindi: a comma before "and"/"और"-type words in long comma-less stretches, added after the symbol pass so it is never announced), and `Earcons` (brackets and quotes the punctuation level would name become private-use markers; `TtsService` splits units at them and writes a short tone instead). Numbers stay as digits so eSpeak still says them itself. Symbols follow NVDA's architecture: `NvdaSymbolProcessor` (a Java reimplementation of NVDA's `characterProcessing` symbol engine - per-symbol levels none/some/most/all, preserve modes, complex symbols like sentence-ending dots vs decimal points, 4+ repeat collapsing) is driven by the punctuation preset and speaks each voice's language: like NVDA it merges that locale's NVDA `symbols.dic`, its CLDR symbol names, this app's English table, NVDA's English `symbols.dic` and English CLDR names, first source to set a field wins (`data/symbols/`, regenerated by `tools/update_nvda_symbols.py`; NVDA's files are GPL v2 or later, compatible). Before, every voice got the English names (an Arabic voice read "comma" with Arabic rules). English ASCII output is unchanged (`NvdaSymbolProcessorTest`); NVDA's Python regexes must also compile on ICU - `NvdaSymbolsDeviceTest` checks every language on a device, and a pattern that fails is skipped alone (`skippedPatterns`). Phonetic letters use NVDA's
+- **TtsService** — Android TTS engine service; handles `onSynthesizeText()`, voice selection, parameter setup, and safe ISO-3 / ISO-2 language code fallbacks. Also registers a receiver for `DownloadVoiceData.BROADCAST_LANGUAGES_UPDATED` and reloads the engine's voice list on receipt, so a voice imported through `TtsSettingsActivity` becomes selectable without restarting the process. Text goes through `TextPreprocessor.process()` before the engine sees it. One request is one `Job` (what was asked, its settings, the text as prepared so far): `onSynthesizeTextLocked` checks it, `admitCaller` applies the app's card and the sleep timer, `planJob` prepares the text and gives every part its reader (`planUnits`), then `synthesizeNatural` or `synthesizeWithEspeak` speaks it.
+- **TextPreprocessor** — the text pipeline: `Pipeline.run()` lists its steps, and their order matters (each step says why). **NVDA parity rule: every non-Indian voice must reach eSpeak with exactly the text NVDA would hand it.** Handles single-character / character-by-character navigation in TalkBack (`isSingleCharacter`) across supplementary Unicode code points (emojis, mathematical symbols) via code point counting without splitting surrogate pairs. Indian-only steps (lakh/crore and rupee reading, Indic digits, spoken Devanagari matras) are gated on `isIndianLanguage()` (lang/inc, lang/dra voices plus en-in). The lakh/crore/rupee words are English or Devanagari, so since 2026-10-15 other Indian scripts skip them: eSpeak reads "12,34,567" in lakhs in each (checked bn as gu pa or ta te kn ml ur si sd) and names ₹ from the language's symbols, while "1 lakh" made it - and natural voices - switch to English for one word. Extras beyond NVDA are allowed only as opt-in settings that default off: `NumberReading` reads money amounts ("$5.50" -> "5 dollars 50 cents", English voices only), grouped digits (including pairs, pairs with pause, triplets, triplets with pause, with interactive audio preview), and codes near words like OTP/PIN/account digit by digit (every voice), both only in Normal reading mode. Also opt-in: `Abbreviations` (English voices: Prof, vs, govt, units after numbers, months next to numbers), `PhrasePauses` (English/Hindi: a comma before "and"/"और"-type words in long comma-less stretches, added after the symbol pass so it is never announced), and `Earcons` (brackets and quotes the punctuation level would name become private-use markers; `TtsService` splits units at them and writes a short tone instead). Numbers stay as digits so eSpeak still says them itself. Symbols follow NVDA's architecture: `NvdaSymbolProcessor` (a Java reimplementation of NVDA's `characterProcessing` symbol engine - per-symbol levels none/some/most/all, preserve modes, complex symbols like sentence-ending dots vs decimal points, 4+ repeat collapsing) is driven by the punctuation preset and speaks each voice's language: like NVDA it merges that locale's NVDA `symbols.dic`, its CLDR symbol names, this app's English table, NVDA's English `symbols.dic` and English CLDR names, first source to set a field wins (`data/symbols/`, regenerated by `tools/update_nvda_symbols.py`; NVDA's files are GPL v2 or later, compatible). Before, every voice got the English names (an Arabic voice read "comma" with Arabic rules). English ASCII output is unchanged (`NvdaSymbolProcessorTest`); NVDA's Python regexes must also compile on ICU - `NvdaSymbolsDeviceTest` checks every language on a device, and a pattern that fails is skipped alone (`skippedPatterns`). Phonetic letters use NVDA's
 per-language `characterDescriptions.dic` the same way
 (`NvdaCharacterDescriptions`, `data/chardesc/`, same tool; locale, base
 language, then English, lower-cased): German "b, Berlin", CJK example words.
@@ -476,6 +477,14 @@ mismatch between the two. The "NVDA" variant category was renamed to
 NVDA as the source of specific fixes (control-character stripping, symbol
 expansion, the Sonic-engagement rate cap) stay, since those are provenance
 notes, not user-facing branding.
+
+Klatt 6 is `src/speechPlayer/`, cut down on 2026-12-24 to the one file eSpeak
+uses (vibrato, turbulence, frication and the parallel formants were always
+zero). Its loop runs once per sample: skip work whose result is known, and
+never call `rand()` there without need (Android's takes a lock). Its sums must
+stay as they are, so the sound stays NVDA's. Checked on a Pixel 11 Pro with
+Edward 2's own frames: 2.86 -> 1.71 ms per second of speech, bit for bit the same;
+breathy variants differ only in the order of their random noise.
 
 The Character voices category holds 248 entries (2026-11-14). 79 of them
 were added by `b34f8ab1`, whose commit message calls them "79 Klatt 6 voice
@@ -567,13 +576,15 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   levelling to eSpeak's speech RMS (0.15 at NVDA's default
   volume), and expanded script/alias routing (`_FAMILY_ALIASES`, `LANGUAGE_SCRIPT`,
   `ALSO_WRITTEN_IN`, `SCRIPT_LANGUAGE`).
+- `naturalRuns.py`: which script and language each part of a text is (the tables
+  above); `naturalCache.py`: the phrase cache. `natural` re-exports both.
 - `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
   `android/assets/piper`: kept_voices order plus English tiny-voca,
-  preserving `extra_files` and generating `sample_url`; 153 voices in 59 languages;
+  preserving `extra_files` and generating `sample_url`; 231 voices in 67 languages;
   gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
   content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
   ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
-  requests (20 MB of 184 MB, SHA-256 pinned). Everything lives in
+  requests (7 MB of 184 MB, SHA-256 pinned). Everything lives in
   `<NVDA config>/espeakAdvanced`. buildEngine fetches the C API headers the
   same way.
 - `naturalImport.py` (2026-12-18): imports the same files as Android's `VoiceImport`
@@ -596,6 +607,18 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   `PiperDownloads.sampleUrl`, cached in `samples/`) played by Windows MCI
   (`mpegvideo`, Windows' default output device, not NVDA's).
   Voices are not deleted in onUninstall (NVDA runs it on every update).
+- Loading (2026-12-24): voices load on the engine's one loader thread
+  (`Engine.load`, a queue; `first=True` for what speech wants now). `Engine.lock`,
+  like `Store._lock`, is only held for a moment; `Store._files_lock` is held for a whole
+  download, so never take it on NVDA's main or speech thread. Speech waits for a
+  load 1.2 s from when it was asked for (5 s with "Natural voices only"), then
+  eSpeak reads (`NotLoaded`, no rest for the voice); Listen waits as long as it takes.
+  A voice that speaks is never closed under it: `_close` retires it until it ends.
+- Updates: `naturalUpdate.Updater` runs 30 s after the start: `Store.tidy()`, then
+  every voice in `Store.outdated()` (the catalog has other MD5s, or a file is gone) is
+  downloaded again, hourly while that fails. `install()` builds the voice in
+  `incoming/` and swaps the folder, so a failure keeps the old copy; `Engine.reload`
+  then replaces the loaded one. Nothing is written or fetched on secure screens.
 - Robustness: a natural text entry carries eSpeak's SSML for it, made on
   NVDA's thread at plan time (the fallback when the voice fails; `_ssml`
   swaps `_engine.speak`, so never call it on the speech thread); the
@@ -612,40 +635,24 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   VITS only), "Switch natural voices" (`switchLanguages`; off = only the
   speaking language's natural voice), per-voice speed (`VOICE_SPEEDS`, percent of
   NVDA's rate) and speaker (`Config.speaker_names`), all in settings.json and the
-  panel; a phrase cache (`natural.PhraseCache`, raw model output of chunks up
+  panel; a phrase cache (`naturalCache.PhraseCache`, raw model output of chunks up
   to 3 s, 16 MB, keyed on voice/speaker/model speed/style/chunk; PC: Amy repeat
   59 -> 1 ms, Kitten 90 -> 2 ms). Kitten's style pack is read once per voice.
-- Downloads (2026-12-09): `naturalStore` asks IPv4 and IPv6 addresses at once
-  (`_resolve`, its own urllib opener, nothing global): on the user's network the
-  AAAA lookup for GitHub hosts (they have none) took 11.6 s, so a 20 KB sample
-  took 24 s (github.com + release-assets) and a 17 MB voice 24.7 s; now 0.6-1.1 s
-  and 1.9 s. ONNX Runtime's place in its NuGet package is pinned (`ORT_AT`, beside
-  the SHA-256) and read in 4 parallel ranges (`_fetch_range`): 11.3 -> 3.8 s.
-  Voice files are hashed while they download.
-- Tested inside real NVDA 2026.3.2 x64 (2026-12-09, a throwaway config with a
-  harness global plugin: `nvda.exe -r -c <cfg>` via Start-Process/ShellExecute -
-  Git Bash cannot start the uiAccess exe; the harness restarts the normal NVDA
-  with ShellExecuteW "-r"). Core Ultra 7 258V, first audio: eSpeak 4 ms; Amy
-  phrase 48 ms, repeat 5 ms (cache); Kitten phrase 75 -> 3 ms; sentences Amy 102,
-  Kitten 153, Hindi Kitten 136 ms; index callbacks, mixed scripts, lone letters,
-  style, voice speed, switching off all as expected, log clean. It found a stop
-  bug, fixed: after a cancel the rest of a chunk was still fed to NVDA's stopped
-  player, which restarted it (audio after Control); `Engine._speak` now checks
-  `stopped()` before every feed. Threads: 4 (= the P-cores here) is right; 6 gained
-  10-20 ms, 8 (with the LP E-cores) was 1.5x slower.
 - Not ported: word timing, number words for letter voices (digits go to
   eSpeak), Lithuanian.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
-  counts (`153` voices / `59` languages), `extra_files` byte sizes, download
+  counts (`231` voices / `67` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
   13 languages in `dictsource/better/` since 2026-12-23 (Russian is only a word list, `ru-yo.bin`: е typed for ё, `RestoreYo` in dictionary.c) - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).
-`tests/checkNatural.py` installs voices into a scratch folder, speaks each
-kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
-tested were transcribed correctly (Parakeet/Omnilingual), renders 5-60x real
-time on the PC. The driver was also run on NVDA 2026.3.2's own
-`espeak.py`/`_espeak.py` with stub NVDA modules (mixed parts, indexes, one
-done, cancel), not yet inside a real NVDA.
+- `tests/testNaturalLoading.py`: loading, updates, tidying and damaged settings.
+- `tests/runInNvda.py STORE_DIR` runs `nvdaHarness.py` inside the installed NVDA,
+  silently, on a Windows desktop of its own: the user's NVDA keeps running. Do this
+  after every change to the driver, instead of replacing the user's NVDA.
+- `tests/checkNatural.py` installs voices into a scratch folder, speaks each
+kind and compares levels with eSpeak. Download timings, the runs inside a real
+NVDA and what they found are in [docs/nvda-addon.md](docs/nvda-addon.md): use 4
+threads, and check `stopped()` before every feed.
 
 ## Source Layout
 
@@ -656,7 +663,7 @@ android/
 ├── test/                             # Host JVM unit tests (64 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
-├── eSpeakTests/                      # On-device instrumentation tests (44 classes, ~210 tests)
+├── eSpeakTests/                      # On-device instrumentation tests (44 classes, ~230 tests)
 │   ├── src/                          # Root package plus test/ subpackage
 │   └── res/                          # Test resources
 ├── jni/
@@ -664,7 +671,7 @@ android/
 │   ├── jni/eSpeakService.c           # JNI bridge (20 native methods)
 │   ├── jni/piperPhonemizer.c         # eSpeak -> Piper phonemizer (clause records)
 │   ├── jni/bzip2Stream.c             # bzip2 decoding for imported voice archives (src/bzip2)
-│   └── include/                      # config.h, Log.h
+│   └── include/                      # Log.h
 ├── res/                              # Resources (75 locale translations, plus night/v29/watch)
 ├── assets/                           # Bundled as-is: piper catalog JSON
 ├── data/                             # Packed (zstd) by the build: symbols, chardesc, emoji, hinglish, numbers
@@ -697,7 +704,7 @@ regexes, Locale or platform APIs needs a device run.
 
 ### Device Instrumentation Tests
 
-`./gradlew connectedAndroidTest` - 44 classes, ~210 tests, in
+`./gradlew connectedAndroidTest` - 44 classes, ~230 tests, in
 `eSpeakTests/src/com/animeshahilya/espeakng/` (plus its `test/` subpackage):
 voice enumeration, settings and `PreferenceStorageTest`, variant parsing and
 `VoiceVariantCatalogTest` (hardcoded picker vs shipped `voices/!v/` files -

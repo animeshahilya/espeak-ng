@@ -368,7 +368,7 @@ deleted to free space.
   shift the natural pitch by eSpeak's raise (3 = 20 points) in 1/100 octaves, beep mode writes the switch-cue
   tone first, say mode prefixes "capital " once the voice is loaded
   on an English natural voice; on any other language's natural voice the
-  lone capital goes to eSpeak (`espeakSaysCapital`), which says "capital"
+  lone capital goes to eSpeak (`TtsService.prefersEspeak`), which says "capital"
   in that language, as it does without natural voices. Scope "all" in running text still only gets
   eSpeak's per-word treatment.
 - **Threading.** Phonemizing goes through `sSynthLock` like every other

@@ -100,7 +100,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build host binaries and test data
         run: |
-          cmake -S . -B build-host -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONIC=OFF \
+          cmake -S . -B build-host -DUSE_LIBSONIC=OFF \
             -DUSE_SPEECHPLAYER=OFF -DUSE_KLATT=ON -DBUILD_TESTING=ON
           cmake --build build-host --target tests espeak-ng-bin -j
       - name: Run C shell and binary tests
@@ -120,7 +120,7 @@ jobs:
           cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
             -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" \
-            -DUSE_LIBPCAUDIO=OFF -DUSE_LIBSONIC=OFF \
+            -DUSE_LIBSONIC=OFF \
             -DUSE_SPEECHPLAYER=OFF -DUSE_KLATT=ON -DBUILD_TESTING=ON
           cmake --build build-asan --target tests espeak-ng-bin -j
       - name: Run C shell and binary tests
@@ -138,7 +138,10 @@ jobs:
       - name: Build the engine and voice data
         run: python nvda-addon/buildEngine.py
       - name: Unit tests
-        run: python nvda-addon/tests/testNaturalUnit.py
+        run: |
+          python nvda-addon/tests/testNaturalUnit.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python nvda-addon/tests/testNaturalLoading.py
       - name: Check the 64-bit engine
         run: python nvda-addon/tests/checkEngine.py x64
       - uses: actions/setup-python@v5

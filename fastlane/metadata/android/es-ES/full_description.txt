@@ -3,14 +3,15 @@
 <p>Características:</p>
 
 <ul>
-<li>152 idiomas incluidos. Funciona sin conexión y no tiene permiso de internet.</li>
+<li>Más de 150 idiomas incluidos, y la voz funciona sin conexión. Internet solo se usa para descargar voces naturales y buscar actualizaciones.</li>
+<li>Voces naturales opcionales, de sonido humano, que eliges idioma por idioma.</li>
 <li>Habla antes de desbloquear el teléfono (Direct Boot).</li>
 <li>Símbolos, puntuación y emojis se leen como en NVDA.</li>
 <li>Variantes de voz, tono, volumen hasta el 200% y un aumento de velocidad para escuchar muy rápido.</li>
-<li>Un optimizador de audio que da un sonido más cálido y lleno.</li>
+<li>Mejora del sonido, para una voz más cálida y llena.</li>
 <li>Lectura de números indios (lakh y crore) con las voces indias.</li>
-<li>Mis palabras: tu propio diccionario de pronunciación, que puede importar y exportar diccionarios de NVDA.</li>
-<li>Bloqueos que impiden que otras apps cambien tu velocidad, tono o volumen.</li>
+<li>Diccionario del usuario: tus propias pronunciaciones, que puede importar y exportar diccionarios de NVDA.</li>
+<li>Velocidad, tono y puntuación para cada app, y bloqueos que impiden que las apps cambien tu velocidad, tono o volumen.</li>
 <li>Copia de seguridad y restauración de todos los ajustes.</li>
 <li>Funciona en teléfonos y en Wear OS.</li>
 </ul>
