@@ -1,0 +1,17 @@
+<p>eSpeak NG como mecanismo de conversão de texto em voz para Android, feito para quem usa leitor de tela. Ele fala como o eSpeak fala no NVDA para Windows. Os idiomas indianos recebem correções extras de pronúncia, que só valem para as vozes indianas.</p>
+
+<p>Recursos:</p>
+
+<ul>
+<li>Mais de 150 idiomas incluídos, e a fala funciona totalmente offline. A internet só é usada para baixar vozes naturais e verificar atualizações.</li>
+<li>Vozes naturais opcionais, parecidas com a voz humana, que você escolhe idioma por idioma.</li>
+<li>Fala antes de o telefone ser desbloqueado (Direct Boot).</li>
+<li>Símbolos, pontuação e emojis são lidos como no NVDA.</li>
+<li>Variantes de voz, tom, volume até 200% e um aumento de velocidade para ouvir bem rápido.</li>
+<li>Melhoria do som, para uma voz mais quente e cheia.</li>
+<li>Leitura de números indianos em lakh e crore com as vozes indianas.</li>
+<li>Dicionário do usuário: suas próprias pronúncias, com importação e exportação de dicionários do NVDA.</li>
+<li>Velocidade, tom e pontuação para cada app, e bloqueios que impedem os apps de mudar a velocidade, o tom ou o volume.</li>
+<li>Backup e restauração de todas as configurações.</li>
+<li>Funciona em telefones e no Wear OS.</li>
+</ul>

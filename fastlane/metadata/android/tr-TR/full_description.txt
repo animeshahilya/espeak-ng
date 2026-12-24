@@ -1,0 +1,17 @@
+<p>Ekran okuyucu kullananlar için hazırlanmış, Android'de konuşma sentezi motoru olarak eSpeak NG. Windows'taki NVDA'da eSpeak nasıl konuşuyorsa öyle konuşur. Hint dilleri için ek söyleniş düzeltmeleri vardır ve bunlar yalnızca Hint seslerini etkiler.</p>
+
+<p>Özellikler:</p>
+
+<ul>
+<li>150'den fazla dil içinde gelir ve konuşma tamamen çevrimdışı çalışır. İnternet yalnızca doğal sesleri indirmek ve güncellemeleri denetlemek için kullanılır.</li>
+<li>İsteğe bağlı, insan sesine benzer doğal sesler; her dil için ayrı seçilir.</li>
+<li>Telefon kilidi açılmadan önce konuşur (Direct Boot).</li>
+<li>Simgeler, noktalama işaretleri ve emojiler NVDA'daki gibi okunur.</li>
+<li>Ses türleri, perde, %200'e kadar ses düzeyi ve çok hızlı dinleme için hız artırma.</li>
+<li>Daha sıcak ve dolgun bir ses için ses iyileştirme.</li>
+<li>Hint seslerinde lakh ve crore ile Hint usulü sayı okuma.</li>
+<li>Kullanıcı sözlüğü: kendi söylenişleriniz; NVDA sözlüklerini içe ve dışa aktarabilir.</li>
+<li>Her uygulama için hız, perde ve noktalama; uygulamaların hızı, perdeyi veya ses düzeyini değiştirmesini önleyen kilitler.</li>
+<li>Tüm ayarları yedekleme ve geri yükleme.</li>
+<li>Telefonlarda ve Wear OS'ta çalışır.</li>
+</ul>

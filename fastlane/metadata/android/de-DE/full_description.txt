@@ -1,0 +1,17 @@
+<p>eSpeak NG als Sprachausgabe für Android, gemacht für Menschen, die einen Screenreader nutzen. Es spricht so, wie eSpeak in NVDA unter Windows spricht. Indische Sprachen bekommen zusätzliche Korrekturen der Aussprache, die nur für indische Stimmen gelten.</p>
+
+<p>Funktionen:</p>
+
+<ul>
+<li>Über 150 Sprachen sind eingebaut, und die Sprachausgabe arbeitet ganz offline. Das Internet wird nur genutzt, um natürliche Stimmen herunterzuladen und nach Updates zu suchen.</li>
+<li>Auf Wunsch natürliche, menschlich klingende Stimmen, die du für jede Sprache einzeln auswählst.</li>
+<li>Spricht, bevor das Telefon entsperrt ist (Direct Boot).</li>
+<li>Symbole, Satzzeichen und Emojis werden so gelesen, wie NVDA sie liest.</li>
+<li>Stimmvarianten, Tonhöhe, Lautstärke bis 200 % und eine extra schnelle Stufe für sehr schnelles Hören.</li>
+<li>Klangverbesserung für einen wärmeren, volleren Klang.</li>
+<li>Indische Zahlen in Lakh und Crore bei indischen Stimmen.</li>
+<li>Eigenes Wörterbuch für deine Aussprache, das NVDA-Wörterbücher importieren und exportieren kann.</li>
+<li>Geschwindigkeit, Tonhöhe und Satzzeichen für jede App, und Sperren, damit Apps Geschwindigkeit, Tonhöhe oder Lautstärke nicht ändern.</li>
+<li>Sicherung und Wiederherstellung aller Einstellungen.</li>
+<li>Läuft auf Telefonen und unter Wear OS.</li>
+</ul>

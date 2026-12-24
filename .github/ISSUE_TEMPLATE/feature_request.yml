@@ -1,0 +1,27 @@
+name: Suggest an idea
+description: A new setting, voice, language or anything else you miss
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and what would it help you do?
+      description: Write in any language you like.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Android app
+        - Wear OS watch
+        - NVDA add-on
+        - More than one of these
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: For example another app that does this well.

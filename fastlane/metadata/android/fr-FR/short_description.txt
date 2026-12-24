@@ -1,0 +1,1 @@
+Synthèse eSpeak hors ligne pour lecteurs d'écran, réglée comme dans NVDA.

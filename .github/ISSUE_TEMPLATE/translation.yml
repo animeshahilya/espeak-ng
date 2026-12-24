@@ -1,0 +1,17 @@
+name: Correct a translation
+description: A text in the app reads wrong or oddly in your language
+labels: [translation]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: The text now, and what it should say
+      description: One per line is fine, for example "old text = better text".
+    validations:
+      required: true

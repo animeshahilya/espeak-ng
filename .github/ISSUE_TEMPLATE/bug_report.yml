@@ -1,0 +1,52 @@
+name: Report a problem
+description: Something in the Android app or the NVDA add-on does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Write in any language you like. Only the first three fields are needed; the others help us find the problem sooner.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Android app
+        - Wear OS watch
+        - NVDA add-on
+        - More than one of these
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: If something is read wrong, paste the exact text and say how it should sound.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App or add-on version
+      description: "Android: Backup and about, Check for updates shows it. NVDA: Add-on store, Installed add-ons."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: The steps, one per line. Say if it happens every time or only sometimes.
+  - type: input
+    id: voice
+    attributes:
+      label: Language and voice
+      description: For example English (India), variant Max, or the name of the natural voice.
+  - type: input
+    id: device
+    attributes:
+      label: Device and screen reader
+      description: For example Pixel 11 Pro, Android 17, TalkBack; or Windows 11, NVDA 2026.3.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "Android: Backup and about, Export activity log. NVDA: Tools, View log. Issues are public, and a log can hold text that was read aloud, so look through it before you attach it."

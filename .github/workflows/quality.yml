@@ -30,6 +30,12 @@ jobs:
           java-version: 17
           cache: gradle
 
+      - name: Check the translations
+        run: python3 android/tools/translations.py check
+
+      - name: Check the better dictionaries are up to date
+        run: python3 android/tools/update_better_dicts.py --check
+
       - name: Run Android Lint
         run: cd android && ./gradlew lintDebug
 

@@ -1,0 +1,1 @@
+Voz eSpeak offline para leitores de tela, ajustada como no NVDA.

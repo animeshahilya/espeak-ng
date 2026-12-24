@@ -1,0 +1,1 @@
+Offline-Sprachausgabe eSpeak für Screenreader, abgestimmt auf NVDA.
