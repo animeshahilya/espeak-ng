@@ -30,6 +30,8 @@ extern "C"
 {
 #endif
 
+// A digit of another script (Arabic, Devanagari, Thai...) as '0' to '9', or -1.
+int NonAsciiNumber(int letter);
 int TranslateWord3(Translator *tr, char *word_start, WORD_TAB *wtab, int wtab_remaining, char *word_out, bool *any_stressed_words, ALPHABET *current_alphabet, char word_phonemes[], size_t size_word_phonemes);
 
 #ifdef __cplusplus

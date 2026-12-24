@@ -1,0 +1,30 @@
+// This file is UTF8 encoded
+// Spelling-to-phoneme words for Chuvash
+
+// numbers, in the letters' sounds of cv_rules
+_0	nul;	// нуль
+_1	p8R	// пӗр
+_2	ikk8	// иккӗ
+_3	viCC8	// виҫҫӗ
+_4	t@vatt@	// тӑваттӑ
+_5	pill8k	// пиллӗк
+_6	ultt@	// улттӑ
+_7	CittS8	// ҫиччӗ
+_8	sakk@R	// саккӑр
+_9	t@xx@R	// тӑххӑр
+_10	vunn@	// вуннӑ
+_1X	vun	// вун
+_2X	CiR8m	// ҫирӗм
+_3X	v@t@R	// вӑтӑр
+_4X	x8R8x	// хӗрӗх
+_5X	all@	// аллӑ
+_6X	utm@l	// утмӑл
+_7X	Citm8l	// ҫитмӗл
+_8X	sak@Rvunn@	// сакӑрвуннӑ
+_9X	t@x@Rvunn@	// тӑхӑрвуннӑ
+_0C	C8R	// ҫӗр
+_1C	C8R	// ҫӗр
+_0M1	pin	// пин
+_1M1	pin	// пин
+_0M2	mil;l;on	// миллион
+_0M3	mil;l;aRd	// миллиард

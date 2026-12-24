@@ -97,16 +97,26 @@ _9C	devjats'ot
 
 // large numbers, short scale
 _0C	st'o
-_0M1	t'esjatSa
-_0M2	mi:l;j'on
-_0M3	bi:l;j'on
-_0M4	tRel;j'on
 _0M5    kvadRal;j'on
 _0M6    kvi:ntel;j'on
 _0M7    sEkstel;j'on
 _0M8    sEptel;j'on
 _0M9    oktel;j'on
 _0M10   nonel;j'on
+_1f	odn'a
+_2f	dv#'i:
+_1MA1	t['Is;atSa
+_0MA1	t['Is;atSi:
+_0M1	t['Is;atS
+_1MA2	mi:l^j'on
+_0MA2	mi:l^j'onI
+_0M2	mi:l^j'on^i:w
+_1MA3	mi:l^;'aRd
+_0MA3	mi:l^;'aRdI
+_0M3	mi:l^;'aRdi:w
+_1MA4	t[RIl^j'on
+_0MA4	t[RIl^j'onI
+_0M4	t[RIl^j'on^i:w
 
 
 // LETTERS

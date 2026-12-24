@@ -50,7 +50,6 @@ static void ApplySpecialAttribute2(Translator *tr, char *phonemes, int dict_flag
 static void ChangeWordStress(Translator *tr, char *word, int new_stress);
 static int CheckDottedAbbrev(char *word1);
 static bool LookupEmojiBaseSequence(Translator *tr, char **wordptr, unsigned int *flags, WORD_TAB *wtab, int wtab_remaining);
-static int NonAsciiNumber(int letter);
 static char *SpeakIndividualLetters(Translator *tr, char *word, char *phonemes, int spell_word, const ALPHABET *current_alphabet, char word_phonemes[]);
 static int TranslateLetter(Translator *tr, char *word, char *phonemes, int control, const ALPHABET *current_alphabet);
 static int Unpronouncable(Translator *tr, char *word, int posn);
@@ -910,8 +909,10 @@ static const char *const modifiers[] = { NULL, "_sub", "_sup", NULL };
 // unicode ranges for non-ascii digits 0-9 (these must be in ascending order)
 static const int number_ranges[] = {
 	0x660, 0x6f0, // arabic
+	0x7c0, // nko
 	0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, // indic
-	0xe50, 0xed0, 0xf20, 0x1040, 0x1090,
+	0xe50, 0xed0, 0xf20, 0x1040, 0x1090, // thai, lao, tibetan, burmese, shan
+	0x17e0, 0x1810, // khmer, mongolian
 	0
 };
 
@@ -1243,7 +1244,7 @@ static int CheckDottedAbbrev(char *word1)
 	return count;
 }
 
-static int NonAsciiNumber(int letter)
+int NonAsciiNumber(int letter)
 {
 	// Change non-ascii digit into ascii digit '0' to '9', (or -1 if not)
 	const int *p;

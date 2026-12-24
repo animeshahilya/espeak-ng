@@ -1245,7 +1245,17 @@ static int TranslateChar(Translator *tr, char *ptr, int prev_in, unsigned int c,
 		break;
 	}
 	// handle .replace rule in xx_rules file
-	return SubstituteChar(tr, c, next_in, ptr, insert, wordflags);
+	int replaced = SubstituteChar(tr, c, next_in, ptr, insert, wordflags);
+	if (replaced == (int)c && *insert == 0) {
+		// A number in another script's digits is read as the number it is: only
+		// voices with a .replace rule for them did, the rest skipped it.
+		int digit = NonAsciiNumber(c);
+		if (digit > 0) {
+			*wordflags |= FLAG_CHAR_REPLACED; // not for the English voice (NUM2_ENGLISH_NUMERALS)
+			return digit;
+		}
+	}
+	return replaced;
 }
 
 static const char *const UCase_ga[] = { "bp", "bhf", "dt", "gc", "hA", "mb", "nd", "ng", "ts", "tA", "nA", NULL };

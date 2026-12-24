@@ -21,14 +21,9 @@ _17	Zw'ibZj
 _18	Zw'aa
 _19	z'eiZw
 _20	Uw'aZwa
-_21	Uw'aZwi 'ak_@
-_30	Uw'aZwi Zw'aba
 _40	,Uw@nUw'aZwa
-_50	,Uw@nUw'aZwi Zw'aba
 _60	x,@nUw'aZwa
-_70	x,@nUw'aZwi Zw'aba
 _80	pSj,@nUw'aZwa
-_90	pSj,@nUw'aZwi Zw'aba
 
 //Hundred
 _0C 	Swk_'@ 	
@@ -45,8 +40,55 @@ _9C	ZwSw'@
 // Thousand
 _1000	zkj'@
 _2000	'Uwn'@zkj
-_0M1	,amill'ion
-_0M2	,amill'iard
+_2X	Uw'aZwi||
+_30	Uw'aZwi||Zw'aba
+_31	Uw'aZwi||Zwe'iza
+_32	Uw'aZwi||Zwa'Uwa
+_33	Uw'aZwi||Zw'axa
+_34	Uw'aZwi||Zw'ipSj
+_35	Uw'aZwi||Zw'oxw
+_36	Uw'aZwi||Zw'af
+_37	Uw'aZwi||Zw'ibZj
+_38	Uw'aZwi||Zw'aa
+_39	Uw'aZwi||z'eiZw
+_50	,Uw@nUw'aZwi||Zw'aba
+_51	,Uw@nUw'aZwi||Zwe'iza
+_52	,Uw@nUw'aZwi||Zwa'Uwa
+_53	,Uw@nUw'aZwi||Zw'axa
+_54	,Uw@nUw'aZwi||Zw'ipSj
+_55	,Uw@nUw'aZwi||Zw'oxw
+_56	,Uw@nUw'aZwi||Zw'af
+_57	,Uw@nUw'aZwi||Zw'ibZj
+_58	,Uw@nUw'aZwi||Zw'aa
+_59	,Uw@nUw'aZwi||z'eiZw
+_70	x,@nUw'aZwi||Zw'aba
+_71	x,@nUw'aZwi||Zwe'iza
+_72	x,@nUw'aZwi||Zwa'Uwa
+_73	x,@nUw'aZwi||Zw'axa
+_74	x,@nUw'aZwi||Zw'ipSj
+_75	x,@nUw'aZwi||Zw'oxw
+_76	x,@nUw'aZwi||Zw'af
+_77	x,@nUw'aZwi||Zw'ibZj
+_78	x,@nUw'aZwi||Zw'aa
+_79	x,@nUw'aZwi||z'eiZw
+_90	pSj,@nUw'aZwi||Zw'aba
+_91	pSj,@nUw'aZwi||Zwe'iza
+_92	pSj,@nUw'aZwi||Zwa'Uwa
+_93	pSj,@nUw'aZwi||Zw'axa
+_94	pSj,@nUw'aZwi||Zw'ipSj
+_95	pSj,@nUw'aZwi||Zw'oxw
+_96	pSj,@nUw'aZwi||Zw'af
+_97	pSj,@nUw'aZwi||Zw'ibZj
+_98	pSj,@nUw'aZwi||Zw'aa
+_99	pSj,@nUw'aZwi||z'eiZw
+_4X	,Uw@nUw'aZwi||
+_6X	x,@nUw'aZwi||
+_8X	pSj,@nUw'aZwi||
+_0M1	zkj'@
+_1M1	zkj'@
+_2M1	'Uwn'@zkj
+_0M2	,amill'ion
+_0M3	,amill'iard
 
 // Symbols
 .	'ak_wap

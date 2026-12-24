@@ -884,6 +884,11 @@ int TranslateRoman(Translator *tr, char *word, char *ph_out, char *ph_out_end, W
 	return 1;
 }
 
+// Set when the dictionary has no word for a part of the number (tens, hundred,
+// thousand). Leaving the part out says another number (45 as "five"), so the
+// digits are read one by one instead.
+static bool number_word_missing;
+
 static const char *M_Variant(int value)
 {
 	// returns M, or perhaps MA or MB for some cases
@@ -992,7 +997,11 @@ static int LookupThousands(Translator *tr, int value, int thousandplex, int thou
 			sprintf(string, "_%s%d", M_Variant(value), thousandplex);
 
 			if (Lookup(tr, string, ph_thousands, sizeof(ph_thousands)) == 0) {
-				if (thousandplex > 3) {
+				// no plural form of its own: the plain one
+				sprintf(string, "_0M%d", thousandplex);
+				Lookup(tr, string, ph_thousands, sizeof(ph_thousands));
+
+				if ((ph_thousands[0] == 0) && (thousandplex > 3)) {
 					sprintf(string, "_0M%d", thousandplex-1);
 					if (Lookup(tr, string, ph_buf, sizeof(ph_buf)) == 0) {
 						// say "millions" if this name is not available and neither is the next lower
@@ -1006,6 +1015,10 @@ static int LookupThousands(Translator *tr, int value, int thousandplex, int thou
 					if ((found_value = Lookup(tr, string, ph_thousands, sizeof(ph_thousands))) == 0)
 						Lookup(tr, "_0M1", ph_thousands, sizeof(ph_thousands));
 					speak_missing_thousands = 2;
+					// "thousand" stands for a billion only before "million"
+					sprintf(string, "_0M%d", thousandplex-1);
+					if ((ph_thousands[0] == 0) || ((thousandplex > 2) && (Lookup(tr, string, ph_buf, sizeof(ph_buf)) == 0)))
+						number_word_missing = true;
 				}
 			}
 		}
@@ -1044,6 +1057,7 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 	char ph_tens[50];
 	char ph_digits[50];
 	char ph_and[12];
+	static const char str_end_word[] = { phonEND_WORD, 0 };
 
 	units = value % 10;
 	tens = value / 10;
@@ -1151,6 +1165,16 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 					sprintf(string, "_%dX", tens & 0xfe);
 					Lookup(tr, string, ph_tens, sizeof(ph_tens));
 				}
+
+				if ((ph_tens[0] == 0) && (tens > 1)) {
+					// only the whole tens are listed (_40, not _4X)
+					sprintf(string, "_%d", value - units);
+					if (Lookup(tr, string, ph_tens, sizeof(ph_tens)) == 0)
+						number_word_missing = true;
+					else
+						strncat(ph_tens, str_end_word, sizeof(ph_tens) - strlen(ph_tens) - 1);
+				} else if ((ph_tens[0] == 0) && (tens == 1))
+					number_word_missing = true;
 
 				ph_digits[0] = 0;
 				if (units > 0) {
@@ -1416,6 +1440,10 @@ static int LookupNum3(Translator *tr, int value, char *ph_out, size_t ph_out_siz
 				if (found)
 					ph_100[0] = 0;
 				else {
+					// "_1a" can be the whole hundred (LANG=bpy)
+					sprintf(string, "_%da", hundreds);
+					if ((ph_100[0] == 0) && (Lookup(tr, string, buf2, sizeof(buf2)) == 0))
+						number_word_missing = true;
 					say_one_hundred = true;
 					if (hundreds == 1) {
 						if ((tr->langopts.numbers & NUM_OMIT_1_HUNDRED) != 0)
@@ -1618,8 +1646,10 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 		if ((n_digits == 3) && !(wtab->flags & FLAG_MULTIPLE_SPACES) && IsDigit09(word[-2]))
 			prev_thousands = 1;
 	}
-	if (prev_thousands == 0)
+	if (prev_thousands == 0) {
 		speak_missing_thousands = 0;
+		number_word_missing = false;
+	}
 
 	ph_ordinal2[0] = 0;
 	ph_zeros[0] = 0;
@@ -1794,6 +1824,13 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 	}
 
 	LookupNum3(tr, value, ph_buf, sizeof(ph_buf), suppress_null, thousandplex, prev_thousands | ordinal | decimal_point);
+	if (number_word_missing && (n_digits > 1 || prev_thousands || thousandplex > 0)) {
+		// The caller reads the digits one by one, the rest of a grouped number too
+		if (prev_thousands == 0)
+			number_word_missing = (thousandplex > 0);
+		*flags = 0;
+		return 0;
+	}
 	if ((thousandplex > 0) && (tr->langopts.numbers2 & NUM2_SWAP_THOUSANDS))
 		len = snprintf(ph_out, (size_t)(ph_out_end - ph_out), "%s%s%c%s%s", ph_zeros, ph_append, phonEND_WORD, ph_buf2, ph_buf);
 	else
