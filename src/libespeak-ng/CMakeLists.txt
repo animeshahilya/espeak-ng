@@ -79,14 +79,6 @@ endif()
 
 target_compile_definitions(espeak-ng PRIVATE "PATH_ESPEAK_DATA=\"${CMAKE_INSTALL_PREFIX}/share/espeak-ng-data\"")
 
-if (USE_ASYNC)
-  target_sources(espeak-ng PRIVATE
-    event.c
-    fifo.c
-    espeak_command.c
-  )
-endif(USE_ASYNC)
-
 if (USE_KLATT)
   target_sources(espeak-ng PRIVATE klatt.c)
 endif(USE_KLATT)
@@ -99,18 +91,6 @@ endif(USE_SPEECHPLAYER)
 if (HAVE_LIBSONIC AND USE_LIBSONIC)
   target_link_libraries(espeak-ng PRIVATE ${SONIC_LIB})
   target_include_directories(espeak-ng PRIVATE ${SONIC_INC})
-endif()
-
-if (HAVE_LIBPCAUDIO AND USE_LIBPCAUDIO)
-  target_link_libraries(espeak-ng PRIVATE ${PCAUDIO_LIB})
-  target_include_directories(espeak-ng PRIVATE ${PCAUDIO_INC})
-  if (APPLE)
-    target_link_libraries(espeak-ng PRIVATE "-framework CoreAudio" "-framework AudioToolbox" "-framework AudioUnit")
-  endif()
-endif()
-
-if (HAVE_PTHREAD)
-  target_link_libraries(espeak-ng PRIVATE Threads::Threads)
 endif()
 
 target_link_libraries(espeak-ng PRIVATE espeak-ng-config ucd)

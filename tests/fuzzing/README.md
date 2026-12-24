@@ -1,19 +1,17 @@
-All fuzzers here are run continously through OSS-fuzz.
-
-Link to OSS-fuzz integration: Pending
-
 # Translation fuzzers
 
-Currently, there is a fuzzer related to synthetizer, **synth_fuzzer** that will target **espak_Synth**. The following sections will explain how to configure the fuzzers, how to use them and how to get a coverage report of the fuzzing result. 
+There is one fuzzer, **synth_fuzzer**, which targets **espeak_Synth**. It builds on Linux and macOS only. The following sections will explain how to configure the fuzzers, how to use them and how to get a coverage report of the fuzzing result. 
 
 ## Configure the project for fuzzing
 
-We have added some switches to cmake for fuzzing and coverage. The `-DWITH_FUZZER=ON` switch will check if your are actually using clang and clang++ as compilers (by looking at CC and CXX) and allows generation of compilation instructions for fuzzer targets. The `-DWITH_COVERAGE=ON` will add `-fprofile-instr-generate -fcoverage-mapping` to the compiler flags.
+The `-DWITH_FUZZER=ON` switch adds the fuzzer to the build. It needs clang. For a coverage report, also pass clang's coverage flags.
 
 To configure and build the project with coverage and fuzzer using the CMake
 build system:
 ```
-CC=clang CXX=clang++ cmake -B build -DWITH_COVERAGE=ON -DWITH_FUZZER=ON
+CC=clang CXX=clang++ cmake -B build -DWITH_FUZZER=ON -DBUILD_TESTING=ON \
+  -DCMAKE_C_FLAGS="-fprofile-instr-generate -fcoverage-mapping" \
+  -DCMAKE_CXX_FLAGS="-fprofile-instr-generate -fcoverage-mapping"
 cmake --build build -j8
 ```
 
@@ -43,7 +41,7 @@ After running the fuzzer multiple times with the same corpus directory, it might
 ```
 ## Look at fuzzer coverage
 
-If you want to see what are the source code parts that are explored by the fuzzer, you can use clang coverage. So, you have to configure with coverage switch, run the fuzzer and show coverage data from the run with llvm tools. 
+If you want to see what are the source code parts that are explored by the fuzzer, you can use clang coverage. So, you have to configure with the coverage flags above, run the fuzzer and show coverage data from the run with llvm tools. 
 To be able to use the coverage data, you need first to compile the raw profile data file of the run. By default, this file is created after execution under the name of default.profraw but you can specify it with `LLVM_PROFILE_FILE`.
 Here is how to do that.
 ```

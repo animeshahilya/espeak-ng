@@ -31,7 +31,6 @@ set(SONIC_INC "${SONIC_DIR}")
 # NDK configure because option() never overrides an existing variable).
 set(BUILD_ESPEAK_NG_EXE OFF)
 set(COMPILE_INTONATIONS OFF)
-set(ESPEAK_COMPAT OFF)
 
 add_subdirectory(../../ espeakng)
 

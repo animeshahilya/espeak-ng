@@ -155,7 +155,7 @@ public final class SpeechPreview {
     public static void previewText(final Context context, int title, final String sample,
                                    final String utteranceId) {
         final LinearLayout layout = SettingsDialogs.column(context);
-        final EditText input = UserDictionaryScreen.labeledInput(context, layout,
+        final EditText input = SettingsDialogs.labeledInput(context, layout,
                 context.getString(R.string.test_routing_hint), null, sample,
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         final List<RecentSpeech.Item> recent = RecentSpeech.items(System.currentTimeMillis());
@@ -198,7 +198,7 @@ public final class SpeechPreview {
      */
     public static void previewRouting(final Context context) {
         final LinearLayout layout = SettingsDialogs.column(context);
-        final EditText input = UserDictionaryScreen.labeledInput(context, layout,
+        final EditText input = SettingsDialogs.labeledInput(context, layout,
                 context.getString(R.string.test_routing_hint), null,
                 sRoutingText != null ? sRoutingText : context.getString(R.string.test_mixed_languages_sample),
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);

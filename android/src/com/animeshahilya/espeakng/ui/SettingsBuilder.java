@@ -38,6 +38,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceManager;
 import androidx.preference.PreferenceScreen;
+import com.animeshahilya.espeakng.text.TextPreprocessor;
 import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.R;
@@ -261,137 +262,26 @@ public final class SettingsBuilder {
         final SharedPreferences prefs = com.animeshahilya.espeakng.util.TolerantPreferences.of(
                 TtsSettingsActivity.getPrefs());
         final VoiceSettings settings = new VoiceSettings(prefs, engine);
-        // These lists show their stored value. Seed it from the legacy
-        // booleans VoiceSettings still reads, or attaching the list would
-        // persist its default over the mode actually in use.
-        final SharedPreferences.Editor seed = prefs.edit();
-        // Merged settings: seeded from the old toggles they replace. Phonetic
-        // letters first, since it reads a stored "phonetic" reading mode.
-        if (!prefs.contains(VoiceSettings.PREF_PHONETIC_LETTERS)) {
-            seed.putString(VoiceSettings.PREF_PHONETIC_LETTERS, settings.getPhoneticLetters());
-        }
-        if (!prefs.contains(VoiceSettings.PREF_RATE_BOOST_LEVEL)) {
-            seed.putString(VoiceSettings.PREF_RATE_BOOST_LEVEL, settings.getRateBoostLevel());
-        }
-        if (!prefs.contains(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL)) {
-            seed.putString(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, settings.getAudioOptimizerLevel());
-        }
-        if ("phonetic".equals(prefs.getString(VoiceSettings.PREF_READING_MODE, null))
-                || !prefs.contains(VoiceSettings.PREF_READING_MODE)) {
-            seed.putString(VoiceSettings.PREF_READING_MODE, settings.getReadingMode());
-        }
-        if (!prefs.contains(VoiceSettings.PREF_INDIAN_NUMBERING_VOICES)) {
-            seed.putString(VoiceSettings.PREF_INDIAN_NUMBERING_VOICES, settings.getIndianNumberingVoices());
-        }
-        if (!prefs.contains(VoiceSettings.PREF_DIGIT_GROUPING)) {
-            seed.putString(VoiceSettings.PREF_DIGIT_GROUPING, settings.getDigitGroupingMode());
-        }
-        seed.apply();
-
+        seedLists(prefs, settings);
         final PreferenceScreen screen = pm.inflateFromResource(context, R.xml.preferences, null);
         decoratePreferenceScreens(screen);
-        // The Indian-language rows only affect Indian voices: hidden unless
-        // one is among the selected languages (all selected = shown).
-        final Preference indianCategory = screen.findPreference("category_indian_languages");
-        if (indianCategory != null) {
-            final java.util.Set<String> selectedLanguages = LanguageSettings.getSelectedLanguages(prefs);
-            boolean hasIndian = selectedLanguages == null;
-            if (!hasIndian) {
-                for (Voice voice : voices) {
-                    if (selectedLanguages.contains(voice.toString())
-                            && com.animeshahilya.espeakng.text.TextPreprocessor
-                                    .isIndianLanguage(com.animeshahilya.espeakng.text.TextPreprocessor
-                                            .languageTag(voice))) {
-                        hasIndian = true;
-                        break;
-                    }
-                }
-            }
-            indianCategory.setVisible(hasIndian);
-        }
+        showIndianLanguages(screen, prefs, voices);
         configureScriptLanguages(context, screen, voices);
 
         if (isWatch) {
-            for (String key : new String[] {
-                    LanguageSettings.PREF_SUPPORTED_LANGUAGES, KEY_TEST_VOICE,
-                    "action_preview_numbers", "action_preview_pauses",
-                    "action_preview_reading",
-                    "action_preview_mixed_languages", "action_preview_routing",
-                    VoiceSettings.PREF_RATE_BOOST_LEVEL,
-                    VoiceSettings.PREF_USER_DICTIONARY, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
-                    VoiceSettings.PREF_PHONETIC_LETTERS, VoiceSettings.PREF_SPOKEN_DIACRITICS,
-                    VoiceSettings.PREF_EMOJI_PROCESSING,
-                    "action_favorite_voices", VoiceSettings.PREF_SLEEP_TIMER,
-                    "action_save_profile", "action_load_profile",
-                    "category_app_cards", "action_recent_speech", "sub_voice_list",
-                    "sub_presets", "category_data",
-                    // Neural voices need more memory and CPU than a watch
-                    // should spend on a screen reader voice.
-                    PiperSettings.KEY_SCREEN}) {
-                screen.removePreferenceRecursively(key);
-            }
-            // Categories left empty by the removals must not stay as heading stops.
-            hideEmptyCategories(screen);
+            removePhoneRows(screen);
         } else {
             if (!BuildConfig.NATURAL_VOICES) { // the lite APK
                 screen.removePreferenceRecursively(PiperSettings.KEY_SCREEN);
             }
             configureSupportedLanguages(context, screen.findPreference(LanguageSettings.PREF_SUPPORTED_LANGUAGES), voices);
 
-            // Generated from VoiceSettings' own limits, so the list cannot
-            // drift from what getRateBoostMultiplier() allows.
-            final int min = VoiceSettings.RATE_BOOST_MULTIPLIER_MIN;
-            final int max = VoiceSettings.RATE_BOOST_MULTIPLIER_MAX;
-            final CharSequence[] boostEntries = new CharSequence[max - min + 2];
-            final CharSequence[] boostValues = new CharSequence[max - min + 2];
-            boostEntries[0] = context.getString(R.string.setting_off);
-            boostValues[0] = VoiceSettings.RATE_BOOST_OFF;
-            for (int m = min; m <= max; m++) {
-                boostEntries[m - min + 1] = m + "\u00d7";
-                boostValues[m - min + 1] = Integer.toString(m);
-            }
-            setEntries(screen, VoiceSettings.PREF_RATE_BOOST_LEVEL, boostEntries, boostValues);
-
-            final CharSequence[] digitEntries = new CharSequence[9];
-            final CharSequence[] digitValues = new CharSequence[9];
-            for (int i = 0; i < 9; i++) {
-                final int n = i + 4;
-                digitEntries[i] = context.getResources().getQuantityString(R.plurals.digits_count, n, n);
-                digitValues[i] = String.valueOf(n);
-            }
-            setEntries(screen, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD, digitEntries, digitValues);
-
-            onClick(screen, KEY_TEST_VOICE, () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_voice_sample), "sample_utterance"));
-            onClick(screen, "action_preview_numbers", () -> SpeechPreview.previewText(context, R.string.test_numbers_title, context.getString(R.string.test_numbers_sample), "sample_numbers"));
-            // One sample per page: the sound page's covers pauses and the
-            // enhancement, the text page's punctuation and reading.
-            onClick(screen, "action_preview_pauses", () -> SpeechPreview.previewText(context, R.string.test_audio_optimizer_title, context.getString(R.string.test_pauses_sample), "sample_pauses"));
-            onClick(screen, "action_preview_reading", () -> SpeechPreview.previewText(context, R.string.test_reading_title,
-                    context.getString(R.string.test_punctuation_sample) + " " + context.getString(R.string.test_reading_sample), "sample_reading"));
-            onClick(screen, "action_preview_mixed_languages", () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_mixed_languages_sample), "sample_mixed_languages"));
-            onClick(screen, "action_preview_routing", () -> SpeechPreview.previewRouting(context));
-            onClick(screen, VoiceSettings.PREF_USER_DICTIONARY, () -> UserDictionaryScreen.show(context));
-            onClick(screen, "action_nvda_defaults", () -> confirmNvdaDefaults(context));
-            onClick(screen, "action_backup", () -> {
-                final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
-                i.putExtra(Intent.EXTRA_TITLE, "espeak_backup.json");
-                startForResult(context, i, TtsSettingsActivity.REQUEST_CODE_EXPORT_BACKUP);
-            });
-            onClick(screen, "action_restore", () -> {
-                final Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                startForResult(context, i, TtsSettingsActivity.REQUEST_CODE_IMPORT_BACKUP);
-            });
-            onClick(screen, "action_export_log", () -> exportLog(context));
+            fillNumberLists(context, screen);
+            configureActions(context, screen, voices, prefs);
             PiperSettings.configure(context, screen, fragment, prefs);
             com.animeshahilya.espeakng.ui.LanguageCards.configure(context, screen, fragment, prefs, voices);
             AppCards.configure(context, screen, fragment, prefs);
             VoicePresets.configure(context, screen, prefs);
-            onClick(screen, "action_import_voice",
-                    () -> pickVoiceFiles(context, TtsSettingsActivity.REQUEST_CODE_IMPORT_VOICE));
         }
         onClick(screen, "action_about", () -> SettingsDialogs.showAboutDialog(context));
         onClick(screen, "action_check_updates",
@@ -417,26 +307,7 @@ public final class SettingsBuilder {
         configureSeekBar(context, screen, engine.WordGap, VoiceSettings.PREF_WORD_GAP, R.string.setting_wordgap);
         configureSeekBar(context, screen, engine.PauseScale, VoiceSettings.PREF_PAUSE_SCALE, R.string.setting_pause_scale);
 
-        // Rows that only matter under another setting are hidden, not
-        // greyed out, while that setting is off: a disabled row is still a
-        // TalkBack stop that reads "disabled" and does nothing.
-        final SwitchSetPreference optParts = screen.findPreference(KEY_OPT_PARTS);
-        if (optParts != null) {
-            optParts.setDefaultOn(VoiceSettings.PREF_OPTIMIZER_GLOTTAL_TILT,
-                    VoiceSettings.PREF_OPTIMIZER_SIBILANT_BYPASS, VoiceSettings.PREF_OPTIMIZER_WARMTH,
-                    VoiceSettings.PREF_OPTIMIZER_PRESENCE, VoiceSettings.PREF_OPTIMIZER_LEVELER,
-                    VoiceSettings.PREF_OPTIMIZER_LIMITER, VoiceSettings.PREF_OPTIMIZER_DECLICKER);
-        }
-        showWhile(screen, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
-                value -> VoiceSettings.AUDIO_PROFILE_CUSTOM.equals(value),
-                prefs.getString(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, VoiceSettings.AUDIO_PROFILE_OFF),
-                fragment, context.getString(R.string.setting_optimizer_modules_shown));
-        showWhile(screen, VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
-                value -> VoiceSettings.DIGIT_GROUP_TRIPLE.equals(value)
-                        || VoiceSettings.DIGIT_GROUP_TRIPLE_PAUSE.equals(value),
-                prefs.getString(VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.DIGIT_GROUP_OFF),
-                fragment, context.getString(R.string.setting_digit_threshold_shown));
-
+        showDependentRows(context, screen, fragment, prefs);
         if (!prefs.getBoolean(VoiceSettings.PREF_SHOW_ADVANCED, false)) {
             hideAdvanced(screen);
         }
@@ -469,25 +340,160 @@ public final class SettingsBuilder {
             screen.addPreference(note);
         } else {
             configureSleepTimer(context, screen, prefs);
-            onClick(screen, "action_favorite_voices", () ->
-                    FavoriteVoicesDialogFragment.show(context, voices));
-            onClick(screen, "action_save_profile", () -> {
-                final Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
-                i.putExtra(Intent.EXTRA_TITLE, "espeak_voice_profile.json");
-                startForResult(context, i, TtsSettingsActivity.REQUEST_CODE_EXPORT_PROFILE);
-            });
-            onClick(screen, "action_load_profile", () -> {
-                final Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("application/json");
-                startForResult(context, i, TtsSettingsActivity.REQUEST_CODE_IMPORT_PROFILE);
-            });
-            onClick(screen, "action_recent_speech", () -> openRecentSpeech(context, prefs));
             refreshFavoritesSummary(screen, prefs);
         }
         return screen;
+    }
+
+    /**
+     * These lists show their stored value. Seed it from the legacy
+     * booleans VoiceSettings still reads, or attaching the list would
+     * persist its default over the mode actually in use.
+     */
+    private static void seedLists(SharedPreferences prefs, VoiceSettings settings) {
+        final SharedPreferences.Editor seed = prefs.edit();
+        // Merged settings: seeded from the old toggles they replace. Phonetic
+        // letters first, since it reads a stored "phonetic" reading mode.
+        if (!prefs.contains(VoiceSettings.PREF_PHONETIC_LETTERS)) {
+            seed.putString(VoiceSettings.PREF_PHONETIC_LETTERS, settings.getPhoneticLetters());
+        }
+        if (!prefs.contains(VoiceSettings.PREF_RATE_BOOST_LEVEL)) {
+            seed.putString(VoiceSettings.PREF_RATE_BOOST_LEVEL, settings.getRateBoostLevel());
+        }
+        if (!prefs.contains(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL)) {
+            seed.putString(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, settings.getAudioOptimizerLevel());
+        }
+        if ("phonetic".equals(prefs.getString(VoiceSettings.PREF_READING_MODE, null))
+                || !prefs.contains(VoiceSettings.PREF_READING_MODE)) {
+            seed.putString(VoiceSettings.PREF_READING_MODE, settings.getReadingMode());
+        }
+        if (!prefs.contains(VoiceSettings.PREF_INDIAN_NUMBERING_VOICES)) {
+            seed.putString(VoiceSettings.PREF_INDIAN_NUMBERING_VOICES, settings.getIndianNumberingVoices());
+        }
+        if (!prefs.contains(VoiceSettings.PREF_DIGIT_GROUPING)) {
+            seed.putString(VoiceSettings.PREF_DIGIT_GROUPING, settings.getDigitGroupingMode());
+        }
+        seed.apply();
+    }
+
+    /**
+     * The Indian-language rows only affect Indian voices: hidden unless
+     * one is among the selected languages (all selected = shown).
+     */
+    private static void showIndianLanguages(PreferenceScreen screen, SharedPreferences prefs, List<Voice> voices) {
+        final Preference category = screen.findPreference("category_indian_languages");
+        if (category == null) {
+            return;
+        }
+        final java.util.Set<String> selected = LanguageSettings.getSelectedLanguages(prefs);
+        boolean shown = selected == null;
+        for (int i = 0; !shown && i < voices.size(); i++) {
+            shown = selected.contains(voices.get(i).toString())
+                    && TextPreprocessor.isIndianLanguage(TextPreprocessor.languageTag(voices.get(i)));
+        }
+        category.setVisible(shown);
+    }
+
+    /** What a watch has no room, memory or input for. */
+    private static void removePhoneRows(PreferenceScreen screen) {
+        for (String key : new String[] {
+                LanguageSettings.PREF_SUPPORTED_LANGUAGES, KEY_TEST_VOICE,
+                "action_preview_numbers", "action_preview_pauses",
+                "action_preview_reading",
+                "action_preview_mixed_languages", "action_preview_routing",
+                VoiceSettings.PREF_RATE_BOOST_LEVEL,
+                VoiceSettings.PREF_USER_DICTIONARY, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
+                VoiceSettings.PREF_PHONETIC_LETTERS, VoiceSettings.PREF_SPOKEN_DIACRITICS,
+                VoiceSettings.PREF_EMOJI_PROCESSING,
+                "action_favorite_voices", VoiceSettings.PREF_SLEEP_TIMER,
+                "action_save_profile", "action_load_profile",
+                "category_app_cards", "action_recent_speech", "sub_voice_list",
+                "sub_presets", "category_data",
+                // Neural voices need more memory and CPU than a watch
+                // should spend on a screen reader voice.
+                PiperSettings.KEY_SCREEN}) {
+            screen.removePreferenceRecursively(key);
+        }
+        // Categories left empty by the removals must not stay as heading stops.
+        hideEmptyCategories(screen);
+    }
+
+    private static void fillNumberLists(Context context, PreferenceScreen screen) {
+        // Generated from VoiceSettings' own limits, so the list cannot
+        // drift from what getRateBoostMultiplier() allows.
+        final int min = VoiceSettings.RATE_BOOST_MULTIPLIER_MIN;
+        final int max = VoiceSettings.RATE_BOOST_MULTIPLIER_MAX;
+        final CharSequence[] boostEntries = new CharSequence[max - min + 2];
+        final CharSequence[] boostValues = new CharSequence[max - min + 2];
+        boostEntries[0] = context.getString(R.string.setting_off);
+        boostValues[0] = VoiceSettings.RATE_BOOST_OFF;
+        for (int m = min; m <= max; m++) {
+            boostEntries[m - min + 1] = m + "\u00d7";
+            boostValues[m - min + 1] = Integer.toString(m);
+        }
+        setEntries(screen, VoiceSettings.PREF_RATE_BOOST_LEVEL, boostEntries, boostValues);
+
+        final CharSequence[] digitEntries = new CharSequence[9];
+        final CharSequence[] digitValues = new CharSequence[9];
+        for (int i = 0; i < 9; i++) {
+            final int n = i + 4;
+            digitEntries[i] = context.getResources().getQuantityString(R.plurals.digits_count, n, n);
+            digitValues[i] = String.valueOf(n);
+        }
+        setEntries(screen, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD, digitEntries, digitValues);
+    }
+
+    /** The phone's action rows (res/xml/preferences.xml, "action_..."). */
+    private static void configureActions(Context context, PreferenceScreen screen, List<Voice> voices,
+                                         SharedPreferences prefs) {
+        onClick(screen, KEY_TEST_VOICE, () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_voice_sample), "sample_utterance"));
+        onClick(screen, "action_preview_numbers", () -> SpeechPreview.previewText(context, R.string.test_numbers_title, context.getString(R.string.test_numbers_sample), "sample_numbers"));
+        // One sample per page: the sound page's covers pauses and the
+        // enhancement, the text page's punctuation and reading.
+        onClick(screen, "action_preview_pauses", () -> SpeechPreview.previewText(context, R.string.test_audio_optimizer_title, context.getString(R.string.test_pauses_sample), "sample_pauses"));
+        onClick(screen, "action_preview_reading", () -> SpeechPreview.previewText(context, R.string.test_reading_title,
+                context.getString(R.string.test_punctuation_sample) + " " + context.getString(R.string.test_reading_sample), "sample_reading"));
+        onClick(screen, "action_preview_mixed_languages", () -> SpeechPreview.speakPreview(context, context.getString(R.string.test_mixed_languages_sample), "sample_mixed_languages"));
+        onClick(screen, "action_preview_routing", () -> SpeechPreview.previewRouting(context));
+        onClick(screen, VoiceSettings.PREF_USER_DICTIONARY, () -> UserDictionaryScreen.show(context));
+        onClick(screen, "action_nvda_defaults", () -> confirmNvdaDefaults(context));
+        onClick(screen, "action_backup", () -> createFile(context, "application/json", "espeak_backup.json",
+                TtsSettingsActivity.REQUEST_CODE_EXPORT_BACKUP));
+        onClick(screen, "action_restore", () -> openFile(context, "*/*", TtsSettingsActivity.REQUEST_CODE_IMPORT_BACKUP));
+        onClick(screen, "action_export_log", () -> exportLog(context));
+        onClick(screen, "action_import_voice",
+                () -> pickVoiceFiles(context, TtsSettingsActivity.REQUEST_CODE_IMPORT_VOICE));
+        onClick(screen, "action_favorite_voices", () ->
+                FavoriteVoicesDialogFragment.show(context, voices));
+        onClick(screen, "action_save_profile", () -> createFile(context, "application/json", "espeak_voice_profile.json",
+                TtsSettingsActivity.REQUEST_CODE_EXPORT_PROFILE));
+        onClick(screen, "action_load_profile", () -> openFile(context, "application/json", TtsSettingsActivity.REQUEST_CODE_IMPORT_PROFILE));
+        onClick(screen, "action_recent_speech", () -> openRecentSpeech(context, prefs));
+    }
+
+    /**
+     * Rows that only matter under another setting are hidden, not
+     * greyed out, while that setting is off: a disabled row is still a
+     * TalkBack stop that reads "disabled" and does nothing.
+     */
+    private static void showDependentRows(Context context, PreferenceScreen screen, SettingsFragment fragment,
+                                          SharedPreferences prefs) {
+        final SwitchSetPreference optParts = screen.findPreference(KEY_OPT_PARTS);
+        if (optParts != null) {
+            optParts.setDefaultOn(VoiceSettings.PREF_OPTIMIZER_GLOTTAL_TILT,
+                    VoiceSettings.PREF_OPTIMIZER_SIBILANT_BYPASS, VoiceSettings.PREF_OPTIMIZER_WARMTH,
+                    VoiceSettings.PREF_OPTIMIZER_PRESENCE, VoiceSettings.PREF_OPTIMIZER_LEVELER,
+                    VoiceSettings.PREF_OPTIMIZER_LIMITER, VoiceSettings.PREF_OPTIMIZER_DECLICKER);
+        }
+        showWhile(screen, VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, KEY_OPT_PARTS,
+                value -> VoiceSettings.AUDIO_PROFILE_CUSTOM.equals(value),
+                prefs.getString(VoiceSettings.PREF_AUDIO_OPTIMIZER_LEVEL, VoiceSettings.AUDIO_PROFILE_OFF),
+                fragment, context.getString(R.string.setting_optimizer_modules_shown));
+        showWhile(screen, VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.PREF_DIGIT_GROUP_THRESHOLD,
+                value -> VoiceSettings.DIGIT_GROUP_TRIPLE.equals(value)
+                        || VoiceSettings.DIGIT_GROUP_TRIPLE_PAUSE.equals(value),
+                prefs.getString(VoiceSettings.PREF_DIGIT_GROUPING, VoiceSettings.DIGIT_GROUP_OFF),
+                fragment, context.getString(R.string.setting_digit_threshold_shown));
     }
 
     /**
@@ -751,6 +757,21 @@ public final class SettingsBuilder {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(context, R.string.no_file_picker, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Asks where to save a file; the answer reaches the activity under {@code requestCode}. */
+    static void createFile(Context context, String type, String name, int requestCode) {
+        startForResult(context, new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type)
+                .putExtra(Intent.EXTRA_TITLE, name), requestCode);
+    }
+
+    /** Asks for a file to read; the answer reaches the activity under {@code requestCode}. */
+    static void openFile(Context context, String type, int requestCode) {
+        startForResult(context, new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type), requestCode);
     }
 
     /** Several files at once: a natural voice's model with its settings file, or a set of variants. */

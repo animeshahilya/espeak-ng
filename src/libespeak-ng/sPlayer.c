@@ -6,7 +6,7 @@
 extern unsigned char *out_ptr;
 extern unsigned char *out_end;
 
-static speechPlayer_handle_t speechPlayerHandle=NULL;
+static speechPlayer_t *speechPlayerHandle=NULL;
 static const unsigned int minFadeLength=110;
 
 static int MIN(int a, int b) { return((a) < (b) ? a : b); }
@@ -134,21 +134,21 @@ int Wavegen_KlattSP(WGEN_DATA *wdata, voice_t *wvoice, int length, int resume, f
 			spFrame2.outputGain/=5;
 		}
 		int mainLength=length;
-		speechPlayer_queueFrame(speechPlayerHandle,&spFrame1,minFadeLength,minFadeLength,-1,false);
+		speechPlayer_queueFrame(speechPlayerHandle,&spFrame1,minFadeLength,minFadeLength);
 		mainLength-=minFadeLength;
 		bool fadeOut=!isKlattFrameFollowing();
 		if(fadeOut) {
 			mainLength-=minFadeLength;
 		}
 		if(mainLength>=1) {
-			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,mainLength,mainLength,-1,false);
+			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,mainLength,mainLength);
 		}
 		if(fadeOut) {
 			spFrame2.voicePitch=spFrame2.endVoicePitch;
 			spFrame2.preFormantGain=0;
-			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,minFadeLength/2,minFadeLength/2,-1,false);
+			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,minFadeLength/2,minFadeLength/2);
 			spFrame2.outputGain=0;
-			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,minFadeLength/2,minFadeLength/2,-1,false);
+			speechPlayer_queueFrame(speechPlayerHandle,&spFrame2,minFadeLength/2,minFadeLength/2);
 		}
 	}
 	unsigned int maxLength=(out_end-out_ptr)/sizeof(sample);

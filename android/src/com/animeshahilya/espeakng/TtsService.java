@@ -29,7 +29,6 @@ import com.animeshahilya.espeakng.tts.RequestSettings;
 import com.animeshahilya.espeakng.text.AsciiUtils;
 import com.animeshahilya.espeakng.tts.RunPlan;
 import com.animeshahilya.espeakng.ui.AppCards;
-import com.animeshahilya.espeakng.tts.AudioOptimizer;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.tts.DownloadVoiceData;
 import com.animeshahilya.espeakng.text.Earcons;
@@ -46,6 +45,7 @@ import com.animeshahilya.espeakng.piper.PiperModel;
 import com.animeshahilya.espeakng.tts.PiperVoiceEngine;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.ui.RecentSpeech;
+import com.animeshahilya.espeakng.text.ReadIn;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
 import com.animeshahilya.espeakng.text.TextOffsetMap;
 import com.animeshahilya.espeakng.text.TextPreprocessor;
@@ -86,7 +86,7 @@ import java.util.Map;
 import java.util.Set;
 import java.lang.Character.UnicodeScript;
 import java.util.concurrent.atomic.AtomicBoolean;
-import com.animeshahilya.espeakng.EspeakApp;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Implements the eSpeak engine as a {@link TextToSpeechService}.
@@ -111,7 +111,7 @@ public class TtsService extends TextToSpeechService {
     private volatile SpeechSynthesis mEngine;
     /**
      * Serializes synthesis requests with each other (the per-request fields
-     * below - mCallback, mCurrentDispatcher, mAudioOptimizer, chunk counters -
+     * below - mCallback, mCurrentDispatcher, chunk counters -
      * belong to exactly one request at a time), and nothing else. It is
      * deliberately NOT the service monitor: the voices-reload path used to
      * take {@code synchronized(TtsService.this)} around seconds of re-init,
@@ -121,15 +121,8 @@ public class TtsService extends TextToSpeechService {
      */
     private final Object mSynthLock = new Object();
     private SynthesisCallback mCallback;
-    /**
-     * Post-synthesis tone shaping for the current request only - null when the setting is off,
-     * or freshly constructed per {@link #onSynthesizeText} call otherwise (never reused across
-     * requests: it carries per-utterance filter/leveler state that must not leak into the next
-     * one). Read from {@link #mSynthCallback}'s onSynthDataReady on the same thread that set it.
-     */
-    private AudioOptimizer mAudioOptimizer;
     private final AtomicBoolean mCallbackDone = new AtomicBoolean(false);
-    private final java.util.concurrent.atomic.AtomicInteger mSegmentsRemaining = new java.util.concurrent.atomic.AtomicInteger(1);
+    private final AtomicInteger mSegmentsRemaining = new AtomicInteger(1);
     private final AtomicBoolean mIsStopped = new AtomicBoolean(false);
 
     /** Active audio and word boundary dispatcher for the ongoing synthesis. */
@@ -142,13 +135,9 @@ public class TtsService extends TextToSpeechService {
     /** Central registry for pluggable voice synthesis engines (eSpeak NG, Piper, etc.). */
     private final VoiceEngineRegistry mEngineRegistry = VoiceEngineRegistry.getInstance();
     /** TtsService instances alive in this process (see onDestroy). */
-    private static final java.util.concurrent.atomic.AtomicInteger sLiveServices =
-            new java.util.concurrent.atomic.AtomicInteger();
+    private static final AtomicInteger sLiveServices = new AtomicInteger();
     private EspeakVoiceEngine mEspeakVoiceEngine;
     private PiperVoiceEngine mPiperVoiceEngine;
-
-    /** Length of the original text passed by the caller for boundary clamping. */
-    private int mOriginalTextLength;
 
     /**
      * Piper neural voices (see PiperEngine). Process-wide, like the native
@@ -316,11 +305,6 @@ public class TtsService extends TextToSpeechService {
 
     /** Shared natural-load wait deadline for the request being synthesized. */
     private long mNaturalWaitDeadlineNanos;
-
-    /** Pitch multiplier for a capital letter read by a natural voice this request. */
-    private float mCapitalsPitchBoost = 1f;
-    /** Whether a capital letter read by a natural voice beeps first this request. */
-    private boolean mCapitalsBeep;
 
     /** Bound on {@link #mFindVoiceCache}: its keys come from callers. */
     private static final int FIND_VOICE_CACHE_MAX = 256;
@@ -1178,34 +1162,6 @@ public class TtsService extends TextToSpeechService {
         }
     }
 
-    /** Builds the request's audio dispatcher and publishes it for the synth callbacks. */
-    private TtsAudioDispatcher newDispatcher(SynthesisCallback callback, AudioOptimizer optimizer,
-                                             TextOffsetMap offsetMap, String text, int textOffset) {
-        final TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(
-                TtsAudioDispatcher.fromSynthesisCallback(callback),
-                optimizer,
-                offsetMap,
-                text,
-                textOffset,
-                mOriginalTextLength,
-                mIsStopped,
-                mCallbackDone,
-                () -> mEngineRegistry.stopAll()
-        );
-        mCurrentDispatcher = dispatcher;
-        return dispatcher;
-    }
-
-    /**
-     * Shared request tail: release any render-ahead piece, note used natural
-     * voices and signal completion.
-     */
-    private void finishUnits(SharedPreferences prefs, List<String> used, NaturalAhead ahead) {
-        ahead.discard(); // stopped with the next natural piece still rendering
-        PiperVoiceStore.noteUsed(prefs, used);
-        finishRequest();
-    }
-
     @Override
     protected void onSynthesizeText(SynthesisRequest request, SynthesisCallback callback) {
         try {
@@ -1236,8 +1192,6 @@ public class TtsService extends TextToSpeechService {
         // clearing the flag later used to erase it - the whole first chunk
         // then rendered before the next item could speak.
         mIsStopped.set(false);
-        mCapitalsPitchBoost = 1f;
-        mCapitalsBeep = false;
         mNaturalWaitDeadlineNanos = System.nanoTime() + NATURAL_WAIT_MS * 1_000_000L;
         // This request has reported nothing yet, and no earlier request's
         // dispatcher may answer for it: before, an early error (no voice, no
@@ -1260,7 +1214,7 @@ public class TtsService extends TextToSpeechService {
             return;
         }
 
-        String text = getRequestString(request);
+        final String text = getRequestString(request);
         if (text == null) {
             reportError(callback, TextToSpeech.ERROR_INVALID_REQUEST);
             return;
@@ -1270,11 +1224,7 @@ public class TtsService extends TextToSpeechService {
         // thread while a synthesis is in flight; a null read here used to NPE
         // instead of reporting an error.
         final SpeechSynthesis engine = mEngine;
-        if (engine == null) {
-            reportError(callback, TextToSpeech.ERROR_SERVICE);
-            return;
-        }
-        if (engine.getSampleRate() <= 0) {
+        if (engine == null || engine.getSampleRate() <= 0) {
             reportError(callback, TextToSpeech.ERROR_SERVICE);
             return;
         }
@@ -1292,174 +1242,24 @@ public class TtsService extends TextToSpeechService {
             return;
         }
 
-        mOriginalTextLength = text.length();
-
         if (DEBUG) {
             Log.i(TAG, "Received synthesis request: {language=\"" + voice.name + "\"}");
-
             RequestSettings.logSynthesisParams(request.getParams());
         }
 
-        int textOffset = 0;
-        if (text.startsWith("<?xml"))
-        {
-            // eSpeak does not recognise/skip "<?...?>" preprocessing tags,
-            // so need to remove these before passing to synthesize. A
-            // declaration missing its "?>" is left alone rather than having its
-            // first character eaten by a -1 index.
-            final int terminator = text.indexOf("?>");
-            if (terminator >= 0)
-            {
-                final int declarationEnd = terminator + 2;
-                // Track what was dropped from the front, so that word boundaries can
-                // be reported against the text the caller actually passed in. This
-                // mirrors what String.trim() strips (anything <= ' ').
-                textOffset = declarationEnd;
-                while (textOffset < text.length() && text.charAt(textOffset) <= ' ') {
-                    textOffset++;
-                }
-                text = text.substring(declarationEnd).trim();
-            }
-        }
-
-        // Tolerant: one setting stored with the wrong type must not silence speech.
-        final SharedPreferences prefs = TolerantPreferences.of(mPreferences != null
-                ? mPreferences
-                : EspeakApp.prefs(mStorageContext));
-        final VoiceSettings settings = new VoiceSettings(prefs, engine);
-
-        // Speech by app: the calling app's card, if it has one. This app's
-        // own requests (previews, Recent speech) have no caller, so they
-        // keep the main settings and are never kept as recent speech.
-        final String caller = AppCards.callerPackage(this, request.getCallerUid());
-
-        // Sleep timer, once its time has come: reading apps stop, the screen
-        // reader never does (it used to mute everything, TalkBack included,
-        // leaving a blind user no speech to turn it off with). An error, not
-        // silent success: an empty utterance completes at once, so a book
-        // reader would race through its pages instead of stopping on one.
-        if (caller != null && VoiceSettings.isSleepStopped(prefs) && !AppCards.isScreenReader(this, caller)) {
+        final Job job = new Job(request, callback, engine, voice, text);
+        if (!admitCaller(job)) {
             reportError(callback, TextToSpeech.ERROR_SERVICE);
             return;
         }
-
-        settings.setCaller(caller);
-        if (caller != null) {
-            AppCards.noteCaller(prefs, caller);
-            RecentSpeech.record(prefs, text);
-        }
-
-        // Languages the user chose for words in other scripts (Settings ->
-        // Mixed languages). None chosen leaves eSpeak's own switching.
-        final Map<String, String> scriptLanguages = ScriptLanguages.chosen(prefs);
-        engine.setScriptLanguages(scriptLanguages);
-        // Read here, not only on the natural-voice path: the text steps
-        // (emoji names) and the eSpeak path split by language too, and saw
-        // whatever the last natural-voice request had set.
-        LatinLanguageDetector.setEnabled(VoiceSettings.isDetectLatinLanguages(prefs));
-
-        // Detect SSML before normalizing. Real markup is ASCII, which NFKC
-        // leaves untouched, but normalization can turn lookalikes such as a
-        // fullwidth "＜ｓｐｅａｋ" into "<speak", and plain text must not
-        // switch into SSML parsing because of that.
-        final boolean isSsml = text.startsWith("<speak");
-
-        // Accumulated map from the text as of each step back to the text the
-        // caller supplied, so word-boundary offsets survive every step below
-        // that can change the text's length. See TextOffsetMap.
-        TextOffsetMap offsetMap = null;
-
-        final PiperVoiceStore.Installed natural = isSsml ? null
-                : PiperVoiceStore.resolve(mStorageContext, prefs, voice);
-        final boolean naturalOnly = PiperVoiceStore.naturalOnly(mStorageContext, prefs);
-        if (naturalOnly && natural != null) {
-            mNaturalWaitDeadlineNanos += (NATURAL_ONLY_WAIT_MS - NATURAL_WAIT_MS) * 1_000_000L;
-            mPiper.preload(natural.key, natural.model(), natural.config);
-        }
-        final String originalText = text;
-        TextPreprocessor.Result prep = TextPreprocessor.process(
-                text, voice, settings, isSsml, offsetMap, mStorageContext, natural != null);
-        text = prep.text;
-        offsetMap = prep.offsetMap;
-        final boolean isSingleCharacterUtterance = prep.isSingleCharacterUtterance;
-
-        // Who reads each part (RunPlan): natural voices where the user chose
-        // one and it is in memory, eSpeak for the rest. SSML stays with
-        // eSpeak (Piper has no markup support), and so, by default, do single
-        // characters: character navigation is where a screen reader user
-        // notices latency most.
-        final boolean singleCapital = isSingleCharacterUtterance
-                && isSingleUpperLetter(originalText);
-        // "Say capital" on a natural voice of another language: the natural
-        // path could only prefix the English word, read with that voice's
-        // phonemes. eSpeak says "capital" in the voice's own language (as
-        // without natural voices), so it reads such a letter.
-        final boolean espeakSaysCapital = !naturalOnly && singleCapital && natural != null
-                && settings.getCapitals() == 2 && !"eng".equals(natural.languageKey());
-        final boolean espeakOnly = isSsml || !PiperVoiceStore.isEnabled(prefs) || voice.isScriptVariant()
-                || (!naturalOnly && settings.isAppEspeakOnly())
-                || (!naturalOnly && isSingleCharacterUtterance && PiperVoiceStore.espeakForCharacters(prefs))
-                || espeakSaysCapital;
-        // Language detection also works with eSpeak alone: "Detect the
-        // language of each sentence" (Arabic, Cyrillic, Bengali, Devanagari
-        // script) and "Recognise European languages" split the text and each
-        // part is read by its language's eSpeak voice. Before 2026-10-29 the
-        // European one did nothing without natural voices.
-        final boolean detectOnly = espeakOnly && !isSsml && !voice.isScriptVariant()
-                && !isSingleCharacterUtterance
-                && ((VoiceSettings.isDetectScriptLanguages(prefs) && hasDetectableScript(text))
-                        || (VoiceSettings.isDetectLatinLanguages(prefs) && hasLatinLetter(text)));
-        // Capitals on a natural voice, character navigation: eSpeak's native
-        // Capitals parameter (pitch raise / beep / "capital") only exists in
-        // its wavegen, which the natural path never runs - a capital read by
-        // a natural voice sounded exactly like a lowercase one. Mode >= 3
-        // raises pitch there (3 = eSpeak's default raise of 20); here it
-        // shifts the natural pitch by as many 1/100 octaves. Mode 1 beeps, mode 2
-        // says the word (prefixed below, once the voice is actually loaded;
-        // English voices only - other languages went to eSpeak above).
-        // Running text (scope = all) keeps eSpeak's per-word treatment only.
-        final int capitalsMode = singleCapital && !espeakOnly ? settings.getCapitals() : 0;
-        if (capitalsMode >= 3) {
-            // eSpeak's own rule (translate.c): 3 means a raise of 20, larger
-            // values are the raise itself, in pitch-setting points; on a
-            // natural voice a point is the same 1/100 octave step
-            // RequestSettings.naturalPitch uses.
-            final int raise = capitalsMode == 3 ? 20 : capitalsMode;
-            mCapitalsPitchBoost = (float) Math.pow(2.0, raise / 100.0);
-        } else if (capitalsMode == 1) {
-            mCapitalsBeep = true;
-        } else if (capitalsMode == 2 && natural != null) {
-            if (mPiper.getLoaded(natural.key) == null && mPiper.isLoading(natural.key)) {
-                final long remainingMs =
-                        (mNaturalWaitDeadlineNanos - System.nanoTime()) / 1_000_000L;
-                if (remainingMs > 0) {
-                    mPiper.awaitLoaded(natural.key, remainingMs, mIsStopped::get);
-                }
-            }
-            if (mPiper.getLoaded(natural.key) != null) {
-                text = "capital " + text;
-                if (offsetMap != null) {
-                    offsetMap = offsetMap.prependBoundary(8);
-                }
-            }
-        }
-        final List<SynthUnit> units = espeakOnly && !detectOnly ? buildUnits(text, voice, isSsml)
-                : planUnits(buildUnits(text, voice, false), voice, detectOnly ? null : natural, prefs, settings,
-                        scriptLanguages, detectOnly);
-        final Bundle requestParams = request.getParams();
-        if (requestParams != null && requestParams.getBoolean(PARAM_SHOW_PLAN)) {
-            recordPlan(units);
-        }
-        engine.Options.setValue((settings.isSmoothHarmonicsEnabled() ? 1 : 0)
-                | (settings.isBetterPronunciationEnabled() ? 2 : 0));
-        if (natural != null && !espeakOnly) {
+        final PiperVoiceStore.Installed natural = planJob(job);
+        if (natural != null) {
             final PiperModel model = mPiper.getLoaded(natural.key);
             // All of it natural: the request's own voice speaks, at its rate.
             // Otherwise the eSpeak path below reads the rest and hands the
             // natural parts to their voices (resampled to eSpeak's rate).
-            if (model != null && allNatural(units)) {
-                synthesizeNatural(request, callback, engine, settings, prefs, voice, model, units, text,
-                        offsetMap, textOffset, isSingleCharacterUtterance);
+            if (model != null && allNatural(job.units)) {
+                synthesizeNatural(job, model);
                 return;
             }
             // Not loaded yet: eSpeak speaks this one while it loads.
@@ -1467,190 +1267,292 @@ public class TtsService extends TextToSpeechService {
                 mPiper.preload(natural.key, natural.model(), natural.config);
             }
         }
+        synthesizeWithEspeak(job);
+    }
 
-        mCallback = callback;
-        mCallbackDone.set(false);
-        int sampleRate = engine.getSampleRate();
-        if (sampleRate <= 0) {
-            reportError(callback, TextToSpeech.ERROR_SERVICE);
-            return;
-        }
-        int startStatus = mCallback.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, engine.getChannelCount());
-        if (startStatus != TextToSpeech.SUCCESS) {
-            mCallback = null;
-            reportError(callback, TextToSpeech.ERROR_SERVICE);
-            return;
-        }
-        mAudioOptimizer = settings.createAudioOptimizer(sampleRate, RequestSettings.effectiveRate(settings, request), isSingleCharacterUtterance);
-        final TtsAudioDispatcher dispatcher =
-                newDispatcher(callback, mAudioOptimizer, offsetMap, text, textOffset);
-        // Parsed once: getVoiceVariant() re-reads SharedPreferences and
-        // re-splits the stored string, and it was previously called at every
-        // setVoice() site below (up to 3x per request, more when chunked).
-        final VoiceVariant voiceVariant = settings.getVoiceVariant();
-        engine.setVoice(voice, voiceVariant);
+    /** One request being spoken: what was asked, the settings it speaks with, and its text as prepared so far. */
+    private final class Job {
+        final SynthesisRequest request;
+        final SynthesisCallback callback;
+        final SpeechSynthesis engine;
+        final Voice voice;
+        final SharedPreferences prefs;
+        final VoiceSettings settings;
 
-        final int pitch = RequestSettings.effectivePitch(settings, request);
+        /** Length of the caller's text, for boundary clamping. */
+        final int originalLength;
+        /** What was dropped from the caller's text before {@link #offsetMap} applies. */
+        final int textOffset;
+        final boolean isSsml;
 
-        // Optional accessibility aid (espeak-ng community issue #1658): widen
-        // the pitch rise on questions/exclamations for hard-of-hearing
-        // listeners. Boosts PitchRange (inflection magnitude) rather than
-        // Pitch (which would shift the whole register) - this amplifies
-        // whatever rise the engine's own intonation model already produces
-        // for the sentence instead of adding a separate mechanism. Scoped
-        // per full utterance, same as Capitals-pitch below: a screen reader
-        // normally calls onSynthesizeText once per sentence already, so a
-        // mixed multi-sentence request only sees this if it ends in ?/!.
-        int pitchRange = settings.getPitchRange();
-        final String intonationStyle = settings.getIntonationStyle();
-        if (VoiceSettings.INTONATION_FLAT.equals(intonationStyle)) {
-            pitchRange = Math.min(15, pitchRange / 3);
-            engine.Intonation.setValue(3);
-        } else if (VoiceSettings.INTONATION_EXPRESSIVE.equals(intonationStyle)) {
-            int maxRange = engine.PitchRange.getMaxValue();
-            pitchRange = Math.min(maxRange, pitchRange + Math.max(5, pitchRange / 4));
-            engine.Intonation.setValue(1);
-        } else {
-            engine.Intonation.setValue(0);
-        }
-        if (!isSsml && settings.isEmphasizeQuestionsEnabled() && TextPreprocessor.endsWithQuestionOrExclamation(text)) {
-            int max = engine.PitchRange.getMaxValue();
-            pitchRange = Math.min(max, pitchRange + Math.max(1, pitchRange / 5));
-        }
-        engine.PitchRange.setValue(pitchRange);
+        String text;
+        /**
+         * Accumulated map from {@link #text} back to the text the caller
+         * supplied, so word-boundary offsets survive every step that changes
+         * its length (see TextOffsetMap); null: unchanged.
+         */
+        TextOffsetMap offsetMap;
+        boolean singleCharacter;
+        List<SynthUnit> units;
 
-        final int targetVolume = RequestSettings.effectiveVolume(settings, request);
-        final int rate = RequestSettings.effectiveRate(settings, request);
-        RequestSettings.setProsody(engine, prefs, PiperVoiceStore.languageKey(voice.locale), rate, pitch, targetVolume,
-                settings.isRateBoostEnabled());
+        /** For a capital letter read by a natural voice: its pitch multiplier, and whether it beeps first. */
+        float capitalsPitchBoost = 1f;
+        boolean capitalsBeep;
 
-        if (isSsml) {
-            engine.Punctuation.setValue(settings.getPunctuationLevel());
-            engine.setPunctuationCharacters(settings.getPunctuationCharacters());
-        } else {
-            // NVDA architecture: the Java layer (NvdaSymbolProcessor, driven
-            // by the same preset) owns symbol pronunciation, so the engine
-            // must stay silent on punctuation or every symbol would announce
-            // twice. Code-reading mode needs no engine override either: the
-            // Java pass simply runs at ALL.
-            engine.Punctuation.setValue(SpeechSynthesis.PUNCT_NONE);
-            engine.setPunctuationCharacters(null);
-        }
-        // Announcing capitalization: character navigation only by default, or all reading if enabled.
-        boolean applyCapitals = isSingleCharacterUtterance || settings.isCapitalsScopeAll();
-        engine.Capitals.setValue(applyCapitals ? settings.getCapitals() : 0);
-        engine.WordGap.setValue(settings.getWordGap());
-        engine.PauseScale.setValue(settings.getPauseScale());
-
-        // No setVoice() for the units: the call at the top of setup already
-        // applied this exact voice+variant (SpeechSynthesis memoizes it),
-        // and re-applying cost a full native dictionary reload per call.
+        /** Set by {@link #start}. */
+        TtsAudioDispatcher dispatcher;
+        int sampleRate;
+        int channels;
+        int rate;
+        int pitch;
+        int volume;
+        /** Natural voices this request spoke with. */
         final List<String> naturalUsed = new ArrayList<>();
-        final PiperEngine.Params naturalParams = RequestSettings.naturalParams(settings, request, prefs);
-        if (mCapitalsPitchBoost != 1f) {
-            naturalParams.pitch = Math.max(0.5f, Math.min(2.0f,
-                    naturalParams.pitch * mCapitalsPitchBoost));
-        }
-        final NaturalAhead ahead = new NaturalAhead(naturalPhonemizer(engine, voice),
-                naturalParams, settings, request, prefs, naturalUsed);
 
+        Job(SynthesisRequest request, SynthesisCallback callback, SpeechSynthesis engine, Voice voice, String text) {
+            this.request = request;
+            this.callback = callback;
+            this.engine = engine;
+            this.voice = voice;
+            // Tolerant: one setting stored with the wrong type must not silence speech.
+            prefs = TolerantPreferences.of(mPreferences != null ? mPreferences : EspeakApp.prefs(mStorageContext));
+            settings = new VoiceSettings(prefs, engine);
+            originalLength = text.length();
+            textOffset = afterXmlDeclaration(text);
+            this.text = textOffset > 0 ? text.substring(textOffset).trim() : text;
+            // Before normalizing. Real markup is ASCII, which NFKC leaves
+            // untouched, but normalization can turn lookalikes such as a
+            // fullwidth "＜ｓｐｅａｋ" into "<speak", and plain text must not
+            // switch into SSML parsing because of that.
+            isSsml = this.text.startsWith("<speak");
+        }
+
+        PiperEngine.Params naturalParams() {
+            final PiperEngine.Params params = RequestSettings.naturalParams(settings, request, prefs);
+            if (capitalsPitchBoost != 1f) {
+                params.pitch = Math.max(0.5f, Math.min(2.0f, params.pitch * capitalsPitchBoost));
+            }
+            return params;
+        }
+
+        /** Opens the caller's audio and publishes the dispatcher for the synth callbacks; false: refused, and reported. */
+        boolean start(int sampleRate, int channels) {
+            mCallback = callback;
+            mCallbackDone.set(false);
+            if (callback.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, channels) != TextToSpeech.SUCCESS) {
+                mCallback = null;
+                reportError(callback, TextToSpeech.ERROR_SERVICE);
+                return false;
+            }
+            this.sampleRate = sampleRate;
+            this.channels = channels;
+            rate = RequestSettings.effectiveRate(settings, request);
+            pitch = RequestSettings.effectivePitch(settings, request);
+            volume = RequestSettings.effectiveVolume(settings, request);
+            dispatcher = new TtsAudioDispatcher(
+                    TtsAudioDispatcher.fromSynthesisCallback(callback),
+                    settings.createAudioOptimizer(sampleRate, rate, singleCharacter),
+                    offsetMap,
+                    text,
+                    textOffset,
+                    originalLength,
+                    mIsStopped,
+                    mCallbackDone,
+                    () -> mEngineRegistry.stopAll()
+            );
+            mCurrentDispatcher = dispatcher;
+            return true;
+        }
+
+        /** Releases any render-ahead piece, notes the natural voices used and signals completion. */
+        void finish(NaturalAhead ahead) {
+            ahead.discard(); // stopped with the next natural piece still rendering
+            PiperVoiceStore.noteUsed(prefs, naturalUsed);
+            finishRequest();
+        }
+    }
+
+    /**
+     * Where the text starts after a leading "&lt;?xml ...?&gt;" and the blanks
+     * behind it, or 0 without one: eSpeak does not skip these tags. A
+     * declaration missing its "?>" is left alone.
+     */
+    private static int afterXmlDeclaration(String text) {
+        final int terminator = text.startsWith("<?xml") ? text.indexOf("?>") : -1;
+        if (terminator < 0) {
+            return 0;
+        }
+        int start = terminator + 2;
+        while (start < text.length() && text.charAt(start) <= ' ') { // what String.trim() strips
+            start++;
+        }
+        return start;
+    }
+
+    /**
+     * Speech by app: applies the calling app's card, if it has one, and keeps
+     * the text as recent speech. This app's own requests (previews, Recent
+     * speech) have no caller, so they keep the main settings and are never kept.
+     *
+     * @return false once the sleep timer has stopped the caller. Reading apps
+     *         stop, the screen reader never does (or a blind user would have no
+     *         speech to turn the timer off with). The request then fails rather
+     *         than being silent: an empty utterance completes at once, so a book
+     *         reader would race through its pages instead of stopping on one.
+     */
+    private boolean admitCaller(Job job) {
+        final String caller = AppCards.callerPackage(this, job.request.getCallerUid());
+        if (caller != null && VoiceSettings.isSleepStopped(job.prefs) && !AppCards.isScreenReader(this, caller)) {
+            return false;
+        }
+        job.settings.setCaller(caller);
+        if (caller != null) {
+            AppCards.noteCaller(job.prefs, caller);
+            RecentSpeech.record(job.prefs, job.text);
+        }
+        return true;
+    }
+
+    /**
+     * Runs the text pipeline and decides who reads each part ({@link Job#units}):
+     * natural voices where the user chose one and it is in memory, eSpeak for the rest.
+     *
+     * @return the request's own natural voice, or null when eSpeak reads it
+     */
+    private PiperVoiceStore.Installed planJob(Job job) {
+        final SharedPreferences prefs = job.prefs;
+        final VoiceSettings settings = job.settings;
+        // Languages the user chose for words in other scripts (Settings ->
+        // Mixed languages). None chosen leaves eSpeak's own switching.
+        final Map<String, String> scriptLanguages = ScriptLanguages.chosen(prefs);
+        job.engine.setScriptLanguages(scriptLanguages);
+        // Read here, not only on the natural-voice path: the text steps
+        // (emoji names) and the eSpeak path split by language too, and saw
+        // whatever the last natural-voice request had set.
+        LatinLanguageDetector.setEnabled(VoiceSettings.isDetectLatinLanguages(prefs));
+
+        final PiperVoiceStore.Installed natural = job.isSsml ? null
+                : PiperVoiceStore.resolve(mStorageContext, prefs, job.voice);
+        final boolean naturalOnly = PiperVoiceStore.naturalOnly(mStorageContext, prefs);
+        if (naturalOnly && natural != null) {
+            mNaturalWaitDeadlineNanos += (NATURAL_ONLY_WAIT_MS - NATURAL_WAIT_MS) * 1_000_000L;
+            mPiper.preload(natural.key, natural.model(), natural.config);
+        }
+        final boolean upperLetter = isSingleUpperLetter(job.text);
+        final TextPreprocessor.Result prep = TextPreprocessor.process(
+                job.text, job.voice, settings, job.isSsml, null, mStorageContext, natural != null);
+        job.text = prep.text;
+        job.offsetMap = prep.offsetMap;
+        job.singleCharacter = prep.isSingleCharacterUtterance;
+
+        final boolean singleCapital = job.singleCharacter && upperLetter;
+        final boolean espeakOnly = job.isSsml || !PiperVoiceStore.isEnabled(prefs) || job.voice.isScriptVariant()
+                || (!naturalOnly && prefersEspeak(job, natural, singleCapital));
+        // Language detection also works with eSpeak alone: "Detect the
+        // language of each sentence" (Arabic, Cyrillic, Bengali, Devanagari
+        // script) and "Recognise European languages" split the text and each
+        // part is read by its language's eSpeak voice.
+        final boolean detectOnly = espeakOnly && !job.isSsml && !job.voice.isScriptVariant() && !job.singleCharacter
+                && ((VoiceSettings.isDetectScriptLanguages(prefs) && hasDetectableScript(job.text))
+                        || (VoiceSettings.isDetectLatinLanguages(prefs) && hasLatinLetter(job.text)));
+        if (singleCapital && !espeakOnly) {
+            applyNaturalCapitals(job, natural);
+        }
+        job.units = buildUnits(job.text, job.voice, job.isSsml);
+        if (!espeakOnly || detectOnly) {
+            job.units = planUnits(job.units, job.voice, detectOnly ? null : natural, prefs, settings,
+                    scriptLanguages, detectOnly);
+        }
+        final Bundle requestParams = job.request.getParams();
+        if (requestParams != null && requestParams.getBoolean(PARAM_SHOW_PLAN)) {
+            recordPlan(job.units);
+        }
+        job.engine.Options.setValue((settings.isSmoothHarmonicsEnabled() ? 1 : 0)
+                | (settings.isBetterPronunciationEnabled() ? 2 : 0));
+        return espeakOnly ? null : natural;
+    }
+
+    /**
+     * Whether the user's settings leave this request to eSpeak although natural
+     * voices are on: the calling app's card says so; a single character, by
+     * default (character navigation is where a screen reader user notices
+     * latency most); or "Say capital" on a natural voice of another language,
+     * which could only read the English word with its own phonemes, where
+     * eSpeak says "capital" in the voice's language.
+     */
+    private static boolean prefersEspeak(Job job, PiperVoiceStore.Installed natural, boolean singleCapital) {
+        return job.settings.isAppEspeakOnly()
+                || (job.singleCharacter && PiperVoiceStore.espeakForCharacters(job.prefs))
+                || (singleCapital && natural != null && job.settings.getCapitals() == 2
+                        && !"eng".equals(natural.languageKey()));
+    }
+
+    /**
+     * Capitals on a natural voice, character navigation: eSpeak's own Capitals
+     * parameter only exists in its wavegen, which the natural path never runs -
+     * a capital read by a natural voice sounded exactly like a lowercase one.
+     * Mode 1 beeps, 2 says the word and 3 or more raises the pitch. Running
+     * text (scope = all) keeps eSpeak's per-word treatment only.
+     */
+    private void applyNaturalCapitals(Job job, PiperVoiceStore.Installed natural) {
+        final int mode = job.settings.getCapitals();
+        if (mode >= 3) {
+            // eSpeak's own rule (translate.c): 3 means a raise of 20, larger
+            // values are the raise itself, in pitch-setting points; on a
+            // natural voice a point is the same 1/100 octave step
+            // RequestSettings.naturalPitch uses.
+            job.capitalsPitchBoost = (float) Math.pow(2.0, (mode == 3 ? 20 : mode) / 100.0);
+        } else if (mode == 1) {
+            job.capitalsBeep = true;
+        } else if (mode == 2 && natural != null) {
+            if (mPiper.getLoaded(natural.key) == null && mPiper.isLoading(natural.key)) {
+                awaitNatural(natural.key);
+            }
+            if (mPiper.getLoaded(natural.key) != null) {
+                job.text = "capital " + job.text;
+                if (job.offsetMap != null) {
+                    job.offsetMap = job.offsetMap.prependBoundary(8);
+                }
+            }
+        }
+    }
+
+    /** Waits for a voice already loading, within the request's one deadline; whether it is loaded. */
+    private boolean awaitNatural(String key) {
+        final long remainingMs = (mNaturalWaitDeadlineNanos - System.nanoTime()) / 1_000_000L;
+        return remainingMs > 0 && mPiper.awaitLoaded(key, remainingMs, mIsStopped::get) != null;
+    }
+
+    /** Speaks a request with eSpeak, with any units that have a natural voice read by it. */
+    private void synthesizeWithEspeak(Job job) {
+        final SpeechSynthesis engine = job.engine;
+        if (!job.start(engine.getSampleRate(), engine.getChannelCount())) {
+            return;
+        }
+        // Parsed once: getVoiceVariant() re-reads SharedPreferences and
+        // re-splits the stored string.
+        final VoiceVariant variant = job.settings.getVoiceVariant();
+        engine.setVoice(job.voice, variant);
+        applyEngineSettings(job);
+
+        final NaturalAhead ahead = new NaturalAhead(job);
+        final List<SynthUnit> units = job.units;
+        if (units.isEmpty()) {
+            // Preprocessing emptied the text and planning kept nothing
+            // (planUnits now re-adds an empty unit, but never index blindly):
+            // a successful empty utterance, like a blank one.
+            finishRequest();
+            return;
+        }
         // One plain unit in the request's own voice takes the direct path; a
         // whole text in another language (all Marathi, all Ukrainian) is one
         // unit too, but in that language's voice. A unit after a dictionary
         // entry's marks (ReadIn, own language) does not start the text.
-        if (units.isEmpty()) {
-            // Preprocessing emptied the text and planning kept nothing
-            // (planUnits now re-adds an empty unit, but never index blindly):
-            // a successful empty utterance, like the blank fast path above.
-            ahead.discard();
-            finishRequest();
-            return;
-        }
-        if (units.size() > 1 || units.get(0).isEarcon() || units.get(0).model != null
-                || units.get(0).voice != voice || units.get(0).base != 0) {
-            mSegmentsRemaining.set(units.size());
-            String lastLanguage = null;
-            try {
-                for (int ui = 0; ui < units.size(); ui++) {
-                    if (mIsStopped.get()) {
-                        break;
-                    }
-                    final SynthUnit unit = units.get(ui);
-                    if (!unit.isEarcon()) {
-                        RequestSettings.writeSwitchCue(dispatcher, prefs, lastLanguage, unit.language, sampleRate,
-                                engine.getChannelCount(), targetVolume);
-                        lastLanguage = unit.language;
-                    }
-                    dispatcher.setChunkContext(unit.base, dispatcher.getRequestFrames());
-                    if (unit.isEarcon()) {
-                        dispatcher.writeAudio(Earcons.pcm(unit.text.charAt(0),
-                                sampleRate, engine.getChannelCount(), targetVolume));
-                        segmentFinished();
-                        continue;
-                    }
-                    if (unit.model != null) {
-                        final int next = ui + 1;
-                        final long framesBefore = dispatcher.getRequestFrames();
-                        try {
-                            final PiperEngine.Prepared prepared = ahead.take(units, ui);
-                            if (prepared != null) {
-                                playAt(prepared, dispatcher.asPiperOutput(), sampleRate,
-                                        () -> ahead.prepare(units, next));
-                            }
-                        } catch (Throwable t) {
-                            Log.e(TAG, "Natural voice " + unit.modelKey + " failed; eSpeak reads it", t);
-                        }
-                        if (dispatcher.getRequestFrames() > framesBefore || mIsStopped.get()) {
-                            // The natural voice spoke (some of) this unit: what
-                            // was spoken stands. Falling through would re-read
-                            // the whole unit with eSpeak, repeating the chunks
-                            // already heard. A run that produced nothing (null
-                            // prepare, zero frames) does fall through.
-                            segmentFinished();
-                            continue;
-                        }
-                    }
-                    // A natural voice speaking next renders while eSpeak speaks.
-                    ahead.prepare(units, ui + 1);
-                    try {
-                        if (!speakUnitWithEspeak(engine, unit, voiceVariant, rate, pitch, targetVolume,
-                                settings.isRateBoostEnabled(), prefs)) {
-                            // Native refusal: no completion callback will come,
-                            // so end the segment here (the frames check before
-                            // finishUnits reports it if nothing was spoken).
-                            Log.w(TAG, "Native synthesis refused a chunk in " + unit.language);
-                            segmentFinished();
-                        }
-                    } catch (Throwable t) {
-                        // One bad chunk (mixed-script edge case) must never kill
-                        // the whole request or hang the service — skip and continue.
-                        // Logged unconditionally: a dead engine must be visible
-                        // in release logs, not only in debug builds.
-                        Log.w(TAG, "Chunk synth failed, skipping", t);
-                        segmentFinished();
-                    }
-                }
-            } finally {
-                // An exception escaping the loop (switch cue, earcon) must
-                // not strand a render-ahead piece: its RunOptions would
-                // never close. discard() is idempotent; finishUnits calls
-                // it again on the normal path.
-                ahead.discard();
-            }
+        final SynthUnit first = units.get(0);
+        if (units.size() > 1 || first.isEarcon() || first.model != null || first.voice != job.voice || first.base != 0) {
+            speakUnits(job, variant, ahead);
         } else {
-            mSegmentsRemaining.set(1);
-            dispatcher.setChunkContext(units.isEmpty() ? 0 : units.get(0).base, 0);
-            try {
-                if (!mIsStopped.get()) {
-                    // Marks left only after the text (an empty match) shift no word.
-                    if (!engine.synthesize(com.animeshahilya.espeakng.text.ReadIn.strip(text), isSsml)) {
-                        reportError(callback, TextToSpeech.ERROR_SERVICE);
-                    }
-                }
-            } catch (Throwable t) {
-                Log.w(TAG, "Synth failed", t);
-                reportError(callback, TextToSpeech.ERROR_SERVICE);
-            }
+            speakWhole(job);
         }
 
         // Guaranteed terminal callback: if neither onSynthDataComplete() nor
@@ -1660,16 +1562,160 @@ public class TtsService extends TextToSpeechService {
         //
         // But total silence over real text is a failure, not an empty
         // utterance: a native refusal produces no callback and no audio, and
-        // finishUnits alone would report it to the client as success.
-        if (!mIsStopped.get() && dispatcher.getRequestFrames() == 0) {
+        // finishing alone would report it to the client as success.
+        if (!mIsStopped.get() && job.dispatcher.getRequestFrames() == 0) {
             for (SynthUnit unit : units) {
                 if (!unit.isEarcon() && !VoiceSettings.isBlank(unit.text)) {
-                    reportError(callback, TextToSpeech.ERROR_SERVICE);
+                    reportError(job.callback, TextToSpeech.ERROR_SERVICE);
                     break;
                 }
             }
         }
-        finishUnits(prefs, naturalUsed, ahead);
+        job.finish(ahead);
+    }
+
+    /** Gives eSpeak the request's prosody, punctuation, capitals and pauses. */
+    private static void applyEngineSettings(Job job) {
+        final SpeechSynthesis engine = job.engine;
+        final VoiceSettings settings = job.settings;
+        final int maxRange = engine.PitchRange.getMaxValue();
+        int pitchRange = settings.getPitchRange();
+        int intonation = 0;
+        final String style = settings.getIntonationStyle();
+        if (VoiceSettings.INTONATION_FLAT.equals(style)) {
+            pitchRange = Math.min(15, pitchRange / 3);
+            intonation = 3;
+        } else if (VoiceSettings.INTONATION_EXPRESSIVE.equals(style)) {
+            pitchRange = Math.min(maxRange, pitchRange + Math.max(5, pitchRange / 4));
+            intonation = 1;
+        }
+        engine.Intonation.setValue(intonation);
+        // Optional accessibility aid (espeak-ng community issue #1658): widen
+        // the pitch rise on questions/exclamations for hard-of-hearing
+        // listeners. Boosts PitchRange (inflection magnitude) rather than
+        // Pitch (which would shift the whole register) - this amplifies
+        // whatever rise the engine's own intonation model already produces
+        // for the sentence instead of adding a separate mechanism. Scoped
+        // per full utterance: a screen reader normally calls onSynthesizeText
+        // once per sentence already, so a mixed multi-sentence request only
+        // sees this if it ends in ?/!.
+        if (!job.isSsml && settings.isEmphasizeQuestionsEnabled()
+                && TextPreprocessor.endsWithQuestionOrExclamation(job.text)) {
+            pitchRange = Math.min(maxRange, pitchRange + Math.max(1, pitchRange / 5));
+        }
+        engine.PitchRange.setValue(pitchRange);
+        RequestSettings.setProsody(engine, job.prefs, PiperVoiceStore.languageKey(job.voice.locale),
+                job.rate, job.pitch, job.volume, settings.isRateBoostEnabled());
+
+        // NVDA architecture: the Java layer (NvdaSymbolProcessor, driven by
+        // the same preset) owns symbol pronunciation, so outside SSML the
+        // engine must stay silent on punctuation or every symbol would be
+        // announced twice. Code-reading mode needs no engine override either:
+        // the Java pass simply runs at ALL.
+        engine.Punctuation.setValue(job.isSsml ? settings.getPunctuationLevel() : SpeechSynthesis.PUNCT_NONE);
+        engine.setPunctuationCharacters(job.isSsml ? settings.getPunctuationCharacters() : null);
+        // Announcing capitalization: character navigation only by default, or all reading if enabled.
+        engine.Capitals.setValue(job.singleCharacter || settings.isCapitalsScopeAll() ? settings.getCapitals() : 0);
+        engine.WordGap.setValue(settings.getWordGap());
+        engine.PauseScale.setValue(settings.getPauseScale());
+    }
+
+    /** The whole text at once, in the voice the engine already has. */
+    private void speakWhole(Job job) {
+        mSegmentsRemaining.set(1);
+        job.dispatcher.setChunkContext(0, 0);
+        try {
+            // Marks left only after the text (an empty match) shift no word.
+            if (!mIsStopped.get() && !job.engine.synthesize(ReadIn.strip(job.text), job.isSsml)) {
+                reportError(job.callback, TextToSpeech.ERROR_SERVICE);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Synth failed", t);
+            reportError(job.callback, TextToSpeech.ERROR_SERVICE);
+        }
+    }
+
+    /** Unit by unit: tones, natural voices, and eSpeak in each unit's own voice. */
+    private void speakUnits(Job job, VoiceVariant variant, NaturalAhead ahead) {
+        final List<SynthUnit> units = job.units;
+        mSegmentsRemaining.set(units.size());
+        String lastLanguage = null;
+        try {
+            for (int i = 0; i < units.size() && !mIsStopped.get(); i++) {
+                final SynthUnit unit = units.get(i);
+                lastLanguage = beginUnit(job, unit, lastLanguage);
+                // What a natural voice spoke of a unit stands: reading it again
+                // with eSpeak would repeat the chunks already heard. One that
+                // produced nothing falls through to eSpeak.
+                if (unit.isEarcon() || (unit.model != null && speakNaturalUnit(job, ahead, units, i))
+                        || (unit.model != null && mIsStopped.get())) {
+                    segmentFinished();
+                    continue;
+                }
+                // A natural voice speaking next renders while eSpeak speaks.
+                ahead.prepare(units, i + 1);
+                try {
+                    if (!speakUnitWithEspeak(job, unit, variant)) {
+                        // Native refusal: no completion callback will come,
+                        // so end the segment here (the frames check at the end
+                        // of the request reports it if nothing was spoken).
+                        Log.w(TAG, "Native synthesis refused a chunk in " + unit.language);
+                        segmentFinished();
+                    }
+                } catch (Throwable t) {
+                    // One bad chunk (mixed-script edge case) must never kill
+                    // the whole request or hang the service — skip and continue.
+                    // Logged unconditionally: a dead engine must be visible
+                    // in release logs, not only in debug builds.
+                    Log.w(TAG, "Chunk synth failed, skipping", t);
+                    segmentFinished();
+                }
+            }
+        } finally {
+            // An exception escaping the loop (switch cue, earcon) must
+            // not strand a render-ahead piece: its RunOptions would
+            // never close. discard() is idempotent; Job.finish calls
+            // it again on the normal path.
+            ahead.discard();
+        }
+    }
+
+    /**
+     * What comes before a unit's speech: the switch cue where its language
+     * differs from the one before, its place in the text for word ranges, and,
+     * for a punctuation sound, its tone, which is all of it.
+     *
+     * @return the language spoken last once this unit has been
+     */
+    private String beginUnit(Job job, SynthUnit unit, String lastLanguage) {
+        if (!unit.isEarcon()) {
+            RequestSettings.writeSwitchCue(job.dispatcher, job.prefs, lastLanguage, unit.language, job.sampleRate,
+                    job.channels, job.volume);
+        }
+        job.dispatcher.setChunkContext(unit.base, job.dispatcher.getRequestFrames());
+        if (unit.isEarcon()) {
+            job.dispatcher.writeAudio(
+                    Earcons.pcm(unit.text.charAt(0), job.sampleRate, job.channels, job.volume));
+            return lastLanguage;
+        }
+        return unit.language;
+    }
+
+    /** Speaks a unit with its natural voice, the next one rendering meanwhile; whether any audio came of it. */
+    private boolean speakNaturalUnit(Job job, NaturalAhead ahead, List<SynthUnit> units, int index) {
+        final SynthUnit unit = units.get(index);
+        final long framesBefore = job.dispatcher.getRequestFrames();
+        try {
+            final PiperEngine.Prepared prepared = ahead.take(units, index);
+            if (prepared != null) {
+                playAt(prepared, job.dispatcher.asPiperOutput(), job.sampleRate, () -> ahead.prepare(units, index + 1));
+            } else {
+                Log.w(TAG, "Natural voice " + unit.modelKey + " could not phonemize; eSpeak reads it");
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Natural voice " + unit.modelKey + " failed; eSpeak reads it", t);
+        }
+        return job.dispatcher.getRequestFrames() > framesBefore;
     }
 
     /**
@@ -1679,7 +1725,7 @@ public class TtsService extends TextToSpeechService {
      * SSML is never chunked: splitting markup across units would corrupt
      * it. Punctuation sounds: each marker becomes a unit of its own, played
      * as a tone between the pieces of speech around it. Text a dictionary
-     * entry reads in another language ({@link com.animeshahilya.espeakng.text.ReadIn})
+     * entry reads in another language ({@link ReadIn})
      * is a unit of its own in that language's eSpeak voice, its marks dropped.
      */
     private List<SynthUnit> buildUnits(String text, Voice voice, boolean isSsml) {
@@ -1696,7 +1742,7 @@ public class TtsService extends TextToSpeechService {
             for (int i = 0; i <= chunk.length(); i++) {
                 final char c = i < chunk.length() ? chunk.charAt(i) : 0;
                 if (i < chunk.length() && !Earcons.isMarker(c)
-                        && !com.animeshahilya.espeakng.text.ReadIn.isMark(c)) {
+                        && !ReadIn.isMark(c)) {
                     continue;
                 }
                 if (i > start) {
@@ -1711,16 +1757,16 @@ public class TtsService extends TextToSpeechService {
                 }
                 if (Earcons.isMarker(c)) {
                     units.add(new SynthUnit(chunk.substring(i, i + 1), voice, base));
-                } else if (com.animeshahilya.espeakng.text.ReadIn.isOpen(c)) {
-                    final String language = com.animeshahilya.espeakng.text.ReadIn.languageAt(chunk, i);
+                } else if (ReadIn.isOpen(c)) {
+                    final String language = ReadIn.languageAt(chunk, i);
                     if (language != null) {
                         // Its own language: nothing to switch.
                         readIn = language.equals(own) ? null : language;
-                        i += com.animeshahilya.espeakng.text.ReadIn.OPEN_LENGTH - 1;
-                        base += com.animeshahilya.espeakng.text.ReadIn.OPEN_LENGTH - 1;
+                        i += ReadIn.OPEN_LENGTH - 1;
+                        base += ReadIn.OPEN_LENGTH - 1;
                         start = i + 1;
                     }
-                } else if (com.animeshahilya.espeakng.text.ReadIn.isClose(c)) {
+                } else if (ReadIn.isClose(c)) {
                     readIn = null;
                 }
                 base++;
@@ -1739,99 +1785,49 @@ public class TtsService extends TextToSpeechService {
      * same - only the audio comes from the neural model, phonemized by this
      * fork's own eSpeak rules.
      */
-    private void synthesizeNatural(SynthesisRequest request, SynthesisCallback callback,
-                                   final SpeechSynthesis engine, VoiceSettings settings,
-                                   SharedPreferences prefs, final Voice voice,
-                                   PiperModel model, List<SynthUnit> units, String text,
-                                   TextOffsetMap offsetMap, int textOffset,
-                                   boolean isSingleCharacterUtterance) {
-        final int sampleRate = model.config.sampleRate;
-        mCallback = callback;
-        mCallbackDone.set(false);
-        if (callback.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) {
-            mCallback = null;
-            reportError(callback, TextToSpeech.ERROR_SERVICE);
+    private void synthesizeNatural(Job job, PiperModel model) {
+        if (!job.start(model.config.sampleRate, 1)) {
             return;
         }
-        mAudioOptimizer = settings.createAudioOptimizer(sampleRate, RequestSettings.effectiveRate(settings, request), isSingleCharacterUtterance);
-        final TtsAudioDispatcher dispatcher =
-                newDispatcher(callback, mAudioOptimizer, offsetMap, text, textOffset);
-
-        final int targetVolume = RequestSettings.effectiveVolume(settings, request);
-        final PiperEngine.Params params = RequestSettings.naturalParams(settings, request, prefs);
-        if (mCapitalsPitchBoost != 1f) {
-            params.pitch = Math.max(0.5f, Math.min(2.0f, params.pitch * mCapitalsPitchBoost));
-        }
-        final PiperEngine.Phonemizer phonemizer = naturalPhonemizer(engine, voice);
-        final PiperEngine.Output output = dispatcher.asPiperOutput();
-        final List<String> used = new ArrayList<>();
+        final TtsAudioDispatcher dispatcher = job.dispatcher;
         // Blank pieces (spacing between units) have nothing to say.
         final List<SynthUnit> pieces = new ArrayList<>();
-        for (SynthUnit unit : units) {
+        for (SynthUnit unit : job.units) {
             if (!VoiceSettings.isBlank(unit.text)) {
                 pieces.add(unit);
             }
         }
 
-        final NaturalAhead ahead = new NaturalAhead(phonemizer, params, settings, request, prefs, used);
-        if (mCapitalsBeep) {
-            dispatcher.writeAudio(Earcons.switchCue(Earcons.CUE_TONE, sampleRate, 1, targetVolume));
+        final NaturalAhead ahead = new NaturalAhead(job);
+        if (job.capitalsBeep) {
+            dispatcher.writeAudio(Earcons.switchCue(Earcons.CUE_TONE, job.sampleRate, 1, job.volume));
         }
+        boolean failed = false;
         try {
             String lastLanguage = null;
-            for (int i = 0; i < pieces.size(); i++) {
-                if (mIsStopped.get()) {
-                    break;
-                }
+            for (int i = 0; i < pieces.size() && !mIsStopped.get(); i++) {
                 final SynthUnit piece = pieces.get(i);
-                if (!piece.isEarcon()) {
-                    RequestSettings.writeSwitchCue(dispatcher, prefs, lastLanguage, piece.language, sampleRate, 1, targetVolume);
-                    lastLanguage = piece.language;
-                }
-                dispatcher.setChunkContext(piece.base, dispatcher.getRequestFrames());
-                if (piece.isEarcon()) {
-                    final byte[] tone = Earcons.pcm(piece.text.charAt(0), sampleRate, 1, targetVolume);
-                    dispatcher.writeAudio(tone);
-                    continue;
-                }
-                final long framesBefore = dispatcher.getRequestFrames();
-                PiperEngine.Prepared prepared = null;
-                try {
-                    prepared = ahead.take(pieces, i);
-                    if (prepared != null) {
-                        final int next = i + 1;
-                        playAt(prepared, output, sampleRate, () -> ahead.prepare(pieces, next));
-                    } else {
-                        Log.w(TAG, "Natural voice " + piece.modelKey + " could not phonemize; eSpeak reads it");
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "Natural voice " + piece.modelKey + " failed; eSpeak reads it", t);
-                }
-                if (!mIsStopped.get() && (prepared == null || dispatcher.getRequestFrames() == framesBefore)) {
+                lastLanguage = beginUnit(job, piece, lastLanguage);
+                if (!piece.isEarcon() && !speakNaturalUnit(job, ahead, pieces, i) && !mIsStopped.get()) {
                     // Could not phonemize, failed, or produced nothing: eSpeak
                     // reads the piece (resampled if needed) instead of silence.
-                    speakWithEspeakFallback(engine, settings, request, prefs, piece,
-                            sampleRate, targetVolume, dispatcher);
+                    speakWithEspeakFallback(job, piece);
                 }
             }
         } catch (Throwable t) {
             // A model failure mid-request: whatever was spoken stands, the
             // request ends cleanly, and the next one retries.
             Log.e(TAG, "Natural voice synthesis failed", t);
-            if (dispatcher.getRequestFrames() == 0) {
-                ahead.discard();
-                reportError(callback, TextToSpeech.ERROR_SYNTHESIS);
-                return;
-            }
+            failed = true;
         }
-        if (!mIsStopped.get() && dispatcher.getRequestFrames() == 0 && !pieces.isEmpty()) {
-            // Every piece fell through (unphonemizable at a mismatched
-            // rate): silence here is a failure, not an empty utterance.
+        // Nothing spoken (every piece fell through at a mismatched rate, or the
+        // failure came first): silence here is an error, not an empty utterance.
+        if (dispatcher.getRequestFrames() == 0 && (failed || (!mIsStopped.get() && !pieces.isEmpty()))) {
             ahead.discard();
-            reportError(callback, TextToSpeech.ERROR_SYNTHESIS);
+            reportError(job.callback, TextToSpeech.ERROR_SYNTHESIS);
             return;
         }
-        finishUnits(prefs, used, ahead);
+        job.finish(ahead);
     }
 
     /**
@@ -1842,12 +1838,11 @@ public class TtsService extends TextToSpeechService {
      *
      * @return false when the native engine refused the text (no audio follows)
      */
-    private boolean speakUnitWithEspeak(SpeechSynthesis engine, SynthUnit unit, VoiceVariant variant,
-                                        int rate, int pitch, int volume, boolean rateBoost,
-                                        SharedPreferences prefs) {
-        engine.setVoice(unit.voice, variant);
-        RequestSettings.setProsody(engine, prefs, unit.language, rate, pitch, volume, rateBoost);
-        return engine.synthesize(unit.text, false);
+    private static boolean speakUnitWithEspeak(Job job, SynthUnit unit, VoiceVariant variant) {
+        job.engine.setVoice(unit.voice, variant);
+        RequestSettings.setProsody(job.engine, job.prefs, unit.language, job.rate, job.pitch, job.volume,
+                job.settings.isRateBoostEnabled());
+        return job.engine.synthesize(unit.text, false);
     }
 
     /**
@@ -1856,21 +1851,15 @@ public class TtsService extends TextToSpeechService {
      * eSpeak's 22050 Hz PCM when the natural request runs at another rate (24 kHz
      * or 16 kHz) and suppresses segment-completion so remaining pieces continue.
      */
-    private void speakWithEspeakFallback(SpeechSynthesis engine, VoiceSettings settings,
-                                         SynthesisRequest request, SharedPreferences prefs,
-                                         SynthUnit unit, int requestRate, int targetVolume,
-                                         TtsAudioDispatcher dispatcher) {
-        final int engineRate = engine.getSampleRate();
-        final PcmResampler.Output resampler = engineRate != requestRate
-                ? new PcmResampler.Output(dispatcher.asPiperOutput(), engineRate, requestRate) : null;
-        mEspeakFallbackScale = engineRate > 0 ? (double) requestRate / engineRate : 1.0;
+    private void speakWithEspeakFallback(Job job, SynthUnit unit) {
+        final int engineRate = job.engine.getSampleRate();
+        final PcmResampler.Output resampler = engineRate != job.sampleRate
+                ? new PcmResampler.Output(job.dispatcher.asPiperOutput(), engineRate, job.sampleRate) : null;
+        mEspeakFallbackScale = engineRate > 0 ? (double) job.sampleRate / engineRate : 1.0;
         mEspeakFallbackOutput = resampler;
         mEspeakFallbackActive = true;
         try {
-            if (!speakUnitWithEspeak(engine, unit, settings.getVoiceVariant(),
-                    RequestSettings.effectiveRate(settings, request),
-                    RequestSettings.effectivePitch(settings, request),
-                    targetVolume, settings.isRateBoostEnabled(), prefs)) {
+            if (!speakUnitWithEspeak(job, unit, job.settings.getVoiceVariant())) {
                 Log.w(TAG, "Native synthesis refused a natural piece in " + unit.language);
             }
             if (resampler != null) {
@@ -1902,29 +1891,21 @@ public class TtsService extends TextToSpeechService {
      * one plays (see {@link PiperEngine.Prepared}). Holds at most one.
      */
     private final class NaturalAhead {
+        private final Job job;
         private final PiperEngine.Phonemizer phonemizer;
         private final PiperEngine.Params params;
-        private final VoiceSettings settings;
-        private final SynthesisRequest request;
-        private final SharedPreferences prefs;
-        private final List<String> used;
-        private PiperEngine.Prepared prepared;
-        private int preparedIndex = -1;
         /** The request's pitch and volume; each piece scales its own copy by its language card. */
         private final float basePitch;
         private final float baseVolume;
+        private PiperEngine.Prepared prepared;
+        private int preparedIndex = -1;
 
-        NaturalAhead(PiperEngine.Phonemizer phonemizer, PiperEngine.Params params,
-                     VoiceSettings settings, SynthesisRequest request, SharedPreferences prefs,
-                     List<String> used) {
-            this.phonemizer = phonemizer;
-            this.params = params;
-            this.basePitch = params.pitch;
-            this.baseVolume = params.volume;
-            this.settings = settings;
-            this.request = request;
-            this.prefs = prefs;
-            this.used = used;
+        NaturalAhead(Job job) {
+            this.job = job;
+            phonemizer = naturalPhonemizer(job.engine, job.voice);
+            params = job.naturalParams();
+            basePitch = params.pitch;
+            baseVolume = params.volume;
         }
 
         /** Starts the first natural piece at or after {@code from}, unless one is waiting. */
@@ -1962,13 +1943,14 @@ public class TtsService extends TextToSpeechService {
         }
 
         private PiperEngine.Prepared start(SynthUnit unit) throws ai.onnxruntime.OrtException {
-            RequestSettings.forVoice(params, settings, request, prefs, unit.modelKey);
+            final SharedPreferences prefs = job.prefs;
+            RequestSettings.forVoice(params, job.settings, job.request, prefs, unit.modelKey);
             params.speed *= LanguageCards.factor(prefs, unit.language, LanguageCards.SPEED);
             params.pitch = Math.max(0.5f, Math.min(2.0f,
                     basePitch * LanguageCards.factor(prefs, unit.language, LanguageCards.PITCH)));
             params.volume = baseVolume * LanguageCards.factor(prefs, unit.language, LanguageCards.VOLUME);
-            if (!used.contains(unit.modelKey)) {
-                used.add(unit.modelKey);
+            if (!job.naturalUsed.contains(unit.modelKey)) {
+                job.naturalUsed.add(unit.modelKey);
             }
             return mPiper.prepare(unit.model, unit.text, phonemizer, SpeechSynthesis::sonicStream,
                     params);
@@ -2066,10 +2048,6 @@ public class TtsService extends TextToSpeechService {
         // would read it by itself (French words in English).
         final String[] readIn = {null};
         final Voice[] unitVoice = {null};
-        // One deadline per request (set in onSynthesizeTextLocked and shared
-        // with the capitals wait above): the total wait is NATURAL_WAIT_MS,
-        // not per call site.
-        final long waitDeadlineNanos = mNaturalWaitDeadlineNanos;
         // A one-voice phone still loading this language's own natural voice
         // must not evict it for another language's.
         final boolean mayPreload = mPiper.keepsSeveralLoaded() || ownNatural == null;
@@ -2104,10 +2082,7 @@ public class TtsService extends TextToSpeechService {
                 // the second identical read gets the natural voice. One
                 // deadline for the whole planning pass, so several loading
                 // voices cannot stack their waits.
-                final long remainingMs =
-                        (waitDeadlineNanos - System.nanoTime()) / 1_000_000L;
-                return remainingMs > 0
-                        && mPiper.awaitLoaded(key, remainingMs, mIsStopped::get) != null;
+                return awaitNatural(key);
             }
 
             @Override
@@ -2256,7 +2231,7 @@ public class TtsService extends TextToSpeechService {
         final String modelKey;
         /** Language of its reader (eSpeak voice or natural voice): its card's settings apply. */
         final String language;
-        /** Language a dictionary entry reads it in ({@link com.animeshahilya.espeakng.text.ReadIn}), or null. */
+        /** Language a dictionary entry reads it in ({@link ReadIn}), or null. */
         final String readIn;
         /**
          * Its language runs (RunPlan.Segment.runs), for the routing preview:

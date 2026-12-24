@@ -100,8 +100,6 @@ extern "C"
 #  endif
 #endif
 
-void cancel_audio(void);
-
 #if USE_LIBSONIC
 // Maps event positions recorded against the uncompressed buffer onto the
 // audio libsonic produced from it. Called by WavegenFill() after SpeedUp().

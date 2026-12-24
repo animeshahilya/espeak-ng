@@ -145,7 +145,7 @@ android {
                 // Klatt 1-6 voice variants ship in this app and need it.
                 // (No USE_MBROLA flag: MBROLA support was removed entirely,
                 // there is no such CMake option anymore.)
-                arguments.addAll(["-DUSE_ASYNC:BOOL=OFF", "-DUSE_LIBSONIC:BOOL=ON", "-DUSE_KLATT:BOOL=ON"])
+                arguments.addAll(["-DUSE_LIBSONIC:BOOL=ON", "-DUSE_KLATT:BOOL=ON"])
                 abiFilters.addAll([abi])
                 targets.addAll(["ttsespeak", "espeak-data"])
             }

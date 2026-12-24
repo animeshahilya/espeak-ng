@@ -197,8 +197,6 @@ public final class AudioOptimizer {
     private final float zcrAlpha;
     private final float levelEnvelopeAlpha;
     private final float gainSmoothAlpha;
-    private final float presenceBlend;
-    private final float warmthBlend;
     private final float presenceScaledBlend;
     private final float warmthScaledBlend;
     private final float glottalTiltScaledBlend;
@@ -227,9 +225,6 @@ public final class AudioOptimizer {
     private float smoothedGain = 1f;
     private float prevOutputSample = 0f;
     private int mSamplesProcessed = 0;
-
-    private float prevPresenceBand = 0f;
-    private float prevWarmthLowPass = 0f;
 
     public AudioOptimizer(int sampleRateHz) {
         this(sampleRateHz, VoiceSettings.AUDIO_PROFILE_BALANCED);
@@ -288,8 +283,6 @@ public final class AudioOptimizer {
             rateDamping = 1.0f - progress * 0.65f;
         }
 
-        presenceBlend = pBlend;
-        warmthBlend = wBlend;
         presenceScaledBlend = 32768f * pBlend;
         warmthScaledBlend = 32768f * wBlend;
         glottalTiltScaledBlend = gBlend * rateDamping;
@@ -370,16 +363,16 @@ public final class AudioOptimizer {
                 float highPass = presenceHighpassAlpha * (prevHighPass + sample - prevInput);
                 prevInput = sample;
                 prevHighPass = highPass;
+                float before = presenceBand;
                 presenceBand += presenceLowpassAlpha * (highPass - presenceBand);
-                sample += oversampledSaturate(prevPresenceBand, presenceBand, presenceDriveFactor) * presenceScaledBlend;
-                prevPresenceBand = presenceBand;
+                sample += oversampledSaturate(before, presenceBand, presenceDriveFactor) * presenceScaledBlend;
             }
 
             // Stage 5: Sub-Harmonic Warmth (180Hz lowpass + saturation)
             if (mWarmthEnabled) {
+                float before = warmthLowPass;
                 warmthLowPass += warmthAlpha * (sample - warmthLowPass);
-                sample += oversampledSaturate(prevWarmthLowPass, warmthLowPass, warmthDriveFactor) * warmthScaledBlend;
-                prevWarmthLowPass = warmthLowPass;
+                sample += oversampledSaturate(before, warmthLowPass, warmthDriveFactor) * warmthScaledBlend;
             }
 
             // Stage 6: True-Peak Limiter / Clip Guard
@@ -454,9 +447,7 @@ public final class AudioOptimizer {
         prevHighPass = 0f;
         prevInput = 0f;
         presenceBand = 0f;
-        prevPresenceBand = 0f;
         warmthLowPass = 0f;
-        prevWarmthLowPass = 0f;
         zcrEnvelope = 0f;
         prevRawSample = 0f;
         levelEnvelope = 0f;

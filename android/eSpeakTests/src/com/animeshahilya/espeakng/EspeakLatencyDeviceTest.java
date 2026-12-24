@@ -169,4 +169,58 @@ public class EspeakLatencyDeviceTest {
     public void hindi() {
         run("hi", new Locale("hi", "IN"));
     }
+
+    /**
+     * The whole request, as a screen reader makes it: through the bound service, with the
+     * settings stored on this phone, to the first audio and to the end at the client.
+     */
+    @Test
+    public void service() throws Exception {
+        final Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        final java.util.concurrent.CountDownLatch init = new java.util.concurrent.CountDownLatch(1);
+        final android.speech.tts.TextToSpeech tts = new android.speech.tts.TextToSpeech(context,
+                status -> init.countDown(), context.getPackageName());
+        init.await(30, java.util.concurrent.TimeUnit.SECONDS);
+        final java.util.concurrent.SynchronousQueue<Long> finished = new java.util.concurrent.SynchronousQueue<>();
+        final long[] audioAt = new long[1];
+        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String id) { }
+            @Override public void onDone(String id) { finish(); }
+            @Override public void onError(String id) { finish(); }
+            @Override public void onAudioAvailable(String id, byte[] a) {
+                if (audioAt[0] == 0) {
+                    audioAt[0] = System.nanoTime();
+                }
+            }
+
+            private void finish() {
+                try {
+                    finished.put(System.nanoTime());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        final java.io.File out = new java.io.File(context.getCacheDir(), "latency.wav");
+        final int rounds = Integer.parseInt(InstrumentationRegistry.getArguments().getString("rounds", "10"));
+        final long[] first = new long[TRACE.length * rounds];
+        final long[] total = new long[first.length];
+        try {
+            for (int k = -TRACE.length; k < first.length; k++) { // one warm-up pass
+                audioAt[0] = 0;
+                final long t0 = System.nanoTime();
+                tts.synthesizeToFile(TRACE[Math.floorMod(k, TRACE.length)], null, out, "u" + k);
+                final long end = finished.take();
+                if (k >= 0) {
+                    first[k] = ((audioAt[0] == 0 ? end : audioAt[0]) - t0) / 1000;
+                    total[k] = (end - t0) / 1000;
+                }
+            }
+        } finally {
+            tts.shutdown();
+            out.delete();
+        }
+        Log.i(TAG, "service " + summary("first audio", first));
+        Log.i(TAG, "service " + summary("whole request", total));
+    }
 }

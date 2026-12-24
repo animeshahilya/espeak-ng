@@ -17,7 +17,6 @@ set(SONIC_INC "${SONIC_DIR}")
 set(BUILD_ESPEAK_NG_EXE OFF)
 set(COMPILE_INTONATIONS OFF)
 set(ENABLE_TESTS OFF)
-set(ESPEAK_COMPAT OFF)
 
 add_subdirectory(../.. espeakng)
 

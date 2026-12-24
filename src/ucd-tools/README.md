@@ -1,12 +1,5 @@
 # Unicode Character Database Tools
 
-- [Build Dependencies](#build-dependencies)
-  - [Debian](#debian)
-- [Building](#building)
-- [Updating the UCD Data](#updating-the-ucd-data)
-- [Bugs](#bugs)
-- [License Information](#license-information)
-
 ----------
 
 The Unicode Character Database (UCD) Tools is a set of Python tools and a
@@ -21,70 +14,21 @@ The project uses and supports the following sources of Unicode codepoint data:
 *  [Unicode Emoji](http://www.unicode.org/Public/emoji/11.0/) 11.0 (UTR #51)
 *  [ConScript Unicode Registry](http://www.evertype.com/standards/csur/)
 
-## Build Dependencies
-
-In order to build ucd-tools, you need:
-
-1.  a functional autotools system (`make`, `autoconf`, `automake` and `libtool`);
-2.  a functional C and C++ compiler.
-
-__NOTE__: The C++ compiler is used to build the test for the C++ API.
-
-To build the documentation, you need:
-
-1.  the doxygen program to build the api documentation;
-2.  the dot program from the graphviz library to generate graphs in the api documentation.
-
-### Debian
-
-Core Dependencies:
-
-| Dependency       | Install                                               |
-|------------------|-------------------------------------------------------|
-| autotools        | `sudo apt-get install make autoconf automake libtool` |
-| C++ compiler     | `sudo apt-get install gcc g++`                        |
-
-Documentation Dependencies:
-
-| Dependency | Install                         |
-|------------|---------------------------------|
-| doxygen    | `sudo apt-get install doxygen`  |
-| graphviz   | `sudo apt-get install graphviz` |
-
 ## Building
 
-UCD Tools supports the standard GNU autotools build system. The source code
-does not contain the generated `configure` files, so to build it you need to
-run:
-
-	./autogen.sh
-	./configure --prefix=/usr
-	make
-
-The tests can be run by using:
-
-	make check
-
-The program can be installed using:
-
-	sudo make install
-
-The documentation can be built using:
-
-	make html
+This copy is built by `CMakeLists.txt` as part of eSpeak NG; the upstream
+autotools files, documentation and tests are not kept here.
 
 ## Updating the UCD Data
 
-To re-generate the source files from the UCD data when a new version of
-unicode is released, you need to run:
+Unpack the UCD files of the new Unicode version (e.g. `17.0.0`) into a folder
+and run, from this one:
 
-	./configure --prefix=/usr --with-unicode-version=VERSION
-	make ucd-update
+	python tools/case.py UCD_FOLDER VERSION > src/case.c
+	python tools/categories.py UCD_FOLDER VERSION > src/categories.c
+	python tools/scripts.py UCD_FOLDER VERSION > src/scripts.c
 
-where `VERSION` is the Unicode version (e.g. `6.3.0`).
-
-Additionally, you can use the `UCD_FLAGS` option to control how the data is
-generated. The following flags are supported:
+`src/proplist.c` is written by hand. The following flags are supported:
 
 | Flag        | Description |
 |-------------|-------------|

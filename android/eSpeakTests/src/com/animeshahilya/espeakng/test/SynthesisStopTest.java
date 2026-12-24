@@ -42,8 +42,8 @@ import static org.hamcrest.Matchers.*;
 /**
  * Checks that stopping actually ends a synthesis in progress.
  *
- * <p>{@code espeak_Cancel()} cannot do this in the Android build -- its body is
- * entirely {@code #if USE_ASYNC}, which the build disables -- so the JNI layer
+ * <p>{@code espeak_Cancel()} cannot do this -- the engine has no playback of its
+ * own to cancel, it only synthesizes to a callback -- so the JNI layer
  * has to return SYNTH_ABORT from the synthesis callback instead. Without that,
  * a stop waits for the whole utterance to be synthesized, which is silence for
  * as long as the text the user just moved away from.

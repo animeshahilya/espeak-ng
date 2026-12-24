@@ -229,7 +229,7 @@ public final class VoicePresets {
 
     private static void askName(Context context, PreferenceScreen screen, SharedPreferences prefs) {
         final LinearLayout layout = SettingsDialogs.column(context);
-        final EditText input = UserDictionaryScreen.labeledInput(context, layout,
+        final EditText input = SettingsDialogs.labeledInput(context, layout,
                 context.getString(R.string.preset_name), context.getString(R.string.preset_name_hint), "",
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(MAX_NAME)});

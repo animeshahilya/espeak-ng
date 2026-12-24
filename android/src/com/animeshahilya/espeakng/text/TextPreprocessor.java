@@ -219,265 +219,288 @@ public final class TextPreprocessor {
             TextOffsetMap initialOffsetMap,
             Context storageContext,
             boolean naturalVoice) {
-
         if (text == null || text.isEmpty()) {
             return new Result(text != null ? text : "", initialOffsetMap, false);
         }
+        return new Pipeline(text, voice, settings, isSsml, initialOffsetMap, naturalVoice).run(storageContext);
+    }
 
-        final Edits edits = new Edits(initialOffsetMap);
-        final String lang = languageTag(voice);
-        // Numbers follow the voice language's card (Speech by language), else the main setting.
-        final String numbersKey = voice == null ? null : com.animeshahilya.espeakng.Voice.iso3Language(voice.locale);
-        final boolean english = isEnglish(lang);
-        final boolean readsEnglishText = readsEnglishText(lang);
+    /** One text on its way through the steps, in the order {@link #run} gives; {@link #track} keeps its offsets. */
+    private static final class Pipeline {
+        private final VoiceSettings settings;
+        private final boolean isSsml;
+        private final boolean naturalVoice;
+        private final String lang;
+        /** Numbers follow the voice language's card (Speech by language), else the main setting. */
+        private final String numbersKey;
+        private final String numbers;
+        private final boolean indianNumbers;
+        private final boolean readsEnglishText;
+        /** Read once: getReadingMode() re-reads SharedPreferences. */
+        private final String readingMode;
+        private final boolean normalReading;
 
-        if (!isSsml) {
-            if (text.indexOf('\u0001') != -1) {
-                text = edits.track(text, text.replace("\u0001", ""));
+        private String text;
+        private TextOffsetMap map;
+
+        Pipeline(String text, Voice voice, VoiceSettings settings, boolean isSsml, TextOffsetMap map,
+                 boolean naturalVoice) {
+            this.text = text;
+            this.map = map;
+            this.settings = settings;
+            this.isSsml = isSsml;
+            this.naturalVoice = naturalVoice;
+            lang = languageTag(voice);
+            numbersKey = voice == null ? null : Voice.iso3Language(voice.locale);
+            numbers = settings.getNumbersLanguage(numbersKey);
+            indianNumbers = indianNumbers(settings, lang);
+            readsEnglishText = readsEnglishText(lang);
+            readingMode = settings.getReadingMode();
+            normalReading = !isSsml && VoiceSettings.READING_NORMAL.equals(readingMode);
+        }
+
+        /** Takes a step's text and composes its offsets when it changed anything. */
+        private void track(String after) {
+            map = chainOffset(map, text, after);
+            text = after;
+        }
+
+        Result run(Context storageContext) {
+            clean();
+            if (isSsml) {
+                return new Result(text, map, false);
             }
-            text = edits.track(text, stripUnpairedSurrogates(text));
-            if (text.contains("[[")) {
-                text = edits.track(text, text.replace("[[", "[ ["));
+            // Resolved once: getInstance() is static synchronized, and a
+            // single character needs the same instance.
+            final UserDictionaryManager dictionary = settings.isUserDictionaryEnabled() && storageContext != null
+                    ? UserDictionaryManager.getInstance(storageContext) : null;
+            if (dictionary != null) {
+                track(dictionary.applyRules(text, lang));
+            }
+            if (isSingleCharacter(text)) {
+                nameCharacter(dictionary);
+                return new Result(text, map, true);
+            }
+            rewriteWords();
+            if (normalReading && readsEnglishText) {
+                readEnglishNumbers();
+            }
+            if (readsEnglishText && (VoiceSettings.READING_CODE.equals(readingMode)
+                    || (normalReading && settings.isSplitCamelCaseEnabled()))) {
+                track(splitCamelCase(text));
+            }
+            chooseNumbersLanguage();
+            spellLetters();
+            nameSymbols();
+            addPauses();
+            nameEmojis();
+            return new Result(text, map, false);
+        }
+
+        /** What must never reach an engine, and Unicode look-alikes. The only step SSML gets. */
+        private void clean() {
+            if (!isSsml) {
+                track(text.replace("\u0001", ""));
+                track(stripUnpairedSurrogates(text));
+                track(text.replace("[[", "[ ["));
+            }
+            if (settings.isUnicodeNormalizationEnabled()) {
+                final UnicodeNormalization.Result normalized = UnicodeNormalization.normalize(text);
+                if (normalized != null) {
+                    text = normalized.text;
+                    map = TextOffsetMap.fromBoundaryMap(normalized.boundaryMap()).composeWith(map);
+                }
+            }
+            track(sanitizeForWatchdog(text, isSsml));
+            if (isSsml) {
+                return;
+            }
+            if (containsScriptPunctuation(text)) {
+                track(preprocessScriptPunctuation(text));
+            }
+            // Not for eSpeak in other languages: it gets the text NVDA would send.
+            if (naturalVoice || isIndianLanguage(lang)) {
+                track(separateIndicSentences(text));
             }
         }
 
-        if (settings.isUnicodeNormalizationEnabled()) {
-            UnicodeNormalization.Result normalization = UnicodeNormalization.normalize(text);
-            if (normalization != null) {
-                text = normalization.text;
-                edits.map = TextOffsetMap.fromBoundaryMap(normalization.boundaryMap())
-                        .composeWith(edits.map);
+        /** Character navigation: the character's own name, never the steps for running text. */
+        private void nameCharacter(UserDictionaryManager dictionary) {
+            final String before = text;
+            if (dictionary != null) {
+                track(dictionary.applyCharacterRule(text, lang));
             }
-        }
-
-        text = edits.track(text, sanitizeForWatchdog(text, isSsml));
-
-        if (!isSsml && containsScriptPunctuation(text)) {
-            text = edits.track(text, preprocessScriptPunctuation(text));
-        }
-        // Not for eSpeak in other languages: it gets the text NVDA would send.
-        if (!isSsml && (naturalVoice || isIndianLanguage(lang))) {
-            text = edits.track(text, separateIndicSentences(text));
-        }
-
-        UserDictionaryManager dictManager = null;
-        if (!isSsml && settings.isUserDictionaryEnabled() && storageContext != null) {
-            // Resolved once: getInstance() is static synchronized, and the
-            // single-character path below needs the same instance.
-            dictManager = UserDictionaryManager.getInstance(storageContext);
-            text = edits.track(text, dictManager.applyRules(text, lang));
-        }
-
-        final boolean isSingleCharacterUtterance = !isSsml && isSingleCharacter(text);
-
-        if (isSingleCharacterUtterance) {
-            boolean characterRuleApplied = false;
-            if (dictManager != null) {
-                String before = text;
-                text = edits.track(text, dictManager.applyCharacterRule(text, lang));
-                characterRuleApplied = !text.equals(before);
-            }
-            if (!characterRuleApplied) {
+            if (text.equals(before)) {
                 if (!VoiceSettings.PHONETIC_OFF.equals(settings.getPhoneticLetters())) {
-                    text = edits.track(text, expandNatoSpelling(text, lang));
+                    track(expandNatoSpelling(text, lang));
                 }
                 // Any voice: it only names Devanagari signs.
                 if (settings.isSpokenDiacriticsEnabled()) {
-                    text = edits.track(text, expandDevanagariDiacritic(text, lang));
+                    track(expandDevanagariDiacritic(text, lang));
                 }
                 // NVDA processSpeechSymbol: character navigation always names
                 // the character, independent of the symbol level. No-op for
                 // letters and whitespace (the lookup trims first).
-                text = edits.track(text, NvdaSymbolProcessor.processSingleSymbol(text, lang));
+                track(NvdaSymbolProcessor.processSingleSymbol(text, lang));
             }
             if (containsPotentialEmoji(text)) {
                 // A lone emoji has no words around it: the voice's language,
                 // or English if that is the choice.
-                text = edits.track(text, settings.isEmojiIgnoreEnabled() ? filterEmojis(text)
+                track(settings.isEmojiIgnoreEnabled() ? filterEmojis(text)
                         : clarifyEmojiAnnouncements(skinTones(text, settings), VoiceSettings.EMOJI_ENGLISH.equals(
                                 settings.getEmojiLanguage(numbersKey)) ? "en" : lang));
             }
             // A lone digit keeps the two number settings the full path applies.
             if (containsDigit(text)) {
-                if (VoiceSettings.NUMBERS_ENGLISH.equals(settings.getNumbersLanguage(numbersKey))
-                        && VoiceSettings.READING_NORMAL.equals(settings.getReadingMode())
-                        && !english && !isLatinScript(lang)) {
-                    text = edits.track(text, NumberReading.englishNumbers(text, true));
+                if (VoiceSettings.NUMBERS_ENGLISH.equals(numbers)
+                        && VoiceSettings.READING_NORMAL.equals(readingMode)
+                        && !isEnglish(lang) && !isLatinScript(lang)) {
+                    track(NumberReading.englishNumbers(text, true));
                 }
-                if (indianNumbers(settings, lang)) {
-                    text = edits.track(text, normalizeIndicDigits(text));
+                if (indianNumbers) {
+                    track(normalizeIndicDigits(text));
                 }
             }
-            return new Result(text, edits.map, true);
         }
 
-        if (!isSsml && settings.isSimplifyUrlsEnabled()) {
-            text = edits.track(text, simplifyUrls(text));
+        /** Links, markup and words written so that a voice says them properly, and the extras every language has. */
+        private void rewriteWords() {
+            if (settings.isSimplifyUrlsEnabled()) {
+                track(simplifyUrls(text));
+            }
+            if (!normalReading) {
+                return;
+            }
+            if (settings.isCleanMarkdownEnabled()) {
+                track(cleanMarkdown(text));
+            }
+            if (naturalVoice || settings.isNormalizeTechWordsEnabled()) {
+                track(TechWordsNormalizer.process(text));
+            }
+            // Natural voices read "9876543210" as "nine billion ...".
+            if (naturalVoice) {
+                track(NumberReading.spellLongNumbers(text));
+            }
+            // Hinglish words become Devanagari, which eSpeak's own script
+            // detection then reads with Hindi pronunciation. Before the code
+            // pass, so Hindi code words ("pin" -> पिन) still mark a code.
+            if (settings.isHinglishEnabled() && readsEnglishText) {
+                track(HinglishReader.process(text));
+            }
+            // Codes run first so a code is never read as money.
+            if (settings.isReadCodesEnabled()) {
+                track(NumberReading.readCodes(text));
+            }
+            if (settings.isReadDatesEnabled()) {
+                track(NumberReading.readDates(text));
+            }
+            if (settings.isReadDimensionsEnabled()) {
+                track(NumberReading.readDimensions(text));
+            }
+            if (settings.isReadTemperaturesEnabled()) {
+                track(NumberReading.readTemperatures(text));
+            }
+            if (settings.isReadPhoneNumbersEnabled()) {
+                track(NumberReading.readPhoneNumbers(text));
+            }
         }
 
-        // Read once: getReadingMode() re-reads SharedPreferences, and the
-        // value is consulted by the number extras, the spelling/phonetic
-        // branches below and the NVDA pass (code mode selects level ALL there).
-        final String readingMode = settings.getReadingMode();
-        final boolean normalReading = !isSsml && VoiceSettings.READING_NORMAL.equals(readingMode);
-        final boolean indianNumbers = indianNumbers(settings, lang);
-
-        // Universal tech word, app name & acronym normalization: ensures natural
-        // voices (Piper, SYSPIN, Rasa, Kokoro, eSpeak) pronounce terms like ChatGPT,
-        // GPay, Gmail, WhatsApp, YouTube, UPI, OTP, WiFi, PayTM, PhonePe properly.
-        if (normalReading && settings.isCleanMarkdownEnabled()) {
-            text = edits.track(text, cleanMarkdown(text));
-        }
-        if (normalReading && (naturalVoice || settings.isNormalizeTechWordsEnabled())) {
-            text = edits.track(text, TechWordsNormalizer.process(text));
-        }
-        // Natural voices read "9876543210" as "nine billion ...".
-        if (normalReading && naturalVoice) {
-            text = edits.track(text, NumberReading.spellLongNumbers(text));
-        }
-
-        // Beta extra: Hinglish words become Devanagari, which eSpeak's own
-        // script detection then reads with Hindi pronunciation. Before the
-        // code pass, so Hindi code words ("pin" -> पिन) still mark a code.
-        if (normalReading && settings.isHinglishEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, HinglishReader.process(text));
+        /** The opt-in extras for voices that read English. Money keeps its digits for the Indian pass after them. */
+        private void readEnglishNumbers() {
+            if (settings.isExpandAbbreviationsEnabled()) {
+                track(Abbreviations.process(text));
+            }
+            if (settings.isReadMoneyEnabled()) {
+                track(NumberReading.readMoney(text, !indianNumbers));
+            }
+            if (settings.isReadRomanNumeralsEnabled()) {
+                track(NumberReading.readRomanNumerals(text));
+            }
+            if (settings.isReadMathEnabled()) {
+                track(NumberReading.readMath(text));
+            }
+            if (settings.isReadFractionsEnabled()) {
+                track(NumberReading.readFractions(text));
+            }
+            if (settings.isReadSubSuperEnabled()) {
+                track(NumberReading.readSubSuper(text));
+            }
+            if (settings.isReadOrdinalsEnabled()) {
+                track(NumberReading.readOrdinals(text));
+            }
         }
 
-        // Opt-in extras, off by default. Codes run first so a code is never
-        // read as money; money keeps its digits for the Indian pass below.
-        if (normalReading && settings.isReadCodesEnabled()) {
-            text = edits.track(text, NumberReading.readCodes(text));
-        }
-        if (normalReading && settings.isReadDatesEnabled()) {
-            text = edits.track(text, NumberReading.readDates(text));
-        }
-        if (normalReading && settings.isReadDimensionsEnabled()) {
-            text = edits.track(text, NumberReading.readDimensions(text));
-        }
-        if (normalReading && settings.isReadTemperaturesEnabled()) {
-            text = edits.track(text, NumberReading.readTemperatures(text));
-        }
-        if (normalReading && settings.isReadPhoneNumbersEnabled()) {
-            text = edits.track(text, NumberReading.readPhoneNumbers(text));
-        }
-        if (normalReading && settings.isExpandAbbreviationsEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, Abbreviations.process(text));
-        }
-        if (normalReading && settings.isReadMoneyEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readMoney(text, !indianNumbers));
-        }
-        if (normalReading && settings.isReadRomanNumeralsEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readRomanNumerals(text));
-        }
-        if (normalReading && settings.isReadMathEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readMath(text));
-        }
-        if (normalReading && settings.isReadFractionsEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readFractions(text));
-        }
-        if (normalReading && settings.isReadSubSuperEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readSubSuper(text));
-        }
-        if (normalReading && settings.isReadOrdinalsEnabled()
-                && readsEnglishText) {
-            text = edits.track(text, NumberReading.readOrdinals(text));
-        }
-        if (!isSsml && readsEnglishText
-                && (VoiceSettings.READING_CODE.equals(readingMode)
-                        || (normalReading && settings.isSplitCamelCaseEnabled()))) {
-            text = edits.track(text, splitCamelCase(text));
+        private void chooseNumbersLanguage() {
+            // Opt-in (Mixed languages -> Numbers and times): non-Latin-script
+            // voices read English words in English but numbers in their own
+            // language; written out as English words, numbers inside English
+            // text follow the English, or all of them are English.
+            final boolean all = VoiceSettings.NUMBERS_ENGLISH.equals(numbers);
+            if (normalReading && !isEnglish(lang) && !isLatinScript(lang)
+                    && (all || VoiceSettings.NUMBERS_AROUND.equals(numbers))) {
+                track(NumberReading.englishNumbers(text, all));
+            }
+            // Indian voices by default; every other voice reads these exactly as
+            // NVDA's eSpeak does ("5k", "2 l", "12,34,567" untouched) unless the
+            // user picks "All voices".
+            if (indianNumbers) {
+                track(preprocessIndianText(text, lang));
+            }
         }
 
-        // Opt-in (Mixed languages -> Numbers and times): non-Latin-script
-        // voices read English words in English but numbers in their own
-        // language; written out as English words, numbers inside English
-        // text follow the English, or all of them are English.
-        final String numbers = settings.getNumbersLanguage(numbersKey);
-        if (normalReading && !english && !isLatinScript(lang)
-                && (VoiceSettings.NUMBERS_AROUND.equals(numbers)
-                        || VoiceSettings.NUMBERS_ENGLISH.equals(numbers))) {
-            text = edits.track(text, NumberReading.englishNumbers(text,
-                    VoiceSettings.NUMBERS_ENGLISH.equals(numbers)));
+        private void spellLetters() {
+            // Phonetic letters "Always" reads every letter as Alfa, Bravo and so
+            // on; it replaces spelling (which it already implies) but not code mode.
+            if (VoiceSettings.PHONETIC_ALWAYS.equals(settings.getPhoneticLetters())
+                    && !VoiceSettings.READING_CODE.equals(readingMode)) {
+                track(expandPhoneticMode(text, lang));
+            } else if (VoiceSettings.READING_SPELLING.equals(readingMode)) {
+                track(expandSpellingMode(text));
+            }
         }
 
-        // Indian voices by default; every other voice reads these exactly as
-        // NVDA's eSpeak does ("5k", "2 l", "12,34,567" untouched) unless the
-        // user picks "All voices".
-        if (!isSsml && indianNumbers) {
-            text = edits.track(text, preprocessIndianText(text, lang));
-        }
-
-        // Phonetic letters "Always" reads every letter as Alfa, Bravo and so
-        // on; it replaces spelling (which it already implies) but not code mode.
-        if (!isSsml
-                && VoiceSettings.PHONETIC_ALWAYS.equals(settings.getPhoneticLetters())
-                && !VoiceSettings.READING_CODE.equals(readingMode)) {
-            text = edits.track(text, expandPhoneticMode(text, lang));
-        } else if (!isSsml && VoiceSettings.READING_SPELLING.equals(readingMode)) {
-            text = edits.track(text, expandSpellingMode(text));
-        }
-
-        // NVDA architecture: one symbol pass owns announcement, levels and
-        // repeat collapsing. It runs before emoji condensing so the ", "
-        // separators the condensing inserts are never mistaken for content
-        // punctuation. Single-character utterances returned early above.
-        // Opt-in first: a lone symbol in quotes ("press '_' to") is named,
-        // whatever the level, so the quotes never hold silence.
-        if (normalReading && settings.isNameQuotedSymbolsEnabled()) {
-            text = edits.track(text, nameQuotedSymbols(text, lang));
-        }
-        final boolean countRepeated = !isSsml && settings.isCountRepeatedEnabled();
-        if (!isSsml) {
+        /**
+         * NVDA architecture: one symbol pass owns announcement, levels and
+         * repeat collapsing. It runs before emoji condensing so the ", "
+         * separators the condensing inserts are never mistaken for content
+         * punctuation.
+         */
+        private void nameSymbols() {
+            // Opt-in, first: a lone symbol in quotes ("press '_' to") is named,
+            // whatever the level, so the quotes never hold silence.
+            if (normalReading && settings.isNameQuotedSymbolsEnabled()) {
+                track(nameQuotedSymbols(text, lang));
+            }
             // Opt-in: brackets and quotes the level would name become sounds
             // (markers TtsService turns into tones); the pass below then
             // leaves the markers alone, as they are not symbols it knows.
             if (settings.isPunctuationSoundsEnabled()) {
-                text = edits.track(text, Earcons.mark(text, symbolLevel(settings, readingMode),
-                        customSymbols(settings, readingMode), lang));
+                track(Earcons.mark(text, symbolLevel(settings, readingMode), customSymbols(settings, readingMode), lang));
             }
-            text = edits.track(text, processNvdaSymbols(text, settings, readingMode, lang,
-                    countRepeated));
+            track(processNvdaSymbols(text, settings, readingMode, lang, settings.isCountRepeatedEnabled()));
         }
 
-        // Digit grouping (digits/pairs/triplets with space or pause).
-        // Runs after the symbol pass so commas inserted for pauses are never
-        // announced as "comma", but act as clause pauses in the TTS engine.
-        final String digitGrouping = settings.getDigitGroupingMode();
-        final boolean useGrouping = !isSsml
-                && digitGrouping != null
-                && !VoiceSettings.DIGIT_GROUP_OFF.equals(digitGrouping);
-        if (useGrouping) {
-            text = edits.track(text,
-                    formatDigitGrouping(text, digitGrouping, settings.getDigitGroupThreshold()));
+        /** After the symbol pass, so the commas added here are pauses, never announced as "comma". */
+        private void addPauses() {
+            // Digit grouping (digits/pairs/triplets with space or pause).
+            final String grouping = settings.getDigitGroupingMode();
+            if (grouping != null && !VoiceSettings.DIGIT_GROUP_OFF.equals(grouping)) {
+                track(formatDigitGrouping(text, grouping, settings.getDigitGroupThreshold()));
+            }
+            if (normalReading && settings.isPhrasePausesEnabled() && PhrasePauses.supports(lang)) {
+                track(PhrasePauses.process(text, lang));
+            }
         }
 
-        // After the symbol pass, so the commas it adds are pauses, never
-        // announced as "comma".
-        if (normalReading && settings.isPhrasePausesEnabled()
-                && PhrasePauses.supports(lang)) {
-            text = edits.track(text, PhrasePauses.process(text, lang));
+        private void nameEmojis() {
+            if (!containsPotentialEmoji(text)) {
+                return;
+            }
+            if (settings.isCountRepeatedEnabled()) {
+                track(condenseRepeatedEmojis(text)); // keeps at least one copy of each
+            }
+            track(settings.isEmojiIgnoreEnabled() ? filterEmojis(text) : nameEmoji(text, lang, numbersKey, settings));
         }
-
-        // One emoji probe serves both steps: condensing repeated emoji keeps
-        // at least one copy of every cluster, so presence cannot change.
-        final boolean hasEmoji = !isSsml && containsPotentialEmoji(text);
-        if (hasEmoji && countRepeated) {
-            text = edits.track(text, condenseRepeatedEmojis(text));
-        }
-
-        if (hasEmoji) {
-            text = edits.track(text, settings.isEmojiIgnoreEnabled() ? filterEmojis(text)
-                    : nameEmoji(text, lang, numbersKey, settings));
-        }
-
-        return new Result(text, edits.map, false);
     }
 
     /**
@@ -551,21 +574,6 @@ public final class TextPreprocessor {
             return null;
         }
         return chars;
-    }
-
-    /** The offset map of every length-changing step, composed as the steps run. */
-    private static final class Edits {
-        TextOffsetMap map;
-
-        Edits(TextOffsetMap map) {
-            this.map = map;
-        }
-
-        /** Records the step from {@code before} to {@code after}; returns {@code after}. */
-        String track(String before, String after) {
-            map = chainOffset(map, before, after);
-            return after;
-        }
     }
 
     public static TextOffsetMap chainOffset(TextOffsetMap previous, String before, String after) {
