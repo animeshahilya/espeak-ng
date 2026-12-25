@@ -949,7 +949,7 @@ public final class LanguageRuns {
                                      String preferred, boolean[] decided) {
         final int[] count = new int[1];
         final boolean[] weak = new boolean[1];
-        final String found = byLetters(script, sentence, count, weak);
+        final String found = byLetters(script, language, sentence, count, weak);
         decided[0] = found != null;
         if (language.equals(found)) {
             return language;
@@ -1084,7 +1084,7 @@ public final class LanguageRuns {
      * single ے outweighs them.
      */
     private static final String[] CYRILLIC_LETTERS = {
-            "ukr:їєґ", "bel:ў", "srp:ђћјљњџ", "mkd:ѓќѕјљњџ", "kaz:әғқңөұүһ", "tat:әөүҗңһ", "bak:ҙҫҡғәөүңһ",
+            "ukr:їєґ", "bel:ў", "srp:ђћјљњџ", "mkd:ѓќѕјљњџ", "kaz:әғқңөұүһ", "tat:әөүҗңһ", "bak:ҙҫҡғәөүңһ", "tgk:ғӣқӯҳҷ",
             "~ukr:і", "~bel:і", "~rus:ыэъё"};
     private static final String[] ARABIC_LETTERS = {
             // Persian: ی/ک (not Arabic's ي/ك) and پ چ ژ گ; Arabic: ة ي ك ى.
@@ -1098,7 +1098,7 @@ public final class LanguageRuns {
      */
     private static final String[] NOT_WRITTEN = {
             "ukr:ыэъё", "bel:ищъ", "srp:йщъыьэюяёєїі", "mkd:йщъыьэюяёєїі",
-            "rus:іїєґўђћјљњџѓќѕәғқңөұүһҗҙҫҡ", "asm:র", "ben:ৰৱ",
+            "rus:іїєґўђћјљњџѓќѕәғқңөұүһҗҙҫҡӣӯҳҷ", "asm:র", "ben:ৰৱ",
             // Sorani: ی ک and ە, never Arabic's ي ك ة ى, its ث ذ ض ظ أ إ or
             // vowel marks; a word never starts with a bare ا (see writes).
             "ckb:ةيكىثذضظأإًٌٍَُِّْ"};
@@ -1146,8 +1146,12 @@ public final class LanguageRuns {
         return Character.isLetter(c) && UnicodeScript.of(c) == UnicodeScript.ARABIC;
     }
 
-    /** The language of {@code run} by its letters, or null; {@code count} and {@code weak} describe the win. */
-    private static String byLetters(UnicodeScript script, String run, int[] count, boolean[] weak) {
+    /**
+     * The language of {@code run} by its letters ({@code own} in a tie: қалам is Tajik in Tajik text,
+     * though Kazakh writes қ too), or null; {@code count} and {@code weak} describe the win.
+     */
+    private static String byLetters(UnicodeScript script, String own, String run, int[] count,
+                                    boolean[] weak) {
         String best = null;
         int bestCount = 0;
         for (boolean w : new boolean[] {false, true}) {
@@ -1163,7 +1167,7 @@ public final class LanguageRuns {
                         n++;
                     }
                 }
-                if (n > bestCount && writes(language, run)) {
+                if (n > 0 && (n > bestCount || n == bestCount && language.equals(own)) && writes(language, run)) {
                     best = language;
                     bestCount = n;
                 }

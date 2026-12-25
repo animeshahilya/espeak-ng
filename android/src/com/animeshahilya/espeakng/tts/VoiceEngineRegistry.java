@@ -9,8 +9,6 @@
 
 package com.animeshahilya.espeakng.tts;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,11 +38,6 @@ public final class VoiceEngineRegistry {
         }
     }
 
-    /** Unregisters an engine by id. */
-    public VoiceEngine unregister(String id) {
-        return id != null ? mEngines.remove(id) : null;
-    }
-
     /**
      * Unregisters {@code engine} only if it is still the one under its id: a
      * service instance being destroyed must not remove the engines a newer
@@ -57,11 +50,6 @@ public final class VoiceEngineRegistry {
     /** Returns the engine registered with {@code id}, or null if not found. */
     public VoiceEngine getEngine(String id) {
         return id != null ? mEngines.get(id) : null;
-    }
-
-    /** Returns all currently registered engines. */
-    public Collection<VoiceEngine> getEngines() {
-        return Collections.unmodifiableCollection(snapshot());
     }
 
     /** Snapshot: an engine callback may register/unregister mid-broadcast. */
@@ -96,7 +84,7 @@ public final class VoiceEngineRegistry {
     /**
      * Clears all registered engines.
      *
-     * <p>Test-only: production code must {@link #unregister(String)} individual
+     * <p>Test-only: production code must {@link #unregister} individual
      * engines instead. Clearing the process-wide singleton from a unit test
      * that shares the process with the service would drop live engines.
      */

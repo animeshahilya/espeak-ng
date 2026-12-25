@@ -461,7 +461,7 @@
   <string name="piper_speed_125">Plus rapide qu\'eSpeak</string>
   <string name="piper_speed_150">Beaucoup plus rapide qu\'eSpeak</string>
   <string name="setting_piper_engines">Moteurs de voix</string>
-  <string name="setting_piper_engines_message">Les voix d\'un moteur désactivé quittent la liste de téléchargement. Celles que vous avez déjà continuent de parler.\n\nPiper propose le plus de langues. tiny-voca et Paradee sont rapides et clairs. Kitten et Pocket sont plus expressifs mais démarrent plus lentement. SYSPIN et Rasa sont pour les langues indiennes et demandent un téléphone rapide.</string>
+  <string name="setting_piper_engines_message">Les voix d\'un moteur désactivé quittent la liste de téléchargement. Celles que vous avez déjà continuent de parler.\n\nPiper propose le plus de langues. tiny-voca et Paradee sont rapides et clairs. Kitten et Pocket sont plus expressifs mais démarrent plus lentement. Kokoro est fait pour les longues lectures, comme les livres : naturel, mais lourd à télécharger et plus lent à démarrer. SYSPIN et Rasa sont pour les langues indiennes et demandent un téléphone rapide.</string>
   <string name="piper_engine_all_off">Toutes ses voix viennent de moteurs que vous avez désactivés</string>
   <string name="piper_engine_hidden_summary">De moteurs que vous avez désactivés</string>
   <plurals name="piper_engine_hidden">
@@ -479,7 +479,7 @@
   </plurals>
   <string name="piper_quality_imported">Importée</string>
   <string name="setting_piper_import">Importer des voix naturelles</string>
-  <string name="setting_piper_import_summary">Fichiers Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 ou Pocket TTS. Vous pouvez choisir plusieurs voix à la fois.</string>
+  <string name="setting_piper_import_summary">Fichiers Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 ou Pocket TTS. Vous pouvez choisir plusieurs voix à la fois.</string>
   <string name="piper_import_started">Importation…</string>
   <string name="piper_import_done">%1$s importée pour %2$s</string>
   <string name="piper_import_done_several">%1$d voix importées :</string>
@@ -490,7 +490,7 @@
   <string name="piper_import_only_config">Ceci n\'est que le fichier de configuration de la voix. Choisissez aussi son fichier .onnx.</string>
   <string name="piper_import_unreadable">L\'application n\'a pas été autorisée à lire le fichier. Choisissez-le dans Voix naturelles, Importer des voix naturelles.</string>
   <string name="piper_import_several">Ces fichiers contiennent plusieurs voix et l\'application ne sait pas lesquels vont ensemble. Importez une voix à la fois.</string>
-  <string name="piper_import_other_kind">Les voix %1$s ne peuvent pas être utilisées dans cette application. Les voix Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 et Pocket TTS le peuvent.</string>
+  <string name="piper_import_other_kind">Les voix %1$s ne peuvent pas être utilisées dans cette application. Les voix Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 et Pocket TTS le peuvent.</string>
   <string name="piper_import_kitten_voices">Une voix Kitten a besoin de son fichier de voix (son nom commence par voices_ et se termine par .npz). Choisissez les deux fichiers ensemble.</string>
   <string name="piper_import_missing_file">La voix a besoin de %1$s à côté de son modèle. Choisissez les deux fichiers ensemble.</string>
   <string name="piper_import_pocket_other">Cette voix n\'est pas faite pour le modèle Pocket de cette application. Exportez-la avec Pocket TTS pour le modèle %1$s.</string>
@@ -502,7 +502,7 @@
   <string name="piper_import_open_settings">Ouvrir les réglages</string>
   <string name="piper_import_turn_on">Activez les voix naturelles pour l\'entendre.</string>
   <string name="piper_import_share_label">Importer comme voix naturelle</string>
-  <string name="piper_import_unsupported">Ce type de voix n\'est pas pris en charge. Les voix Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 et Pocket TTS le sont.</string>
+  <string name="piper_import_unsupported">Ce type de voix n\'est pas pris en charge. Les voix Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 et Pocket TTS le sont.</string>
   <string name="piper_import_language">Quelle langue parle cette voix ?</string>
   <string name="piper_import_failed">Impossible d\'importer la voix. Le fichier est peut-être endommagé, incomplet ou trop volumineux.</string>
   <string name="piper_import_result_title">Importer des voix naturelles</string>
@@ -524,6 +524,7 @@
   <string name="piper_speaker_no_match">Aucun locuteur ne correspond.</string>
   <string name="piper_quality_enhanced">Améliorée</string>
   <string name="piper_quality_light">Légère</string>
+  <string name="piper_quality_long_reading">idéale pour les longues lectures</string>
   <string name="piper_quality_may_pause">peut marquer des pauses sur ce téléphone</string>
   <string name="piper_quality_recommended">Recommandée</string>
   <string name="piper_catalog_voice_installed">%1$s, téléchargée</string>

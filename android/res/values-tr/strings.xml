@@ -448,7 +448,7 @@
   <string name="piper_speed_125">eSpeak\'ten hızlı</string>
   <string name="piper_speed_150">eSpeak\'ten çok daha hızlı</string>
   <string name="setting_piper_engines">Ses motorları</string>
-  <string name="setting_piper_engines_message">Kapattığınız motorun sesleri indirme listesinden kalkar. Elinizdeki sesler konuşmaya devam eder.\n\nEn çok dil Piper\'dadır. tiny-voca ve Paradee hızlı ve nettir. Kitten ve Pocket daha canlı duyulur ama daha geç başlar. SYSPIN ve Rasa Hint dilleri içindir ve hızlı bir telefon ister.</string>
+  <string name="setting_piper_engines_message">Kapattığınız motorun sesleri indirme listesinden kalkar. Elinizdeki sesler konuşmaya devam eder.\n\nEn çok dil Piper\'dadır. tiny-voca ve Paradee hızlı ve nettir. Kitten ve Pocket daha canlı duyulur ama daha geç başlar. Kokoro kitap gibi uzun okumalar içindir: doğal duyulur ama indirmesi büyüktür ve daha geç başlar. SYSPIN ve Rasa Hint dilleri içindir ve hızlı bir telefon ister.</string>
   <string name="piper_engine_all_off">Tüm sesleri kapattığınız motorlara ait</string>
   <string name="piper_engine_hidden_summary">Kapattığınız motorlardan</string>
   <plurals name="piper_engine_hidden">
@@ -464,7 +464,7 @@
   </plurals>
   <string name="piper_quality_imported">İçe aktarıldı</string>
   <string name="setting_piper_import">Doğal ses içe aktar</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 veya Pocket TTS dosyaları. Aynı anda birkaç ses seçebilirsiniz.</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 veya Pocket TTS dosyaları. Aynı anda birkaç ses seçebilirsiniz.</string>
   <string name="piper_import_started">İçe aktarılıyor…</string>
   <string name="piper_import_done">%1$s içe aktarıldı, dil: %2$s</string>
   <string name="piper_import_done_several">%1$d ses içe aktarıldı:</string>
@@ -475,7 +475,7 @@
   <string name="piper_import_only_config">Bu yalnızca sesin ayar dosyası. .onnx dosyasıyla birlikte seçin.</string>
   <string name="piper_import_unreadable">Uygulamanın dosyayı okumasına izin verilmedi. Doğal sesler, Doğal ses içe aktar bölümünden seçin.</string>
   <string name="piper_import_several">Bu dosyalarda birden çok ses var ve uygulama hangi dosyaların birlikte olduğunu anlayamıyor. Sesleri tek tek içe aktarın.</string>
-  <string name="piper_import_other_kind">%1$s sesleri bu uygulamada kullanılamaz. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 ve Pocket TTS sesleri kullanılabilir.</string>
+  <string name="piper_import_other_kind">%1$s sesleri bu uygulamada kullanılamaz. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 ve Pocket TTS sesleri kullanılabilir.</string>
   <string name="piper_import_kitten_voices">Kitten sesi için ses dosyası gerekiyor (adı voices_ ile başlar, .npz ile biter). İki dosyayı birlikte seçin.</string>
   <string name="piper_import_missing_file">Bu ses, modelinin yanında %1$s dosyasını da ister. İki dosyayı birlikte seçin.</string>
   <string name="piper_import_pocket_other">Bu ses, bu uygulamanın kullandığı Pocket modeli için değil. Pocket TTS ile %1$s modeli için dışa aktarın.</string>
@@ -487,7 +487,7 @@
   <string name="piper_import_open_settings">Ayarları aç</string>
   <string name="piper_import_turn_on">Duymak için doğal sesleri açın.</string>
   <string name="piper_import_share_label">Doğal ses olarak içe aktar</string>
-  <string name="piper_import_unsupported">Bu tür ses desteklenmiyor. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 ve Pocket TTS sesleri destekleniyor.</string>
+  <string name="piper_import_unsupported">Bu tür ses desteklenmiyor. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 ve Pocket TTS sesleri destekleniyor.</string>
   <string name="piper_import_language">Bu ses hangi dili konuşuyor?</string>
   <string name="piper_import_failed">Ses içe aktarılamadı. Dosya bozuk, eksik veya çok büyük olabilir.</string>
   <string name="piper_import_result_title">Doğal sesleri içe aktar</string>
@@ -507,6 +507,7 @@
   <string name="piper_speaker_no_match">Eşleşen konuşmacı yok.</string>
   <string name="piper_quality_enhanced">İyileştirilmiş</string>
   <string name="piper_quality_light">Hafif</string>
+  <string name="piper_quality_long_reading">uzun okumalar için iyi</string>
   <string name="piper_quality_may_pause">bu telefonda duraklayabilir</string>
   <string name="piper_quality_recommended">Önerilen</string>
   <string name="piper_catalog_voice_installed">%1$s, indirildi</string>

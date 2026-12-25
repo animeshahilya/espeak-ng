@@ -71,13 +71,13 @@ public class PocketTest {
     @Test
     public void configNamesItsVoiceAndFiles() throws Exception {
         final PiperVoiceConfig c = PiperVoiceConfig.parse("en_US-pocket_alba-medium", resource("pocket_alba.onnx.json"));
-        assertTrue(c.isPocket());
-        assertTrue(c.readsText());
+        assertTrue(c.kind == VoiceKind.POCKET);
+        assertTrue(c.kind.readsText());
         assertTrue(c.isSupported());
         assertEquals("alba", c.pocketVoice);
         assertEquals(24000, c.sampleRate);
         assertTrue(c.companionFiles.keySet().containsAll(Pocket.FILES));
-        assertEquals(1f, PiperEngine.maxModelSpeed(c), 0f);
+        assertEquals(1f, c.kind.maxSpeed, 0f);
     }
 
     @Test

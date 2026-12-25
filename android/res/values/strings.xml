@@ -490,8 +490,8 @@
   <string name="update_up_to_date">You have the latest version, %1$s.</string>
   <string name="update_no_browser">No browser found to download the update. Get it from github.com/animeshahilya/espeak-ng/releases.</string>
   <string name="update_check_failed">Could not check for updates. Check your internet connection and try again.</string>
-  <string name="whats_new_title">What\'s new in 2.19</string>
-  <string name="whats_new_body">NEW IN 2.19\n• The app\'s settings are now in Hindi.\n• New Japanese voices that read kanji, and new small voices for French, Greek, Turkish, Urdu, Italian, Persian, Vietnamese and Brazilian Portuguese.\n• Many natural voices start sooner or need less space. Voices you already have update by themselves.\n• TalkBack: change speed, pitch and volume by swiping up or down on them, and hear fewer repeated words.\n• Voice lists are shorter, voice names are clearer, and you can delete all unused voices at once.\n• Many fixes for names, numbers and long text.</string>
+  <string name="whats_new_title">What\'s new in 2.20</string>
+  <string name="whats_new_body">NEW IN 2.20\n• The whole app is now also in Spanish, Brazilian Portuguese, French, German, Russian, Turkish and Arabic.\n• New language: Tajik.\n• Six Kokoro voices for long reading, such as books, in American and British English.\n• Numbers in every script\'s digits are read, and many languages say numbers better.\n• eSpeak\'s Japanese voice can read kanji. Turn it on in Reading, Pronunciation.\n• Import Pocket TTS, Paradee and Japanese voices.\n• Mixed languages: the voice no longer jumps back and forth.\n• When the app crashes or a voice fails, it can report that by itself, never what was read. You can turn this off in Backup and about.</string>
 
   <!-- Favorite voices: pinned to the top of the system voice list -->
   <string name="screen_voice_list_title">Voice list</string>
@@ -561,7 +561,7 @@
   <string name="piper_speed_125">Faster than eSpeak</string>
   <string name="piper_speed_150">Much faster than eSpeak</string>
   <string name="setting_piper_engines">Voice engines</string>
-  <string name="setting_piper_engines_message">Voices of an engine you turn off leave the download list. Voices you already have keep speaking.\n\nPiper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound more expressive but start slower. SYSPIN and Rasa are for Indian languages and need a fast phone.</string>
+  <string name="setting_piper_engines_message">Voices of an engine you turn off leave the download list. Voices you already have keep speaking.\n\nPiper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, such as books: natural, but a big download and slower to start. SYSPIN and Rasa are for Indian languages and need a fast phone.</string>
   <string name="piper_engine_all_off">All its voices are from engines you turned off</string>
   <string name="piper_engine_hidden_summary">From engines you turned off</string>
   <plurals name="piper_engine_hidden">
@@ -578,7 +578,7 @@
   </plurals>
   <string name="piper_quality_imported">Imported</string>
   <string name="setting_piper_import">Import natural voices</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 or Pocket TTS files. You can pick several voices at once.</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 or Pocket TTS files. You can pick several voices at once.</string>
   <string name="piper_import_started">Importing…</string>
   <string name="piper_import_done">%1$s imported for %2$s</string>
   <string name="piper_import_done_several">%1$d voices imported:</string>
@@ -589,7 +589,7 @@
   <string name="piper_import_only_config">This is only the voice\'s settings file. Pick its .onnx file together with it.</string>
   <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import natural voices.</string>
   <string name="piper_import_several">These files hold more than one voice, and the app cannot tell which files belong together. Import them one voice at a time.</string>
-  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices can.</string>
+  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices can.</string>
   <string name="piper_import_kitten_voices">A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together.</string>
   <string name="piper_import_missing_file">The voice needs %1$s beside its model. Pick both files together.</string>
   <string name="piper_import_pocket_other">This is not a voice for the Pocket model this app uses. Export it with Pocket TTS for the model %1$s.</string>
@@ -601,7 +601,7 @@
   <string name="piper_import_open_settings">Open settings</string>
   <string name="piper_import_turn_on">Turn on Natural voices to hear it.</string>
   <string name="piper_import_share_label">Import as natural voice</string>
-  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices are.</string>
+  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices are.</string>
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
   <string name="piper_import_result_title">Import natural voices</string>
@@ -621,6 +621,7 @@
   <string name="piper_speaker_no_match">No speakers match.</string>
   <string name="piper_quality_enhanced">Enhanced</string>
   <string name="piper_quality_light">Light</string>
+  <string name="piper_quality_long_reading">good for long reading</string>
   <string name="piper_quality_may_pause">may pause on this phone</string>
   <string name="piper_quality_recommended">Recommended</string>
   <string name="piper_catalog_voice_installed">%1$s, downloaded</string>

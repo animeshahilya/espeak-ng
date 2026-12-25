@@ -449,7 +449,7 @@
   <string name="piper_speed_125">eSpeak से तेज़</string>
   <string name="piper_speed_150">eSpeak से बहुत तेज़</string>
   <string name="setting_piper_engines">आवाज़ के इंजन</string>
-  <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
+  <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
   <string name="piper_engine_all_off">इसकी सभी आवाज़ें आपके बंद किए इंजनों की हैं</string>
   <string name="piper_engine_hidden_summary">आपके बंद किए इंजनों से</string>
   <plurals name="piper_engine_hidden">
@@ -465,7 +465,7 @@
   </plurals>
   <string name="piper_quality_imported">इंपोर्ट की हुई</string>
   <string name="setting_piper_import">नेचुरल आवाज़ें इंपोर्ट करें</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 या Pocket TTS की फ़ाइलें। आप एक साथ कई आवाज़ें चुन सकते हैं।</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 या Pocket TTS की फ़ाइलें। आप एक साथ कई आवाज़ें चुन सकते हैं।</string>
   <string name="piper_import_started">इंपोर्ट हो रहा है…</string>
   <string name="piper_import_done">%1$s, %2$s के लिए इंपोर्ट हो गई</string>
   <string name="piper_import_done_several">%1$d आवाज़ें इंपोर्ट हुईं:</string>
@@ -476,7 +476,7 @@
   <string name="piper_import_only_config">यह केवल आवाज़ की सेटिंग फ़ाइल है। इसके साथ इसकी .onnx फ़ाइल भी चुनें।</string>
   <string name="piper_import_unreadable">इस ऐप को यह फ़ाइल पढ़ने की अनुमति नहीं मिली। इसे “नेचुरल आवाज़ें” में “नेचुरल आवाज़ें इंपोर्ट करें” से चुनें।</string>
   <string name="piper_import_several">इन फ़ाइलों में एक से ज़्यादा आवाज़ें हैं, और ऐप यह नहीं जान सकता कि कौन-सी फ़ाइलें साथ की हैं। एक बार में एक आवाज़ इंपोर्ट करें।</string>
-  <string name="piper_import_other_kind">%1$s आवाज़ें इस ऐप में काम नहीं करतीं। Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
+  <string name="piper_import_other_kind">%1$s आवाज़ें इस ऐप में काम नहीं करतीं। Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_kitten_voices">Kitten आवाज़ के साथ उसकी आवाज़ों वाली फ़ाइल चाहिए (नाम voices_ से शुरू और .npz पर ख़त्म होता है)। दोनों फ़ाइलें एक साथ चुनें।</string>
   <string name="piper_import_missing_file">इस आवाज़ को अपने मॉडल के साथ %1$s भी चाहिए। दोनों फ़ाइलें एक साथ चुनें।</string>
   <string name="piper_import_pocket_other">यह आवाज़ इस ऐप के Pocket मॉडल के लिए नहीं है। इसे Pocket TTS से %1$s मॉडल के लिए एक्सपोर्ट करें।</string>
@@ -488,7 +488,7 @@
   <string name="piper_import_open_settings">सेटिंग खोलें</string>
   <string name="piper_import_turn_on">इसे सुनने के लिए नेचुरल आवाज़ें चालू करें।</string>
   <string name="piper_import_share_label">नेचुरल आवाज़ के रूप में इंपोर्ट करें</string>
-  <string name="piper_import_unsupported">इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
+  <string name="piper_import_unsupported">इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_language">यह आवाज़ कौन सी भाषा बोलती है?</string>
   <string name="piper_import_failed">आवाज़ इंपोर्ट नहीं हो सकी। हो सकता है फ़ाइल ख़राब, अधूरी या बहुत बड़ी हो।</string>
   <string name="piper_import_result_title">नेचुरल आवाज़ें इंपोर्ट करें</string>
@@ -508,6 +508,7 @@
   <string name="piper_speaker_no_match">कोई वक्ता मेल नहीं खाता।</string>
   <string name="piper_quality_enhanced">बेहतर</string>
   <string name="piper_quality_light">हल्की</string>
+  <string name="piper_quality_long_reading">लंबे पाठ के लिए अच्छी</string>
   <string name="piper_quality_may_pause">इस फ़ोन पर रुक-रुककर बोल सकती है</string>
   <string name="piper_quality_recommended">सुझाई गई</string>
   <string name="piper_catalog_voice_installed">%1$s, डाउनलोड हो चुकी</string>
@@ -660,8 +661,8 @@
   <string name="preset_tile">आवाज़ प्रीसेट</string>
   <string name="preset_tile_none">अभी कोई प्रीसेट नहीं</string>
   <string name="preset_tile_own">अपनी सेटिंग</string>
-  <string name="whats_new_title">2.19 में नया क्या है</string>
-  <string name="whats_new_body">2.19 में नया\n• ऐप की सेटिंग अब हिंदी में हैं।\n• कांजी पढ़ने वाली नई जापानी आवाज़ें, और फ़्रेंच, यूनानी, तुर्की, उर्दू, इतालवी, फ़ारसी, वियतनामी और ब्राज़ीली पुर्तगाली की नई छोटी आवाज़ें।\n• कई नेचुरल आवाज़ें अब जल्दी शुरू होती हैं या कम जगह लेती हैं। जो आवाज़ें आपके पास हैं, वे अपने आप अपडेट हो जाती हैं।\n• TalkBack: गति, पिच और वॉल्यूम पर ऊपर या नीचे स्वाइप करके उन्हें बदलें, और शब्द कम दोहराए जाते हैं।\n• आवाज़ों की सूचियाँ छोटी हैं, नाम साफ़ हैं, और बिना इस्तेमाल की सभी आवाज़ें एक साथ मिटाई जा सकती हैं।\n• नामों, संख्याओं और लंबे पाठ के लिए कई सुधार।</string>
+  <string name="whats_new_title">2.20 में नया क्या है</string>
+  <string name="whats_new_body">2.20 में नया\n• पूरा ऐप अब स्पेनिश, ब्राज़ीली पुर्तगाली, फ़्रेंच, जर्मन, रूसी, तुर्की और अरबी में भी है।\n• नई भाषा: ताजिक।\n• किताबों जैसे लंबे पाठ के लिए अमेरिकी और ब्रिटिश अंग्रेज़ी की छह Kokoro आवाज़ें।\n• हर लिपि के अंक पढ़े जाते हैं, और कई भाषाएँ संख्याएँ बेहतर बोलती हैं।\n• eSpeak की जापानी आवाज़ कांजी पढ़ सकती है। इसे पढ़ना, उच्चारण में चालू करें।\n• Pocket TTS, Paradee और जापानी आवाज़ें इंपोर्ट करें।\n• कई भाषाओं वाले पाठ में आवाज़ अब बार-बार नहीं बदलती।\n• ऐप क्रैश हो या कोई आवाज़ काम न करे, तो ऐप खुद इसकी रिपोर्ट भेज सकता है, पर यह कभी नहीं कि क्या पढ़ा जा रहा था। इसे बैकअप और परिचय में बंद कर सकते हैं।</string>
   <string name="intonation_natural">स्वाभाविक</string>
   <string name="intonation_natural_questions">स्वाभाविक, प्रश्न ज़्यादा साफ़</string>
   <string name="intonation_flat">सपाट, तेज़ गति पर ज़्यादा साफ़</string>

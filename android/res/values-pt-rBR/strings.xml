@@ -461,7 +461,7 @@
   <string name="piper_speed_125">Mais rápida que o eSpeak</string>
   <string name="piper_speed_150">Muito mais rápida que o eSpeak</string>
   <string name="setting_piper_engines">Mecanismos de voz</string>
-  <string name="setting_piper_engines_message">As vozes de um mecanismo desativado saem da lista de downloads. As que você já tem continuam falando.\n\nO Piper tem mais idiomas. tiny-voca e Paradee são rápidos e claros. Kitten e Pocket soam mais expressivos, mas demoram mais para começar. SYSPIN e Rasa são para idiomas da Índia e precisam de um telefone rápido.</string>
+  <string name="setting_piper_engines_message">As vozes de um mecanismo desativado saem da lista de downloads. As que você já tem continuam falando.\n\nO Piper tem mais idiomas. tiny-voca e Paradee são rápidos e claros. Kitten e Pocket soam mais expressivos, mas demoram mais para começar. O Kokoro é para leituras longas, como livros: soa natural, mas o download é grande e ele demora mais para começar. SYSPIN e Rasa são para idiomas da Índia e precisam de um telefone rápido.</string>
   <string name="piper_engine_all_off">Todas as vozes dele são de mecanismos que você desativou</string>
   <string name="piper_engine_hidden_summary">De mecanismos que você desativou</string>
   <plurals name="piper_engine_hidden">
@@ -479,7 +479,7 @@
   </plurals>
   <string name="piper_quality_imported">Importada</string>
   <string name="setting_piper_import">Importar vozes naturais</string>
-  <string name="setting_piper_import_summary">Arquivos do Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 ou Pocket TTS. Você pode escolher várias vozes de uma vez.</string>
+  <string name="setting_piper_import_summary">Arquivos do Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 ou Pocket TTS. Você pode escolher várias vozes de uma vez.</string>
   <string name="piper_import_started">Importando…</string>
   <string name="piper_import_done">%1$s importada para %2$s</string>
   <string name="piper_import_done_several">%1$d vozes importadas:</string>
@@ -490,7 +490,7 @@
   <string name="piper_import_only_config">Este é só o arquivo de configuração da voz. Escolha-o junto com o arquivo .onnx.</string>
   <string name="piper_import_unreadable">O app não teve permissão para ler o arquivo. Escolha-o em Vozes naturais, Importar vozes naturais.</string>
   <string name="piper_import_several">Estes arquivos contêm mais de uma voz, e o app não sabe quais ficam juntos. Importe uma voz por vez.</string>
-  <string name="piper_import_other_kind">Vozes do %1$s não podem ser usadas neste app. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 e Pocket TTS podem.</string>
+  <string name="piper_import_other_kind">Vozes do %1$s não podem ser usadas neste app. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 e Pocket TTS podem.</string>
   <string name="piper_import_kitten_voices">Uma voz do Kitten precisa do arquivo de vozes (o nome começa com voices_ e termina com .npz). Escolha os dois arquivos juntos.</string>
   <string name="piper_import_missing_file">A voz precisa de %1$s junto do modelo. Escolha os dois arquivos ao mesmo tempo.</string>
   <string name="piper_import_pocket_other">Esta voz não é para o modelo do Pocket que este app usa. Exporte-a com o Pocket TTS para o modelo %1$s.</string>
@@ -502,7 +502,7 @@
   <string name="piper_import_open_settings">Abrir configurações</string>
   <string name="piper_import_turn_on">Ative as vozes naturais para ouvi-la.</string>
   <string name="piper_import_share_label">Importar como voz natural</string>
-  <string name="piper_import_unsupported">Este tipo de voz não é compatível. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 e Pocket TTS são.</string>
+  <string name="piper_import_unsupported">Este tipo de voz não é compatível. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 e Pocket TTS são.</string>
   <string name="piper_import_language">Que idioma esta voz fala?</string>
   <string name="piper_import_failed">Não foi possível importar a voz. O arquivo pode estar danificado, incompleto ou ser grande demais.</string>
   <string name="piper_import_result_title">Importar vozes naturais</string>
@@ -524,6 +524,7 @@
   <string name="piper_speaker_no_match">Nenhum falante corresponde.</string>
   <string name="piper_quality_enhanced">Aprimorada</string>
   <string name="piper_quality_light">Leve</string>
+  <string name="piper_quality_long_reading">boa para leituras longas</string>
   <string name="piper_quality_may_pause">pode fazer pausas neste telefone</string>
   <string name="piper_quality_recommended">Recomendada</string>
   <string name="piper_catalog_voice_installed">%1$s, baixada</string>

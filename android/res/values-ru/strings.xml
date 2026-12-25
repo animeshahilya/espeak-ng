@@ -474,7 +474,7 @@
   <string name="piper_speed_125">Быстрее eSpeak</string>
   <string name="piper_speed_150">Намного быстрее eSpeak</string>
   <string name="setting_piper_engines">Голосовые движки</string>
-  <string name="setting_piper_engines_message">Голоса выключенного движка исчезают из списка загрузки. Уже загруженные голоса продолжают говорить.\n\nУ Piper больше всего языков. tiny-voca и Paradee быстрые и чёткие. Kitten и Pocket звучат выразительнее, но начинают медленнее. SYSPIN и Rasa предназначены для индийских языков, им нужен быстрый телефон.</string>
+  <string name="setting_piper_engines_message">Голоса выключенного движка исчезают из списка загрузки. Уже загруженные голоса продолжают говорить.\n\nУ Piper больше всего языков. tiny-voca и Paradee быстрые и чёткие. Kitten и Pocket звучат выразительнее, но начинают медленнее. Kokoro подходит для долгого чтения, например книг: звучит естественно, но загрузка большая и начинает медленнее. SYSPIN и Rasa предназначены для индийских языков, им нужен быстрый телефон.</string>
   <string name="piper_engine_all_off">Все голоса этого языка относятся к выключенным вами движкам</string>
   <string name="piper_engine_hidden_summary">Из выключенных вами движков</string>
   <plurals name="piper_engine_hidden">
@@ -494,7 +494,7 @@
   </plurals>
   <string name="piper_quality_imported">Импортирован</string>
   <string name="setting_piper_import">Импорт естественных голосов</string>
-  <string name="setting_piper_import_summary">Файлы Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2 или Pocket TTS. Можно выбрать сразу несколько голосов.</string>
+  <string name="setting_piper_import_summary">Файлы Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 или Pocket TTS. Можно выбрать сразу несколько голосов.</string>
   <string name="piper_import_started">Импорт…</string>
   <string name="piper_import_done">Голос %1$s импортирован, язык: %2$s</string>
   <string name="piper_import_done_several">Импортировано голосов: %1$d</string>
@@ -505,7 +505,7 @@
   <string name="piper_import_only_config">Это только файл настроек голоса. Выберите его вместе с файлом .onnx.</string>
   <string name="piper_import_unreadable">Приложению не разрешили прочитать файл. Выберите его в разделе «Естественные голоса», «Импорт естественных голосов».</string>
   <string name="piper_import_several">В этих файлах несколько голосов, и приложение не может понять, какие файлы связаны. Импортируйте голоса по одному.</string>
-  <string name="piper_import_other_kind">Голоса %1$s в этом приложении использовать нельзя. Подходят голоса Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 и Pocket TTS.</string>
+  <string name="piper_import_other_kind">Голоса %1$s в этом приложении использовать нельзя. Подходят голоса Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 и Pocket TTS.</string>
   <string name="piper_import_kitten_voices">Голосу Kitten нужен файл голосов (имя начинается с voices_ и заканчивается на .npz). Выберите оба файла вместе.</string>
   <string name="piper_import_missing_file">Голосу нужен файл %1$s рядом с моделью. Выберите оба файла вместе.</string>
   <string name="piper_import_pocket_other">Этот голос не подходит к модели Pocket в этом приложении. Экспортируйте его в Pocket TTS для модели %1$s.</string>
@@ -517,7 +517,7 @@
   <string name="piper_import_open_settings">Открыть настройки</string>
   <string name="piper_import_turn_on">Включите естественные голоса, чтобы услышать его.</string>
   <string name="piper_import_share_label">Импортировать как естественный голос</string>
-  <string name="piper_import_unsupported">Такие голоса не поддерживаются. Подходят голоса Piper, Coqui VITS, MMS, tiny-voca, Kitten TTS 2 и Pocket TTS.</string>
+  <string name="piper_import_unsupported">Такие голоса не поддерживаются. Подходят голоса Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 и Pocket TTS.</string>
   <string name="piper_import_language">На каком языке говорит этот голос?</string>
   <string name="piper_import_failed">Не удалось импортировать голос. Возможно, файл повреждён, неполный или слишком большой.</string>
   <string name="piper_import_result_title">Импорт естественных голосов</string>
@@ -541,6 +541,7 @@
   <string name="piper_speaker_no_match">Нет подходящих дикторов.</string>
   <string name="piper_quality_enhanced">Улучшенный</string>
   <string name="piper_quality_light">Лёгкий</string>
+  <string name="piper_quality_long_reading">хорошо для долгого чтения</string>
   <string name="piper_quality_may_pause">на этом телефоне возможны паузы</string>
   <string name="piper_quality_recommended">Рекомендуется</string>
   <string name="piper_catalog_voice_installed">%1$s, загружен</string>

@@ -500,7 +500,7 @@
   <string name="piper_speed_125">أسرع من eSpeak</string>
   <string name="piper_speed_150">أسرع بكثير من eSpeak</string>
   <string name="setting_piper_engines">محركات الأصوات</string>
-  <string name="setting_piper_engines_message">تختفي أصوات المحرك الذي توقفه من قائمة التنزيل. وتستمر الأصوات الموجودة لديك في الكلام.\n\nيضم Piper أكبر عدد من اللغات. tiny-voca وParadee سريعان وواضحان. Kitten وPocket أكثر تعبيرًا لكنهما أبطأ في البدء. SYSPIN وRasa للغات الهندية ويحتاجان إلى هاتف سريع.</string>
+  <string name="setting_piper_engines_message">تختفي أصوات المحرك الذي توقفه من قائمة التنزيل. وتستمر الأصوات الموجودة لديك في الكلام.\n\nيضم Piper أكبر عدد من اللغات. tiny-voca وParadee سريعان وواضحان. Kitten وPocket أكثر تعبيرًا لكنهما أبطأ في البدء. Kokoro للقراءة الطويلة كالكتب: صوته طبيعي، لكن تنزيله كبير وبدؤه أبطأ. SYSPIN وRasa للغات الهندية ويحتاجان إلى هاتف سريع.</string>
   <string name="piper_engine_all_off">كل أصواتها من محركات أوقفتها</string>
   <string name="piper_engine_hidden_summary">من محركات أوقفتها</string>
   <plurals name="piper_engine_hidden">
@@ -524,7 +524,7 @@
   </plurals>
   <string name="piper_quality_imported">مستورد</string>
   <string name="setting_piper_import">استيراد أصوات طبيعية</string>
-  <string name="setting_piper_import_summary">ملفات Piper أو sherpa-onnx أو MMS أو tiny-voca أو Kitten TTS 2 أو Pocket TTS. يمكنك اختيار عدة أصوات دفعة واحدة.</string>
+  <string name="setting_piper_import_summary">ملفات Piper أو sherpa-onnx أو MMS أو tiny-voca أو Paradee أو Kitten TTS 2 أو Pocket TTS. يمكنك اختيار عدة أصوات دفعة واحدة.</string>
   <string name="piper_import_started">جارٍ الاستيراد…</string>
   <string name="piper_import_done">تم استيراد %1$s للغة: %2$s</string>
   <string name="piper_import_done_several">عدد الأصوات المستوردة: %1$d</string>
@@ -535,7 +535,7 @@
   <string name="piper_import_only_config">هذا ملف إعدادات الصوت فقط. اختره مع ملف .onnx الخاص به.</string>
   <string name="piper_import_unreadable">لم يُسمح للتطبيق بقراءة الملف. اختره من الأصوات الطبيعية، ثم استيراد أصوات طبيعية.</string>
   <string name="piper_import_several">تحتوي هذه الملفات على أكثر من صوت، ولا يستطيع التطبيق معرفة الملفات المرتبطة ببعضها. استورد الأصوات واحدًا تلو الآخر.</string>
-  <string name="piper_import_other_kind">لا يمكن استخدام أصوات %1$s في هذا التطبيق. يمكن استخدام أصوات Piper وCoqui VITS وMMS وtiny-voca وKitten TTS 2 وPocket TTS.</string>
+  <string name="piper_import_other_kind">لا يمكن استخدام أصوات %1$s في هذا التطبيق. يمكن استخدام أصوات Piper وCoqui VITS وMMS وtiny-voca وParadee وKitten TTS 2 وPocket TTS.</string>
   <string name="piper_import_kitten_voices">يحتاج صوت Kitten إلى ملف الأصوات الخاص به (يبدأ اسمه بـ voices_ وينتهي بـ .npz). اختر الملفين معًا.</string>
   <string name="piper_import_missing_file">يحتاج الصوت إلى الملف %1$s بجانب نموذجه. اختر الملفين معًا.</string>
   <string name="piper_import_pocket_other">هذا الصوت ليس لنموذج Pocket الذي يستخدمه هذا التطبيق. صدّره باستخدام Pocket TTS للنموذج %1$s.</string>
@@ -547,7 +547,7 @@
   <string name="piper_import_open_settings">فتح الإعدادات</string>
   <string name="piper_import_turn_on">فعّل الأصوات الطبيعية لسماعه.</string>
   <string name="piper_import_share_label">استيراد كصوت طبيعي</string>
-  <string name="piper_import_unsupported">هذا النوع من الأصوات غير مدعوم. أصوات Piper وCoqui VITS وMMS وtiny-voca وKitten TTS 2 وPocket TTS مدعومة.</string>
+  <string name="piper_import_unsupported">هذا النوع من الأصوات غير مدعوم. أصوات Piper وCoqui VITS وMMS وtiny-voca وParadee وKitten TTS 2 وPocket TTS مدعومة.</string>
   <string name="piper_import_language">ما اللغة التي يتكلمها هذا الصوت؟</string>
   <string name="piper_import_failed">تعذر استيراد الصوت. ربما يكون الملف تالفًا أو غير مكتمل أو كبيرًا جدًا.</string>
   <string name="piper_import_result_title">استيراد الأصوات الطبيعية</string>
@@ -575,6 +575,7 @@
   <string name="piper_speaker_no_match">لا يوجد متحدث مطابق.</string>
   <string name="piper_quality_enhanced">محسّن</string>
   <string name="piper_quality_light">خفيف</string>
+  <string name="piper_quality_long_reading">مناسب للقراءة الطويلة</string>
   <string name="piper_quality_may_pause">قد يتوقف قليلًا على هذا الهاتف</string>
   <string name="piper_quality_recommended">موصى به</string>
   <string name="piper_catalog_voice_installed">%1$s، تم تنزيله</string>

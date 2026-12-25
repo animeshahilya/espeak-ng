@@ -624,3 +624,10 @@ test_phon nl "r,EspEkt'iv@l@k" "respectievelijk"
 test_phon nl "p,o:lit'ik@" "politieke"
 test_phon nl "_!'Axtind@" "achttiende"
 test_phon bn "p'Od:O 'at:a b'iSSO 'OSSO b'id:an d'ar k#'Oma S'ik#k#a g'&n b'igg&n l'ok#k#i J'OnmO k'OrmO S'OmbOl" "পদ্ম আত্মা বিশ্ব অশ্ব বিদ্বান দ্বার ক্ষমা শিক্ষা জ্ঞান বিজ্ঞান লক্ষ্মী জন্ম কর্ম সম্বল" "Bengali conjuncts: ব-ফলা and ম-ফলা doubling, initial ক্ষ, জ্ঞ"
+
+# Tajik
+test_phon tg "Q\"'afs qal'am hav'O dZ'On mOh'i; '8" "ғафс қалам ҳаво ҷон моҳӣ ӯ" "the six letters Russian lacks"
+test_phon tg "kit'Obi m'an kit'Ob*O z'anu m'a*d" "китоби ман китобро зану мард" "what is joined to a word is not stressed"
+test_phon tg "m'e*avam n'amedOnam k'a*dam" "меравам намедонам кардам" "verbs"
+test_phon tg "Q\"'e 'i_da*'Oz q'e '8 h'e dZ'e 'i_k8t'Oh alOm'ati_s'akta" "ғ ӣ қ ӯ ҳ ҷ й ъ" "letter names"
+test_phon tg "s'if* tS'O* jOzd'ah b'istuj'ak tS'il haz'O*_! ujaks'adu b'istup'andZ j'ak haz'O* un8hs'adu nav'ad s'e _ve*g'ul j'ak tS'O* p'andZum" "0 4 11 21 40 125 1990 3,14 5-ум" "numbers"

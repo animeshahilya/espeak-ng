@@ -174,7 +174,7 @@ deleted to free space.
   XNNPACK was 3x slower; NNAPI was removed (see below).
   ARM session options were measured too (Pixel 8, 2026-09-29), with no gain:
   `mlas.enable_gemm_fastmath_arm64_bfloat16` (same speed, VITS is not
-  GEMM-bound), `session.dynamic_block_base` (0-10% slower) and
+  GEMM-bound; on for the unpacked kinds since 2026-12-25, see Kokoro), `session.dynamic_block_base` (0-10% slower) and
   `session.intra_op.allow_spinning=0` (Hindi 11x -> 8x, first clause 80 ->
   390 ms). `session.force_spinning_stop=1` (2026-10-29, kept): threads
   still spin during a run but stop at its end, instead of spinning on after
@@ -599,7 +599,7 @@ deleted to free space.
   (IISc, Coqui VITS, MIT, 22050 Hz) and 20 AI4Bharat Rasa (CC BY 4.0,
   24000 Hz, one 20-speaker file; each voice is its own entry with
   `num_speakers` 1 and `default_speaker_id` = its speaker, which
-  `PiperModel.putInputs` passes as `sid`, so the shared file downloads once
+  `ModelInputs` passes as `sid`, so the shared file downloads once
   per voice). Hosted on animeshahilya/sherpa-onnx-respin-syspin releases
   (`PiperCatalog.RESPIN_SYSPIN_RELEASES`, the one non-Hugging-Face
   `base_url` allowed; paths carry the tag, MD5s pin the bytes); configs
@@ -692,12 +692,12 @@ deleted to free space.
   (en_list, 4463 words: r, x, ç, ɬ, ʲ, ɑ̃, e, u in Kyrgyz, Ahmed, Utrecht,
   blanc, Bologna...): `TinyVoca.FALLBACK` gives the nearest American one
   (r->ɹ, x/ç->k, ɬ->l, ʲ->j, ɑ->ɑː, e->eɪ, u->uː) instead of dropping the sound;
-  build_tinyvoca.py's `tokenize` mirrors it. `PiperModel.putInputs` (`tinyVocaInputs`) splits
+  build_tinyvoca.py's `tokenize` mirrors it. `ModelInputs.TINY_VOCA` splits
   them into `tokens`/`stress` and feeds `voice` = the config's
   `default_speaker_id` and `speed` = 1/length scale (pitch stays libsonic's).
   Its vocabulary is the config's `phoneme_id_map` (`_ ^ $` = pad/start/end),
   so warm-up and lead-in code work unchanged. Durations are int64 frames of
-  256 samples (`floats` reads them). `TinyVocaTest` pins the ids to the PC
+  256 samples (`Tensors.floats` reads them). `TinyVocaTest` pins the ids to the PC
   adapter the voices were graded with (scratch/voice-eval/tinyvoca.py).
   The published export uses operators the slim runtime lacks (Abs, Flatten,
   Floor, Greater, IsNaN, Mod, Or, Round, Xor, and LessOrEqual at opset 17's
@@ -912,7 +912,7 @@ deleted to free space.
   IPA: `Kitten.ids` gives 0, one id per IPA character (NFD fallback), 10, 0
   as kittenml 0.9.8 `kittentts2_tiny` does; no tie joining (Hindi has none,
   and joining every "ts" merged मत्स्य's t-s). Inputs `input_ids`, `style` =
-  the pack's row min(tokens - 1, 509), `speed` (`PiperModel.putInputs`);
+  the pack's row min(tokens - 1, 509), `speed` (`ModelInputs.KITTEN`);
   the style pack is a companion file (`hasCompanions()`, fetched from
   `KITTEN_RELEASE_PREFIX` folders). Model speed stops at 1.25
   (`Kitten.MAX_SPEED`), libsonic does the rest. Needed slim-runtime kernels
@@ -931,6 +931,42 @@ deleted to free space.
   23.2%, 6.5 s). S25 CPU benchmark: ~10x real time on phrases, ~18x on
   sentences. KittenML publishes no NPU build; Kitten Mini (better by ear)
   runs only ~2.2x on the S25 CPU, too slow for screen-reader use.
+  **Kokoro** (2026-12-24, release `kitten-v3`, keys `en_US-kokoro_<heart|bella|
+  michael|fenrir>-medium`, `en_GB-kokoro_<emma|fable>-medium`): the voices
+  marked "good for long reading" (`PiperCatalog.isForLongReading`), last in
+  English's kept list as they start later than the others. The model is
+  kirillvh/Kokoro-Turbo (Apache-2.0): Kokoro-82M's text, timing and pitch with
+  an iSTFT vocoder in place of its slow generator, about 10 times real time in
+  the add-on (PC; first sound of a word 120 ms, of a page 430) and 5-6 packed
+  against the original's 2, the same to the user's ear. `export_kokoro.py` writes it with
+  Kitten's inputs, so `Kitten` reads it; "$" is 0 (no end token) and the style
+  pack sits two rows down. INT8 weights, 393 -> 102 MB: the vocoder and decoder
+  stay within 0.2 dB, the text side moves a sound by a frame (25 ms) now and
+  then; the Fourier tables stay fp16. Weights are unpacked at load as Kitten's
+  are (`VoiceKind.foldsWeights`): packed it unpacked them on every run and still took
+  417 MB in use against 554, "Yes" in 209 ms against 113 (PC, 4 threads). It
+  runs whole: the vocoder's norms average over the whole clip.
+  Pixel 11 Pro (2026-12-25, `engine_bench.py`, 450 wpm): phrase 112 ms, sentence 235,
+  paragraph done 0.88 s; the speech service peaks at ~320 MB. `ModelSpeedDeviceTest`,
+  45 tokens: INT8 packed 427 ms, unpacked 300; a half-precision build 398 and 282, for
+  35% more download: INT8 unpacked stays. `mlas.enable_gemm_fastmath_arm64_bfloat16`
+  (`PiperModel.foldWeights`, so Kitten too): sentences and paragraphs 3-10% sooner in
+  both orders of an A/B/B/A run, transcripts as good (Heart 7.5 -> 7.2% character errors,
+  Vincent 7.4 -> 7.7, 50 texts); it changes a sound's length by a frame now and then.
+  **LiteRT tried and not taken (2026-12-25):** Google's own Kokoro for this very phone
+  (litert-community/Kokoro-82M, MediaPipe tasks-audio 1.5.0, vocoder compiled for the
+  Tensor G6 TPU, text side on the CPU; load 0.1 s) started a word after 575 ms and a
+  sentence after 607; on the GPU 702 and 748; the smaller TPU file 656 and 674. Ours at
+  a like pace: 139-157 ms and ~250. A 12-14 s paragraph took 2.4 s there, 0.92 s here.
+  Its model works in fixed windows, so a word costs what a sentence does. The files are
+  295-360 MB against 102. Compiling our own model for the TPU needs Google's sign-up SDK.
+  Character errors, sentences/complex: Heart 1.4/3.2, Bella 1.4/3.4, Michael
+  4.4/0.7, Fenrir 1.7/3.0, Emma 3.6/3.4, Fable 3.3/3.4.
+  Tried and dropped, by the user's ear: Kokoro's Hindi voices (bad), the
+  7M distill (no better than Paradee), the original generator streamed in
+  pieces (3 times slower). Kitten 2 Mini: too slow. British voices ask eSpeak
+  for "en": it has no voice named "en-gb" and refuses it, which was silence
+  (`PiperVoiceConfig` and the add-on's `Config` read "en-gb" as "en").
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`
@@ -958,7 +994,7 @@ deleted to free space.
   39% padded; PC renders carry their own silence).
   **Speed (2026-11-30):** ORT kept Kitten's 222 weight DequantizeLinear
   nodes and ran them every call (ALBERT's shared weights once per layer):
-  61 of 139 ms of a lone word on the PC. `PiperVoiceConfig.foldsWeights`
+  61 of 139 ms of a lone word on the PC. `VoiceKind.foldsWeights`
   (Kitten only) opens with `session.disable_quant_qdq`, so they fold into
   float once at session creation (`PiperModel.open`). The optimized copy
   saved on disk stays compact INT8 since 2026-12-11 (a folded copy made an
@@ -993,7 +1029,7 @@ deleted to free space.
   **Long clauses:** Kitten fails past 512 ids ("/bert/Expand: invalid
   expand shape"), tiny-voca takes 512 tokens, and one eSpeak clause can run
   to ~800 characters (an unpunctuated list, OCR text).
-  `PiperVoiceConfig.maxChunkPhonemes` (400 for both) makes
+  `VoiceKind.maxChunkPhonemes` (400 for both) makes
   `PiperPhonemes.chunk` cut such a clause at word boundaries (`capped`; text
   spans shared in proportion, only the last piece ends the sentence) and
   close a chunk before a clause would pass it. S25: a 200-word run-on
@@ -1016,8 +1052,8 @@ deleted to free space.
   first n frames of audio (2+ frames, within 1e-6 on the PC; one alone differs), and
   `Pocket.synthesize` hands out audio after prefix decodes at 2, 4, 8... frames
   (`FIRST_STREAM_FRAMES`, doubling, so the whole stream decodes about twice the
-  latents); each voice says a sentence at load to learn its level
-  (`learnStreamLevel`). Pixel 11 Pro (CPU, 450 wpm, `engine_bench.py`): lone word /
+  latents); each voice knows its level at load
+  (`PiperEngine.knowLevel`: the saved one, else a sentence said for it). Pixel 11 Pro (CPU, 450 wpm, `engine_bench.py`): lone word /
   sentence first audio 153/477 -> 64/70 ms, paragraph done 2.1 -> 2.3 s (Amy 52/82 ms,
   0.54 s). Through the framework at ~175 wpm (`device_kitten.py 100`, Parakeet): Alba
   3.4% (PC 3.1), lone words 2.8%. 30 stops mid-stream clean
@@ -1027,8 +1063,10 @@ deleted to free space.
   for every Pocket voice), written at the first load and memory-mapped after (mappings
   kept in `Pocket.mapped`, proguard-rules.pro); before, both graphs were optimized at
   every load (767 ms). The level probe's result is kept in the voice's own folder
-  (`PiperEngine.STREAM_LEVEL_FILE`; not the shared model object's folder, which is the
-  first voice's), saving its 293 ms sentence. Pixel 11 Pro: load 1257 -> 629-693 ms
+  (`PiperEngine.LEVEL_FILE`; not the shared model object's folder, which is the
+  first voice's), saving its 293 ms sentence. Every kind saves its level there since
+  2026-12-25 (`noteLevel`, again when it moved by a quarter), so after a restart a
+  long first sentence streams at once instead of waiting to be measured whole. Pixel 11 Pro: load 1257 -> 629-693 ms
   (first ever 1.78 s); phone grading identical (3.4%, every level). Stuart Bell's
   level is ~50x below Alba's: his recording is that quiet (PC peak 0.14 vs 0.89).
   **Where the rest goes** (Pixel 11 Pro, per chunk): flow ~8 ms a frame; Mimi decoding
@@ -1417,7 +1455,7 @@ deleted to free space.
   VITS reading letters (metadata `frontend` characters, `add_blank` 1,
   `comment` mms), so the Coqui letter path writes its config; what differs:
   inputs `x`/`x_length` and the three scales as separate one-value inputs
-  (`PiperModel.hasMmsInputs`, `SessionGroup.mmsInputs`, read at load), the
+  (`ModelInputs.MMS`, found by the input names at load), the
   audio named `y` (`PiperSplit.audioOutput`: "output" if present, else the
   first graph output - before this MMS silently did not split), languages
   as ISO 639-3 (`VoiceImport.twoLetter`: "eng" -> "en"; willwade's Hindi

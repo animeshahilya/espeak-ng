@@ -9,11 +9,8 @@
 
 package com.animeshahilya.espeakng.tts;
 import com.animeshahilya.espeakng.piper.PiperEngine;
-import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 
 import android.content.ComponentCallbacks2;
-import android.content.Context;
-import android.content.SharedPreferences;
 
 /**
  * VoiceEngine implementation wrapping Piper Neural TTS models.
@@ -31,21 +28,6 @@ public final class PiperVoiceEngine implements VoiceEngine {
     @Override
     public String getId() {
         return ID;
-    }
-
-    @Override
-    public String getName() {
-        return "Piper Neural";
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return !PiperVoiceStore.list(context).isEmpty();
-    }
-
-    @Override
-    public boolean isEnabled(SharedPreferences prefs) {
-        return PiperVoiceStore.isEnabled(prefs);
     }
 
     @Override

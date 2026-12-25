@@ -879,6 +879,7 @@ public class SpeechSynthesis {
         mJavaToIanaLanguageCode.put("swa", "sw");
         mJavaToIanaLanguageCode.put("tam", "ta");
         mJavaToIanaLanguageCode.put("tel", "te");
+        mJavaToIanaLanguageCode.put("tgk", "tg");
         mJavaToIanaLanguageCode.put("tat", "tt");
         mJavaToIanaLanguageCode.put("tsn", "tn");
         mJavaToIanaLanguageCode.put("tur", "tr");

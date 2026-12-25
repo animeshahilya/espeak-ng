@@ -6039,5 +6039,203 @@
         "md5_digest": "1e50526628fdbfe2c429e13deff1a8d9"
       }
     }
+  },
+  "en_US-kokoro_heart-medium": {
+    "key": "en_US-kokoro_heart-medium",
+    "name": "kokoro_heart",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_US-kokoro_heart-medium.onnx.json": {
+        "size_bytes": 3705,
+        "md5_digest": "2f91be0035857884d4140503d36ffbe7"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "30c7d99b9e476245d4cf5cacc8ecbf9f"
+      }
+    }
+  },
+  "en_US-kokoro_bella-medium": {
+    "key": "en_US-kokoro_bella-medium",
+    "name": "kokoro_bella",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_US-kokoro_bella-medium.onnx.json": {
+        "size_bytes": 3705,
+        "md5_digest": "58c18379ead34528c4b8f5f2029eb542"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "e4b35b304b034afb2bf30d857b28d70a"
+      }
+    }
+  },
+  "en_US-kokoro_michael-medium": {
+    "key": "en_US-kokoro_michael-medium",
+    "name": "kokoro_michael",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_US-kokoro_michael-medium.onnx.json": {
+        "size_bytes": 3711,
+        "md5_digest": "0537e7f37027b67c349456d0e29f8332"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "b74d7e7137b3894c9be4dea7280c3c52"
+      }
+    }
+  },
+  "en_US-kokoro_fenrir-medium": {
+    "key": "en_US-kokoro_fenrir-medium",
+    "name": "kokoro_fenrir",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_US-kokoro_fenrir-medium.onnx.json": {
+        "size_bytes": 3708,
+        "md5_digest": "75c0ca2a83f6bf0c3dcc8cddad82048f"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "8489a5ac5bb0c043e0b181f301b078c1"
+      }
+    }
+  },
+  "en_GB-kokoro_emma-medium": {
+    "key": "en_GB-kokoro_emma-medium",
+    "name": "kokoro_emma",
+    "language": {
+      "code": "en_GB",
+      "family": "en",
+      "region": "GB",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "Great Britain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_GB-kokoro_emma-medium.onnx.json": {
+        "size_bytes": 3651,
+        "md5_digest": "8e4e56f616c9fdef1111c3fe1fbf00be"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "52688df3710a9eb782ebbbf2fbfbd01b"
+      }
+    }
+  },
+  "en_GB-kokoro_fable-medium": {
+    "key": "en_GB-kokoro_fable-medium",
+    "name": "kokoro_fable",
+    "language": {
+      "code": "en_GB",
+      "family": "en",
+      "region": "GB",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "Great Britain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kirillvh/Kokoro-Turbo, on hexgrad/Kokoro-82M",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v3/kokoro-turbo.onnx": {
+        "size_bytes": 102205750,
+        "md5_digest": "30514a78374e8509e151869c77c4c491"
+      },
+      "kitten-v3/en_GB-kokoro_fable-medium.onnx.json": {
+        "size_bytes": 3654,
+        "md5_digest": "f6ba2422fc7db8ce481e6e86522db231"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "38d7f71c7ebeb3a1a274807fd6a90dfc"
+      }
+    }
   }
 }

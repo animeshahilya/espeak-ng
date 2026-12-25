@@ -128,8 +128,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 37
-        versionCode = 44
-        versionName = "2.19"
+        versionCode = 45
+        versionName = "2.20"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "boolean", "NATURAL_VOICES", naturalVoices.toString()
         // Where problem reports go (util/ProblemReporter): "problems.url" in local.properties, which is

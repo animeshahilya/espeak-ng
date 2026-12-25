@@ -517,7 +517,9 @@ public final class PiperSettings {
         final boolean enhancedSlow = PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v);
         final boolean recommended = !enhancedSlow && v.key.equals(recommendedKey(context, v.family));
         return joined(recommended ? context.getString(R.string.piper_quality_recommended) : null,
-                qualityLabel(context, v.quality), Formatter.formatShortFileSize(context, bytes),
+                qualityLabel(context, v.quality),
+                PiperCatalog.isForLongReading(v) ? context.getString(R.string.piper_quality_long_reading) : null,
+                Formatter.formatShortFileSize(context, bytes),
                 enhancedSlow || (!recommended && mayBeSlow(v))
                         ? context.getString(R.string.piper_quality_may_pause) : null);
     }

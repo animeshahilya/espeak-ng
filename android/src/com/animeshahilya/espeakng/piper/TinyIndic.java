@@ -296,10 +296,6 @@ final class TinyIndic {
             out.add((long) idMap.get(".")[0]);
         }
         out.add((long) idMap.get(PiperVoiceConfig.EOS)[0]);
-        final long[] ids = new long[out.size()];
-        for (int j = 0; j < ids.length; j++) {
-            ids[j] = out.get(j);
-        }
-        return ids;
+        return out.stream().mapToLong(Long::longValue).toArray();
     }
 }

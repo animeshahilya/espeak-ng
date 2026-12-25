@@ -217,7 +217,7 @@ public final class PiperPhonemes {
 
     /**
      * @param maxPhonemes 0, or the most phonemes one model run may take
-     *        ({@link PiperVoiceConfig#maxChunkPhonemes}): a longer clause (a
+     *        ({@link VoiceKind#maxChunkPhonemes}): a longer clause (a
      *        run-on list, OCR text: eSpeak only splits clauses near 800
      *        characters) is cut at word boundaries, and a chunk is closed
      *        before a clause that would take it past the limit
@@ -443,7 +443,7 @@ public final class PiperPhonemes {
     }
 
     static List<String> tokenize(String ipa, PiperVoiceConfig config) {
-        if (!config.usesEspeak()) {
+        if (!config.kind.usesEspeak()) {
             return textTokens(englishChunkEnd(ipa, config), config);
         }
         if (config.trainedSpellings.length > 0) {

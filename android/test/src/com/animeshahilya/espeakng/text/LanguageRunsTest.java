@@ -278,6 +278,10 @@ public class LanguageRunsTest {
                 describe(LanguageRuns.split("Здравствуйте is Russian.", "eng")));
         assertEquals("srp@0[Ђорђе]", describe(LanguageRuns.split("Ђорђе", "eng")));
         assertEquals("kaz@0[Қазақстан]", describe(LanguageRuns.split("Қазақстан", "eng")));
+        // Tajik shares ғ and қ with Kazakh: its own letters decide, and in a tie the speaking language.
+        assertEquals("tgk@0[Забони тоҷикӣ]", describe(LanguageRuns.split("Забони тоҷикӣ", "eng")));
+        assertEquals("tgk@0[қалам]", describe(LanguageRuns.split("қалам", "tgk")));
+        assertEquals("kaz@0[қалам]", describe(LanguageRuns.split("қалам", "kaz")));
         assertEquals("bel@0[Мінск, ўсё]", describe(LanguageRuns.split("Мінск, ўсё", "eng")));
         assertEquals("asm@0[অসমৰ]", describe(LanguageRuns.split("অসমৰ", "eng")));
         // Urdu also writes Persian's ی ک پ: one ے or ہ outweighs them.

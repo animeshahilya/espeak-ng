@@ -44,12 +44,13 @@ import java.util.zip.ZipInputStream;
  * .onnx.json or tokens.txt). Two kinds load like the catalog's voices:
  * Piper voices (eSpeak phonemes) and Coqui VITS voices that read letters
  * (like SYSPIN), Facebook's MMS among them (its own input names, see
- * {@link PiperModel#hasMmsInputs}). Without a Piper config, one is written
+ * {@link ModelInputs#MMS}). Without a Piper config, one is written
  * from tokens.txt and the model's sherpa-onnx metadata, the way the
  * SYSPIN/Rasa configs were (sherpa-onnx-respin-syspin build_piper_configs.py).
  * tiny-voca voices (the .onnx with the .json that lists its symbols) and
- * KittenTTS 2 voices (the .onnx with its voices_*.npz) get a config too; each
- * voice in such a file is a speaker, picked in the voice's Speaker setting.
+ * KittenTTS 2 voices (the .onnx with its voices_*.npz) get a config too, and
+ * so do Paradee voices (the .onnx, best with its config.json); each voice in
+ * such a file is a speaker, picked in the voice's Speaker setting.
  * A Pocket TTS voice made with its makers' "export-voice" (.safetensors) needs
  * the model it was made for, which is downloaded once for all of them.
  * Other sherpa-onnx models (Kokoro, Matcha...) take other inputs and are
@@ -431,7 +432,7 @@ public final class VoiceImport {
         final JSONObject files = new JSONObject(pocket.getJSONObject("files").toString());
         files.put(Pocket.VOICE, new JSONObject().put("path", "").put("size_bytes", voice.length())
                 .put("md5_digest", PiperDownloads.md5(voice)));
-        return new JSONObject().put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_POCKET).put("dataset", name)
+        return new JSONObject().put("phoneme_type", VoiceKind.POCKET.phonemeType).put("dataset", name)
                 .put("audio", new JSONObject().put("sample_rate", pocket.getInt("sample_rate")).put("quality", QUALITY))
                 .put("language", new JSONObject().put("code", "en_US").put("family", "en").put("region", "US")
                         .put("name_english", "English").put("name_native", "English"))
@@ -501,7 +502,10 @@ public final class VoiceImport {
             }
             final boolean tinyVoca = json == null && !tokens.isFile() && tinyVocaSymbols(staging) != null;
             final File kittenStyles = json == null ? kittenVoices(staging) : null;
-            if (json == null && !tinyVoca && kittenStyles == null) {
+            final java.util.Set<String> inputs = json == null && !tokens.isFile() && !tinyVoca && kittenStyles == null
+                    && model != null ? inputsOf(model) : java.util.Collections.emptySet();
+            final boolean paradee = ModelInputs.of(inputs) == ModelInputs.PARADEE;
+            if (json == null && !tinyVoca && kittenStyles == null && !paradee) {
                 for (String name : names) {
                     if (KITTEN_2.matcher(name).find()) {
                         throw new ImportException(R.string.piper_import_kitten_voices, "kitten without voices");
@@ -517,7 +521,7 @@ public final class VoiceImport {
                 throw new ImportException(hasConfig(staging) ? R.string.piper_import_only_config
                         : R.string.piper_import_no_model, "no .onnx");
             }
-            if (json == null && !tokens.isFile() && !tinyVoca && kittenStyles == null) {
+            if (json == null && !tokens.isFile() && !tinyVoca && kittenStyles == null && !paradee) {
                 throw new ImportException(R.string.piper_import_no_config, "no config or tokens",
                         model.getName());
             }
@@ -530,11 +534,14 @@ public final class VoiceImport {
             if (kittenStyles != null) {
                 hint = hint.orLanguageOf(kittenStyles.getName()); // Mini is one model for every language
             }
-            if ((tinyVoca || kittenStyles != null) && onnxCount(staging) > 1) {
+            if ((tinyVoca || kittenStyles != null || paradee) && onnxCount(staging) > 1) {
                 throw new ImportException(R.string.piper_import_several, "several models");
             }
             if (tinyVoca) {
                 hint = hint.saying(tinyVocaLanguage(staging));
+            }
+            if (paradee) {
+                hint = hint.saying(sharedLanguage(paradeeVoices(staging, maps(appContext)).values()));
             }
             if (language != null && hint.family == null) {
                 hint = hint.withFamily(language);
@@ -544,6 +551,7 @@ public final class VoiceImport {
                     ? new JSONObject(FileUtils.readText(json))
                     : kittenStyles != null ? configFromKitten(staging, kittenStyles, hint, maps(appContext))
                     : tinyVoca ? configFromTinyVoca(staging, hint, maps(appContext))
+                    : paradee ? configFromParadee(staging, inputs.contains("voice"), hint, maps(appContext))
                     : configFromTokens(FileUtils.readText(tokens), meta);
             fillLanguage(config, hint);
             final JSONObject audio = config.optJSONObject("audio") != null
@@ -1149,11 +1157,15 @@ public final class VoiceImport {
         final Object rate = field(files, "sample_rate");
         final Object hop = field(files, "hop");
         final String espeakVoice = espeakVoice(hint, symbols.containsKey("t\u0283"));
-        final JSONObject respelled = respell(espeakVoice, symbols.keySet(), maps);
+        final JSONObject respelled = "ja".equals(hint.family)
+                // Its symbols are what the dictionary's kana become (japanese.c): nothing to respell
+                ? new JSONObject().put("replace", new JSONObject()).put("fallback", new JSONObject()).put("stress", true)
+                        .put("files", new JSONObject(maps.getJSONObject("japanese_files").toString()))
+                : respell(espeakVoice, symbols.keySet(), maps);
         symbols.put(PiperVoiceConfig.PAD, symbols.get("<pad>"));
         symbols.put(PiperVoiceConfig.BOS, symbols.get("<bos>"));
         symbols.put(PiperVoiceConfig.EOS, symbols.get("<eos>"));
-        return newConfig(PiperVoiceConfig.PHONEME_TYPE_TINY_VOCA, symbols,
+        return newConfig(VoiceKind.TINY_VOCA.phonemeType, symbols,
                 rate instanceof Number ? ((Number) rate).intValue() : 24000,
                 hop instanceof Number ? ((Number) hop).intValue() : 256, voices, hint, espeakVoice)
                 .put("tiny_voca", respelled);
@@ -1168,6 +1180,93 @@ public final class VoiceImport {
             throw new ImportException(R.string.piper_import_several, "several .npz");
         }
         return files == null || files.length == 0 ? null : files[0];
+    }
+
+    /**
+     * The ids Kitten and Paradee share, one per IPA character: from the vocab
+     * picked with the model (vocab.json, a config's "vocab", a tokenizer.json),
+     * else the usual one.
+     */
+    private static Map<String, Integer> misakiIds(File staging, JSONObject maps, int end) throws JSONException {
+        JSONObject vocab = maps.getJSONObject("kitten_vocab");
+        for (JSONObject file : jsonObjects(staging)) {
+            final JSONObject tokenizer = file.optJSONObject("model");
+            for (JSONObject v : new JSONObject[] {file, file.optJSONObject("vocab"),
+                    tokenizer != null ? tokenizer.optJSONObject("vocab") : null}) {
+                if (v != null && v.opt("\u02c8") instanceof Integer) {
+                    vocab = v;
+                }
+            }
+        }
+        final Map<String, Integer> ids = new java.util.LinkedHashMap<>();
+        for (java.util.Iterator<String> it = vocab.keys(); it.hasNext(); ) {
+            final String s = it.next();
+            ids.put(s, vocab.getInt(s));
+        }
+        ids.put(PiperVoiceConfig.PAD, 0);
+        ids.put(PiperVoiceConfig.BOS, 0);
+        ids.put(PiperVoiceConfig.EOS, end);
+        return ids;
+    }
+
+    /**
+     * A Paradee model's voices in the order of their ids, each with its language
+     * ("en-us") or "": what its config says, else its name's first letter when it
+     * is one of Kokoro's ("pf_dora" speaks Brazilian Portuguese).
+     */
+    static Map<String, String> paradeeVoices(File staging, JSONObject maps) throws JSONException {
+        final List<JSONObject> files = jsonObjects(staging);
+        final Object listed = field(files, "voices");
+        final Object said = field(files, "languages");
+        final Object teacher = field(files, "teacher_voice");
+        final JSONArray names = listed instanceof JSONArray ? (JSONArray) listed
+                : teacher instanceof String ? new JSONArray().put(teacher) : new JSONArray();
+        final JSONObject byLetter = maps.getJSONObject("kokoro_languages");
+        final Map<String, String> voices = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < names.length(); i++) {
+            final String name = names.optString(i);
+            final String letter = name.matches("[a-z][fm]_.+") ? byLetter.optString(name.substring(0, 1)) : "";
+            voices.put(name, said instanceof JSONObject ? ((JSONObject) said).optString(name, letter) : letter);
+        }
+        return voices;
+    }
+
+    /** The language all of a model's voices speak ("en" for American and British ones), or null. */
+    static String sharedLanguage(java.util.Collection<String> languages) {
+        final java.util.Set<String> codes = new java.util.HashSet<>(languages);
+        final java.util.Set<String> families = new java.util.HashSet<>();
+        for (String code : codes) {
+            families.add(code.split("-")[0]);
+        }
+        return families.size() != 1 || families.contains("") ? null
+                : (codes.size() == 1 ? codes : families).iterator().next();
+    }
+
+    /**
+     * A Paradee voice's config; a model of several languages starts with a voice of the chosen one.
+     *
+     * @param several the model is told which voice speaks; else it has one, though its
+     *                config may list every voice its maker published (Paradee-8M-PtBr)
+     */
+    static JSONObject configFromParadee(File staging, boolean several, Hint hint, JSONObject maps)
+            throws JSONException {
+        final Map<String, Integer> ids = misakiIds(staging, maps, 0);
+        final JSONObject more = maps.getJSONObject("paradee_symbols").optJSONObject(String.valueOf(hint.family));
+        for (java.util.Iterator<String> it = more != null ? more.keys()
+                : java.util.Collections.emptyIterator(); it.hasNext(); ) {
+            final String s = it.next();
+            ids.putIfAbsent(s, more.getInt(s));
+        }
+        final Map<String, String> languages = several ? paradeeVoices(staging, maps)
+                : java.util.Collections.emptyMap();
+        final List<String> voices = new java.util.ArrayList<>(languages.keySet());
+        int first = 0;
+        while (first < voices.size() && !languages.get(voices.get(first)).split("-")[0].equals(hint.family)) {
+            first++;
+        }
+        return newConfig(VoiceKind.PARADEE.phonemeType, ids, 24000, 600, voices, hint, espeakVoice(hint, true))
+                .put("default_speaker_id", first < voices.size() ? first : 0)
+                .put("paradee", new JSONObject());
     }
 
     /**
@@ -1212,24 +1311,11 @@ public final class VoiceImport {
         if (rows == 0) {
             throw new ImportException(R.string.piper_import_unsupported, "no voices in " + npz.getName());
         }
-        JSONObject vocab = maps.getJSONObject("kitten_vocab");
-        for (JSONObject file : jsonObjects(staging)) {
-            if (file.opt("\u02c8") instanceof Integer) {
-                vocab = file; // its own vocab.json, picked too
-            }
-        }
-        final Map<String, Integer> ids = new java.util.LinkedHashMap<>();
-        for (java.util.Iterator<String> it = vocab.keys(); it.hasNext(); ) {
-            final String s = it.next();
-            ids.put(s, vocab.getInt(s));
-        }
-        ids.put(PiperVoiceConfig.PAD, 0);
-        ids.put(PiperVoiceConfig.BOS, 0);
-        ids.put(PiperVoiceConfig.EOS, Kitten.END);
+        final Map<String, Integer> ids = misakiIds(staging, maps, Kitten.END);
         final JSONObject folds = maps.getJSONObject("kitten_replace");
         final JSONObject file = new JSONObject().put("path", "").put("size_bytes", style.length())
                 .put("md5_digest", PiperDownloads.md5(style));
-        return newConfig(PiperVoiceConfig.PHONEME_TYPE_KITTEN, ids, 24000, 600, voices, hint, espeakVoice(hint, true))
+        return newConfig(VoiceKind.KITTEN.phonemeType, ids, 24000, 600, voices, hint, espeakVoice(hint, true))
                 .put("kitten", new JSONObject().put("rows", rows).put("dim", Kitten.DIM)
                         .put("replace", folds.has(String.valueOf(hint.family)) ? folds.get(hint.family) : folds.get(""))
                         .put("files", new JSONObject().put(Kitten.STYLE, file)));
@@ -1306,13 +1392,21 @@ public final class VoiceImport {
         return best;
     }
 
-    /** What {@code PiperModel.putInputs} feeds a tiny-voca voice, the Indic model's included. */
-    private static final List<String> TINY_VOCA_INPUTS = java.util.Arrays.asList("tokens", "stress", "voice",
-            "speed", "pitch_shift", "pitch_range", "pitch_offset", "nasal", "langs", "style");
-
     /** What {@link Pocket}'s flow model takes; its makers' own exports differ. */
     private static final java.util.Set<String> POCKET_INPUTS = new java.util.HashSet<>(java.util.Arrays.asList(
             "tokens", "latent", "noise", "past", "offset"));
+
+    /** A model's input names; none when it cannot be opened ({@link #checkModel} says why). */
+    private static java.util.Set<String> inputsOf(File model) {
+        try (ai.onnxruntime.OrtSession.SessionOptions options = new ai.onnxruntime.OrtSession.SessionOptions()) {
+            options.setOptimizationLevel(ai.onnxruntime.OrtSession.SessionOptions.OptLevel.NO_OPT);
+            try (ai.onnxruntime.OrtSession s = PiperModel.env().createSession(model.getAbsolutePath(), options)) {
+                return s.getInputNames();
+            }
+        } catch (ai.onnxruntime.OrtException e) {
+            return java.util.Collections.emptySet();
+        }
+    }
 
     /**
      * Opens the model once, as the app will: refuses what this app's ONNX
@@ -1325,16 +1419,11 @@ public final class VoiceImport {
             options.setOptimizationLevel(ai.onnxruntime.OrtSession.SessionOptions.OptLevel.NO_OPT);
             try (ai.onnxruntime.OrtSession s = PiperModel.env().createSession(model.getAbsolutePath(), options)) {
                 final java.util.Set<String> inputs = s.getInputNames();
-                final boolean kitten = PiperModel.hasKittenInputs(inputs);
-                if (kitten && !s.getOutputNames().contains("durations")) {
+                final ModelInputs known = ModelInputs.of(inputs);
+                if (known == ModelInputs.KITTEN && !s.getOutputNames().contains("durations")) {
                     throw new ImportException(R.string.piper_import_other_kind, "kitten 0.x", "Older Kitten TTS");
                 }
-                // A tiny-voca variant with inputs of its own (noise, voice_boost) would fail at every run.
-                final boolean tinyVoca = PiperModel.hasTinyVocaInputs(inputs)
-                        && TINY_VOCA_INPUTS.containsAll(inputs);
-                if (!PiperModel.hasPiperInputs(inputs) && !PiperModel.hasMmsInputs(inputs)
-                        && !tinyVoca && !PiperModel.hasParadeeInputs(inputs) && !kitten
-                        && !POCKET_INPUTS.equals(inputs)) {
+                if (known == null && !POCKET_INPUTS.equals(inputs)) {
                     throw new ImportException(R.string.piper_import_unsupported, "inputs " + inputs);
                 }
                 return s.getMetadata().getCustomMetadata();
@@ -1381,7 +1470,7 @@ public final class VoiceImport {
                     || !ids.has(PiperVoiceConfig.BOS) || !ids.has(PiperVoiceConfig.EOS)) {
                 throw new ImportException(R.string.piper_import_unsupported, "piper without voice or pad");
             }
-            config.put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_ESPEAK);
+            config.put("phoneme_type", VoiceKind.PIPER.phonemeType);
             config.put("espeak", new JSONObject().put("voice", voice));
         } else if ("characters".equals(meta.get("frontend")) && intOf(meta, "add_blank", 0) == 1) {
             final JSONArray blank = new JSONArray().put(intOf(meta, "blank_id", 0));
@@ -1394,7 +1483,7 @@ public final class VoiceImport {
             }
             letters.put(PiperVoiceConfig.PAD, blank).put(PiperVoiceConfig.BOS, blank)
                     .put(PiperVoiceConfig.EOS, blank);
-            config.put("phoneme_type", PiperVoiceConfig.PHONEME_TYPE_TEXT);
+            config.put("phoneme_type", VoiceKind.TEXT.phonemeType);
             config.put("phoneme_id_map", letters);
         } else {
             throw new ImportException(R.string.piper_import_unsupported, "frontend " + meta.get("frontend"));

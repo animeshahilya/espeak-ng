@@ -200,6 +200,7 @@
     <item>Piper</item>
     <item>tiny-voca</item>
     <item>Kitten</item>
+    <item>Kokoro</item>
     <item>Paradee</item>
     <item>Pocket</item>
     <item>SYSPIN, Rasa</item>
@@ -208,6 +209,7 @@
     <item>piper_engine_piper</item>
     <item>piper_engine_tiny_voca</item>
     <item>piper_engine_kitten</item>
+    <item>piper_engine_kokoro</item>
     <item>piper_engine_paradee</item>
     <item>piper_engine_pocket</item>
     <item>piper_engine_letters</item>

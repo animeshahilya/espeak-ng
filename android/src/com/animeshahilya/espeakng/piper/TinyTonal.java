@@ -102,7 +102,7 @@ final class TinyTonal {
     /** As {@link TinyVoca#ids}; every syllable gets a gap before it, as the voice was trained. */
     static long[] ids(String ipa, PiperVoiceConfig config, List<Integer> wordStarts) {
         final Map<String, int[]> map = config.phonemeIdMap;
-        final List<String> keys = TinyVoca.keys(config);
+        final List<String> keys = config.tinyVocaKeys;
         final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
         final long gap = map.get(TinyVoca.WORD_GAP)[0] | none;
         final List<Long> out = new ArrayList<>();
@@ -158,11 +158,7 @@ final class TinyTonal {
             out.add(map.get(".")[0] | none);
         }
         out.add(map.get(PiperVoiceConfig.EOS)[0] | none);
-        final long[] ids = new long[out.size()];
-        for (int i = 0; i < ids.length; i++) {
-            ids[i] = out.get(i);
-        }
-        return ids;
+        return out.stream().mapToLong(Long::longValue).toArray();
     }
 
     private static int nextVowel(Word w, int from) {

@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(212, voices.size()); // 203 + Italian, Persian, Vietnamese and Japanese tiny-voca (community-v1)
+        assertEquals(218, voices.size()); // 212 + Kokoro (kitten-v3)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -154,6 +154,10 @@ public class PiperCatalogTest {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
                     assertEquals(v.key, "ckb-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.key.contains("-kokoro_")) {
+                    // Kokoro: one model for American and British voices
+                    assertEquals(v.key, "kitten-v3/kokoro-turbo.onnx", v.modelPath);
+                    assertEquals(v.key, "kitten-v3/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)) {
                     // Kitten Nano: one shared model per language, a config per voice
                     final String release = "hi".equals(v.family) ? "kitten-v1/" : "kitten-v2/";
@@ -214,7 +218,7 @@ public class PiperCatalogTest {
             final boolean letter = v.modelPath.contains("/vits-");
             letters += letter ? 1 : 0;
             // SYSPIN/Rasa: slow only on a phone below flagship speed.
-            assertEquals(v.key, letter, PiperCatalog.mayBeSlow(v, false));
+            assertEquals(v.key, letter || PiperCatalog.isForLongReading(v), PiperCatalog.mayBeSlow(v, false));
             assertFalse(v.key, PiperCatalog.mayBeSlow(v, true));
         }
         assertTrue(letters > 10);
@@ -328,6 +332,8 @@ public class PiperCatalogTest {
         assertEquals(53, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(6, (int) counts.get("paradee"));
+        assertEquals(6, (int) counts.get("kokoro"));
+        assertEquals(6, voices.stream().filter(PiperCatalog::isForLongReading).count());
     }
 
     /** The update that removed QNN: which voice folders and NPU files go. */

@@ -250,7 +250,7 @@ public class PiperLatencyDeviceTest {
         String key = null;
         for (com.animeshahilya.espeakng.piper.PiperVoiceStore.Installed v
                 : com.animeshahilya.espeakng.piper.PiperVoiceStore.list(storage)) {
-            if (v.config.isPocket()) {
+            if (v.config.kind == com.animeshahilya.espeakng.piper.VoiceKind.POCKET) {
                 key = v.key;
             }
         }

@@ -40,6 +40,19 @@ done, cancel), not yet inside a real NVDA.
   runs, 3 threads (slower). Over 95% of a phrase's time is the model itself.
   A Kitten voice takes 0.5 s to load because its folded copy is not kept on disk (67 MB).
 
+- "The neural voices never work" (a user, 2026-12-25). ONNX Runtime is linked to
+  `msvcp140_1.dll`, which NVDA does not ship and a Windows without the Visual C++
+  Redistributable lacks: every load failed (error 126), eSpeak read, and only the
+  log said so. Reproduced with a copy of the DLL that asks for a file that is not
+  there. `buildEngine.py` now puts Microsoft's copy in `x64/`, and
+  `natural._load_cpp_library` loads it when Windows has none; a loaded DLL is found by
+  its name. `_noteFailure` has NVDA say a voice's first failure (through
+  `queueHandler`: a voice can fail before NVDA has its wx.App).
+- The natural voices page is added by `globalPlugins/espeakAdvanced.py`, whatever the
+  synthesizer (2026-12-25); the driver used to add it, so nobody found it before
+  choosing the synthesizer. Without the driver the page is one line of text, and
+  `onPanelActivated` builds it again when the synthesizer changed meanwhile.
+
 ## How it is built and works
 
 Moved out of CLAUDE.md.

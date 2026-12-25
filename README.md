@@ -94,7 +94,7 @@ Settings are grouped the way they appear in the app. At first you see only the s
   - Everything here is off by default except Indian numbering for Indian voices, and the page has a live preview.
 - **Mixed languages:** words in another language or script.
   - **Language for each script:** read Devanagari as Marathi, Nepali or Konkani instead of Hindi, Bengali script as Assamese, Arabic script as Urdu, Persian, Pashto, Sindhi or Kurdish, and English words in other text with an Indian or American accent. Cyrillic, Hebrew, Telugu, Odia, Chinese, Japanese and Ethiopic text, which eSpeak otherwise spells letter by letter, can be read as words in a language you pick. Every script starts on eSpeak's own choice, so nothing changes until you pick one.
-  - **Language detection:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian and Ukrainian. Also here: how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, and following the keyboard's language for typed letters.
+  - **Language detection:** tells apart languages that share a script, such as Arabic, Kurdish, Persian and Urdu, or Russian, Ukrainian and Tajik. Also here: how readily speech switches language, recognising Spanish, French, German, Italian and Portuguese phrases, and following the keyboard's language for typed letters.
   - **Numbers and times** and **Language of emoji names:** which language reads them.
   - **Speech by language:** a speed, pitch and volume for each language, a pause or tone where the language changes, and which voice reads it inside other text.
   - **Try your own text:** speaks your text and shows which language and voice read each part.
@@ -130,6 +130,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - [Piper](https://huggingface.co/rhasspy/piper-voices) voices for dozens of languages.
 - Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download.
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
+- Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
 - Small, quick tiny-voca voices, most of them under 10 MB, for English, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
@@ -206,7 +207,7 @@ For architecture and contributor notes, see [CLAUDE.md](CLAUDE.md).
 
 ### Unit tests (JVM)
 
-More than 560 tests run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
+More than 590 tests run on your computer, with no device needed. They cover the text pipeline, symbol and character names, dictionary formats, language detection, natural-voice input and audio processing:
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -230,6 +231,8 @@ These run on Windows with Python, after building the add-on's engine. From the r
 python nvda-addon/tests/testNaturalUnit.py
 python nvda-addon/tests/testNaturalLoading.py
 ```
+
+`nvda-addon/tests/runInNvda.py` then checks the built add-on inside a real NVDA, silently and beside the one you use; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -288,6 +291,6 @@ Android is a trademark of Google LLC.
 - [NVDA](https://www.nvaccess.org/) for its symbol, emoji and character data and its eSpeak NG driver
 - [Transifex translators](https://www.transifex.com/espeak-ng/espeak-ng-android/) for the app's translations
 - Google's [Dakshina dataset](https://github.com/google-research-datasets/dakshina) for Hinglish and Urdu data
-- [Piper](https://github.com/OHF-Voice/piper1-gpl) and the [piper-voices](https://huggingface.co/rhasspy/piper-voices) contributors, SYSPIN, AI4Bharat, KittenML, Kyutai and the community voice authors for the natural voices
+- [Piper](https://github.com/OHF-Voice/piper1-gpl) and the [piper-voices](https://huggingface.co/rhasspy/piper-voices) contributors, SYSPIN, AI4Bharat, KittenML, Kyutai, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) and [Kokoro Turbo](https://huggingface.co/kirillvh/Kokoro-Turbo), and the community voice authors for the natural voices
 - [Barq](https://github.com/PlanetBlindTech/barq) for Arabic vowel marks
 - [ONNX Runtime](https://onnxruntime.ai/) for running the natural voices

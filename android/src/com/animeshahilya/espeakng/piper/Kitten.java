@@ -26,6 +26,10 @@ import java.util.Map;
  * real pairs are joined: joining untied text merged separate sounds (German
  * "Deutschland" t-ʃ, "bereits" t-s; English "Carolina" ə-l). Hindi lists
  * none: eSpeak ties nothing there (scratch/voice-eval corpus: 0 tied pairs).
+ *
+ * Kokoro (kirillvh/Kokoro-Turbo, Apache-2.0) comes exported to the same inputs
+ * and shares the vocabulary and folds; its style pack is stored two rows down,
+ * as it counts rows without the two blanks.
  */
 final class Kitten {
     /** The voice's style pack beside its config: rows x {@link #DIM} little-endian float32. */
@@ -43,8 +47,8 @@ final class Kitten {
     }
 
     /**
-     * A chunk's eSpeak IPA as Kitten or Paradee ids. Kitten closes with
-     * {@link #END} before the final blank; Paradee closes with the blank alone.
+     * A chunk's eSpeak IPA as Kitten, Kokoro or Paradee ids. Kitten closes with
+     * {@link #END}, its "$", before the final blank; the others ("$" is 0) with the blank alone.
      *
      * @param wordStarts if not null, receives the id index where each word starts
      */
@@ -109,15 +113,12 @@ final class Kitten {
         if (out.size() > 1 && space != null && out.get(out.size() - 1) == space[0]) {
             out.remove(out.size() - 1);
         }
-        if (!config.isParadee()) {
+        final int[] end = map.get(PiperVoiceConfig.EOS);
+        if (end == null || end.length == 0 || end[0] != 0) {
             out.add((long) END);
         }
         out.add(0L);
-        final long[] ids = new long[out.size()];
-        for (int j = 0; j < ids.length; j++) {
-            ids[j] = out.get(j);
-        }
-        return ids;
+        return out.stream().mapToLong(Long::longValue).toArray();
     }
 
     /** A voice's style pack, memory-mapped. */

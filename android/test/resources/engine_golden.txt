@@ -1,0 +1,114 @@
+piper label: 23102 samples ffffffffc6a31b1b, 2 words 1754ae0d4, fed b81f18f2ccd9ecb8
+piper label again: 23102 samples ffffffffdbd77b27, 2 words 1754ae0d4, fed 0
+piper marks only: 0 samples 7, 0 words 7, fed 0
+piper passage: 347433 samples d8e819f8c5d3eab2, 26 words 9854d9fff7f070ef, fed 878a97ed43d045c6
+piper quicker, second speaker, calm: 340818 samples bcec25a3884572d2, 26 words 20b016b9ff6e4bd5, fed 878a97ed947af09a
+piper fastest, higher, softer: 199865 samples 7db51a3a8242a06b, 26 words 6a474d72a5dcdf70, fed 878a97ed86b3d436
+piper slow, untrimmed: 351684 samples c89c59868d0d86b6, 26 words 2ec89a9d962c2d7d, fed 878a97ede7259af2
+piper split to time the decoder: 23102 samples ffffffffc6a31b1b, 2 words 1754ae0d4, fed 6ad8727c32bdb909
+piper shared first words: 347433 samples c8a2a57803c68e88, 26 words 9854d9fff7f070ef, fed 1946bd956a997acb
+piper shared label: 23054 samples fffffff7c37d53da, 2 words 1754ae0d4, fed 6ad89e0c5945becd
+piper shared label again: 23102 samples ffffffffdbd77b27, 2 words 1754ae0d4, fed 0
+piper shared marks only: 0 samples 7, 0 words 7, fed 0
+piper shared passage: 347433 samples 6289ca62d656cfaa, 26 words 9854d9fff7f070ef, fed c2e7116edccd4d21
+piper shared quicker, second speaker, calm: 340890 samples fffa7a7cc3b5a12, 26 words cccbf66ad223d91d, fed 1946e23fcf727f7b
+piper shared fastest, higher, softer: 199908 samples e051255fd5c30c27, 26 words d49f0f7c4025be7b, fed 1946dbfc79b1a65f
+piper shared slow, untrimmed: 351684 samples 689f02b6bb116683, 26 words 2ec89a9d962c2d7d, fed 194707d3d1f79623
+piper split label: 23102 samples ffffffffdbd77b27, 2 words 1754ae0d4, fed 0
+piper split label again: 23102 samples ffffffffdbd77b27, 2 words 1754ae0d4, fed 0
+piper split marks only: 0 samples 7, 0 words 7, fed 0
+piper split passage: 347505 samples 66e192684c78d897, 26 words 4470b9b0caa5fe37, fed 1946bd948ab50acb
+piper split quicker, second speaker, calm: 340890 samples 7b95de8212085f90, 26 words cccbf66ad223d91d, fed 1946e23fcf727f7b
+piper split fastest, higher, softer: 199908 samples 1048eb465e93416e, 26 words d49f0f7c4025be7b, fed 1946dbfc79b1a65f
+piper split slow, untrimmed: 351684 samples 5dba5d3da24ce02f, 26 words 2ec89a9d962c2d7d, fed 194707d3d1f79623
+hissy label: 23102 samples fffffffff26310fa, 2 words 1754ae0d4, fed b81f448234efa82c
+hissy label again: 23102 samples ffffffffaf3a0be5, 2 words 1754ae0d4, fed 0
+hissy marks only: 0 samples 7, 0 words 7, fed 0
+hissy passage: 347505 samples d2b16062122dbcf3, 26 words 4470b9b0caa5fe37, fed 878b71bb2a869ee3
+hissy quicker, second speaker, calm: 340890 samples 60a364fd62f60258, 26 words cccbf66ad223d91d, fed 878b71bb7b3149b7
+hissy fastest, higher, softer: 199908 samples 10caac45007da5cc, 26 words d49f0f7c4025be7b, fed 878b71bb6d6a2d53
+hissy slow, untrimmed: 351684 samples 6cf77e3e834581bb, 26 words 2ec89a9d962c2d7d, fed 878b71bbcddbf40f
+letters with a lead-in label: 19582 samples 7a48c291, 2 words 1755d09d4, fed a11711e3cef58244
+letters with a lead-in label again: 19582 samples 5e212599, 2 words 1755d09d4, fed 0
+letters with a lead-in marks only: 0 samples 7, 0 words 7, fed 0
+letters with a lead-in passage: 314037 samples b8f3caaa0dd98d0, 26 words 880da10e865d91df, fed 41556050a306305e
+letters with a lead-in quicker, second speaker, calm: 307422 samples f1372723ba78eae2, 26 words 1068ddc88ddb6cc5, fed 41556050f3b0db32
+letters with a lead-in fastest, higher, softer: 179827 samples 7e5bbcadcfafd2cc, 26 words 8ffee147f23c67cf, fed 41556050e5e9bece
+letters with a lead-in slow, untrimmed: 313028 samples d430802a106def3d, 26 words ba817a5feb124a7d, fed 41556051465b858a
+letters in short chunks label: 21840 samples ffffffffdf3e964c, 2 words 17577dbf4, fed 9127daea59e751d2
+letters in short chunks label again: 21840 samples 28a85e4c, 2 words 17577dbf4, fed 0
+letters in short chunks marks only: 0 samples 7, 0 words 7, fed 0
+letters in short chunks passage: 316624 samples 47cd1cc1f6322208, 26 words 509f2d6595e4f215, fed 56814ad8dde04980
+letters in short chunks quicker, second speaker, calm: 308784 samples 9ba7eed6120b210b, 26 words 6c38c1ee2bd6ab55, fed 56814ad942b59f09
+letters in short chunks fastest, higher, softer: 179783 samples 8ea5c765eda60c46, 26 words ad7c679ad31275c7, fed 56814ad9317cbb8c
+letters in short chunks slow, untrimmed: 322032 samples 79acb34c8cc75dda, 26 words 32502cb959a9045, fed 56814ad9aa0af3f7
+mms label: 19200 samples 42eb7515, 2 words 1752f1ff4, fed 3c82fedcc13d9d88
+mms label again: 19200 samples 30c2eb76, 2 words 1752f1ff4, fed 0
+mms marks only: 0 samples 7, 0 words 7, fed 0
+mms passage: 307360 samples 4dca54c4376a14a6, 26 words 7ff0458135eb0da5, fed f20cb08aaf5a7dd7
+mms quicker, second speaker, calm: 302560 samples 7726218b43dd8c5b, 26 words ab277226623f6925, fed 11504a33ff5e8683
+mms fastest, higher, softer: 178176 samples 191854e97a89d9e9, 26 words 2a9ffde061c514b1, fed 23fae15c300a8967
+mms slow, untrimmed: 315424 samples 9da9ad1f508c0607, 26 words e34d6d68bdd9ce5, fed a150bf42db56752b
+tiny-voca label: 11280 samples 6e623f78, 2 words 17561eef4, fed dc9fa5ffe668d495
+tiny-voca label again: 11280 samples fffffffffbe0384b, 2 words 17561eef4, fed 0
+tiny-voca marks only: 0 samples 7, 0 words 7, fed 0
+tiny-voca passage: 166560 samples 5674dfca07032788, 26 words 1bb639ea4092fd6, fed bd909cce54ae68ae
+tiny-voca quicker, second speaker, calm: 163014 samples 5e20d29a3beed468, 26 words d2d6de19f58255a, fed 1e35f57629068c26
+tiny-voca fastest, higher, softer: 82902 samples b6e2ce1494c6a558, 26 words c0134f08bc4182df, fed b0e5a8bdc0ba8ace
+tiny-voca slow, untrimmed: 163632 samples 54f6a3f3c7475b40, 26 words 94c3162519e633dd, fed 961b0c57fa5d46a
+tiny-voca tones label: 16800 samples ffffffffb4032dda, 2 words 17561fff4, fed e9d060bcf4d4d973
+tiny-voca tones label again: 16800 samples ffffffff93acc7f9, 2 words 17561fff4, fed 0
+tiny-voca tones marks only: 0 samples 7, 0 words 7, fed 0
+tiny-voca tones passage: 219120 samples 992b75e22bff04cc, 26 words 545c89c7e8c7e405, fed ca4190da49133ee9
+tiny-voca tones quicker, second speaker, calm: 215574 samples 690c45bc3a81616c, 26 words 5fce940ae416d989, fed 2ae6e9821d6b6261
+tiny-voca tones fastest, higher, softer: 111270 samples a1fb8801547db7ba, 26 words 52bf0b0f93d87b24, fed bd969cc9b51f6109
+tiny-voca tones slow, untrimmed: 216112 samples 939ff505fe7e1f3b, 26 words c5f708e6f8178d45, fed 1612a4d1740aaaa5
+tiny-voca pitched label: 13920 samples ffffffff9bae9251, 2 words 17561f4f4, fed 46bc0f857be6045d
+tiny-voca pitched label again: 13920 samples a94d3b0, 2 words 17561f4f4, fed 0
+tiny-voca pitched marks only: 0 samples 7, 0 words 7, fed 0
+tiny-voca pitched passage: 183360 samples 296f3a6b32c823db, 26 words 844e0c87d740f115, fed 48fa81b2af406578
+tiny-voca pitched quicker, second speaker, calm: 179814 samples b085bfe3689fc4fb, 26 words 8fc016cad28fe699, fed a99fda5a839888f0
+tiny-voca pitched fastest, higher, softer: 91970 samples 4ba47c4687bcc7d9, 26 words a781427305ae72f0, fed 3c4f8da21b4c8798
+tiny-voca pitched slow, untrimmed: 180272 samples a40b29df364249ef, 26 words c4e604e26e38a845, fed 94cb95a9da37d134
+tiny-voca indic label: 15840 samples ffffffffe283e799, 2 words 17561f8f4, fed f637974b7a1d4a86
+tiny-voca indic label again: 15840 samples 695053ac, 2 words 17561f8f4, fed 0
+tiny-voca indic marks only: 0 samples 7, 0 words 7, fed 0
+tiny-voca indic passage: 205920 samples fb1565c204e4cde2, 26 words d3978a2d6c6f3415, fed 31fa557c7e16e277
+tiny-voca indic quicker, second speaker, calm: 177779 samples ab8b9023f6ec9899, 26 words c1ebd916ef9ce822, fed 37f47a350d96e277
+tiny-voca indic fastest, higher, softer: 90338 samples d498c6fd2a82feb9, 26 words 7e425f01f905f5c7, fed 0
+tiny-voca indic slow, untrimmed: 202800 samples dbfb2c7d9584284a, 26 words 27c59c8ee0ea5b45, fed b873a00dd359310f
+hi_IN kitten label: 44880 samples 1d0eb202, 2 words 17574767c, fed f5f5cac55e799d35
+hi_IN kitten label again: 44880 samples 533dc5e3, 2 words 17574767c, fed 0
+hi_IN kitten marks only: 0 samples 7, 0 words 7, fed 0
+hi_IN kitten passage: 536880 samples 7fd2e2ff3eb0430e, 26 words 39350c6b4c9eb9a5, fed b56c3e40e1282b54
+hi_IN kitten quicker, second speaker, calm: 469631 samples 7015164e1b44eb25, 26 words dadfbf37e3aaad04, fed b56c3e7b10a82b54
+hi_IN kitten fastest, higher, softer: 245282 samples 550c83fce39d6110, 26 words 7fc75eb0e0d1ee6c, fed ca968898f99e9fad
+hi_IN kitten slow, untrimmed: 535800 samples 26300eb291836a74, 26 words ae4ece84cbac98bd, fed b56c3d86af8f4bec
+de_DE kitten label: 44880 samples 1d0eb202, 2 words 17574767c, fed f5f5cac55e799d35
+de_DE kitten label again: 44880 samples 533dc5e3, 2 words 17574767c, fed 0
+de_DE kitten marks only: 0 samples 7, 0 words 7, fed 0
+de_DE kitten passage: 536880 samples 7fd2e2ff3eb0430e, 26 words 39350c6b4c9eb9a5, fed b56c3e40e1282b54
+de_DE kitten quicker, second speaker, calm: 469631 samples 7015164e1b44eb25, 26 words dadfbf37e3aaad04, fed b56c3e7b10a82b54
+de_DE kitten fastest, higher, softer: 245282 samples 550c83fce39d6110, 26 words 7fc75eb0e0d1ee6c, fed ca968898f99e9fad
+de_DE kitten slow, untrimmed: 535800 samples 26300eb291836a74, 26 words ae4ece84cbac98bd, fed b56c3d86af8f4bec
+paradee label: 34800 samples ffffffffa4f7623b, 2 words 174636144, fed ad6e0bbabc7840
+paradee label again: 34800 samples 28c29f81, 2 words 174636144, fed 0
+paradee marks only: 0 samples 7, 0 words 7, fed 0
+paradee passage: 503040 samples 360949125429fdbe, 26 words 741ecdfd3791ff35, fed 2b6de4f9f7f97e6
+paradee quicker, second speaker, calm: 439789 samples b087d43088440c9, 26 words 38b3f83104ad5523, fed 2b6de4f9fff97e6
+paradee fastest, higher, softer: 229440 samples 75ea608321de808, 26 words 1ea13c997d34c6db, fed 15b8c3b6a118eac
+paradee slow, untrimmed: 502200 samples d8e6cf3232e0b676, 26 words a313be5be9c875c5, fed 2b6de4f9de5fe4e
+paradee voices label: 34800 samples ffffffffa4f7623b, 2 words 174636144, fed d6392710d7ed0071
+paradee voices label again: 34800 samples 28c29f81, 2 words 174636144, fed 0
+paradee voices marks only: 0 samples 7, 0 words 7, fed 0
+paradee voices passage: 503040 samples 360949125429fdbe, 26 words 741ecdfd3791ff35, fed de989436972b191e
+paradee voices quicker, second speaker, calm: 439789 samples b087d43088440c9, 26 words 38b3f83104ad5523, fed de989470c6ab1922
+paradee voices fastest, higher, softer: 229440 samples 75ea608321de808, 26 words 1ea13c997d34c6db, fed fc83f64e9c28a338
+paradee voices slow, untrimmed: 502200 samples d8e6cf3232e0b676, 26 words a313be5be9c875c5, fed de98937c659239ba
+pocket label: 29280 samples ffffffffde6e461b, 2 words 174639974, fed beb99f82effaab81
+pocket label again: 29280 samples ffffffffd7863c5e, 2 words 174639974, fed 0
+pocket marks only: 0 samples 7, 0 words 7, fed 0
+pocket passage: 204000 samples df76de7a9617d10, 26 words a5861bd76cd69c12, fed d2d3393e3f5e48f5
+pocket quicker, second speaker, calm: 136000 samples f5f220d314f0ccd9, 26 words 9ddd591f2763ee2c, fed 46314fd4853d3e3b
+pocket fastest, higher, softer: 68720 samples b70ff0bb485d19d9, 26 words 3a1f9ba7c30172e0, fed 5dd13787cedd1874
+pocket slow, untrimmed: 430560 samples 727869e7fefc6d67, 26 words d990a1082666f6b6, fed df79c08601452db9

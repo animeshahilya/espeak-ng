@@ -9,29 +9,14 @@
 
 package com.animeshahilya.espeakng.tts;
 
-import android.content.Context;
-import android.content.SharedPreferences;
-
 /**
- * Service Provider Interface (SPI) for voice synthesis engines.
- *
- * <p>Unifies core synthesizer backends (eSpeak NG, Piper Neural, and future
- * engines such as Kokoro, VITS, or Sherpa-ONNX) under a standard lifecycle
- * and capability contract.
+ * An engine the service stops and trims with the others ({@link VoiceEngineRegistry}).
+ * Which one speaks a text is decided in TtsService and {@link RunPlan}.
  */
 public interface VoiceEngine {
 
     /** Unique identifier for this engine (e.g. "espeak", "piper"). */
     String getId();
-
-    /** Human-readable display name. */
-    String getName();
-
-    /** Whether the required native binaries, models, or assets are present on the system. */
-    boolean isAvailable(Context context);
-
-    /** Whether this engine is enabled according to user preferences. */
-    boolean isEnabled(SharedPreferences prefs);
 
     /** Aborts active speech synthesis immediately. */
     void onStop();

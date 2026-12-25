@@ -1,0 +1,190 @@
+// Spelling-to-phoneme rules for Tajik (tg), Cyrillic script.
+// Written for this fork. Stress is on the last syllable (tr_languages.c), except
+// what is joined to a word: izofat -и, -у "and", the object marker -ро; and a verb
+// with ме-, наме- is stressed on its first syllable.
+
+.group а
+  а            a
+
+.group б
+  б            b
+
+.group в
+  в            v
+
+.group г
+  г            g
+
+.group ғ
+  ғ            Q"
+
+.group д
+  д            d
+
+.group е
+  е            e
+  _) е         je
+  A) е         je
+
+.group ё
+  ё            jO
+
+.group ж
+  ж            Z
+
+.group з
+  з            z
+
+.group и
+  и            i
+  @) и (_        %i     // izofat: китоби ман (a stressed final i is ӣ)
+
+.group ӣ
+  ӣ            i
+  ӣ (_         'i
+
+.group й
+  й            j
+
+.group к
+  к            k
+
+.group қ
+  қ            q
+
+.group л
+  л            l
+
+.group м
+  м            m
+  _) ме (кун     m'e
+  _) ме (кард    m'e
+  _) ме (шав     m'e
+  _) ме (шуд     m'e
+  _) ме (рав     m'e
+  _) ме (рафт    m'e
+  _) ме (о       m'e
+  _) ме (ё       m'e
+  _) ме (гӯ      m'e
+  _) ме (гуфт    m'e
+  _) ме (диҳ     m'e
+  _) ме (дод     m'e
+  _) ме (дон     m'e
+  _) ме (хоҳ     m'e
+  _) ме (хост    m'e
+  _) ме (бар     m'e
+  _) ме (бур     m'e
+  _) ме (гир     m'e
+  _) ме (бин     m'e
+  _) ме (дид     m'e
+  _) ме (хӯр     m'e
+  _) ме (нав     m'e
+  _) ме (хон     m'e
+  _) ме (фаҳм    m'e
+  _) ме (мон     m'e
+  _) ме (бош     m'e
+  _) ме (каш     m'e
+  _) ме (пурс    m'e
+  _) ме (зан     m'e
+  _) ме (зад     m'e
+  _) ме (шунав   m'e
+  _) ме (фурӯш   m'e
+  _) ме (хар     m'e
+  _) ме (нишин   m'e
+  _) ме (нишаст  m'e
+  _) ме (ист     m'e
+  _) ме (рас     m'e
+  _) ме (тавон   m'e
+  _) ме (афт     m'e
+  _) ме (дав     m'e
+  _) ме (хоб     m'e
+  _) ме (паз     m'e
+  _) ме (пӯш     m'e
+  _) ме (гард    m'e
+  _) ме (гуз     m'e
+  _) ме (фирист  m'e
+  _) ме (бахш    m'e
+  _) ме (соз     m'e
+  _) ме (сӯз     m'e
+  _) ме (омӯз    m'e
+  _) ме (ҷӯ      m'e
+  _) ме (пар     m'e
+  _) ме (кор     m'e
+  _) ме (куш     m'e
+  _) ме (канд    m'e
+  _) ме (рез     m'e
+  _) ме (зист    m'e
+
+.group н
+  н            n
+  н (г         N
+  н (к         N
+  _) наме      n'ame   // намедонам
+
+.group о
+  о            O
+
+.group п
+  п            p
+
+.group р
+  р            *
+  @) ро (_       %*O
+
+.group с
+  с            s
+
+.group т
+  т            t
+
+.group у
+  у            u
+  @) у (_        %u     // "and" joined to the word: зану мард
+
+.group ӯ
+  ӯ            8
+
+.group ф
+  ф            f
+
+.group х
+  х            X
+
+.group ҳ
+  ҳ            h
+
+.group ч
+  ч            tS
+
+.group ҷ
+  ҷ            dZ
+
+.group ш
+  ш            S
+
+.group ъ
+  ъ            ?
+  ъ (_
+
+.group э
+  э            e
+
+.group ю
+  ю            ju
+  @) ю (_        %ju
+
+.group я
+  я            ja
+
+.group ц
+  ц            ts
+
+.group щ
+  щ            S
+
+.group ы
+  ы            i
+
+.group ь
+  ь
+

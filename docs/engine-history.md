@@ -232,3 +232,12 @@ variants": they are ordinary `voices/!v/` files exposed through new
 `android/res/values/donottranslate.xml`. Klatt itself is unchanged at six
 models. Keep the three in sync (voice file, `VariantData`, string); the
 catalog test compares the picker against the shipped `!v/` files.
+
+### Tajik (`tg`, 2026-12-25, the fork's own, GitHub issue 2)
+
+`dictsource/tg_rules` and `tg_list`, `phsource/ph_tajik`, `lang/ira/tg`. Stress is on
+the last syllable; the izofat -и, -ро, -у, the verb endings and ме-/наме- follow
+Wikipedia's description, letter names and 1 to 10 were checked against Wikipedia and
+Wikibooks, larger numbers were not. Verbs outside the listed forms get final stress.
+Status `testing` until a speaker has listened. NVDA has no Tajik symbol file, so
+symbols ("%") are named in English, as in Uzbek. Tests: `tests/language-pronunciation.test`.

@@ -31,19 +31,19 @@ public class KittenTest {
     @Test
     public void configReadsAsAnEspeakVoiceWithAStylePack() throws Exception {
         final PiperVoiceConfig c = config();
-        assertTrue(c.isKitten());
-        assertTrue(c.usesEspeak());
+        assertTrue(c.kind == VoiceKind.KITTEN);
+        assertTrue(c.kind.usesEspeak());
         assertTrue(c.hasCompanions());
-        assertFalse(c.readsText());
+        assertFalse(c.kind.readsText());
         assertTrue(c.isSupported());
         assertEquals("hi", c.espeakVoice);
         assertEquals(24000, c.sampleRate);
         assertEquals(600, c.hopLength);
         assertEquals(new HashSet<>(Arrays.asList(Kitten.STYLE)), c.companionFiles.keySet());
         assertTrue(c.companionFiles.get(Kitten.STYLE)[0].startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX));
-        assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
-        assertTrue(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
-        assertFalse(PiperModel.hasKittenInputs(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));
+        assertEquals(1.25f, c.kind.maxSpeed, 0f);
+        assertTrue(ModelInputs.KITTEN.matches(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
+        assertFalse(ModelInputs.KITTEN.matches(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));
     }
 
     private static PiperVoiceConfig config(String key, String file) throws Exception {
@@ -94,9 +94,9 @@ public class KittenTest {
     @Test
     public void longClausesAreCutUnderTheModelLimit() throws Exception {
         final PiperVoiceConfig c = config("en_US-kitten_vincent-medium", "kitten_vincent.onnx.json");
-        assertEquals(400, c.maxChunkPhonemes());
+        assertEquals(400, c.kind.maxChunkPhonemes);
         assertEquals(0, PiperVoiceConfig.parse("x", "{\"audio\":{\"sample_rate\":22050},"
-                + "\"espeak\":{\"voice\":\"en-us\"},\"phoneme_id_map\":{\"_\":[0]}}").maxChunkPhonemes());
+                + "\"espeak\":{\"voice\":\"en-us\"},\"phoneme_id_map\":{\"_\":[0]}}").kind.maxChunkPhonemes);
         final StringBuilder ipa = new StringBuilder();
         for (int i = 0; i < 200; i++) {
             ipa.append(i == 0 ? "" : " ").append("wˈʌn");
@@ -105,7 +105,7 @@ public class KittenTest {
                 new PiperPhonemes.Clause(false, 0, 10, "hˈɛloʊ, "),
                 new PiperPhonemes.Clause(true, 10, 1010, ipa + ". "));
         final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses,
-                PiperPhonemes.FIRST_CHUNK_PHONEMES, PiperPhonemes.CHUNK_PHONEMES, false, c.maxChunkPhonemes());
+                PiperPhonemes.FIRST_CHUNK_PHONEMES, PiperPhonemes.CHUNK_PHONEMES, false, c.kind.maxChunkPhonemes);
         assertTrue(chunks.size() >= 3);
         int at = 0;
         for (int i = 0; i < chunks.size(); i++) {
@@ -190,19 +190,19 @@ public class KittenTest {
                         + "\"language\":{\"code\":\"pt_BR\",\"family\":\"pt\"},"
                         + "\"phoneme_id_map\":{\"_\":[0],\"^\":[0],\"$\":[0],\" \":[16],\", \":[3],"
                         + "\"a\":[43],\"o\":[57],\"ˈ\":[156],\"̃\":[17]}}");
-        assertTrue(c.isParadee());
-        assertFalse(c.isKitten());
-        assertTrue(c.usesEspeak());
+        assertTrue(c.kind == VoiceKind.PARADEE);
+        assertTrue(c.kind != VoiceKind.KITTEN);
+        assertTrue(c.kind.usesEspeak());
         assertTrue(c.isSupported());
         assertFalse(c.hasCompanions());
         assertFalse(c.wantsTies());
-        assertFalse(c.foldsWeights());
-        assertEquals(400, c.maxChunkPhonemes());
-        assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
+        assertFalse(c.kind.foldsWeights());
+        assertEquals(400, c.kind.maxChunkPhonemes);
+        assertEquals(1.25f, c.kind.maxSpeed, 0f);
         assertArrayEquals(new long[] {0, 156, 43, 17, 16, 57, 0}, Kitten.ids("ˈã o", c, null));
 
-        assertTrue(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "speed"))));
-        assertTrue(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "speed", "voice"))));
-        assertFalse(PiperModel.hasParadeeInputs(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
+        assertTrue(ModelInputs.PARADEE.matches(new HashSet<>(Arrays.asList("input_ids", "speed"))));
+        assertTrue(ModelInputs.PARADEE.matches(new HashSet<>(Arrays.asList("input_ids", "speed", "voice"))));
+        assertFalse(ModelInputs.PARADEE.matches(new HashSet<>(Arrays.asList("input_ids", "style", "speed"))));
     }
 }

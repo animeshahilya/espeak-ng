@@ -1,6 +1,7 @@
 package com.animeshahilya.espeakng.piper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -16,7 +17,7 @@ import java.util.Map;
  */
 final class TinyVoca {
     static final int STRESS_SHIFT = 16;
-    /** The model's own speed limit; libsonic does the rest (see PiperEngine.maxModelSpeed). */
+    /** The model's own speed limit; libsonic does the rest (see VoiceKind#maxSpeed). */
     static final float MAX_SPEED = 1.25f;
     private static final long ID_MASK = (1L << STRESS_SHIFT) - 1;
     static final String WORD_GAP = "<sp>";
@@ -61,9 +62,9 @@ final class TinyVoca {
     }
 
     /** The voice's phonemes, longest first, for greedy matching. */
-    static List<String> keys(PiperVoiceConfig config) {
+    static List<String> keys(Map<String, int[]> phonemeIdMap) {
         final List<String> keys = new ArrayList<>();
-        for (String k : config.phonemeIdMap.keySet()) {
+        for (String k : phonemeIdMap.keySet()) {
             if (!k.startsWith("<") && !PiperVoiceConfig.PAD.equals(k) && !PiperVoiceConfig.BOS.equals(k)
                     && !PiperVoiceConfig.EOS.equals(k)) {
                 keys.add(k);
@@ -97,7 +98,7 @@ final class TinyVoca {
             return TinyTonal.ids(ipa, config, wordStarts);
         }
         final Map<String, int[]> map = config.phonemeIdMap;
-        final List<String> keys = keys(config);
+        final List<String> keys = config.tinyVocaKeys;
         final int gap = map.get(WORD_GAP)[0];
         final List<Long> out = new ArrayList<>();
         out.add((long) map.get(PiperVoiceConfig.BOS)[0]);
@@ -168,11 +169,7 @@ final class TinyVoca {
             out.add((long) map.get(".")[0]);
         }
         out.add((long) map.get(PiperVoiceConfig.EOS)[0]);
-        final long[] ids = new long[out.size()];
-        for (int j = 0; j < ids.length; j++) {
-            ids[j] = out.get(j);
-        }
-        return ids;
+        return out.stream().mapToLong(Long::longValue).toArray();
     }
 
     /**
@@ -199,21 +196,17 @@ final class TinyVoca {
         return out.toString();
     }
 
-    /** The model's token ids from packed ids. */
+    /** The model's token id in a packed one. */
+    static long token(long id) {
+        return id & ID_MASK;
+    }
+
     static long[] tokens(long[] ids) {
-        final long[] t = new long[ids.length];
-        for (int i = 0; i < ids.length; i++) {
-            t[i] = ids[i] & ID_MASK;
-        }
-        return t;
+        return Arrays.stream(ids).map(TinyVoca::token).toArray();
     }
 
     /** The model's stress values from packed ids. */
     static long[] stress(long[] ids) {
-        final long[] t = new long[ids.length];
-        for (int i = 0; i < ids.length; i++) {
-            t[i] = ids[i] >>> STRESS_SHIFT;
-        }
-        return t;
+        return Arrays.stream(ids).map(id -> id >>> STRESS_SHIFT).toArray();
     }
 }

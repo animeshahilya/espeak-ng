@@ -1,0 +1,197 @@
+[
+ {
+  "name": "eraldohug/Paradee-8M-PtBr: Kokoro's names say the language; one voice a file, both listed",
+  "model": "paradee_alex_int8.onnx",
+  "files": {
+   "config.json": {
+    "model_type": "paradee",
+    "version": "1.2-ptbr",
+    "voices": [
+     "pf_dora",
+     "pm_alex"
+    ],
+    "vocab": {
+     ".": 4,
+     "a": 43,
+     "t": 62,
+     "ɪ": 102,
+     "ˈ": 156
+    }
+   }
+  },
+  "asked": null,
+  "expected": {
+   "voice": "pt-br",
+   "code": "pt_BR",
+   "speakers": [],
+   "default": 0,
+   "more": {}
+  },
+  "several": false
+ },
+ {
+  "name": "sivasub987/paradee-tamil-tts: the file's name does, and two letters more",
+  "model": "paradee_tamil_mv4_int8.onnx",
+  "files": {
+   "config.json": {
+    "istftnet": {
+     "upsample_kernel_sizes": [
+      20,
+      12
+     ],
+     "upsample_rates": [
+      10,
+      6
+     ],
+     "gen_istft_hop_size": 5,
+     "gen_istft_n_fft": 20,
+     "resblock_dilation_sizes": [
+      [
+       1,
+       3,
+       5
+      ],
+      [
+       1,
+       3,
+       5
+      ],
+      [
+       1,
+       3,
+       5
+      ]
+     ],
+     "resblock_kernel_sizes": [
+      3,
+      7,
+      11
+     ],
+     "upsample_initial_channel": 512
+    },
+    "vocab": {
+     ".": 4,
+     "a": 43,
+     "t": 62,
+     "ɪ": 102,
+     "ˈ": 156
+    }
+   }
+  },
+  "asked": null,
+  "expected": {
+   "voice": "ta",
+   "code": "ta",
+   "speakers": [],
+   "default": 0,
+   "more": {
+    "ɭ": 26,
+    "ʉ": 27
+   }
+  },
+  "several": true
+ },
+ {
+  "name": "Paradee-8M-v1.3 speaks several languages: Hindi chosen",
+  "model": "paradee_int8.onnx",
+  "files": {
+   "config.json": {
+    "model_type": "paradee",
+    "version": "1.3",
+    "voices": [
+     "af_heart",
+     "bf_isabella",
+     "am_puck",
+     "bm_fable",
+     "hf_alpha",
+     "hm_omega",
+     "ff_siwis",
+     "em_alex"
+    ],
+    "vocab": {
+     ".": 4,
+     "a": 43,
+     "t": 62,
+     "ɪ": 102,
+     "ˈ": 156
+    },
+    "languages": {
+     "af_heart": "en-us",
+     "bf_isabella": "en-gb",
+     "am_puck": "en-us",
+     "bm_fable": "en-gb",
+     "hf_alpha": "hi",
+     "hm_omega": "hi",
+     "ff_siwis": "fr-fr",
+     "em_alex": "es"
+    }
+   }
+  },
+  "asked": "hi",
+  "expected": {
+   "voice": "hi",
+   "code": "hi",
+   "speakers": [
+    "af_heart",
+    "bf_isabella",
+    "am_puck",
+    "bm_fable",
+    "hf_alpha",
+    "hm_omega",
+    "ff_siwis",
+    "em_alex"
+   ],
+   "default": 4,
+   "more": {}
+  },
+  "several": true
+ },
+ {
+  "name": "Paradee-8M-v1.0: one voice, named as the teacher's, with a tokenizer.json",
+  "model": "paradee.onnx",
+  "files": {
+   "config.json": {
+    "model_type": "paradee",
+    "version": "1.0",
+    "teacher_voice": "af_heart"
+   },
+   "tokenizer.json": {
+    "version": "1.0",
+    "model": {
+     "type": "WordLevel",
+     "vocab": {
+      "$": 0,
+      ".": 4,
+      "a": 43,
+      "t": 62,
+      "ɪ": 102,
+      "ˈ": 156
+     }
+    }
+   }
+  },
+  "asked": null,
+  "expected": {
+   "voice": "en-us",
+   "code": "en_US",
+   "speakers": [],
+   "default": 0,
+   "more": {}
+  },
+  "several": false
+ },
+ {
+  "name": "the model alone",
+  "model": "paradee.onnx",
+  "files": {},
+  "asked": "it",
+  "expected": {
+   "voice": "it",
+   "code": "it",
+   "speakers": [],
+   "default": 0,
+   "more": {}
+  },
+  "several": true
+ }
+]

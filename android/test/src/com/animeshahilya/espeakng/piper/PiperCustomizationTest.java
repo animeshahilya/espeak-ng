@@ -99,6 +99,7 @@ public class PiperCustomizationTest {
         assertEquals("p239", c.speakerNames[0]);
         assertNull(c.speakerNames[1]);
         assertEquals("p236", c.speakerNames[2]);
+        assertEquals("eSpeak has no voice named en-gb", "en", c.espeakVoice);
     }
 
     /** Common Voice speakers are named by hash: shown as numbers only. */

@@ -72,7 +72,7 @@ public class VoiceImportDeviceTest {
             }
             final long t0 = System.nanoTime();
             final PiperVoiceStore.Installed v = VoiceImport.install(app, storage, uris, names, language).voices.get(0);
-            Log.i(TAG, name + " -> " + v.key + " (" + v.config.phonemeType + ", " + v.config.sampleRate
+            Log.i(TAG, name + " -> " + v.key + " (" + v.config.kind + ", " + v.config.sampleRate
                     + " Hz) in " + (System.nanoTime() - t0) / 1_000_000 + " ms");
             assertTrue(new File(v.dir, PiperVoiceStore.IMPORTED_FILE).isFile());
             final String previous = PiperVoiceStore.assignedKey(prefs, v.languageKey());
@@ -154,7 +154,10 @@ public class VoiceImportDeviceTest {
         final Locale locale = code != null && code.contains("_")
                 ? new Locale(v.config.languageFamily, code.substring(code.indexOf('_') + 1))
                 : new Locale(v.config.languageFamily);
-        final String text = TEXTS.get(v.config.languageFamily);
+        // passage.txt beside the voice files: a page to read, for the processor time a voice takes
+        final File passage = new File(app.getExternalFilesDir(null), "passage.txt");
+        final String text = "en".equals(v.config.languageFamily) && passage.isFile()
+                ? com.animeshahilya.espeakng.util.FileUtils.readText(passage) : TEXTS.get(v.config.languageFamily);
         return speak(app, v.key, text != null ? text : TEXTS.get("en"), locale);
     }
 
@@ -204,6 +207,7 @@ public class VoiceImportDeviceTest {
                 });
                 final long chunks = PiperEngine.renderedChunks();
                 final long t0 = System.nanoTime();
+                final long cpu = android.os.Process.getElapsedCpuTime();
                 final Bundle params = new Bundle();
                 params.putBoolean(TtsService.PARAM_SHOW_PLAN, true); // records who read it
                 assertEquals(TextToSpeech.SUCCESS, t.synthesizeToFile(text, params, out, "u" + attempt));
@@ -217,8 +221,8 @@ public class VoiceImportDeviceTest {
                     }
                     final int rate = com.animeshahilya.espeakng.test.Wav.sampleRate(out);
                     final long samples = com.animeshahilya.espeakng.test.Wav.sampleCount(out);
-                    Log.i(TAG, String.format(Locale.ROOT, "%s: %.2f s audio in %d ms", key,
-                            samples / (double) rate, ms));
+                    Log.i(TAG, String.format(Locale.ROOT, "%s: %.2f s audio in %d ms, %d ms of processor time", key,
+                            samples / (double) rate, ms, android.os.Process.getElapsedCpuTime() - cpu));
                     return new long[] {rate, samples, 1, java.util.Arrays.hashCode(
                             java.nio.file.Files.readAllBytes(out.toPath()))};
                 }

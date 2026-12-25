@@ -49,7 +49,7 @@ public class PiperPhonemesTest {
         final PiperVoiceConfig c = PiperVoiceConfig.parse("ckb_IQ-vekol-medium", new String(
                 java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test", "resources", "vekol_ckb.onnx.json")),
                 java.nio.charset.StandardCharsets.UTF_8));
-        assertFalse(c.usesEspeak());
+        assertFalse(c.kind.usesEspeak());
         assertEquals(PiperPhonemes.tokenize("پێشبڕکێ هەیە، ئەمە", c),
                 PiperPhonemes.tokenize("پێشبڕكێ هەيە، ئەمة", c));
         for (String letter : PiperPhonemes.tokenize("كيىةھ", c)) {
@@ -99,7 +99,7 @@ public class PiperPhonemesTest {
     public void parsesConfig() throws Exception {
         final PiperVoiceConfig c = amy();
         assertTrue(c.isSupported());
-        assertTrue(c.usesEspeak());
+        assertTrue(c.kind.usesEspeak());
         assertEquals(16000, c.sampleRate);
         assertEquals("en-us", c.espeakVoice);
         assertEquals("en", c.languageFamily);

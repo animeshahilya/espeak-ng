@@ -70,7 +70,7 @@ public final class ScriptLanguages {
             new Script("bn", "bn", new String[] {"as", "bpy"}, UnicodeScript.BENGALI),
             new Script("ar", "ar", new String[] {"ur", "fa", "ps", "sd", "ckb", "ug"}, UnicodeScript.ARABIC),
             new Script("cyr", null, new String[] {"ru", "uk", "be", "bg", "mk", "sr", "kk", "ky", "tt",
-                    "ba", "cv", "mn"}, UnicodeScript.CYRILLIC),
+                    "ba", "cv", "mn", "tg"}, UnicodeScript.CYRILLIC),
             new Script("he", null, new String[] {"he"}, UnicodeScript.HEBREW),
             new Script("el", "el", new String[] {"grc"}, UnicodeScript.GREEK),
             new Script("te", null, new String[] {"te"}, UnicodeScript.TELUGU),

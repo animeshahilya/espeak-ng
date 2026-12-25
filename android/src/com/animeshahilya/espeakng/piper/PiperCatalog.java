@@ -352,7 +352,7 @@ public final class PiperCatalog {
     /** "piper_engine_" + one of {@link #ENGINES}: whether its voices are offered for download (default on). */
     public static final String PREF_ENGINE = "piper_engine_";
     /** The kinds of natural voice, as {@link #engine} names them; res/values/arrays.xml lists the same. */
-    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "paradee", "pocket", "letters"};
+    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "paradee", "pocket", "letters"};
 
     /** Which of {@link #ENGINES} a voice belongs to: the voice names say it, SYSPIN and Rasa models are vits-*. */
     static String engine(CatalogVoice v) {
@@ -360,9 +360,15 @@ public final class PiperCatalog {
         final String name = v.key.substring(dash + 1);
         return name.startsWith("tiny_") || name.startsWith("emma") ? "tiny_voca"
                 : name.startsWith("kitten_") ? "kitten"
+                : name.startsWith("kokoro_") ? "kokoro"
                 : name.startsWith("paradee_") ? "paradee"
                 : name.startsWith("pocket_") ? "pocket"
                 : isLetterVoice(v) ? "letters" : "piper";
+    }
+
+    /** Kokoro: sounds best over a whole book, but starts later than the quick voices. */
+    static boolean isForLongReading(CatalogVoice v) {
+        return "kokoro".equals(engine(v));
     }
 
     /**
@@ -394,11 +400,11 @@ public final class PiperCatalog {
     /**
      * Whether a voice may fall behind speech on this phone, so the list says
      * so instead of hiding it: SYSPIN/Rasa letter voices (decoders 7-15x
-     * heavier than Piper's) on a phone below flagship speed. Heavy Enhanced
+     * heavier than Piper's) and Kokoro on a phone below flagship speed. Heavy Enhanced
      * voices have their own label (PiperDevice.enhancedFit). Pure for JVM tests.
      */
     public static boolean mayBeSlow(CatalogVoice v, boolean fastCpu) {
-        return isLetterVoice(v) && !fastCpu;
+        return (isLetterVoice(v) || isForLongReading(v)) && !fastCpu;
     }
 
     /** A SYSPIN or Rasa voice (letters in, not eSpeak phonemes): hosted as vits-*. */

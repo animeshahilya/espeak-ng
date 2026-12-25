@@ -14,6 +14,7 @@ import com.animeshahilya.espeakng.tts.RequestSettings;
 import com.animeshahilya.espeakng.EspeakApp;
 import com.animeshahilya.espeakng.text.Tashkeel;
 import com.animeshahilya.espeakng.TtsService;
+import com.animeshahilya.espeakng.util.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -57,8 +58,9 @@ import ai.onnxruntime.OrtException;
  * are at least a second long (a short chunk renders whole, as fast as
  * before), and the rest is levelled from the whole chunk, as if whole.
  *
- * <p>No Android imports: the unit tests drive it on the JVM with the desktop
- * ONNX Runtime and a real voice.
+ * <p>What differs between kinds of voice is in {@link VoiceKind} and
+ * {@link ModelInputs}, not here. EngineGoldenTest runs every kind through this
+ * class on the JVM and compares the audio sample for sample.
  */
 public final class PiperEngine {
     /** eSpeak's default rate (wpm); Piper at length_scale 1 speaks about this fast. */
@@ -71,14 +73,6 @@ public final class PiperEngine {
      */
     public static final float MAX_MODEL_SPEED = 1.8f;
     public static final float MIN_MODEL_SPEED = 0.5f;
-
-    /** {@link #MAX_MODEL_SPEED}, or the voice kind's own limit. */
-    static float maxModelSpeed(PiperVoiceConfig config) {
-        return config.isPocket() ? Pocket.MAX_SPEED
-                : config.tinyIndic != null ? TinyIndic.MAX_SPEED
-                : config.isTinyVoca() ? TinyVoca.MAX_SPEED
-                : config.isKitten() || config.isParadee() ? Kitten.MAX_SPEED : MAX_MODEL_SPEED;
-    }
 
     /** This fork's eSpeak NG as Piper's phonemizer (piperPhonemizer.c records). */
     public interface Phonemizer {
@@ -179,8 +173,17 @@ public final class PiperEngine {
     private final LinkedHashMap<String, PiperModel> mLoaded = new LinkedHashMap<>(4, 0.75f, true);
     /** When each voice was last asked for (nanoTime). */
     private final Map<String, Long> mUsed = new ConcurrentHashMap<>();
-    private final Map<String, java.util.concurrent.CountDownLatch> mLoading =
-            new ConcurrentHashMap<>();
+    private final Map<String, Load> mLoading = new ConcurrentHashMap<>();
+
+    /** A load waiting for its turn or under way. */
+    private static final class Load {
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        /** Only loaded in case it is wanted: lets the loads something waits for go first. */
+        volatile boolean guess;
+        /** Asked when its turn comes; null for a voice that takes a place anyway. */
+        volatile java.util.function.BooleanSupplier place;
+    }
+
     /** Keys that failed to load, so a broken file isn't retried per utterance. */
     private final Map<String, Long> mFailed = new ConcurrentHashMap<>();
     private volatile Thread mLoaderThread;
@@ -200,7 +203,7 @@ public final class PiperEngine {
     public void runOnLoader(Runnable task) {
         mLoader.execute(task);
     }
-    /** Renders the chunk after the one being delivered (see class comment). */
+
     /**
      * Repeated chunks (screen-reader UI words): 8 MB of 16-bit audio, chunks
      * up to 3 s (at 44.1 kHz; longer at the voices' 22-24 kHz),
@@ -254,31 +257,26 @@ public final class PiperEngine {
         return model.config.key + "|" + model.stamp;
     }
 
-    private final ExecutorService mRenderer = Executors.newSingleThreadExecutor(r -> {
-        final Thread t = new Thread(() -> {
-            try {
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
-            } catch (Throwable ignored) {
-                // The thread then runs at the normal priority.
-            }
-            r.run();
-        }, "piper-render");
-        t.setPriority(Thread.NORM_PRIORITY + 2);
-        return t;
-    });
+    /** One thread at audio priority. */
+    private static ExecutorService audioThread(String name) {
+        return Executors.newSingleThreadExecutor(r -> {
+            final Thread t = new Thread(() -> {
+                try {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
+                } catch (Throwable ignored) {
+                    // The thread then runs at the normal priority.
+                }
+                r.run();
+            }, name);
+            t.setPriority(Thread.NORM_PRIORITY + 2);
+            return t;
+        });
+    }
+
+    /** Renders the chunk after the one being delivered (see class comment). */
+    private final ExecutorService mRenderer = audioThread("piper-render");
     /** Makes Pocket chunks played while they are made ({@code Pass.renderStream}). */
-    private final ExecutorService mStreamer = Executors.newSingleThreadExecutor(r -> {
-        final Thread t = new Thread(() -> {
-            try {
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
-            } catch (Throwable ignored) {
-                // The thread then runs at the normal priority.
-            }
-            r.run();
-        }, "piper-stream");
-        t.setPriority(Thread.NORM_PRIORITY + 2);
-        return t;
-    });
+    final ExecutorService mStreamer = audioThread("piper-stream");
     private final Set<String> mMissingLogged = ConcurrentHashMap.newKeySet();
     /** Voices kept loaded (least recently used evicted); set per device (PiperDevice). */
     private volatile int mMaxLoaded = 2;
@@ -369,8 +367,8 @@ public final class PiperEngine {
         if (model != null || timeoutMs <= 0) {
             return model;
         }
-        final java.util.concurrent.CountDownLatch latch = mLoading.get(key);
-        if (latch == null) {
+        final Load load = mLoading.get(key);
+        if (load == null) {
             return null;
         }
         final long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
@@ -379,7 +377,7 @@ public final class PiperEngine {
                 return getLoaded(key);
             }
             try {
-                if (latch.await(50, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                if (load.done.await(50, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                     break;
                 }
             } catch (InterruptedException e) {
@@ -400,7 +398,7 @@ public final class PiperEngine {
      * eSpeak meanwhile: a screen reader must never go silent waiting.
      */
     public void preload(final String key, final File onnx, final PiperVoiceConfig config) {
-        preload(key, onnx, config, null);
+        preload(key, onnx, config, null, false);
     }
 
     /** How long a voice in use holds its place against another language's. */
@@ -418,7 +416,7 @@ public final class PiperEngine {
             synchronized (mLoaded) {
                 return hasPlace(distinctModels(), mMaxLoaded, key, mLoaded.keySet(), mUsed, System.nanoTime());
             }
-        });
+        }, false);
     }
 
     /** Whether a voice may load: there is room, or a loaded one has not been used lately. */
@@ -440,15 +438,17 @@ public final class PiperEngine {
      * ones, at service start): only into a free place, never evicting one.
      * Otherwise those guesses pushed out the voice a request had just asked
      * for (S25 Ultra: Marathi loaded, then Hindi, English and English again
-     * from the recent list, and two Marathi requests went to eSpeak).
+     * from the recent list, and two Marathi requests went to eSpeak), and
+     * behind any voice a request asks for: the first words after a start
+     * waited for the guesses queued before their voice (Pixel 11 Pro: 400 ms).
      */
     public void preloadIfRoom(final String key, final File onnx, final PiperVoiceConfig config) {
-        preload(key, onnx, config, this::hasRoom);
+        preload(key, onnx, config, this::hasRoom, true);
     }
 
-    /** {@code place}: asked when the load's turn comes, null for a voice that takes one anyway. */
+    /** {@code place}, {@code guess}: see {@link Load}. */
     private void preload(final String key, final File onnx, final PiperVoiceConfig config,
-                         final java.util.function.BooleanSupplier place) {
+                         final java.util.function.BooleanSupplier place, final boolean guess) {
         if (key == null || onnx == null || config == null || getLoaded(key) != null) {
             return;
         }
@@ -456,36 +456,50 @@ public final class PiperEngine {
         if (failedAt != null && System.currentTimeMillis() - failedAt < 60_000L) {
             return;
         }
-        final java.util.concurrent.CountDownLatch latch =
-                new java.util.concurrent.CountDownLatch(1);
-        if (mLoading.putIfAbsent(key, latch) != null) {
+        final Load load = new Load();
+        load.guess = guess;
+        load.place = place;
+        final Load queued = mLoading.putIfAbsent(key, load);
+        if (queued == null) {
+            mLoader.execute(() -> load(key, onnx, config, load));
+        } else if (!guess) {
+            if (queued.guess || place == null) {
+                queued.place = place;
+            }
+            queued.guess = false;
+        }
+    }
+
+    /** On the loader thread. */
+    private void load(String key, File onnx, PiperVoiceConfig config, Load load) {
+        if (load.guess && mLoading.values().stream().anyMatch(other -> !other.guess)) {
+            mLoader.execute(() -> load(key, onnx, config, load)); // to the back of the queue
             return;
         }
-        mLoader.execute(() -> {
-            final long t0 = System.currentTimeMillis();
-            try {
-                if (place != null && !place.getAsBoolean() && !sharesLoaded(onnx)) {
-                    return;
-                }
-                if (getLoaded(key) == null) {
-                    install(key, loadModel(key, onnx, config), place);
-                }
-                mFailed.remove(key);
-                final Listener l = mListener;
-                if (l != null) {
-                    l.onLoaded(key, System.currentTimeMillis() - t0);
-                }
-            } catch (Throwable t) {
-                mFailed.put(key, System.currentTimeMillis());
-                final Listener l = mListener;
-                if (l != null) {
-                    l.onLoadFailed(key, t);
-                }
-            } finally {
-                mLoading.remove(key, latch);
-                latch.countDown();
+        final java.util.function.BooleanSupplier place = load.place;
+        final long t0 = System.currentTimeMillis();
+        try {
+            if (place != null && !place.getAsBoolean() && loadedFrom(onnx) == null) {
+                return;
             }
-        });
+            if (getLoaded(key) == null) {
+                install(key, loadModel(key, onnx, config), place);
+            }
+            mFailed.remove(key);
+            final Listener l = mListener;
+            if (l != null) {
+                l.onLoaded(key, System.currentTimeMillis() - t0);
+            }
+        } catch (Throwable t) {
+            mFailed.put(key, System.currentTimeMillis());
+            final Listener l = mListener;
+            if (l != null) {
+                l.onLoadFailed(key, t);
+            }
+        } finally {
+            mLoading.remove(key, load);
+            load.done.countDown();
+        }
     }
 
     /**
@@ -538,17 +552,12 @@ public final class PiperEngine {
     private PiperModel loadModel(String key, File onnx, PiperVoiceConfig config) throws OrtException {
         enterNative(key);
         try {
-            synchronized (mLoaded) {
-                for (PiperModel existing : mLoaded.values()) {
-                    // One session per model file.
-                    if (existing != null && !existing.isClosed()
-                            && existing.stamp.equals(ModelFiles.stamp(onnx))) {
-                        final PiperModel cloned = existing.withConfig(config, onnx);
-                        if (cloned != null) {
-                            return learnStreamLevel(cloned, onnx);
-                        }
-                    }
-                }
+            // One session per model file. Outside the lock: a Pocket voice reads its state and
+            // says a sentence here, and every request asks getLoaded(), which waited for that.
+            final PiperModel existing = loadedFrom(onnx);
+            final PiperModel sharing = existing == null ? null : existing.withConfig(config, onnx);
+            if (sharing != null) {
+                return knowLevel(sharing);
             }
             final long t0 = android.os.SystemClock.elapsedRealtime();
             final PiperModel model = PiperModel.load(onnx, config, inferenceThreads());
@@ -556,51 +565,55 @@ public final class PiperEngine {
             android.util.Log.i("PiperEngine", key + " loaded in "
                     + (android.os.SystemClock.elapsedRealtime() - t0) + " ms (ONNX Runtime "
                     + PiperModel.loadedRuntimeVersion() + ")");
-            return learnStreamLevel(model, onnx);
+            return knowLevel(model);
         } finally {
             exitNative(key);
         }
     }
 
-    /**
-     * A streaming voice (Pocket) says a sentence while it loads, so its first chunk can
-     * already stream ({@code Pass.renderStream} needs the voice's level);
-     * without it every service start's first utterance waited for its whole
-     * chunk.
-     */
-    /** A streaming voice's level as {@link #learnStreamLevel} measured it, in its folder. */
-    static final String STREAM_LEVEL_FILE = "stream.level";
+    /** A voice's usual level ({@link #mVoiceLevel}) as last saved, in its folder: an update replaces both. */
+    static final String LEVEL_FILE = "stream.level";
+    /** Saved again when the level has moved this far (speech power, 1 dB). */
+    private static final double LEVEL_MOVED = 1.26;
+    private final Map<String, Double> mSavedLevel = new ConcurrentHashMap<>();
 
-    private PiperModel learnStreamLevel(PiperModel model, File onnx) {
+    /**
+     * Recalls a loaded voice's level, so the first chunk after Android restarts the
+     * service already plays in short pieces ({@code Pass.cuts}) or streams. A streaming
+     * voice (Pocket) without one says a sentence to measure it (Pixel 11 Pro: 293 ms).
+     */
+    PiperModel knowLevel(PiperModel model) {
         final String key = model.config.key;
-        if (model.streamsFrames() && !mVoiceLevel.containsKey(key)) {
-            // Remembered in the voice's folder: the probe is the same text, seed and
-            // model every time (Pixel 11 Pro, 293 ms of a Pocket load). A voice update
-            // replaces the folder, and with it this file.
-            final File saved = new File(onnx.getParentFile(), STREAM_LEVEL_FILE); // this voice's own folder: a second voice shares the first's model object
-            try {
-                mVoiceLevel.put(key, Double.parseDouble(com.animeshahilya.espeakng.util.FileUtils.readText(saved).trim()));
+        if (mVoiceLevel.containsKey(key)) {
+            return model;
+        }
+        try {
+            final double saved = Double.parseDouble(FileUtils.readText(levelFile(model)).trim());
+            if (saved > 0 && saved < Double.POSITIVE_INFINITY) {
+                mSavedLevel.put(key, saved);
+                mVoiceLevel.put(key, saved);
                 return model;
-            } catch (IOException | RuntimeException ignored) {
-                // Not measured yet: measured below.
             }
+        } catch (IOException | RuntimeException ignored) {
+            // Not measured yet.
+        }
+        if (model.streamsFrames()) {
             try {
-                final String probe = "Hello, this is a test.";
-                final PiperModel.Output o = model.infer(model.pocketIds(probe),
-                        model.config.lengthScale, 0, 1f, 1f, null);
+                final PiperModel.Output o = model.infer(model.ids("Hello, this is a test.", null, null),
+                        PiperModel.Manner.normal(model.config), null);
                 if (o != null) {
-                    noteLevel(key, o.audio, model.config.sampleRate);
-                    final Double level = mVoiceLevel.get(key);
-                    if (level != null) {
-                        com.animeshahilya.espeakng.util.FileUtils.write(saved,
-                                String.valueOf(level).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
+                    noteLevel(model, o.audio());
                 }
-            } catch (OrtException | IOException e) {
+            } catch (OrtException e) {
                 // Its first chunk then renders whole, which also learns the level.
             }
         }
         return model;
+    }
+
+    /** In the voice's own folder; voices sharing one model each have theirs. */
+    private static File levelFile(PiperModel model) {
+        return new File(model.file.getParentFile(), LEVEL_FILE);
     }
 
     public void setMaxLoaded(int voices) {
@@ -665,16 +678,16 @@ public final class PiperEngine {
         }
     }
 
-    /** Whether a loaded voice uses this model file already: one more costs no memory. */
-    private boolean sharesLoaded(File onnx) {
+    /** A loaded voice using this model file already (one more then costs no memory), or null. */
+    private PiperModel loadedFrom(File onnx) {
+        final String stamp = ModelFiles.stamp(onnx);
         synchronized (mLoaded) {
-            final Object stamp = ModelFiles.stamp(onnx);
             for (PiperModel m : mLoaded.values()) {
                 if (!m.isClosed() && m.stamp.equals(stamp)) {
-                    return true;
+                    return m;
                 }
             }
-            return false;
+            return null;
         }
     }
 
@@ -1052,27 +1065,8 @@ public final class PiperEngine {
      * one had delivered its last audio, a gap at every switch on slow voices.
      * Each one is {@link #play}ed or {@link #discard}ed.
      */
-    public static final class Prepared {
-        public final PiperModel model;
-        public final Pass pass;
-        public final List<Job> jobs;
-        public final List<String> missing;
-        public final PiperModel.RunHandle handle;
-        public final Params params;
-        public final float speed;
-        public final Future<Rendered> first;
-
-        Prepared(PiperModel model, Pass pass, List<Job> jobs, List<String> missing,
-                 PiperModel.RunHandle handle, Params params, float speed, Future<Rendered> first) {
-            this.model = model;
-            this.pass = pass;
-            this.jobs = jobs;
-            this.missing = missing;
-            this.handle = handle;
-            this.params = params;
-            this.speed = speed;
-            this.first = first;
-        }
+    public record Prepared(PiperModel model, Pass pass, List<Job> jobs, List<String> missing,
+                           Future<Rendered> first) {
     }
 
     /** Prepared runs not yet playing: {@link #stop} cancels them too. */
@@ -1088,79 +1082,30 @@ public final class PiperEngine {
                      Params callerParams) throws OrtException {
         final Params params = callerParams.copy();
         final PiperVoiceConfig config = model.config;
-        final List<PiperPhonemes.Clause> clauses;
-        if (config.usesEspeak()) {
-            final Tashkeel.Result vowelled = config.tashkeel
-                    ? Tashkeel.apply(model.file.getParentFile(), text) : null;
-            final String said = vowelled != null ? vowelled.text
-                    : config.tinyVocaTones != null ? TinyTonal.respell(text) : text;
-            final String raw = PiperPhonemes.doubledStops(config.espeakVoice,
-                    phonemizer.phonemize(config.reader(model.file.getParentFile()), said, config.wantsTies()));
-            if (raw == null) {
-                return null;
-            }
-            List<PiperPhonemes.Clause> aligned = PiperPhonemes.parseRecords(raw);
-            if (!config.hasDictionary()) { // whose clauses end where they say
-                aligned = PiperPhonemes.alignToText(aligned, said);
-            }
-            final LithuanianPhonemes lt = config.isLithuanian() ? LithuanianPhonemes.shared() : null;
-            if (lt != null) {
-                aligned = lt.clauses(aligned, said, w -> phonemizer.phonemize(config.espeakVoice, w, false));
-            }
-            clauses = vowelled != null ? PiperPhonemes.remap(aligned, vowelled.toOriginal) : aligned;
-        } else if (config.readsText()) {
-            clauses = null; // SentenceChunks below
-        } else {
-            clauses = PiperPhonemes.textClauses(text, numberWords(config.languageFamily), config.shortChunks);
+        final VoiceKind kind = config.kind;
+        final List<PiperPhonemes.Clause> clauses = kind.readsText() ? null : clauses(model, text, phonemizer);
+        if (clauses == null && !kind.readsText()) {
+            return null;
         }
-        final float asked = shortInputSpeed(text, config, Math.max(0.1f, params.speed));
-        // English tiny-voca's factors are Amy/HFC's; the Indic model, Kitten and Paradee slow above normal
-        final float speed = config.tinyIndic != null || config.isKitten() || config.isParadee()
-                ? TinyIndic.pace(asked)
-                : config.isTinyVoca() ? TinyVoca.pace(asked) : asked;
-        // Pocket has no rate input: libsonic does all of it.
-        final float modelSpeed = config.isPocket() ? 1f
-                : Math.max(MIN_MODEL_SPEED, Math.min(maxModelSpeed(config), speed));
-        // Pocket reads numbers, currency and units itself, from whole sentences.
-        final List<PiperPhonemes.Chunk> chunks = config.readsText()
-                ? SentenceChunks.chunks(Pocket.asciiDigits(text), config.isPocket() ? speed : modelSpeed)
+        final float speed = kind.pace(shortInputSpeed(text, config, Math.max(0.1f, params.speed)));
+        final float modelSpeed = kind.modelSpeed(speed);
+        // A voice that reads text takes numbers, currency and units itself, from whole sentences.
+        final List<PiperPhonemes.Chunk> chunks = kind.readsText()
+                ? SentenceChunks.chunks(Pocket.asciiDigits(text), speed)
                 : PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
                 config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES, config.finalStop,
-                config.maxChunkPhonemes());
-
-        final float residualSpeed = speed / modelSpeed;
-        final float pitch = params.pitch;
-        final boolean stretch = stretcher != null
-                && (Math.abs(residualSpeed - 1f) > 0.01f || Math.abs(pitch - 1f) > 0.01f);
-        final float lengthScale = config.lengthScale / modelSpeed;
-        final int speaker = params.speakerId >= 0 && params.speakerId < config.numSpeakers
-                ? params.speakerId : config.defaultSpeakerId;
-        final float noise = params.noiseScale;
-        final float noiseW = params.noiseW;
-        // The voice's own pauses follow reading pace too (PiperAudio.MAX_PAUSE_MS).
-        final int maxPauseMs = PiperAudio.maxPauseMs(params.pauseScale, speed);
-        final int rate = config.sampleRate;
+                kind.maxChunkPhonemes);
 
         // Ids for every chunk up front (microseconds); the model runs are
         // what the renderer overlaps with delivery.
         final int[] cpToIndex = codePointIndex(text);
-        final Set<Long> nonSpeech = model.isPocket() ? null : nonSpeechIds(config);
+        final int lead = needsLeadIn(model) ? LEAD_IN : 0;
         final List<String> missing = new ArrayList<>();
         final List<Job> jobs = new ArrayList<>(chunks.size());
         for (PiperPhonemes.Chunk chunk : chunks) {
             final List<Integer> wordStarts = new ArrayList<>();
-            // Pocket: its own text ids; no per-id durations, so word
-            // timing is estimated over the chunk (PiperAudio.estimateWordFrames).
-            final long[] ids = model.isPocket() ? model.pocketIds(chunk.ipa)
-                    : config.tinyIndic != null ? TinyIndic.ids(chunk.ipa, config, wordStarts)
-                    : config.isTinyVoca() ? TinyVoca.ids(chunk.ipa, config, wordStarts)
-                    : config.isKitten() || config.isParadee() ? Kitten.ids(chunk.ipa, config, wordStarts)
-                    : PiperPhonemes.toIds(PiperPhonemes.tokenize(chunk.ipa, config),
-                    config, missing, wordStarts);
-            // More than BOS PAD EOS, and at least one non-punctuation speech token.
-            // A Pocket chunk is {frames after its end, tokens...}: one token is enough.
-            if (model.isPocket() ? ids.length > 1 : hasSpeechIds(ids, config, nonSpeech)) {
-                final int lead = needsLeadIn(model) ? LEAD_IN : 0;
+            final long[] ids = model.ids(chunk.ipa, missing, wordStarts);
+            if (kind.hasSpeech(ids, config)) {
                 jobs.add(new Job(chunk, withLeadIn(ids, config, lead, wordStarts), wordStarts, lead,
                         text, cpToIndex));
             }
@@ -1174,11 +1119,10 @@ public final class PiperEngine {
             // took 200-500 ms per sentence on the synthesis thread while the
             // model used the fast cores - enough to drain the framework's ~0.5 s
             // of queued audio and stall playback.
-            final Pass pass = new Pass(model, params, stretch ? stretcher : null, residualSpeed, pitch,
-                    lengthScale, speaker, noise, noiseW, maxPauseMs, handle);
+            final Pass pass = new Pass(model, params, stretcher, speed, modelSpeed, handle);
             final Future<Rendered> first = jobs.isEmpty() ? null
                     : mRenderer.submit(() -> pass.render(jobs.get(0), true));
-            return new Prepared(model, pass, jobs, missing, handle, params, speed, first);
+            return new Prepared(model, pass, jobs, missing, first);
         } catch (Throwable t) {
             mAhead.remove(handle);
             handle.close();
@@ -1186,12 +1130,38 @@ public final class PiperEngine {
         }
     }
 
+    /** The text's clauses in what the voice reads, eSpeak's phonemes or letters; null if eSpeak could not. */
+    private static List<PiperPhonemes.Clause> clauses(PiperModel model, String text, Phonemizer phonemizer) {
+        final PiperVoiceConfig config = model.config;
+        if (!config.kind.usesEspeak()) {
+            return PiperPhonemes.textClauses(text, numberWords(config.languageFamily), config.shortChunks);
+        }
+        final File folder = model.file.getParentFile();
+        final Tashkeel.Result vowelled = config.tashkeel ? Tashkeel.apply(folder, text) : null;
+        final String said = vowelled != null ? vowelled.text
+                : config.tinyVocaTones != null ? TinyTonal.respell(text) : text;
+        final String raw = PiperPhonemes.doubledStops(config.espeakVoice,
+                phonemizer.phonemize(config.reader(folder), said, config.wantsTies()));
+        if (raw == null) {
+            return null;
+        }
+        List<PiperPhonemes.Clause> clauses = PiperPhonemes.parseRecords(raw);
+        if (!config.hasDictionary()) { // whose clauses end where they say
+            clauses = PiperPhonemes.alignToText(clauses, said);
+        }
+        final LithuanianPhonemes lt = config.kind == VoiceKind.LITHUANIAN ? LithuanianPhonemes.shared() : null;
+        if (lt != null) {
+            clauses = lt.clauses(clauses, said, w -> phonemizer.phonemize(config.espeakVoice, w, false));
+        }
+        return vowelled != null ? PiperPhonemes.remap(clauses, vowelled.toOriginal) : clauses;
+    }
+
     /** Drops a prepared run that will not play, ending its render first. */
     public void discard(Prepared p) {
         if (p == null) {
             return;
         }
-        p.handle.cancel();
+        p.pass.handle.cancel();
         if (p.first != null) {
             // Bounded: a render that ignored terminate must not wedge the
             // synth thread discarding this run (see await()).
@@ -1200,8 +1170,8 @@ public final class PiperEngine {
                 awaitQuietly(r.restTask, 2_000);
             }
         }
-        mAhead.remove(p.handle);
-        p.handle.close();
+        mAhead.remove(p.pass.handle);
+        p.pass.handle.close();
     }
 
     /**
@@ -1218,10 +1188,7 @@ public final class PiperEngine {
         final PiperVoiceConfig config = model.config;
         final List<Job> jobs = p.jobs;
         final Pass pass = p.pass;
-        final Params params = p.params;
-        final float speed = p.speed;
-        final int rate = config.sampleRate;
-        final PiperModel.RunHandle handle = p.handle;
+        final PiperModel.RunHandle handle = pass.handle;
         mCurrentRun = handle;
         mAhead.remove(handle);
         playing(model, true);
@@ -1236,8 +1203,7 @@ public final class PiperEngine {
         boolean announced = false;
         try {
             for (int j = 0; j < jobs.size(); j++) {
-                Rendered rendered;
-                rendered = await(pending, handle::isCancelled);
+                Rendered rendered = await(pending, handle::isCancelled);
                 // The chunk's later pieces were queued ahead of this.
                 pendingRest = rendered != null ? rendered.restTask : null;
                 if (j + 1 < jobs.size()) {
@@ -1288,8 +1254,8 @@ public final class PiperEngine {
                 if (j < jobs.size() - 1) {
                     // No pause after the last chunk: trailing silence would
                     // only delay the screen reader's next utterance.
-                    final int pause = PiperAudio.pauseSamples(rate, job.chunk.endsSentence,
-                            params.pauseScale, speed);
+                    final int pause = PiperAudio.pauseSamples(config.sampleRate, job.chunk.endsSentence,
+                            pass.params.pauseScale, pass.speed);
                     if (pause > 0) {
                         if (!deliverSilence(out, pause * 2)) {
                             break;
@@ -1481,15 +1447,38 @@ public final class PiperEngine {
      * Each voice's usual speech power (log-average of its recent chunks):
      * the level for pieces too short to measure their own.
      */
-    private final Map<String, Double> mVoiceLevel = new ConcurrentHashMap<>();
+    final Map<String, Double> mVoiceLevel = new ConcurrentHashMap<>();
     /** A streamed voice's pace: samples of speech per code point of text, averaged over chunks. */
     private final Map<String, Double> mSamplesPerChar = new ConcurrentHashMap<>();
 
-    private void noteLevel(String key, float[] whole, int rate) {
-        final double p = PiperAudio.speechPower(whole, rate);
-        if (p > 0) {
-            mVoiceLevel.merge(key, p, (old, now) -> Math.exp(0.7 * Math.log(old) + 0.3 * Math.log(now)));
+    private void noteLevel(PiperModel model, float[] whole) {
+        final double p = PiperAudio.speechPower(whole, model.config.sampleRate);
+        if (p <= 0) {
+            return;
         }
+        final String key = model.config.key;
+        final double level = mVoiceLevel.merge(key, p,
+                (old, now) -> Math.exp(0.7 * Math.log(old) + 0.3 * Math.log(now)));
+        final Double saved = mSavedLevel.get(key);
+        if (saved != null && level < saved * LEVEL_MOVED && level > saved / LEVEL_MOVED) {
+            return;
+        }
+        mSavedLevel.put(key, level);
+        mLoader.execute(() -> { // not on the render thread: it is a file
+            final File file = levelFile(model);
+            if (!file.getParentFile().isDirectory()) {
+                return; // deleted meanwhile
+            }
+            try {
+                FileUtils.write(file, String.valueOf(level));
+            } catch (IOException e) {
+                android.util.Log.w("PiperEngine", "Could not save the level of " + key, e);
+            }
+        });
+    }
+
+    private interface ModelRun<T> {
+        T get() throws OrtException;
     }
 
     /** Everything one synthesize() call renders with; runs on the renderer thread. */
@@ -1497,201 +1486,158 @@ public final class PiperEngine {
         final PiperModel model;
         final Params params;
         final TimeStretcher stretcher;
+        final float speed;
+        /** The part of the speed the model does not do: the time stretch's. */
         final float residualSpeed;
-        final float pitch;
-        final float lengthScale;
-        final int speaker;
-        final float noise;
-        final float noiseW;
+        final PiperModel.Manner how;
+        /** The voice's own pauses follow reading pace too (PiperAudio.MAX_PAUSE_MS). */
         final int maxPauseMs;
         final PiperModel.RunHandle handle;
         /** Speech power the passage has been set to so far (0 before its first chunk). */
         private volatile double passageLevel;
 
-        Pass(PiperModel model, Params params, TimeStretcher stretcher, float residualSpeed,
-             float pitch, float lengthScale, int speaker, float noise, float noiseW, int maxPauseMs,
+        Pass(PiperModel model, Params params, TimeStretcher stretcher, float speed, float modelSpeed,
              PiperModel.RunHandle handle) {
+            final PiperVoiceConfig config = model.config;
             this.model = model;
             this.params = params;
-            this.stretcher = stretcher;
-            this.residualSpeed = residualSpeed;
-            this.pitch = pitch;
-            this.lengthScale = lengthScale;
-            this.speaker = speaker;
-            this.noise = noise;
-            this.noiseW = noiseW;
-            this.maxPauseMs = maxPauseMs;
+            this.speed = speed;
+            this.residualSpeed = speed / modelSpeed;
+            this.stretcher = Math.abs(residualSpeed - 1f) > 0.01f || Math.abs(params.pitch - 1f) > 0.01f
+                    ? stretcher : null;
+            this.how = new PiperModel.Manner(config.lengthScale / modelSpeed,
+                    params.speakerId >= 0 && params.speakerId < config.numSpeakers
+                            ? params.speakerId : config.defaultSpeakerId, params.noiseScale, params.noiseW);
+            this.maxPauseMs = PiperAudio.maxPauseMs(params.pauseScale, speed);
             this.handle = handle;
         }
 
-        /** A chunk, in two pieces if {@code split} and the voice allows (see class comment). */
+        /** A chunk, in pieces if {@code split} and the voice allows (see class comment). */
         Rendered render(Job job, boolean split) throws OrtException {
             final long started = System.nanoTime();
             RENDERED_CHUNKS.incrementAndGet();
             final double passage = passageLevel;
-            final String key = model.config.key;
             final int words = job.words.length / 2;
             // A chunk said before with these settings: its model run, re-processed.
-            final float cacheNoise = model.usesNoise() ? noise : 1f;
-            final float cacheNoiseW = model.usesNoise() ? noiseW : 1f;
             final PiperPhraseCache.Key cacheKey = new PiperPhraseCache.Key(voiceStamp(model), job.ids,
-                    speaker, lengthScale, cacheNoise, cacheNoiseW);
+                    how.speaker(), how.lengthScale(), model.usesNoise() ? how.noise() : 1f,
+                    model.usesNoise() ? how.noiseW() : 1f);
             final PiperPhraseCache.Entry cached = mCache.get(cacheKey);
             if (cached != null) {
-                noteLevel(key, cached.audio, model.config.sampleRate);
-                final Rendered r = finish(cached.audio, cached.durations, job.wordStarts, 0, words,
-                        true, true, 0, passage, new Effects());
+                noteLevel(model, cached.audio);
+                final Rendered r = whole(job, cached.audio, cached.durations, passage);
                 timed(true, started);
                 return r;
             }
-            final Double streamLevel = split && model.streamsFrames() ? mVoiceLevel.get(key) : null;
-            if (streamLevel != null) {
-                return renderStream(job, streamLevel, passage, cacheKey, started);
+            final Double voiceLevel = mVoiceLevel.get(model.config.key);
+            if (split && voiceLevel != null && model.streamsFrames()) {
+                return renderStream(job, voiceLevel, passage, cacheKey, started);
             }
             if (!split || !model.streams() || job.wordStarts.size() != words || words < 2) {
-                final PiperModel.Output o;
-                enterNative(key);
-                try {
-                    o = model.infer(job.ids, lengthScale, speaker, noise, noiseW, handle);
-                } finally {
-                    exitNative(key);
-                }
+                final PiperModel.Output o = guarded(() -> model.infer(job.ids, how, handle));
                 if (o == null) {
                     return null;
                 }
-                final int leadSamples = cutLeadIn(o.durations, job.lead) * model.config.hopLength;
-                final float[] audio = leadSamples == 0 ? o.audio
-                        : Arrays.copyOfRange(o.audio, Math.min(o.audio.length, leadSamples), o.audio.length);
+                final int leadSamples = cutLeadIn(o.durations(), job.lead) * model.config.hopLength;
+                float[] audio = o.audio();
                 if (leadSamples > 0) {
+                    audio = Arrays.copyOfRange(audio, Math.min(audio.length, leadSamples), audio.length);
                     PiperAudio.fadeIn(audio, model.config.sampleRate);
                 }
-                mCache.offer(cacheKey, audio, o.durations); // before finish() alters the audio
-                noteLevel(key, audio, model.config.sampleRate);
-                final Rendered r = finish(audio, o.durations, job.wordStarts, 0, words, true, true, 0,
-                        passage, new Effects());
-                timed(false, started);
-                return r;
+                return made(job, audio, o.durations(), cacheKey, passage, started);
             }
-            final PiperModel.Encoded e;
-            enterNative(key);
-            try {
-                e = model.encode(job.ids, lengthScale, speaker, noise, noiseW, handle);
-            } finally {
-                exitNative(key);
-            }
+            final PiperModel.Encoded e = guarded(() -> model.encode(job.ids, how, handle));
             if (e == null) {
                 return null;
             }
-            final int hop = model.config.hopLength;
-            final int rate = model.config.sampleRate;
             // Decoding starts after the lead-in, which stays as the decoder's context.
             final int lead = cutLeadIn(e.durations, job.lead);
+            final int[] ends = e.durations == null ? new int[0] : cuts(job, e, e.frames - lead, voiceLevel != null);
+            if (ends.length > 0) {
+                return renderPieces(job, e, lead, ends, voiceLevel == null ? 0 : voiceLevel, passage,
+                        cacheKey, started);
+            }
+            final float[] audio = decode(e, lead, e.frames);
+            return audio == null ? null : made(job, audio, e.durations, cacheKey, passage, started);
+        }
+
+        /** The words later pieces start at: growing pieces at a known level, else two long ones; empty for none. */
+        private int[] cuts(Job job, PiperModel.Encoded e, int frames, boolean levelKnown) {
             // Played faster by the time stretch: less time to decode the rest in.
-            final double speed = model.decodeSpeed() / (stretcher != null ? residualSpeed : 1f);
-            final Double voiceLevel = mVoiceLevel.get(key);
-            if (voiceLevel != null && e.durations != null) {
-                final int[] ends = pieceEnds(job.wordStarts, e.durations, e.frames - lead, speed,
+            final double decoding = model.decodeSpeed() / (stretcher != null ? residualSpeed : 1f);
+            final int rate = model.config.sampleRate;
+            final int hop = model.config.hopLength;
+            if (levelKnown) {
+                return pieceEnds(job.wordStarts, e.durations, frames, decoding,
                         (int) Math.ceil(FIRST_PIECE_S * rate / hop));
-                if (ends.length > 0) {
-                    return renderPieces(job, e, lead, ends, voiceLevel, passage, cacheKey, started);
-                }
             }
-            final int cut = voiceLevel != null || e.durations == null ? -1 : firstPieceEnd(job.wordStarts,
-                    e.durations, e.frames - lead, speed, (int) Math.ceil(MIN_PIECE_S * rate / hop));
-            if (cut < 0) {
-                final float[] audio = decode(e, lead, e.frames);
-                if (audio == null) {
-                    return null;
-                }
-                mCache.offer(cacheKey, audio, e.durations);
-                noteLevel(key, audio, rate);
-                final Rendered r = finish(audio, e.durations, job.wordStarts, 0, words, true, true, 0,
-                        passage, new Effects());
-                timed(false, started);
-                return r;
-            }
-            final int splitId = job.wordStarts.get(cut);
-            int splitFrame = lead;
-            for (int i = 0; i < splitId; i++) {
-                splitFrame += Math.round(e.durations[i]);
-            }
-            final float[] head = decode(e, lead, splitFrame);
-            if (head == null) {
-                return null;
-            }
-            final float[] headRaw = head.clone(); // finish() may alter head; the cache needs it as made
-            final Effects fx = new Effects(); // one filter and stretch across both pieces
-            final Rendered first;
-            try {
-                first = finish(head, Arrays.copyOfRange(e.durations, 0, splitId),
-                        job.wordStarts.subList(0, cut), 0, cut, true, false, 0, passage, fx);
-            } catch (Throwable t) {
-                fx.close(); // the rest task below never gets queued
-                throw t;
-            }
+            final int cut = firstPieceEnd(job.wordStarts, e.durations, frames, decoding,
+                    (int) Math.ceil(MIN_PIECE_S * rate / hop));
+            return cut < 0 ? new int[0] : new int[] {cut};
+        }
+
+        /** Remembers a chunk as the model made it, and its level. */
+        private void keep(PiperPhraseCache.Key cacheKey, float[] audio, float[] durations) {
+            mCache.offer(cacheKey, audio, durations);
+            noteLevel(model, audio);
+        }
+
+        /** A chunk just made in one go, remembered and ready to play. */
+        private Rendered made(Job job, float[] audio, float[] durations, PiperPhraseCache.Key cacheKey,
+                              double passage, long started) {
+            keep(cacheKey, audio, durations);
+            final Rendered r = whole(job, audio, durations, passage);
             timed(false, started);
-            final List<Integer> restStarts = new ArrayList<>();
-            for (int w = cut; w < words; w++) {
-                restStarts.add(job.wordStarts.get(w) - splitId);
+            return r;
+        }
+
+        private Rendered whole(Job job, float[] audio, float[] durations, double passage) {
+            return settle(finish(audio, durations, job.wordStarts, 0, job.words.length / 2, true, true, 0,
+                    passage, new Effects()));
+        }
+
+        /** The passage goes on from this piece's level: a chunk's last, or a streamed one's first. */
+        private Rendered settle(Rendered r) {
+            if (r.level > 0) {
+                passageLevel = r.level;
             }
-            final int from = splitFrame;
-            // Queued now, so it runs before the next chunk's render.
-            first.rest = mRenderer.submit(() -> {
-                try {
-                    final float[] tail = decode(e, from, e.frames);
-                    if (tail == null) {
-                        return null;
-                    }
-                    final float[] whole = Arrays.copyOf(headRaw, headRaw.length + tail.length);
-                    System.arraycopy(tail, 0, whole, headRaw.length, tail.length);
-                    mCache.offer(cacheKey, whole, e.durations);
-                    noteLevel(key, whole, rate);
-                    return finish(tail, Arrays.copyOfRange(e.durations, splitId, e.durations.length),
-                            restStarts, cut, words, false, true, PiperAudio.speechPower(whole, rate), passage,
-                            fx);
-                } finally {
-                    fx.close(); // stopped before the last piece
-                }
-            });
-            first.restTask = first.rest;
-            return first;
+            return r;
         }
 
         /**
-         * A chunk in growing pieces ({@link #pieceEnds}), all at the voice's
-         * usual level: the first decoded here, the rest by one renderer task
-         * queued now (so before the next chunk's render), each handed over as
-         * soon as it is ready.
+         * A chunk in pieces ({@link #cuts}): the first decoded here, the rest
+         * by one renderer task queued now (so before the next chunk's render),
+         * each handed over as soon as it is ready.
+         *
+         * @param level the voice's usual level for every piece; 0 when it is not known yet: the
+         *              first piece then sets its own, and the rest is levelled from the whole chunk
          */
         private Rendered renderPieces(Job job, PiperModel.Encoded e, int lead, int[] ends, double level,
                                       double passage, PiperPhraseCache.Key cacheKey, long started)
                 throws OrtException {
-            final int rate = model.config.sampleRate;
-            final int words = job.words.length / 2;
             final int n = ends.length + 1;
             final int[] wordAt = new int[n + 1]; // piece i: words [wordAt[i], wordAt[i + 1])
             final int[] idAt = new int[n + 1];
             final int[] frameAt = new int[n + 1];
-            wordAt[n] = words;
+            wordAt[n] = job.words.length / 2;
             idAt[n] = e.durations.length;
             frameAt[0] = lead;
             frameAt[n] = e.frames;
             for (int i = 1; i < n; i++) {
                 wordAt[i] = ends[i - 1];
                 idAt[i] = job.wordStarts.get(wordAt[i]);
-                int f = lead;
-                for (int k = 0; k < idAt[i]; k++) {
-                    f += Math.round(e.durations[k]);
+                frameAt[i] = frameAt[i - 1];
+                for (int k = idAt[i - 1]; k < idAt[i]; k++) {
+                    frameAt[i] += Math.round(e.durations[k]);
                 }
-                frameAt[i] = f;
             }
             final float[] head = decode(e, frameAt[0], frameAt[1]);
             if (head == null) {
                 return null;
             }
             final Effects fx = new Effects(); // one filter and stretch across all pieces
-            final List<float[]> raws = new ArrayList<>();
-            raws.add(head.clone()); // finish() may alter head; the cache needs it as made
+            final List<float[]> raws = new ArrayList<>(); // as the model made them, for the cache
+            raws.add(head);
             final Rendered first;
             try {
                 first = piece(job, e, wordAt, idAt, 0, head, level, passage, fx);
@@ -1700,9 +1646,9 @@ public final class PiperEngine {
                 throw t;
             }
             timed(false, started);
-            final List<java.util.concurrent.CompletableFuture<Rendered>> next = new ArrayList<>();
+            final List<CompletableFuture<Rendered>> next = new ArrayList<>();
             for (int i = 1; i < n; i++) {
-                next.add(new java.util.concurrent.CompletableFuture<>());
+                next.add(new CompletableFuture<>());
             }
             first.rest = next.get(0);
             first.restTask = mRenderer.submit(() -> {
@@ -1713,26 +1659,19 @@ public final class PiperEngine {
                         if (audio == null) {
                             break;
                         }
-                        raws.add(audio.clone());
-                        final Rendered r = piece(job, e, wordAt, idAt, i, audio, level, passage, fx);
+                        raws.add(audio);
+                        final double at = level > 0 ? level
+                                : PiperAudio.speechPower(PiperAudio.concat(raws), model.config.sampleRate);
+                        final Rendered r = piece(job, e, wordAt, idAt, i, audio, at, passage, fx);
                         if (i + 1 < n) {
                             r.rest = next.get(i);
+                        } else {
+                            settle(r);
                         }
                         next.get(i - 1).complete(r);
                     }
                     if (i == n) {
-                        int length = 0;
-                        for (float[] raw : raws) {
-                            length += raw.length;
-                        }
-                        final float[] whole = new float[length];
-                        int at = 0;
-                        for (float[] raw : raws) {
-                            System.arraycopy(raw, 0, whole, at, raw.length);
-                            at += raw.length;
-                        }
-                        mCache.offer(cacheKey, whole, e.durations);
-                        noteLevel(model.config.key, whole, rate);
+                        keep(cacheKey, PiperAudio.concat(raws), e.durations);
                     }
                 } catch (Throwable t) {
                     for (int k = i; k < n; k++) {
@@ -1769,7 +1708,7 @@ public final class PiperEngine {
             try {
                 task = mStreamer.submit(() -> {
                     try {
-                        if (!model.streamFrames(job.ids, handle, stream::frame)) {
+                        if (!guarded(() -> model.streamFrames(job.ids, handle, stream::frame))) {
                             stream.slot.complete(null); // stopped: nothing more to play
                             return null;
                         }
@@ -1781,8 +1720,7 @@ public final class PiperEngine {
                         stream.fx.close(); // stopped before the last piece
                     }
                     final float[] whole = PiperAudio.concat(stream.raws);
-                    mCache.offer(cacheKey, whole, null);
-                    noteLevel(key, whole, rate);
+                    keep(cacheKey, whole, null);
                     final int[] span = PiperAudio.speechSpan(whole, whole.length, rate, level);
                     if (span != null) {
                         final double perChar = (span[1] - span[0])
@@ -1879,6 +1817,11 @@ public final class PiperEngine {
                 }
                 final Rendered r = finish(audio, null, Collections.emptyList(), wordAt, wordTo,
                         pieces == 0, last, level, passage, fx);
+                if (pieces == 0) {
+                    // Every piece has this level, and the next chunk renders while the later ones are
+                    // still made: settled at the end, that chunk missed it, or the one after took it back.
+                    settle(r);
+                }
                 wordAt = wordTo;
                 pieces++;
                 final CompletableFuture<Rendered> next = last ? null : new CompletableFuture<>();
@@ -1901,9 +1844,14 @@ public final class PiperEngine {
         }
 
         private float[] decode(PiperModel.Encoded e, int from, int to) throws OrtException {
+            return guarded(() -> model.decode(e, from, to, handle));
+        }
+
+        /** A model run under the crash guard. */
+        private <T> T guarded(ModelRun<T> run) throws OrtException {
             enterNative(model.config.key);
             try {
-                return model.decode(e, from, to, handle);
+                return run.get();
             } finally {
                 exitNative(model.config.key);
             }
@@ -1920,7 +1868,7 @@ public final class PiperEngine {
             final PiperAudio.TrebleCut treble = model.config.hissy
                     ? new PiperAudio.TrebleCut(model.config.sampleRate) : null;
             final TimeStretcher.Stream stretch = stretcher == null ? null
-                    : stretcher.open(model.config.sampleRate, residualSpeed, pitch);
+                    : stretcher.open(model.config.sampleRate, residualSpeed, params.pitch);
 
             void close() {
                 if (stretch != null) {
@@ -1932,8 +1880,7 @@ public final class PiperEngine {
         /**
          * Treble cut, level, trim, pause cap, stretch and PCM bytes for one piece of audio.
          *
-         * @param passage the passage's level when this chunk started ({@link #passageLevel});
-         *                the piece that ends the chunk ({@code tail}) moves it on
+         * @param passage the passage's level when this chunk started ({@link #passageLevel})
          */
         private Rendered finish(float[] audio, float[] durations, List<Integer> wordStarts,
                                 int wordFrom, int wordTo, boolean lead, boolean tail, double level,
@@ -1944,9 +1891,6 @@ public final class PiperEngine {
                     audio = fx.treble.apply(audio);
                 }
                 level = PiperAudio.passageLevel(passage, level > 0 ? level : PiperAudio.speechPower(audio, rate));
-                if (tail && level > 0) {
-                    passageLevel = level;
-                }
                 final PiperAudio.Pcm pcm = PiperAudio.process(audio, params.volume, rate,
                         params.trimSilence && lead, params.trimSilence && tail, maxPauseMs, level,
                         model.config.hissy);
@@ -1959,7 +1903,7 @@ public final class PiperEngine {
                 }
                 return new Rendered(PiperAudio.toBytes(samples, samples.length), samples.length,
                         pcm.trimmedLead, pcm.cuts, pcm.speechSamples, durations, wordStarts, wordFrom,
-                        wordTo);
+                        wordTo, level);
             } finally {
                 // The last piece owns the stream: a successful write(..., true)
                 // already closed it (idempotent), an exception before the
@@ -1984,13 +1928,16 @@ public final class PiperEngine {
         /** This piece's words: [wordFrom, wordTo) of the chunk's. */
         final int wordFrom;
         final int wordTo;
+        /** Speech power the audio was levelled by; 0 for silence. */
+        final double level;
         /** The chunk's next piece, being rendered; null for the last. */
         volatile Future<Rendered> rest;
         /** First piece only: the task rendering the later pieces, awaited before a stop closes the run. */
         volatile Future<?> restTask;
 
         Rendered(byte[] pcm, int samples, int trimmedLead, int[] cuts, int speechSamples,
-                 float[] durations, List<Integer> wordStarts, int wordFrom, int wordTo) {
+                 float[] durations, List<Integer> wordStarts, int wordFrom, int wordTo, double level) {
+            this.level = level;
             this.pcm = pcm;
             this.samples = samples;
             this.trimmedLead = trimmedLead;
@@ -2030,47 +1977,8 @@ public final class PiperEngine {
 
     /** SYSPIN: a letter-reading voice at 22050 Hz (Rasa's are 24 kHz, Piper's read phonemes). */
     static boolean needsLeadIn(PiperModel model) {
-        return model.hasDurations() && !model.config.usesEspeak() && model.config.sampleRate == 22050
+        return model.hasDurations() && !model.config.kind.usesEspeak() && model.config.sampleRate == 22050
                 && model.config.leadIn;
-    }
-
-    private static final String[] NON_SPEECH_SYMBOLS = {
-            PiperVoiceConfig.BOS, PiperVoiceConfig.EOS, "<sp>", PiperVoiceConfig.PAD,
-            " ", ",", ".", "?", "!", ";", ":", "—", "…", "\"", "“", "”", "(", ")",
-            // Letter voices' own marks (Indic, Arabic, CJK) and quotes.
-            "'", "‘", "’", "-", "–", "।", "॥", "،", "؛", "؟", "۔", "。", "¿", "¡"
-    };
-
-    static Set<Long> nonSpeechIds(PiperVoiceConfig config) {
-        final Set<Long> out = new java.util.HashSet<>();
-        for (String sym : NON_SPEECH_SYMBOLS) {
-            final int[] ids = config.phonemeIdMap.get(sym);
-            if (ids != null) {
-                for (int id : ids) {
-                    out.add((long) id);
-                }
-            }
-        }
-        if (config.isKitten() || config.isParadee()) {
-            out.add(0L);
-            out.add((long) Kitten.END);
-        }
-        return out;
-    }
-
-    static boolean hasSpeechIds(long[] ids, PiperVoiceConfig config, Set<Long> nonSpeech) {
-        if (ids == null || ids.length == 0) {
-            return false;
-        }
-        final boolean packedBits = config.isTinyVoca() || config.tinyIndic != null;
-        final long mask = (1L << TinyVoca.STRESS_SHIFT) - 1;
-        for (long raw : ids) {
-            final long id = packedBits ? (raw & mask) : raw;
-            if (!nonSpeech.contains(id)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** {@code ids} with {@code lead} blanks after BOS; word starts shift with them. */

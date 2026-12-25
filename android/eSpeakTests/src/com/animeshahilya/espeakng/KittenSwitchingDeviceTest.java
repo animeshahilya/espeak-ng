@@ -34,6 +34,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
+import com.animeshahilya.espeakng.piper.VoiceKind;
 
 import org.junit.After;
 import org.junit.Before;
@@ -83,7 +84,7 @@ public class KittenSwitchingDeviceTest {
                 context.createDeviceProtectedStorageContext());
         mKittens = new ArrayList<>();
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storage)) {
-            if ("eng".equals(v.languageKey()) && v.config.isKitten()) {
+            if ("eng".equals(v.languageKey()) && v.config.kind == VoiceKind.KITTEN) {
                 mKittens.add(v);
             }
         }
@@ -142,6 +143,9 @@ public class KittenSwitchingDeviceTest {
         final PiperVoiceStore.Installed first = mKittens.get(0);
         final PiperVoiceStore.Installed second = mKittens.get(1);
 
+        // A voice's first load ever takes longer than a request waits.
+        PiperEngine.get().loadNow(first.key, first.model(), first.config);
+        PiperEngine.get().loadNow(second.key, second.model(), second.config);
         PiperVoiceStore.assign(mPrefs, "eng", first.key);
         final String firstHash = speakHash("kitten_first");
 

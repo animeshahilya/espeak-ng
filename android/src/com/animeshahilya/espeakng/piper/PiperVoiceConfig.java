@@ -29,31 +29,6 @@ import java.util.Map;
  * Pure Java plus org.json, so the unit tests exercise it off-device.
  */
 public final class PiperVoiceConfig {
-    static final String PHONEME_TYPE_ESPEAK = "espeak";
-    static final String PHONEME_TYPE_TEXT = "text";
-    /**
-     * piper1-gpl's Lithuanian voices: eSpeak's IPA per word with the stress
-     * moved to the dictionary's syllable and pitch accent ({@link LithuanianPhonemes}).
-     */
-    static final String PHONEME_TYPE_LITHUANIAN = "lithuanian";
-    /** Kyutai Pocket TTS: text in, its own runtime on the CPU ({@link Pocket}). */
-    static final String PHONEME_TYPE_POCKET = "pocket";
-    /**
-     * tiny-voca: this app's eSpeak IPA as given (no trained-spelling rules), its
-     * phonemes as the phoneme_id_map, stress as a second input ({@link TinyVoca}).
-     */
-    static final String PHONEME_TYPE_TINY_VOCA = "tiny_voca";
-    /**
-     * KittenTTS 2 (StyleTTS 2 family): this app's eSpeak IPA as given, one id
-     * per character, and a style row from its companion style.bin ({@link Kitten}).
-     */
-    static final String PHONEME_TYPE_KITTEN = "kitten";
-    /**
-     * Paradee (8M StyleTTS 2 student): this app's untied eSpeak IPA, one id per
-     * character wrapped in blanks, a speed scalar, and optional speaker voice id.
-     */
-    static final String PHONEME_TYPE_PARADEE = "paradee";
-
     /**
      * English language names from catalogs and configs, for languages the
      * platform has no name for (Chhattisgarhi, "hne", on Android 16).
@@ -151,7 +126,8 @@ public final class PiperVoiceConfig {
     public final String quality;
     public final String dataset;
     public final String espeakVoice;
-    public final String phonemeType;
+    /** What its "phoneme_type" makes it: the one place kinds differ. */
+    public final VoiceKind kind;
     /** Language as Piper names it: family "hi", code "hi_IN". */
     public final String languageFamily;
     public final String languageCode;
@@ -228,6 +204,10 @@ public final class PiperVoiceConfig {
      * shared store by PiperDownloads.fetchVoiceExtras.
      */
     public final Map<String, String[]> companionFiles;
+    /** Ids that say nothing ({@link VoiceKind#nonSpeechIds}). */
+    final java.util.Set<Long> nonSpeechIds;
+    /** A tiny-voca voice's phonemes, longest first: sorted once, not for every chunk. */
+    final List<String> tinyVocaKeys;
     /** The companion Japanese voices read kanji with (japanese.c). */
     static final String JAPANESE = "japanese.dic";
 
@@ -237,7 +217,7 @@ public final class PiperVoiceConfig {
         quality = b.quality;
         dataset = b.dataset;
         espeakVoice = b.espeakVoice;
-        phonemeType = b.phonemeType;
+        kind = VoiceKind.of(b.phonemeType, b.tinyIndic != null);
         languageFamily = b.languageFamily;
         languageCode = b.languageCode;
         languageNameNative = b.languageNameNative;
@@ -262,7 +242,7 @@ public final class PiperVoiceConfig {
         shortChunks = SHORT_CHUNKS.contains(key);
         normalSpeedShortInput = NORMAL_SPEED_SHORT_INPUT.contains(key);
         tashkeel = TASHKEEL.contains(key);
-        trainedSpellings = PiperPhonemes.trainedSpellings(usesEspeak() ? espeakVoice : null,
+        trainedSpellings = PiperPhonemes.trainedSpellings(kind.usesEspeak() ? espeakVoice : null,
                 oldEspeak);
         companionFiles = Collections.unmodifiableMap(b.companionFiles);
         pocketVoice = b.pocketVoice;
@@ -273,15 +253,8 @@ public final class PiperVoiceConfig {
         tinyVocaPitchOffset = b.tinyVocaPitchOffset;
         tinyIndic = b.tinyIndic;
         leadIn = b.leadIn;
-    }
-
-    public boolean isPocket() {
-        return PHONEME_TYPE_POCKET.equals(phonemeType);
-    }
-
-    /** Text in, read by the voice's own runtime with files beside its model (companionFiles). */
-    public boolean readsText() {
-        return isPocket();
+        nonSpeechIds = kind.nonSpeechIds(phonemeIdMap);
+        tinyVocaKeys = kind == VoiceKind.TINY_VOCA ? TinyVoca.keys(phonemeIdMap) : Collections.emptyList();
     }
 
     /**
@@ -295,80 +268,39 @@ public final class PiperVoiceConfig {
         // Sample rates are bounded: an imported config's 999983 Hz would
         // make the resampler allocate ~10^6x32-bound coefficients on the
         // synth thread. Real voices sit in 8000-48000.
-        final boolean rateOk = sampleRate >= 8000 && sampleRate <= 48000;
-        if (isPocket()) {
-            return rateOk && pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
-        }
-        if (isKitten()) {
-            return rateOk && espeakVoice != null && phonemeIdMap.containsKey(PAD)
-                    && companionFiles.containsKey(Kitten.STYLE);
-        }
-        if (!rateOk || !phonemeIdMap.containsKey(PAD)) {
+        if (sampleRate < 8000 || sampleRate > 48000) {
             return false;
         }
-        if (isTinyVoca()) {
+        // Plain eSpeak/text voices: toIds() drops a missing BOS/EOS silently
+        // and warm-up then skips its test run, so a malformed config loaded
+        // and garbled instead of being refused.
+        final boolean ends = has(PAD) && has(BOS) && has(EOS);
+        return switch (kind) {
+            case PIPER, LITHUANIAN -> ends && espeakVoice != null;
+            case TEXT -> ends;
             // TinyVoca.ids()/TinyIndic.ids() dereference these without a
             // null check (a missing token NPE'd the synth thread); refuse
             // the voice at parse instead. "<sp>"/"." always, "<unk>" only
             // for the Indic front end.
             // Japanese without its dictionary would skip every kanji.
-            return (!"ja".equals(espeakVoice) || hasDictionary())
-                    && phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
-                    && phonemeIdMap.containsKey("<sp>") && phonemeIdMap.containsKey(".")
-                    && (tinyIndic == null || phonemeIdMap.containsKey("<unk>"))
-                    && espeakVoice != null;
-        }
-        if (isParadee()) {
+            case TINY_VOCA, TINY_INDIC -> ends && has("<sp>") && has(".") && espeakVoice != null
+                    && (kind == VoiceKind.TINY_VOCA || has("<unk>"))
+                    && (!"ja".equals(espeakVoice) || hasDictionary());
             // Kitten.ids(): every map lookup is null-checked there.
-            return espeakVoice != null;
-        }
-        // Plain eSpeak/text voices: toIds() drops a missing BOS/EOS silently
-        // and warm-up then skips its test run, so a malformed config loaded
-        // and garbled instead of being refused.
-        return (usesEspeak() || PHONEME_TYPE_TEXT.equals(phonemeType))
-                && phonemeIdMap.containsKey(BOS) && phonemeIdMap.containsKey(EOS)
-                && (PHONEME_TYPE_TEXT.equals(phonemeType) || espeakVoice != null);
+            case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);
+            case PARADEE -> has(PAD) && espeakVoice != null;
+            case POCKET -> pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
+            case UNKNOWN -> false;
+        };
     }
 
-    /** Phonemes from eSpeak NG: plain, Lithuanian's accented ones built on them, tiny-voca's, Kitten's or Paradee's. */
-    public boolean usesEspeak() {
-        return PHONEME_TYPE_ESPEAK.equals(phonemeType) || isLithuanian() || isTinyVoca()
-                || isKitten() || isParadee();
-    }
-
-    public boolean isKitten() {
-        return PHONEME_TYPE_KITTEN.equals(phonemeType);
-    }
-
-    public boolean isParadee() {
-        return PHONEME_TYPE_PARADEE.equals(phonemeType);
-    }
-
-    /**
-     * The most phonemes one model run may take, 0 for no limit. Kitten and
-     * Paradee (PLBERT) have 512 positions (513 ids fail: "/bert/Expand: invalid
-     * expand shape") and tiny-voca takes 512 tokens; ids run a little past the
-     * phonemes (word gaps, start/end), so 400 leaves room.
-     */
-    public int maxChunkPhonemes() {
-        return isKitten() || isTinyVoca() || isParadee() ? 400 : 0;
-    }
-
-    /**
-     * Kitten's int8 weights are dequantized once when the model is loaded
-     * (session.disable_quant_qdq, ModelFiles.makeFoldable) instead of on every run: ORT otherwise keeps
-     * 222 DequantizeLinear nodes, ALBERT's shared ones redone per layer - 61
-     * of 139 ms of a lone word (PC). Lone word 119 -> 58 ms, 60 ids 243 -> 190,
-     * +41 MB while loaded. Not for Piper/SYSPIN/Rasa: their INT8 decoders run
-     * integer kernels, and folding makes Enhanced/Compact voices 2x slower.
-     */
-    public boolean foldsWeights() {
-        return isKitten();
+    private boolean has(String phoneme) {
+        return phonemeIdMap.containsKey(phoneme);
     }
 
     /** Kitten voices with a replace list: eSpeak writes "^" inside multi-letter phonemes for them. */
     public boolean wantsTies() {
-        return isKitten() && !ipaReplace.isEmpty();
+        return kind == VoiceKind.KITTEN && !ipaReplace.isEmpty();
     }
 
     /** Files beside the model the voice needs: text-in voices, Kitten's style, Japanese's dictionary. */
@@ -383,14 +315,6 @@ public final class PiperVoiceConfig {
     /** What reads text for the voice in {@code voiceDir}: an eSpeak voice, or a dictionary's path. */
     String reader(File voiceDir) {
         return hasDictionary() ? new File(voiceDir, JAPANESE).getPath() : espeakVoice;
-    }
-
-    public boolean isTinyVoca() {
-        return PHONEME_TYPE_TINY_VOCA.equals(phonemeType);
-    }
-
-    public boolean isLithuanian() {
-        return PHONEME_TYPE_LITHUANIAN.equals(phonemeType);
     }
 
     /**
@@ -484,7 +408,10 @@ public final class PiperVoiceConfig {
 
         final JSONObject espeak = root.optJSONObject("espeak");
         b.espeakVoice = espeak != null ? espeak.optString("voice", null) : null;
-        b.phonemeType = root.optString("phoneme_type", PHONEME_TYPE_ESPEAK);
+        if ("en-gb".equals(b.espeakVoice)) {
+            b.espeakVoice = "en"; // British English's name in eSpeak, which refuses "en-gb": no phonemes, no speech
+        }
+        b.phonemeType = root.optString("phoneme_type", VoiceKind.PIPER.phonemeType);
         b.oldEspeak = isOldPiper(root.optString("piper_version", ""));
 
         final JSONObject language = root.optJSONObject("language");

@@ -78,7 +78,13 @@
   "en_US-emma_m2-medium",
   "en_US-hfc_female-medium",
   "en_US-amy-medium",
-  "en_IN-rahul-medium"
+  "en_IN-rahul-medium",
+  "en_US-kokoro_heart-medium",
+  "en_US-kokoro_bella-medium",
+  "en_US-kokoro_michael-medium",
+  "en_US-kokoro_fenrir-medium",
+  "en_GB-kokoro_emma-medium",
+  "en_GB-kokoro_fable-medium"
  ],
  "es": [
   "es_ES-tiny_voca_f-medium",

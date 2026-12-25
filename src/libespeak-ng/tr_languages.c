@@ -1664,6 +1664,25 @@ Translator *SelectTranslator(const char *name)
 		tr->langopts.accents = 1;
 	}
 		break;
+	case L('t', 'g'): // Tajik
+	{
+		static const unsigned char tg_vowels[] = { 0x10, 0x15, 0x31, 0x18, 0xc3, 0x1e, 0x23, 0xcf, 0x2b, 0x2d, 0x2e, 0x2f, 0 }; // а е ё и ӣ о у ӯ ы э ю я
+		static const unsigned char tg_consonants[] = { 0x11, 0x12, 0x13, 0x73, 0x14, 0x16, 0x17, 0x19, 0x1a, 0x7b, 0x1b, 0x1c, 0x1d, 0x1f, 0x20, 0x21, 0x22, 0x24, 0x25, 0x93, 0x26, 0x27, 0x97, 0x28, 0x29, 0x2a, 0 }; // б в г ғ д ж з й к қ л м н п р с т ф х ҳ ц ч ҷ ш щ ъ
+		static const unsigned char stress_amps_tg[8] = { 18, 18, 20, 20, 20, 22, 22, 21 };
+		static const short stress_lengths_tg[8] = { 180, 180, 190, 180, 0, 0, 230, 240 };
+
+		tr->letter_bits_offset = OFFSET_CYRILLIC;
+		memset(tr->letter_bits, 0, sizeof(tr->letter_bits));
+		SetLetterBits(tr, LETTERGP_A, (const char *)tg_vowels);
+		SetLetterBits(tr, LETTERGP_C, (const char *)tg_consonants);
+		SetLetterBits(tr, LETTERGP_VOWEL2, (const char *)tg_vowels);
+
+		SetupTranslator(tr, stress_lengths_tg, stress_amps_tg);
+		tr->langopts.stress_rule = STRESSPOSN_1RU; // stress on the last syllable, before any explicitly unstressed syllable
+		tr->langopts.stress_flags = S_NO_AUTO_2;
+		tr->langopts.numbers = NUM_DECIMAL_COMMA | NUM_ALLOW_SPACE | NUM_HUNDRED_AND | NUM_AND_UNITS | NUM_AND_HUNDRED;
+	}
+		break;
 	case L('s', 'w'): // Swahili
 	case L('t', 'n'): // Setswana
 	{

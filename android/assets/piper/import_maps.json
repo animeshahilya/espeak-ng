@@ -1,5 +1,5 @@
 {
- "about": "Imported voices (VoiceImport.java, the NVDA add-on's naturalImport.py). nearest: an eSpeak sound a tiny-voca voice has no symbol for -> the first listed one it has. by_voice: respellings graded for an eSpeak voice (sherpa-onnx-respin-syspin build_tinyru.py, build_tinyvc.py), used when the voice has the symbols. kitten_replace: misaki's folds (build_kitten.py); '' is every language not listed. kitten_vocab: KittenTTS 2 Nano's vocab.json, for files picked without it.",
+ "about": "Imported voices (VoiceImport.java, the NVDA add-on's naturalImport.py). nearest: an eSpeak sound a tiny-voca voice has no symbol for -> the first listed one it has. by_voice: respellings graded for an eSpeak voice (sherpa-onnx-respin-syspin build_tinyru.py, build_tinyvc.py), used when the voice has the symbols. kitten_replace: misaki's folds (build_kitten.py); '' is every language not listed. kitten_vocab: KittenTTS 2 Nano's vocab.json, for files picked without it. kokoro_languages: the language a Kokoro voice's first letter names (Paradee keeps those names). paradee_symbols: ids a language's Paradee has beyond the usual vocab. japanese_files: the dictionary a Japanese tiny-voca voice reads kanji with.",
  "nearest": {
   "r": [
    "ɹ",
@@ -558,6 +558,30 @@
     "size_bytes": 1079,
     "md5_digest": "16324e7e2d8647b718587ba4f794143e"
    }
+  }
+ },
+ "kokoro_languages": {
+  "a": "en-us",
+  "b": "en-gb",
+  "e": "es",
+  "f": "fr-fr",
+  "h": "hi",
+  "i": "it",
+  "j": "ja",
+  "p": "pt-br",
+  "z": "zh"
+ },
+ "paradee_symbols": {
+  "ta": {
+   "ɭ": 26,
+   "ʉ": 27
+  }
+ },
+ "japanese_files": {
+  "japanese.dic": {
+   "path": "community-v1/japanese.dic",
+   "size_bytes": 13782160,
+   "md5_digest": "1e50526628fdbfe2c429e13deff1a8d9"
   }
  }
 }

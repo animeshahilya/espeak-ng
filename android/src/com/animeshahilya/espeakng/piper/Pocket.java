@@ -18,7 +18,6 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
-import java.nio.LongBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,8 +27,6 @@ import java.util.Random;
 import java.util.regex.Pattern;
 
 import ai.onnxruntime.OnnxTensor;
-import ai.onnxruntime.OnnxValue;
-import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 
@@ -181,7 +178,7 @@ final class Pocket implements Closeable {
         }
         try (OrtSession.SessionOptions o = PiperModel.options(threads)) {
             o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-            return env().createSession(model.getAbsolutePath(), o);
+            return PiperModel.env().createSession(model.getAbsolutePath(), o);
         }
     }
 
@@ -204,10 +201,6 @@ final class Pocket implements Closeable {
         } catch (IOException e) {
             return null;
         }
-    }
-
-    private static OrtEnvironment env() {
-        return OrtEnvironment.getEnvironment();
     }
 
     // ---- text ------------------------------------------------------------------------
@@ -433,10 +426,11 @@ final class Pocket implements Closeable {
 
     /** A voice: the flow LM's KV cache after its audio prompt, [layers, 2, 1, positions, heads, headDim]. */
     static final class Voice {
-        final float[] cache;
+        /** In native memory, which every phrase's first step reads in place: 4 MB was copied there each time. */
+        final FloatBuffer cache;
         final int positions;
 
-        private Voice(float[] cache, int positions) {
+        private Voice(FloatBuffer cache, int positions) {
             this.cache = cache;
             this.positions = positions;
         }
@@ -453,9 +447,9 @@ final class Pocket implements Closeable {
             try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
                 in.readFully(b.array());
             }
-            final float[] cache = new float[count];
+            final FloatBuffer cache = Tensors.direct(count);
             for (int i = 0; i < count; i++) {
-                cache[i] = halfToFloat(b.getShort(i * 2));
+                cache.put(i, halfToFloat(b.getShort(i * 2)));
             }
             return new Voice(cache, (int) (count / perPosition));
         }
@@ -521,11 +515,6 @@ final class Pocket implements Closeable {
      * {@code seed}, so the same chunk reads the same way each time (the phrase cache relies
      * on it). Null when cancelled between steps.
      */
-    float[] synthesize(long[] ids, Voice voice, long seed, OrtSession.RunOptions run,
-                       java.util.function.BooleanSupplier cancelled) throws OrtException {
-        return synthesize(ids, voice, seed, run, cancelled, null);
-    }
-
     /**
      * First streamed decode, in frames; later ones decode twice as many new frames each
      * time (2, 2, 4, 8...), so a chunk needs few decoder calls. Each frame is decoded once:
@@ -544,7 +533,6 @@ final class Pocket implements Closeable {
         }
         final int stopAfter = (int) ids[0];
         final long[] tokens = java.util.Arrays.copyOfRange(ids, 1, ids.length);
-        final OrtEnvironment env = env();
         final long[] cacheShape = {layers, 2, 1, voice.positions, heads, headDim};
         final int maxLen = (int) Math.ceil((tokens.length / tokensPerSecond + padSeconds) * 12.5f);
         final List<float[]> latents = new ArrayList<>();
@@ -553,11 +541,11 @@ final class Pocket implements Closeable {
         int nextDecode = FIRST_STREAM_FRAMES;
         OrtSession.Result previous = null;
         try (Decode dec = new Decode();
-             OnnxTensor past0 = OnnxTensor.createTensor(env, FloatBuffer.wrap(voice.cache), cacheShape);
-             OnnxTensor text = OnnxTensor.createTensor(env, LongBuffer.wrap(tokens), new long[] {1, tokens.length});
-             OnnxTensor noText = OnnxTensor.createTensor(env, LongBuffer.allocate(0), new long[] {1, 0});
-             OnnxTensor noLatent = OnnxTensor.createTensor(env, FloatBuffer.allocate(0), new long[] {1, 0, latentDim});
-             OnnxTensor zeroNoise = OnnxTensor.createTensor(env, FloatBuffer.allocate(latentDim), new long[] {1, latentDim})) {
+             OnnxTensor past0 = Tensors.of(voice.cache.duplicate(), cacheShape);
+             OnnxTensor text = Tensors.of(tokens, 1, tokens.length);
+             OnnxTensor noText = Tensors.of(new long[0], 1, 0);
+             OnnxTensor noLatent = Tensors.of(Tensors.direct(0), 1, 0, latentDim);
+             OnnxTensor zeroNoise = Tensors.of(Tensors.direct(latentDim), 1, latentDim)) {
             previous = step(text, noLatent, zeroNoise, past0, voice.positions, run);
             float[] latent = new float[latentDim];
             java.util.Arrays.fill(latent, Float.NaN);
@@ -573,20 +561,20 @@ final class Pocket implements Closeable {
                 final OrtSession.Result r;
                 final OnnxTensor past = (OnnxTensor) previous.get("present").get();
                 final long positions = past.getInfo().getShape()[3];
-                try (OnnxTensor in = OnnxTensor.createTensor(env, FloatBuffer.wrap(latent), new long[] {1, 1, latentDim});
-                     OnnxTensor nz = OnnxTensor.createTensor(env, FloatBuffer.wrap(noise), new long[] {1, latentDim})) {
+                try (OnnxTensor in = Tensors.of(FloatBuffer.wrap(latent), 1, 1, latentDim);
+                     OnnxTensor nz = Tensors.of(FloatBuffer.wrap(noise), 1, latentDim)) {
                     r = step(noText, in, nz, past, positions, run);
                 }
                 previous.close();
                 previous = r;
-                final float eos = floats(r.get("eos").get())[0];
+                final float eos = Tensors.floats(r.get("eos").get())[0];
                 if (eos > eosThreshold && eosStep < 0 && i >= minFramesBeforeEos) {
                     eosStep = i;
                 }
                 if (eosStep >= 0 && i >= eosStep + stopAfter) {
                     break;
                 }
-                latent = floats(r.get("next").get());
+                latent = Tensors.floats(r.get("next").get());
                 latents.add(latent);
                 if (out != null && latents.size() >= nextDecode) {
                     if (!out.frame(dec.next(latents, run))) {
@@ -626,10 +614,9 @@ final class Pocket implements Closeable {
         private long offset;
         private int done;
         private final List<float[]> parts = new ArrayList<>();
-        private int length;
 
         Decode() throws OrtException {
-            state = OnnxTensor.createTensor(env(), FloatBuffer.allocate(stateSize), new long[] {1, stateSize});
+            state = Tensors.of(Tensors.direct(stateSize), 1, stateSize);
         }
 
         /** Audio for the latents not decoded yet (empty when there are none). */
@@ -643,8 +630,8 @@ final class Pocket implements Closeable {
                 System.arraycopy(latents.get(done + i), 0, in, i * latentDim, latentDim);
             }
             final OrtSession.Result r;
-            try (OnnxTensor lat = OnnxTensor.createTensor(env(), FloatBuffer.wrap(in), new long[] {1, n, latentDim});
-                 OnnxTensor off = OnnxTensor.createTensor(env(), LongBuffer.wrap(new long[] {offset}), new long[] {1})) {
+            try (OnnxTensor lat = Tensors.of(FloatBuffer.wrap(in), 1, n, latentDim);
+                 OnnxTensor off = Tensors.of(new long[] {offset}, 1)) {
                 final Map<String, OnnxTensor> feeds = new HashMap<>();
                 feeds.put("latents", lat);
                 feeds.put("state", state);
@@ -653,7 +640,7 @@ final class Pocket implements Closeable {
             }
             final float[] audio;
             try {
-                audio = floats(r.get("audio").get());
+                audio = Tensors.floats(r.get("audio").get());
             } catch (RuntimeException e) {
                 // Orphaned here, close() would never see it (native leak).
                 r.close();
@@ -676,19 +663,12 @@ final class Pocket implements Closeable {
             done += n;
             offset += (long) n * stepsPerFrame;
             parts.add(audio);
-            length += audio.length;
             return audio;
         }
 
         /** Everything decoded so far, in order. */
         float[] all() {
-            final float[] out = new float[length];
-            int at = 0;
-            for (float[] p : parts) {
-                System.arraycopy(p, 0, out, at, p.length);
-                at += p.length;
-            }
-            return out;
+            return PiperAudio.concat(parts);
         }
 
         @Override
@@ -703,7 +683,7 @@ final class Pocket implements Closeable {
 
     private OrtSession.Result step(OnnxTensor tokens, OnnxTensor latent, OnnxTensor noise, OnnxTensor past,
                                    long positions, OrtSession.RunOptions run) throws OrtException {
-        try (OnnxTensor offset = OnnxTensor.createTensor(env(), LongBuffer.wrap(new long[] {positions}), new long[] {1})) {
+        try (OnnxTensor offset = Tensors.of(new long[] {positions}, 1)) {
             final Map<String, OnnxTensor> in = new HashMap<>();
             in.put("tokens", tokens);
             in.put("latent", latent);
@@ -712,13 +692,6 @@ final class Pocket implements Closeable {
             in.put("offset", offset);
             return flow.run(in, run);
         }
-    }
-
-    private static float[] floats(OnnxValue value) {
-        final FloatBuffer b = ((OnnxTensor) value).getFloatBuffer();
-        final float[] out = new float[b.remaining()];
-        b.get(out);
-        return out;
     }
 
     @Override

@@ -11,8 +11,6 @@ package com.animeshahilya.espeakng.tts;
 import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.TtsService;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 
 /**
  * VoiceEngine implementation wrapping the native eSpeak NG speech synthesizer.
@@ -30,21 +28,6 @@ public final class EspeakVoiceEngine implements VoiceEngine {
     @Override
     public String getId() {
         return ID;
-    }
-
-    @Override
-    public String getName() {
-        return "eSpeak NG";
-    }
-
-    @Override
-    public boolean isAvailable(Context context) {
-        return CheckVoiceData.hasBaseResources(context);
-    }
-
-    @Override
-    public boolean isEnabled(SharedPreferences prefs) {
-        return true; // Always enabled as core synthesizer
     }
 
     @Override

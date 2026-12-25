@@ -34,13 +34,13 @@ import ai.onnxruntime.TensorInfo;
  * adb push *.onnx /data/local/tmp/models/ (skipped without them); -e threads 4 -e rounds 6
  * -e only NAME, -e unpack 1 to also try int8 weights unpacked at load, -e config KEY=VALUE to also
  * try a session setting (mlas.enable_gemm_fastmath_arm64_bfloat16=1), -e profile 1 for the ten
- * costliest operators. Models take turns and swap places, so heat and clock changes hit them alike.
+ * costliest operators, -e lengths 8,45 for other input lengths. Models take turns and swap places, so heat and clock changes hit them alike.
  */
 @RunWith(AndroidJUnit4.class)
 public class ModelSpeedDeviceTest {
     private static final String TAG = "ModelSpeed";
     /** Tokens of a word, a short sentence and a full chunk. */
-    private static final int[] LENGTHS = {8, 45, 180};
+    private static int[] sLengths = {8, 45, 180};
     private static final java.util.Set<String> TOKENS =
             new java.util.HashSet<>(Arrays.asList("tokens", "input", "input_ids"));
 
@@ -50,6 +50,9 @@ public class ModelSpeedDeviceTest {
         final int threads = Integer.parseInt(args.getString("threads", "4"));
         final int rounds = Integer.parseInt(args.getString("rounds", "6"));
         final String only = args.getString("only", "");
+        if (args.containsKey("lengths")) { // -e lengths 80,160: also a decoder's frames
+            sLengths = Arrays.stream(args.getString("lengths").split(",")).mapToInt(Integer::parseInt).toArray();
+        }
         final File[] models = new File("/data/local/tmp/models").listFiles((d, n) -> n.endsWith(".onnx") && n.contains(only));
         Assume.assumeTrue("no models pushed", models != null && models.length > 0);
         Arrays.sort(models);
@@ -59,6 +62,7 @@ public class ModelSpeedDeviceTest {
         final Map<String, OrtSession> sessions = new java.util.LinkedHashMap<>();
         final List<java.nio.ByteBuffer> maps = new ArrayList<>(); // sessions read these; collected = unmapped
         final Map<String, List<Float>> times = new HashMap<>();
+        final Map<String, Long> samples = new HashMap<>();
         try {
             for (File model : models) {
                 for (boolean fold : args.containsKey("unpack") ? new boolean[] {false, true} : new boolean[] {false}) {
@@ -86,11 +90,12 @@ public class ModelSpeedDeviceTest {
             }
             final List<Map.Entry<String, OrtSession>> order = new ArrayList<>(sessions.entrySet());
             for (int round = 0; round <= rounds; round++) {
-                for (int length : LENGTHS) {
+                for (int length : sLengths) {
                     java.util.Collections.rotate(order, 1);
                     for (Map.Entry<String, OrtSession> e : order) {
                         for (int i = 0; i < 3; i++) {
                             final float ms = run(e.getValue(), length);
+                            samples.put(e.getKey() + "|" + length, sSamples);
                             if (round > 0 && i > 0) { // the first of three finds cold caches
                                 times.computeIfAbsent(e.getKey() + "|" + length, k -> new ArrayList<>()).add(ms);
                             }
@@ -101,10 +106,11 @@ public class ModelSpeedDeviceTest {
             }
             for (String name : sessions.keySet()) {
                 final StringBuilder line = new StringBuilder("RESULT threads=" + threads + " " + name);
-                for (int length : LENGTHS) {
+                for (int length : sLengths) {
                     final Float[] v = times.get(name + "|" + length).toArray(new Float[0]);
                     Arrays.sort(v);
-                    line.append(String.format(Locale.US, " | %d: %.1f (%.1f)", length, v[v.length / 2], v[0]));
+                    line.append(String.format(Locale.US, " | %d: %.1f (%.1f) for %d samples", length, v[v.length / 2], v[0],
+                            samples.get(name + "|" + length)));
                 }
                 Log.i(TAG, line.toString());
             }
@@ -137,7 +143,7 @@ public class ModelSpeedDeviceTest {
             o.enableProfiling(out.getAbsolutePath());
             try (OrtSession s = PiperModel.env().createSession(ort.getAbsolutePath(), o)) {
                 for (int i = 0; i < runs; i++) {
-                    run(s, LENGTHS[LENGTHS.length - 1]);
+                    run(s, sLengths[sLengths.length - 1]);
                 }
                 path = s.endProfiling();
             }
@@ -156,6 +162,9 @@ public class ModelSpeedDeviceTest {
                 .forEach(e -> line.append(String.format(Locale.US, " %s %.1f", e.getKey(), e.getValue())));
         Log.i(TAG, line.toString());
     }
+
+    /** Samples in the last run's audio: what a time is worth. */
+    private static long sSamples;
 
     private static float run(OrtSession session, int length) throws Exception {
         final Random random = new Random(length);
@@ -196,8 +205,11 @@ public class ModelSpeedDeviceTest {
                 }
             }
             final long t = System.nanoTime();
-            session.run(in).close();
-            return (System.nanoTime() - t) / 1e6f;
+            try (OrtSession.Result r = session.run(in)) {
+                final float ms = (System.nanoTime() - t) / 1e6f;
+                sSamples = ((TensorInfo) r.get(0).getInfo()).getNumElements();
+                return ms;
+            }
         } finally {
             for (OnnxTensor t : in.values()) {
                 t.close();

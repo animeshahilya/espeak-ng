@@ -7,11 +7,12 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### 2.20 (Android and NVDA add-on)
 
 *  **Languages**:
    *  The whole app is now in Spanish, Brazilian Portuguese, French, German, Russian, Turkish and Arabic, as it already was in Hindi. If something reads oddly in your language, please tell us.
    *  On Android 13 and newer, you can choose the language of this app alone in Android's settings.
+   *  New language: Tajik (тоҷикӣ), with its own letters ғ, ӣ, қ, ӯ, ҳ and ҷ, and numbers. If you speak it, please tell us what sounds wrong.
 *  **Mixed languages**:
    *  With language detection on, the voice no longer jumps to another language and back: a short sentence like "Так." stays with the language of the sentences around it.
    *  Recognising Spanish, French, German, Italian and Portuguese phrases now also works while a voice of one of these languages reads, and finds English there too.
@@ -26,16 +27,27 @@ The espeak-ng project is a fork of the espeak project.
    *  Voices of every engine in the app can now be imported, Pocket TTS, Paradee and Japanese voices too.
    *  Pocket TTS voices you made with its "export-voice" work, if they are for its small English model.
    *  Files a voice needs but that you did not pick are downloaded when we have them.
+   *  Some imported British English voices stayed silent. They speak now.
 *  **Problem reports**:
    *  When the app crashes or a voice fails, it can now report that by itself, so it gets fixed sooner. A report says where in the app's code it failed, the app and Android versions and the phone model, never what was read. You can turn it off in Backup and about.
 *  **Voices**:
+   *  Six new Kokoro voices for long reading, such as books: Heart, Bella, Michael and Fenrir in American English, Emma and Fable in British English. They share one download of about 100 MB, and "Voice engines" can turn them off.
    *  Klatt 6 and the 139 character voices that use it, such as Edward 2, now need less processing power, with the same sound.
+   *  A Pocket voice that keeps crashing is now switched off by itself, as the other natural voices already were, so eSpeak can speak instead.
+   *  Speech no longer waits a moment while another Pocket voice is loading.
+   *  Pocket voices keep the same loudness through longer text.
+   *  After Android restarts the app, a long first sentence starts sooner with natural voices.
+   *  The voice you need now loads before the voices kept ready for later, so it speaks sooner after a restart.
+   *  Kitten voices speak long text a little faster.
 *  **User dictionary**:
    *  When a rule cannot be saved, the reason now shows under the field that needs a change.
 *  **NVDA add-on**:
-   *  The language switching, number reading and import changes above are in the add-on too.
+   *  The language switching, number reading and import changes above are in the add-on too, and so are the Kokoro voices and Tajik.
    *  New "Read Japanese kanji" in NVDA's Speech settings, off by default.
    *  New in Mixed-language options: Spanish, French, German, Italian and Portuguese phrases inside other text, off by default.
+   *  Natural voices now also work on computers where a Windows file they need was missing. Before, eSpeak kept reading and nothing said why.
+   *  When a natural voice does not work, NVDA now says so, with the reason.
+   *  The Natural voices page is always in NVDA's settings. While another synthesizer is in use, it says how to switch.
 
 ### NVDA add-on 1.3.1
 

@@ -15,14 +15,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import java.nio.LongBuffer;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import ai.onnxruntime.OnnxTensor;
-import ai.onnxruntime.OnnxValue;
 import ai.onnxruntime.OrtEnvironment;
 import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
@@ -101,20 +99,10 @@ public final class PiperModel implements Closeable {
         final ByteBuffer mapped;
         final ByteBuffer mappedDecoder;
         final String[] boundary;
-        volatile boolean hasSpeakerInput;
-        volatile boolean hasDurations;
-        /** The model takes MMS's inputs ({@link #hasMmsInputs}), not Piper's. */
-        volatile boolean mmsInputs;
-        /** The model takes tiny-voca's inputs ({@link #hasTinyVocaInputs}). */
-        volatile boolean tinyVocaInputs;
-        /** Tiny Vanya's graphs also take a per-token pitch ("pitch_offset"). */
-        volatile boolean pitchOffsetInput;
-        /** The model takes KittenTTS 2's inputs ({@link #hasKittenInputs}). */
-        volatile boolean kittenInputs;
-        /** The model takes Paradee's inputs ({@link #hasParadeeInputs}). */
-        volatile boolean paradeeInputs;
-        /** A Paradee multi-speaker model also takes a {@code voice} id. */
-        volatile boolean hasVoiceInput;
+        /** The model's input names, and which layout they are (Piper's if none is known). */
+        final java.util.Set<String> inputNames;
+        final ModelInputs inputs;
+        final boolean hasDurations;
         final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
         private int refCount = 1;
         private boolean closed;
@@ -128,8 +116,9 @@ public final class PiperModel implements Closeable {
             this.mapped = null;
             this.decoder = null;
             this.mappedDecoder = null;
-            this.hasSpeakerInput = false;
             this.boundary = new String[0];
+            this.inputNames = java.util.Collections.emptySet();
+            this.inputs = null;
             this.hasDurations = false;
         }
 
@@ -141,21 +130,10 @@ public final class PiperModel implements Closeable {
             this.decoder = decoder;
             this.mappedDecoder = mappedDecoder;
             this.boundary = decoder != null ? decoder.getInputNames().toArray(new String[0]) : new String[0];
-            if (session != null) {
-                readNames(session);
-            }
-        }
-
-        private void readNames(OrtSession session) {
-            final java.util.Set<String> names = session.getInputNames();
-            mmsInputs = hasMmsInputs(names);
-            tinyVocaInputs = hasTinyVocaInputs(names);
-            pitchOffsetInput = names.contains("pitch_offset");
-            kittenInputs = hasKittenInputs(names);
-            paradeeInputs = hasParadeeInputs(names);
-            hasVoiceInput = names.contains("voice");
-            hasSpeakerInput = names.contains("sid");
-            hasDurations = session.getOutputNames().size() > (decoder != null ? boundary.length : 1);
+            this.inputNames = session.getInputNames();
+            final ModelInputs known = ModelInputs.of(inputNames);
+            this.inputs = known != null ? known : ModelInputs.PIPER;
+            this.hasDurations = session.getOutputNames().size() > (decoder != null ? boundary.length : 1);
         }
 
         /** False once the sessions are closed: there is nothing left to share. */
@@ -194,15 +172,25 @@ public final class PiperModel implements Closeable {
         }
     }
 
-    /** One model run: audio in about [-1, 1], and frames per phoneme id if known. */
-    static final class Output {
-        final float[] audio;
-        /** Frames per phoneme id (x config.hopLength = samples), or null. */
-        final float[] durations;
+    /** One model run: audio in about [-1, 1], and frames per phoneme id (x config.hopLength = samples) or null. */
+    record Output(float[] audio, float[] durations) {
+    }
 
-        Output(float[] audio, float[] durations) {
-            this.audio = audio;
-            this.durations = durations;
+    /**
+     * How a chunk is said.
+     *
+     * @param lengthScale the voice's length_scale over the model's share of the speed
+     * @param noise       multiplier of the voice's noise_scale (speaking style)
+     * @param noiseW      multiplier of the voice's noise_w (rhythm variation)
+     */
+    record Manner(float lengthScale, int speaker, float noise, float noiseW) {
+        static Manner normal(PiperVoiceConfig config) {
+            return new Manner(config.lengthScale, config.defaultSpeakerId, 1f, 1f);
+        }
+
+        /** For models that take a speed. */
+        float speed() {
+            return 1f / Math.max(0.05f, lengthScale);
         }
     }
 
@@ -268,14 +256,14 @@ public final class PiperModel implements Closeable {
         return m;
     }
 
-    /** True for a Pocket TTS voice (text in, its own runtime). */
-    boolean isPocket() {
-        return group.pocket != null;
+    /** A chunk's ids ({@link VoiceKind#ids}); Pocket's are {frames after its end, tokens...} ({@link Pocket#ids}). */
+    long[] ids(String ipa, List<String> missing, List<Integer> wordStarts) {
+        return group.pocket != null ? group.pocket.ids(ipa) : config.kind.ids(ipa, config, missing, wordStarts);
     }
 
-    /** Pocket ids for a chunk: {frames after its end, tokens...} ({@link Pocket#ids}). */
-    long[] pocketIds(String text) {
-        return group.pocket.ids(text);
+    /** Whether the model has an input of this name. */
+    boolean takes(String input) {
+        return group.inputNames.contains(input);
     }
 
     /** Whether this and {@code other} run on one shared session (see {@link #withConfig}). */
@@ -290,7 +278,7 @@ public final class PiperModel implements Closeable {
 
     /** True for VITS models whose output depends on noise_scale / noise_w style parameters. */
     boolean usesNoise() {
-        return !group.tinyVocaInputs && !group.kittenInputs && !group.paradeeInputs && group.pocket == null;
+        return group.pocket == null && group.inputs.usesNoise();
     }
 
     /** True when {@link #encode}/{@link #decode} can render a chunk in pieces. */
@@ -311,7 +299,7 @@ public final class PiperModel implements Closeable {
      */
     static PiperModel load(File onnx, PiperVoiceConfig config, int threads)
             throws OrtException {
-        if (config.isPocket()) {
+        if (config.kind == VoiceKind.POCKET) {
             final Pocket runtime = Pocket.load(onnx, threads);
             final PiperModel model = new PiperModel(config, onnx, new SessionGroup(runtime));
             try {
@@ -349,7 +337,7 @@ public final class PiperModel implements Closeable {
         if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && onnx.isFile()) {
             ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads);
         }
-        if (config.foldsWeights() && optimized.isFile()) {
+        if (config.kind.foldsWeights() && optimized.isFile()) {
             ModelFiles.makeFoldable(optimized, threads);
         }
         OrtSession session = null;
@@ -382,7 +370,7 @@ public final class PiperModel implements Closeable {
         }
         if (session == null && optimized.isFile()) {
             try {
-                if (config.foldsWeights()) {
+                if (config.kind.foldsWeights()) {
                     session = open(optimized, null, threads, true);
                 } else {
                     mapped = ModelFiles.map(optimized);
@@ -404,7 +392,7 @@ public final class PiperModel implements Closeable {
                 // service downloads the voice again (PiperDownloads.restoreMissing).
                 throw new OrtException("No model for " + onnx.getParent());
             }
-            session = open(onnx, null, threads, config.foldsWeights());
+            session = open(onnx, null, threads, config.kind.foldsWeights());
         }
         final SessionGroup group = new SessionGroup(session, mapped, decoder, mappedDecoder);
         final PiperModel model = new PiperModel(config, onnx, group);
@@ -454,7 +442,7 @@ public final class PiperModel implements Closeable {
         return open(model, mapped, threads, false);
     }
 
-    /** @param foldWeights see {@link PiperVoiceConfig#foldsWeights}; the mapped copy already has them folded */
+    /** @param foldWeights see {@link VoiceKind#foldsWeights}; the mapped copy already has them folded */
     static OrtSession open(File model, ByteBuffer mapped, int threads, boolean foldWeights)
             throws OrtException {
         try (OrtSession.SessionOptions options = options(threads)) {
@@ -476,12 +464,13 @@ public final class PiperModel implements Closeable {
     }
 
     /**
-     * {@link PiperVoiceConfig#foldsWeights}: int8 weights turned into float once, at optimization.
+     * {@link VoiceKind#foldsWeights}: int8 weights turned into float once, at optimization.
      * Does nothing, without a word, for a model in ORT format: ONNX Runtime never optimizes those.
      */
     static void foldWeights(OrtSession.SessionOptions options, boolean fold) throws OrtException {
         if (fold) {
             options.addConfigEntry("session.disable_quant_qdq", "1");
+            options.addConfigEntry("mlas.enable_gemm_fastmath_arm64_bfloat16", "1");
         }
     }
 
@@ -500,7 +489,7 @@ public final class PiperModel implements Closeable {
     /** A few phonemes through the model: first-run setup off the speech path, and a real test. */
     private void warmUp() throws OrtException {
         if (group.pocket != null) {
-            infer(pocketIds("Hi."), config.lengthScale, 0, 1f, 1f, null);
+            infer(ids("Hi.", null, null), Manner.normal(config), null);
             return;
         }
         final int[] pad = config.phonemeIdMap.get(PiperVoiceConfig.PAD);
@@ -535,7 +524,7 @@ public final class PiperModel implements Closeable {
             return;
         }
         final long[] ids = {bos[0], pad[0], vowel[0], pad[0], vowel[0], pad[0], eos[0]};
-        infer(ids, config.lengthScale, config.defaultSpeakerId, 1f, 1f, null);
+        infer(ids, Manner.normal(config), null);
     }
 
     /**
@@ -631,40 +620,45 @@ public final class PiperModel implements Closeable {
         return handle != null && handle.isCancelled();
     }
 
-    /** ONNX Runtime work, given the options to run with. */
+    /** ONNX Runtime work: the tensors it feeds go in {@code in}, which is freed after it. */
     private interface Run<T> {
-        T with(OrtSession.RunOptions options) throws OrtException;
+        T with(Tensors in, OrtSession.RunOptions options) throws OrtException;
     }
 
     /**
-     * Runs with the handle's options, so stop() can end it, or with options of
-     * its own when nobody can stop it; work stop() ended comes back null.
-     * Closes {@code inputs} (if any) afterwards.
+     * Runs under the read lock with the handle's options, so stop() can end it,
+     * or with options of its own when nobody can stop it.
+     *
+     * @return null when the model was closed or stop() ended the run
      */
-    private static <T> T cancellable(RunHandle handle, Map<String, OnnxTensor> inputs, Run<T> run)
-            throws OrtException {
-        // With the handle's options while they live (so stop() reaches this
-        // run); once its close() has freed them (a late render queued before
-        // the stop), with options of our own rather than freed memory.
-        final boolean useHandle = handle != null && handle.acquire();
-        final OrtSession.RunOptions own = useHandle ? null : runOptions();
+    private <T> T run(RunHandle handle, Run<T> work) throws OrtException {
+        group.lock.readLock().lock();
         try {
-            return run.with(useHandle ? handle.options : own);
-        } catch (OrtException e) {
-            if (cancelled(handle)) {
-                return null; // RunOptions.setTerminate() surfaces as an exception
+            if (closed || group.isClosed() || cancelled(handle)) {
+                return null;
             }
-            throw e;
+            // With the handle's options while they live (so stop() reaches this
+            // run); once its close() has freed them (a late render queued before
+            // the stop), with options of our own rather than freed memory.
+            final boolean useHandle = handle != null && handle.acquire();
+            final OrtSession.RunOptions own = useHandle ? null : runOptions();
+            try (Tensors in = new Tensors()) {
+                return work.with(in, useHandle ? handle.options : own);
+            } catch (OrtException e) {
+                if (cancelled(handle)) {
+                    return null; // RunOptions.setTerminate() surfaces as an exception
+                }
+                throw e;
+            } finally {
+                if (own != null) {
+                    own.close();
+                }
+                if (useHandle) {
+                    handle.release();
+                }
+            }
         } finally {
-            if (inputs != null) {
-                closeAll(inputs);
-            }
-            if (own != null) {
-                own.close();
-            }
-            if (useHandle) {
-                handle.release();
-            }
+            group.lock.readLock().unlock();
         }
     }
 
@@ -678,41 +672,31 @@ public final class PiperModel implements Closeable {
     /**
      * Phoneme ids to audio (at config.sampleRate).
      *
-     * @param noise  multiplier of the voice's noise_scale (speaking style)
-     * @param noiseW multiplier of the voice's noise_w (rhythm variation)
      * @return null when the model was closed or the run cancelled
      */
-    Output infer(long[] ids, float lengthScale, int speakerId, float noise, float noiseW,
-                 RunHandle handle) throws OrtException {
+    Output infer(long[] ids, Manner how, RunHandle handle) throws OrtException {
         if (group.pocket != null) {
-            return inferPocket(ids, handle);
+            final float[] audio = pocket(ids, handle, null);
+            return audio == null ? null : new Output(audio, null);
         }
         if (group.decoder != null) {
-            final Encoded e = encode(ids, lengthScale, speakerId, noise, noiseW, handle);
+            final Encoded e = encode(ids, how, handle);
             final float[] audio = e == null ? null : decode(e, 0, e.frames, handle);
             return audio == null ? null : new Output(audio, e.durations);
         }
-        group.lock.readLock().lock();
-        try {
-            if (closed || group.isClosed() || cancelled(handle)) {
-                return null;
+        return run(handle, (in, options) -> {
+            group.inputs.put(in, this, ids, how);
+            try (OrtSession.Result r = group.session.run(in, options)) {
+                final float[] audio = Tensors.floats(r.get(0));
+                return audio == null ? null : new Output(audio, durations(r, 1, ids));
             }
-            final Map<String, OnnxTensor> inputs = new HashMap<>();
-            return cancellable(handle, inputs, run -> {
-                putInputs(env(), inputs, ids, lengthScale, speakerId, noise, noiseW);
-                try (OrtSession.Result r = group.session.run(inputs, run)) {
-                    final float[] audio = floats(r.get(0));
-                    if (audio == null) {
-                        return null;
-                    }
-                    final float[] durations = group.hasDurations ? floats(r.get(1)) : null;
-                    return new Output(audio, durations != null && durations.length == ids.length
-                            ? durations : null);
-                }
-            });
-        } finally {
-            group.lock.readLock().unlock();
-        }
+        });
+    }
+
+    /** Frames per id from output {@code index}, or null when the model does not say. */
+    private float[] durations(OrtSession.Result r, int index, long[] ids) {
+        final float[] durations = group.hasDurations ? Tensors.floats(r.get(index)) : null;
+        return durations != null && durations.length == ids.length ? durations : null;
     }
 
     /** Audio handed out while it is made; false stops the run. */
@@ -727,18 +711,7 @@ public final class PiperModel implements Closeable {
      * @return true when the whole chunk was made, false when stopped
      */
     boolean streamFrames(long[] ids, RunHandle handle, Frames frames) throws OrtException {
-        group.lock.readLock().lock();
-        try {
-            final Pocket.Voice v = pocketVoice;
-            if (closed || group.isClosed() || v == null || cancelled(handle)) {
-                return false;
-            }
-            final Boolean done = cancellable(handle, null, run -> group.pocket.synthesize(ids, v,
-                    Arrays.hashCode(ids), run, () -> cancelled(handle), frames) != null);
-            return Boolean.TRUE.equals(done) && !cancelled(handle);
-        } finally {
-            group.lock.readLock().unlock();
-        }
+        return pocket(ids, handle, frames) != null && !cancelled(handle);
     }
 
     /** True for voices that hand audio out while they make it (Pocket): {@link #streamFrames}. */
@@ -750,21 +723,9 @@ public final class PiperModel implements Closeable {
      * A Pocket chunk: noise seeded by the chunk (the same chunk reads the same
      * way each time, which the phrase cache relies on); rate and pitch are libsonic's.
      */
-    private Output inferPocket(long[] ids, RunHandle handle) throws OrtException {
-        group.lock.readLock().lock();
-        try {
-            final Pocket.Voice v = pocketVoice;
-            if (closed || group.isClosed() || v == null || cancelled(handle)) {
-                return null;
-            }
-            return cancellable(handle, null, run -> {
-                final float[] audio = group.pocket.synthesize(ids, v, Arrays.hashCode(ids), run,
-                        () -> cancelled(handle));
-                return audio == null ? null : new Output(audio, null);
-            });
-        } finally {
-            group.lock.readLock().unlock();
-        }
+    private float[] pocket(long[] ids, RunHandle handle, Frames frames) throws OrtException {
+        return run(handle, (in, options) -> pocketVoice == null ? null : group.pocket.synthesize(ids,
+                pocketVoice, Arrays.hashCode(ids), options, () -> cancelled(handle), frames));
     }
 
     /**
@@ -773,45 +734,23 @@ public final class PiperModel implements Closeable {
      *
      * @return null when the model was closed or the run cancelled
      */
-    Encoded encode(long[] ids, float lengthScale, int speakerId, float noise, float noiseW,
-                   RunHandle handle) throws OrtException {
-        group.lock.readLock().lock();
-        try {
-            if (closed || group.isClosed() || cancelled(handle)) {
-                return null;
-            }
-            final Map<String, OnnxTensor> inputs = new HashMap<>();
-            return cancellable(handle, inputs, run -> {
-                putInputs(env(), inputs, ids, lengthScale, speakerId, noise, noiseW);
-                try (OrtSession.Result r = group.session.run(inputs, run)) {
-                    final float[][] tensors = new float[group.boundary.length][];
-                    final long[][] shapes = new long[group.boundary.length][];
-                    for (int i = 0; i < group.boundary.length; i++) {
-                        final OnnxValue v = r.get(i);
-                        tensors[i] = floats(v);
-                        if (tensors[i] == null) {
-                            return null;
-                        }
-                        shapes[i] = ((OnnxTensor) v).getInfo().getShape();
-                    }
-                    if (shapes[0].length != 3) {
+    Encoded encode(long[] ids, Manner how, RunHandle handle) throws OrtException {
+        return run(handle, (in, options) -> {
+            group.inputs.put(in, this, ids, how);
+            try (OrtSession.Result r = group.session.run(in, options)) {
+                final int n = group.boundary.length;
+                final float[][] tensors = new float[n][];
+                final long[][] shapes = new long[n][];
+                for (int i = 0; i < n; i++) {
+                    tensors[i] = Tensors.floats(r.get(i));
+                    if (tensors[i] == null) {
                         return null;
                     }
-                    final float[] durations = group.hasDurations ? floats(r.get(group.boundary.length)) : null;
-                    return new Encoded(tensors, shapes,
-                            durations != null && durations.length == ids.length ? durations : null);
+                    shapes[i] = ((OnnxTensor) r.get(i)).getInfo().getShape();
                 }
-            });
-        } finally {
-            group.lock.readLock().unlock();
-        }
-    }
-
-    private static void closeAll(Map<String, OnnxTensor> tensors) {
-        for (OnnxTensor t : tensors.values()) {
-            t.close();
-        }
-        tensors.clear();
+                return shapes[0].length != 3 ? null : new Encoded(tensors, shapes, durations(r, n, ids));
+            }
+        });
     }
 
     /**
@@ -822,96 +761,49 @@ public final class PiperModel implements Closeable {
      * @return null when the model was closed or the run cancelled
      */
     float[] decode(Encoded e, int from, int to, RunHandle handle) throws OrtException {
-        group.lock.readLock().lock();
-        try {
-            if (closed || group.isClosed() || cancelled(handle)) {
-                return null;
-            }
-            final int start = Math.max(0, from - DECODE_OVERLAP);
-            final int end = Math.min(e.frames, to + DECODE_OVERLAP);
-            final int span = end - start;
+        final int start = Math.max(0, from - DECODE_OVERLAP);
+        final int end = Math.min(e.frames, to + DECODE_OVERLAP);
+        final int span = end - start;
+        return run(handle, (in, options) -> {
             if (span <= 0) {
                 return new float[0];
             }
-            final Map<String, OnnxTensor> inputs = new HashMap<>();
-            return cancellable(handle, inputs, run -> {
-                putDecoderInputs(inputs, e, start, span);
-                final long started = System.nanoTime();
-                try (OrtSession.Result r = group.decoder.run(inputs, run)) {
-                    final float[] audio = floats(r.get(0));
-                    if (audio == null) {
-                        return null;
-                    }
-                    noteDecodeSpeed(audio.length, started);
-                    final int hop = Math.max(1, audio.length / span);
-                    final int fromIdx = Math.max(0, Math.min(audio.length, (from - start) * hop));
-                    final int toIdx = Math.max(fromIdx, Math.min(audio.length, audio.length - (end - to) * hop));
-                    return Arrays.copyOfRange(audio, fromIdx, toIdx);
+            putDecoderInputs(in, e, start, span);
+            final long started = System.nanoTime();
+            try (OrtSession.Result r = group.decoder.run(in, options)) {
+                final float[] audio = Tensors.floats(r.get(0));
+                if (audio == null) {
+                    return null;
                 }
-            });
-        } finally {
-            group.lock.readLock().unlock();
-        }
+                noteDecodeSpeed(audio.length, started);
+                final int hop = Math.max(1, audio.length / span);
+                final int fromIdx = Math.max(0, Math.min(audio.length, (from - start) * hop));
+                final int toIdx = Math.max(fromIdx, Math.min(audio.length, audio.length - (end - to) * hop));
+                return fromIdx == 0 && toIdx == audio.length ? audio : Arrays.copyOfRange(audio, fromIdx, toIdx);
+            }
+        });
     }
 
     /**
      * The decoder's inputs: latent frames [start, start+span) (zeros past the
      * chunk's end) and the encoder's other outputs as they are.
      */
-    private void putDecoderInputs(Map<String, OnnxTensor> inputs, Encoded e, int start, int span)
-            throws OrtException {
+    private void putDecoderInputs(Tensors in, Encoded e, int start, int span) throws OrtException {
         final int have = Math.min(span, e.frames - start);
-        final float[] latent = new float[e.channels * span];
+        final FloatBuffer latent = Tensors.direct(e.channels * span);
         for (int c = 0; c < e.channels; c++) {
-            System.arraycopy(e.tensors[0], c * e.frames + start, latent, c * span, have);
+            latent.position(c * span);
+            latent.put(e.tensors[0], c * e.frames + start, have);
         }
-        final OrtEnvironment env = env();
-        inputs.put(group.boundary[0], OnnxTensor.createTensor(env, FloatBuffer.wrap(latent),
-                new long[] {1, e.channels, span}));
+        latent.rewind();
+        in.put(group.boundary[0], Tensors.of(latent, 1, e.channels, span));
         for (int i = 1; i < group.boundary.length; i++) {
-            inputs.put(group.boundary[i], OnnxTensor.createTensor(env, FloatBuffer.wrap(e.tensors[i]),
-                    e.shapes[i]));
+            in.put(group.boundary[i], e.tensors[i], e.shapes[i]);
         }
     }
 
-    /** Piper's input names (piper's export, also Coqui's through sherpa-onnx). */
-    static boolean hasPiperInputs(java.util.Set<String> names) {
-        return names.containsAll(java.util.Arrays.asList("input", "input_lengths", "scales"));
-    }
-
-    /**
-     * Facebook's MMS (and icefall) VITS, as sherpa-onnx exports it: the same
-     * model with ids as "x"/"x_length" and the three scales as separate
-     * one-value inputs (offline-tts-vits-model.cc, RunVits).
-     */
-    static boolean hasMmsInputs(java.util.Set<String> names) {
-        return names.containsAll(java.util.Arrays.asList(
-                "x", "x_length", "noise_scale", "length_scale", "noise_scale_w"));
-    }
-
-    /**
-     * tiny-voca ({@link TinyVoca}): tokens and stress, its voice index, a speed instead of scales;
-     * or the RL10x Indic model ({@link TinyIndic}): a nasal flag in stress's place, plus each
-     * token's language and a style.
-     */
-    static boolean hasTinyVocaInputs(java.util.Set<String> names) {
-        return names.containsAll(java.util.Arrays.asList("tokens", "voice", "speed",
-                "pitch_shift", "pitch_range"))
-                && (names.contains("stress") || names.containsAll(java.util.Arrays.asList("nasal", "langs", "style")));
-    }
-
-    /** KittenTTS 2 ({@link Kitten}): ids, a style row, a speed instead of scales. */
-    static boolean hasKittenInputs(java.util.Set<String> names) {
-        return names.size() == 3 && names.containsAll(java.util.Arrays.asList("input_ids", "style", "speed"));
-    }
-
-    /** Paradee: ids, a speed scalar, and optional speaker {@code voice} (no Kitten style pack). */
-    static boolean hasParadeeInputs(java.util.Set<String> names) {
-        return names.containsAll(java.util.Arrays.asList("input_ids", "speed"))
-                && !names.contains("style");
-    }
-
-    private Kitten.Style kittenStyle() throws OrtException {
+    /** A Kitten voice's style pack. */
+    Kitten.Style kittenStyle() throws OrtException {
         Kitten.Style s = kittenStyle;
         if (s == null) {
             synchronized (this) {
@@ -927,109 +819,6 @@ public final class PiperModel implements Closeable {
             }
         }
         return s;
-    }
-
-    private void putInputs(OrtEnvironment env, Map<String, OnnxTensor> inputs, long[] ids,
-                           float lengthScale, int speakerId, float noise, float noiseW)
-            throws OrtException {
-        if (group.kittenInputs) {
-            inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
-            inputs.put("style", OnnxTensor.createTensor(env, FloatBuffer.wrap(kittenStyle().row(ids.length,
-                            config.numSpeakers > 1 ? speakerId : 0, config.numSpeakers)),
-                    new long[] {1, Kitten.DIM}));
-            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale)));
-            return;
-        }
-        if (group.paradeeInputs) {
-            inputs.put("input_ids", OnnxTensor.createTensor(env, LongBuffer.wrap(ids), new long[] {1, ids.length}));
-            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale)));
-            if (group.hasVoiceInput) {
-                final int vid = config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId;
-                inputs.put("voice", OnnxTensor.createTensor(env,
-                        LongBuffer.wrap(new long[] {vid}), new long[] {1}));
-            }
-            return;
-        }
-        if (group.tinyVocaInputs) {
-            final long[] shape = {1, ids.length};
-            inputs.put("tokens", OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.tokens(ids)), shape));
-            final boolean indic = config.tinyIndic != null;
-            inputs.put(indic ? "nasal" : "stress",
-                    OnnxTensor.createTensor(env, LongBuffer.wrap(TinyVoca.stress(ids)), shape));
-            // One voice per config over the shared file, as the Rasa speakers; an imported file lists all of its own
-            inputs.put("voice", OnnxTensor.createTensor(env, LongBuffer.wrap(
-                    new long[] {config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId}), new long[] {1}));
-            // The Indic export takes these three as true scalars (shape []), tiny-voca as [1]
-            final long[] one = indic ? new long[0] : new long[] {1};
-            inputs.put("speed", scalar(env, 1f / Math.max(0.05f, lengthScale), one));
-            inputs.put("pitch_shift", scalar(env, 0f, one)); // pitch is libsonic's, as for every voice
-            inputs.put("pitch_range", scalar(env, 1f, one));
-            if (group.pitchOffsetInput) {
-                // Tiny Vanya: the voice's own pitch, per token (its card's default)
-                final float[] pitch = new float[ids.length];
-                java.util.Arrays.fill(pitch, config.tinyVocaPitchOffset);
-                inputs.put("pitch_offset", OnnxTensor.createTensor(env, FloatBuffer.wrap(pitch), shape));
-            }
-            if (indic) {
-                final long[] langs = new long[ids.length];
-                java.util.Arrays.fill(langs, config.tinyIndic.language);
-                inputs.put("langs", OnnxTensor.createTensor(env, LongBuffer.wrap(langs), shape));
-                inputs.put("style", OnnxTensor.createTensor(env, LongBuffer.wrap(new long[] {0}), new long[] {1}));
-            }
-            return;
-        }
-        final boolean mms = group.mmsInputs;
-        inputs.put(mms ? "x" : "input", OnnxTensor.createTensor(env, LongBuffer.wrap(ids),
-                new long[] {1, ids.length}));
-        inputs.put(mms ? "x_length" : "input_lengths", OnnxTensor.createTensor(env,
-                LongBuffer.wrap(new long[] {ids.length}), new long[] {1}));
-        final float noiseScale = config.noiseScale * noise;
-        final float noiseWScale = config.noiseW * noiseW;
-        if (mms) {
-            inputs.put("noise_scale", scalar(env, noiseScale));
-            inputs.put("length_scale", scalar(env, lengthScale));
-            inputs.put("noise_scale_w", scalar(env, noiseWScale));
-        } else {
-            inputs.put("scales", OnnxTensor.createTensor(env, FloatBuffer.wrap(new float[] {
-                    noiseScale, lengthScale, noiseWScale}), new long[] {3}));
-        }
-        if (group.hasSpeakerInput) {
-            // A one-voice config over a multi-speaker file (each Rasa voice)
-            // names its speaker as the default.
-            final int sid = config.numSpeakers > 1 ? speakerId : config.defaultSpeakerId;
-            inputs.put("sid", OnnxTensor.createTensor(env,
-                    LongBuffer.wrap(new long[] {sid}), new long[] {1}));
-        }
-    }
-
-    private static OnnxTensor scalar(OrtEnvironment env, float value) throws OrtException {
-        return scalar(env, value, new long[] {1});
-    }
-
-    private static OnnxTensor scalar(OrtEnvironment env, float value, long[] shape) throws OrtException {
-        return OnnxTensor.createTensor(env, FloatBuffer.wrap(new float[] {value}), shape);
-    }
-
-    private static float[] floats(OnnxValue value) {
-        if (!(value instanceof OnnxTensor)) {
-            return null;
-        }
-        final FloatBuffer buffer = ((OnnxTensor) value).getFloatBuffer();
-        if (buffer == null) {
-            // tiny-voca's durations are int64 frames
-            final LongBuffer longs = ((OnnxTensor) value).getLongBuffer();
-            if (longs == null) {
-                return null;
-            }
-            final float[] out = new float[longs.remaining()];
-            for (int i = 0; i < out.length; i++) {
-                out[i] = longs.get();
-            }
-            return out;
-        }
-        final float[] out = new float[buffer.remaining()];
-        buffer.get(out);
-        return out;
     }
 
     boolean isClosed() {

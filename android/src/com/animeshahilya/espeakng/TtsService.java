@@ -1907,11 +1907,11 @@ public class TtsService extends TextToSpeechService {
     /** {@link PiperEngine#play} into a request at {@code rate}, resampled where the voice's differs. */
     private int playAt(PiperEngine.Prepared prepared, PiperEngine.Output output, int rate,
                        Runnable lastRendered) throws ai.onnxruntime.OrtException {
-        if (prepared.model.config.sampleRate == rate) {
+        if (prepared.model().config.sampleRate == rate) {
             return mPiper.play(prepared, output, lastRendered);
         }
         final PcmResampler.Output converted =
-                new PcmResampler.Output(output, prepared.model.config.sampleRate, rate);
+                new PcmResampler.Output(output, prepared.model().config.sampleRate, rate);
         mPiper.play(prepared, converted, lastRendered);
         return converted.finish();
     }
@@ -2030,7 +2030,7 @@ public class TtsService extends TextToSpeechService {
         final List<LanguageRuns.Run> runs = LanguageRuns.split(text, own, runLanguages, numbers, language -> {
             final String card = LanguageCards.switchAt(prefs, language);
             return card.isEmpty() ? sensitivity : card;
-        }, ownNatural != null && !ownNatural.config.usesEspeak(), VoiceSettings.isDetectScriptLanguages(prefs));
+        }, ownNatural != null && !ownNatural.config.kind.usesEspeak(), VoiceSettings.isDetectScriptLanguages(prefs));
         List<LanguageRuns.Run> out = null;
         for (int i = 0; i < runs.size(); i++) {
             final LanguageRuns.Run run = runs.get(i);
@@ -2136,7 +2136,7 @@ public class TtsService extends TextToSpeechService {
                 if (espeakOnly || language.equals(readIn[0])) {
                     return RunPlan.MIXED_DEFAULT;
                 }
-                final boolean ownReadsOthers = ownNatural == null || ownNatural.config.usesEspeak();
+                final boolean ownReadsOthers = ownNatural == null || ownNatural.config.kind.usesEspeak();
                 String mixed = LanguageCards.whenMixed(prefs, language);
                 if (naturalOnly) {
                     mixed = RunPlan.withoutEspeak(mixed, mayPreload && naturalFor(language) != null, ownReadsOthers);

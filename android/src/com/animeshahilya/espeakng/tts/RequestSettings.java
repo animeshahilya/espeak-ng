@@ -53,7 +53,7 @@ public final class RequestSettings {
      * to eSpeak instead of being skipped ("ಸಮಯ 10:30" lost its time).
      */
     public static boolean needsDigitHelp(PiperVoiceStore.Installed natural) {
-        return natural != null && !natural.config.usesEspeak() && !natural.config.readsText()
+        return natural != null && !natural.config.kind.usesEspeak() && !natural.config.kind.readsText()
                 && PiperEngine.numberWords(natural.config.languageFamily) == null;
     }
 

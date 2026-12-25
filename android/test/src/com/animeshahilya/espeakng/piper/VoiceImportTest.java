@@ -279,18 +279,18 @@ public class VoiceImportTest {
     public void mmsInputsAreTold() {
         final java.util.Set<String> mms = new java.util.HashSet<>(java.util.Arrays.asList(
                 "x", "x_length", "noise_scale", "length_scale", "noise_scale_w"));
-        assertTrue(PiperModel.hasMmsInputs(mms));
-        assertFalse(PiperModel.hasPiperInputs(mms));
+        assertTrue(ModelInputs.MMS.matches(mms));
+        assertFalse(ModelInputs.PIPER.matches(mms));
         final java.util.Set<String> piper = new java.util.HashSet<>(java.util.Arrays.asList(
                 "input", "input_lengths", "scales", "sid"));
-        assertTrue(PiperModel.hasPiperInputs(piper));
-        assertFalse(PiperModel.hasMmsInputs(piper));
+        assertTrue(ModelInputs.PIPER.matches(piper));
+        assertFalse(ModelInputs.MMS.matches(piper));
         final java.util.Set<String> tv = new java.util.HashSet<>(java.util.Arrays.asList(
                 "tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"));
-        assertTrue(PiperModel.hasTinyVocaInputs(tv));
+        assertTrue(ModelInputs.TINY_VOCA.matches(tv));
         final java.util.Set<String> paradee = new java.util.HashSet<>(java.util.Arrays.asList(
                 "input_ids", "speed", "voice"));
-        assertTrue(PiperModel.hasParadeeInputs(paradee));
+        assertTrue(ModelInputs.PARADEE.matches(paradee));
     }
 
     private static JSONObject importMaps() throws Exception {
@@ -319,7 +319,7 @@ public class VoiceImportTest {
         assertEquals(2, ids.getJSONArray("$").getInt(0));
         assertEquals("en-us", c.getJSONObject("espeak").getString("voice"));
         final PiperVoiceConfig config = PiperVoiceConfig.parse("en-x-imported", c.toString());
-        assertTrue(config.isSupported() && config.isTinyVoca());
+        assertTrue(config.isSupported() && config.kind == VoiceKind.TINY_VOCA);
         assertEquals(24000, config.sampleRate);
         assertEquals(2, config.numSpeakers);
     }
@@ -353,6 +353,59 @@ public class VoiceImportTest {
                         sorted(c.getJSONObject("tiny_voca").getJSONObject(part)));
             }
         }
+    }
+
+    /** Paradee files as their makers publish them; nvda-addon's test reads the same cases. */
+    @Test
+    public void makersParadeeFilesGetAConfig() throws Exception {
+        final org.json.JSONArray cases = new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("test/resources/paradee_import_cases.json")), StandardCharsets.UTF_8));
+        for (int i = 0; i < cases.length(); i++) {
+            final JSONObject one = cases.getJSONObject(i);
+            final String name = one.getString("name");
+            final File dir = tmp.newFolder("paradee" + i);
+            final JSONObject files = one.getJSONObject("files");
+            for (java.util.Iterator<String> it = files.keys(); it.hasNext(); ) {
+                final String file = it.next();
+                java.nio.file.Files.write(new File(dir, file).toPath(),
+                        files.getJSONObject(file).toString().getBytes(StandardCharsets.UTF_8));
+            }
+            final String shared = VoiceImport.sharedLanguage(VoiceImport.paradeeVoices(dir, importMaps()).values());
+            VoiceImport.Hint hint = VoiceImport.Hint.of(one.getString("model")).saying(shared);
+            assertEquals(name + ": asks for the language", !one.isNull("asked"), hint.family == null);
+            if (hint.family == null) {
+                hint = hint.withFamily(one.getString("asked"));
+            }
+            final JSONObject c = VoiceImport.configFromParadee(dir, one.getBoolean("several"), hint, importMaps());
+            VoiceImport.fillLanguage(c, hint);
+            final JSONObject want = one.getJSONObject("expected");
+            assertEquals(name, want.getString("voice"), c.getJSONObject("espeak").getString("voice"));
+            assertEquals(name, want.getString("code"), c.getJSONObject("language").getString("code"));
+            assertEquals(name, want.getInt("default"), c.getInt("default_speaker_id"));
+            assertEquals(name, Math.max(1, want.getJSONArray("speakers").length()), c.getInt("num_speakers"));
+            final JSONObject ids = c.getJSONObject("phoneme_id_map");
+            for (String s : new String[] {"_", "^", "$"}) {
+                assertEquals(name, 0, ids.getJSONArray(s).getInt(0));
+            }
+            assertEquals(name, 156, ids.getJSONArray("\u02c8").getInt(0));
+            assertEquals(name, want.getJSONObject("more").length() > 0, ids.has("\u026d"));
+            final PiperVoiceConfig config = PiperVoiceConfig.parse("x-paradee-imported", c.toString());
+            assertTrue(name, config.isSupported() && config.kind == VoiceKind.PARADEE);
+        }
+    }
+
+    /** A Japanese tiny-voca voice reads kanji with the dictionary our own Japanese voices have. */
+    @Test
+    public void japaneseTinyVocaBringsItsDictionary() throws Exception {
+        final File dir = staged("ja", "model.json",
+                "{\"symbols\":[\"<pad>\",\"<bos>\",\"<eos>\",\"<sp>\",\".\",\"a\",\"\u0255\"]}");
+        final JSONObject c = VoiceImport.configFromTinyVoca(dir,
+                VoiceImport.Hint.of("model.onnx").withFamily("ja"), importMaps());
+        assertEquals(0, c.getJSONObject("tiny_voca").getJSONObject("replace").length());
+        final JSONObject file = c.getJSONObject("tiny_voca").getJSONObject("files")
+                .getJSONObject(PiperVoiceConfig.JAPANESE);
+        assertEquals(com.animeshahilya.espeakng.text.KanjiReader.MD5, file.getString("md5_digest"));
+        assertTrue(PiperVoiceConfig.parse("ja-x-imported", c.toString()).hasCompanions());
     }
 
     private static byte[] npy(int rows, float value) throws Exception {
@@ -478,7 +531,7 @@ public class VoiceImportTest {
         final File empty = tmp.newFolder("empty");
         assertEquals("Kokoro", VoiceImport.otherKind(
                 java.util.Collections.singletonList("kokoro-multi-lang-v1_0.tar.bz2"), empty));
-        assertNull(VoiceImport.otherKind( // MMS imports (PiperModel.hasMmsInputs)
+        assertNull(VoiceImport.otherKind( // MMS imports (ModelInputs.MMS)
                 java.util.Collections.singletonList("vits-mms-hin.tar.bz2"), empty));
         assertEquals("Older Kitten TTS", VoiceImport.otherKind(
                 java.util.Collections.singletonList("kitten_tts_nano_v0_8.onnx"), empty));
@@ -599,7 +652,7 @@ public class VoiceImportTest {
         final JSONObject config = VoiceImport.configFromPocket(pocketModel(), "my_voice", voice);
         final PiperVoiceConfig parsed = PiperVoiceConfig.parse("en_US-my_voice-imported", config.toString());
         assertTrue(parsed.isSupported());
-        assertTrue(parsed.isPocket());
+        assertTrue(parsed.kind == VoiceKind.POCKET);
         assertEquals("My voice", parsed.displayName().substring(0, 1) + parsed.displayName().substring(1).toLowerCase(java.util.Locale.ROOT));
     }
 

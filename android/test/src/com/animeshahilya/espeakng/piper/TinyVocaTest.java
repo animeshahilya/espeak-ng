@@ -35,15 +35,15 @@ public class TinyVocaTest {
     @Test
     public void configReadsAsAnEspeakVoiceOfItsOwnKind() throws Exception {
         final PiperVoiceConfig c = config();
-        assertTrue(c.isTinyVoca());
-        assertTrue(c.usesEspeak());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
+        assertTrue(c.kind.usesEspeak());
         assertTrue(c.isSupported());
         assertEquals("en-us", c.espeakVoice);
         assertEquals(24000, c.sampleRate);
         assertEquals(1, c.defaultSpeakerId);
         assertEquals("Tiny Voca Man 2", c.displayName());
         // Squeezed past 1.25 it is less clear than libsonic stretching (S25 check set)
-        assertEquals(1.25f, PiperEngine.maxModelSpeed(c), 0f);
+        assertEquals(1.25f, c.kind.maxSpeed, 0f);
     }
 
     @Test
@@ -79,7 +79,7 @@ public class TinyVocaTest {
     @Test
     public void urduFineTuneRespellsAndDropsStress() throws Exception {
         final PiperVoiceConfig c = config("ur_PK-tiny_urdu-medium", "tiny_urdu.onnx.json");
-        assertTrue(c.isTinyVoca());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
         assertEquals("ur", c.espeakVoice);
         assertEquals(1, c.defaultSpeakerId);
         final Object[][] cases = {
@@ -109,7 +109,7 @@ public class TinyVocaTest {
     @Test
     public void russianRespellsAndStressesYery() throws Exception {
         final PiperVoiceConfig c = config("ru_RU-tiny_voca_m-medium", "tiny_voca_ru_m.onnx.json");
-        assertTrue(c.isTinyVoca());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
         assertEquals("ru", c.espeakVoice);
         assertEquals(1, c.defaultSpeakerId);
         final Object[][] cases = {
@@ -134,7 +134,7 @@ public class TinyVocaTest {
     @Test
     public void tinyVanyaReadsEspeakRussianAsIs() throws Exception {
         final PiperVoiceConfig c = config("ru_RU-tiny_vanya_f-medium", "tiny_vanya_f.onnx.json");
-        assertTrue(c.isTinyVoca());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
         assertEquals("ru", c.espeakVoice);
         assertEquals(0, c.defaultSpeakerId);
         assertEquals(-0.173f, c.tinyVocaPitchOffset, 1e-6f);
@@ -180,8 +180,8 @@ public class TinyVocaTest {
         assertEquals(Arrays.asList(1, 9), starts);
         assertEquals("Lưo trữ, nghiên cứo, rượu, LƯo", TinyTonal.respell("Lưu trữ, nghiên cứu, rượu, LƯU"));
         // Nothing to say is not sent to the model
-        assertTrue(!PiperEngine.hasSpeechIds(TinyVoca.ids("ˈ", c, null), c, PiperEngine.nonSpeechIds(c)));
-        assertTrue(PiperEngine.hasSpeechIds(TinyVoca.ids("ˈaː", c, null), c, PiperEngine.nonSpeechIds(c)));
+        assertTrue(!c.kind.hasSpeech(TinyVoca.ids("ˈ", c, null), c));
+        assertTrue(c.kind.hasSpeech(TinyVoca.ids("ˈaː", c, null), c));
     }
 
     /** Japanese (gachimoto/tiny-voca-ja): read with its dictionary (japanese.c), never without it. */
@@ -224,7 +224,7 @@ public class TinyVocaTest {
     @Test
     public void frenchStressesRoundedFrontVowels() throws Exception {
         final PiperVoiceConfig c = config("fr_FR-tiny_voca_f-medium", "tiny_voca_fr_f.onnx.json");
-        assertTrue(c.isTinyVoca());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
         assertEquals("fr", c.espeakVoice);
         final Object[][] cases = {
             {"lə- bˈœf ɛt øʁˈø.",
@@ -249,7 +249,7 @@ public class TinyVocaTest {
     @Test
     public void arabicBackVowelAndDoubledConsonants() throws Exception {
         final PiperVoiceConfig c = config("ar_JO-tiny_voca_assistant_f-medium", "tiny_voca_ar_f.onnx.json");
-        assertTrue(c.isTinyVoca());
+        assertTrue(c.kind == VoiceKind.TINY_VOCA);
         assertEquals("ar", c.espeakVoice);
         final Object[][] cases = {
             {"qˈa.ːf", new long[] {1, 24, 48 | 1L << 16, 16, 6, 2}},
@@ -289,14 +289,14 @@ public class TinyVocaTest {
 
     @Test
     public void tinyVocaInputsAreRecognised() {
-        assertTrue(PiperModel.hasTinyVocaInputs(new java.util.HashSet<>(Arrays.asList(
+        assertTrue(ModelInputs.TINY_VOCA.matches(new java.util.HashSet<>(Arrays.asList(
                 "tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"))));
     }
 
     @Test
     public void emmaConfigsAreSupportedAndMatchIds() throws Exception {
         final PiperVoiceConfig enF2 = config("en_US-emma_f2-medium", "emma_en_f2.onnx.json");
-        assertTrue(enF2.isTinyVoca());
+        assertTrue(enF2.kind == VoiceKind.TINY_VOCA);
         assertEquals("en-us", enF2.espeakVoice);
         assertEquals(24000, enF2.sampleRate);
         assertEquals(0, enF2.defaultSpeakerId);
@@ -306,7 +306,7 @@ public class TinyVocaTest {
                 TinyVoca.ids("həlˈoʊ!", enF2, null));
 
         final PiperVoiceConfig ru = config("ru_RU-emma-medium", "emma_ru.onnx.json");
-        assertTrue(ru.isTinyVoca());
+        assertTrue(ru.kind == VoiceKind.TINY_VOCA);
         assertEquals("ru", ru.espeakVoice);
         assertEquals(24000, ru.sampleRate);
         assertEquals(0, ru.defaultSpeakerId);

@@ -113,32 +113,28 @@ public class PiperEngineTest {
         final PiperVoiceConfig tinyVoca = PiperVoiceConfig.parse("ru_RU-emma-medium",
                 "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"tiny_voca\","
                         + "\"phoneme_id_map\":{\"_\":[0],\"^\":[1],\"$\":[2],\"<sp>\":[3],\",\": [5],\".\":[6],\"a\":[10]}}");
-        final java.util.Set<Long> tvNonSpeech = PiperEngine.nonSpeechIds(tinyVoca);
-        assertFalse(PiperEngine.hasSpeechIds(TinyVoca.ids("...", tinyVoca, null), tinyVoca, tvNonSpeech));
-        assertTrue(PiperEngine.hasSpeechIds(TinyVoca.ids("a", tinyVoca, null), tinyVoca, tvNonSpeech));
+        assertFalse(tinyVoca.kind.hasSpeech(TinyVoca.ids("...", tinyVoca, null), tinyVoca));
+        assertTrue(tinyVoca.kind.hasSpeech(TinyVoca.ids("a", tinyVoca, null), tinyVoca));
 
         final PiperVoiceConfig kitten = PiperVoiceConfig.parse("en_US-kitten_eleanor-medium",
                 "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"kitten\","
                         + "\"phoneme_id_map\":{\" \":[16],\",\": [3],\".\":[4],\"a\":[43]}}");
-        final java.util.Set<Long> kNonSpeech = PiperEngine.nonSpeechIds(kitten);
-        assertFalse(PiperEngine.hasSpeechIds(Kitten.ids("...", kitten, null), kitten, kNonSpeech));
-        assertTrue(PiperEngine.hasSpeechIds(Kitten.ids("a", kitten, null), kitten, kNonSpeech));
+        assertFalse(kitten.kind.hasSpeech(Kitten.ids("...", kitten, null), kitten));
+        assertTrue(kitten.kind.hasSpeech(Kitten.ids("a", kitten, null), kitten));
 
         final PiperVoiceConfig paradee = PiperVoiceConfig.parse("pt_BR-paradee_alex-medium",
                 "{\"audio\":{\"sample_rate\":24000},\"phoneme_type\":\"paradee\","
                         + "\"phoneme_id_map\":{\" \":[16],\",\": [3],\".\":[4],\"a\":[43]}}");
-        final java.util.Set<Long> pNonSpeech = PiperEngine.nonSpeechIds(paradee);
-        assertFalse(PiperEngine.hasSpeechIds(Kitten.ids("...", paradee, null), paradee, pNonSpeech));
-        assertTrue(PiperEngine.hasSpeechIds(Kitten.ids("a", paradee, null), paradee, pNonSpeech));
+        assertFalse(paradee.kind.hasSpeech(Kitten.ids("...", paradee, null), paradee));
+        assertTrue(paradee.kind.hasSpeech(Kitten.ids("a", paradee, null), paradee));
 
         final PiperVoiceConfig piper = PiperVoiceConfig.parse("en_US-test-medium",
                 "{\"audio\":{\"sample_rate\":22050},\"phoneme_type\":\"espeak\","
                         + "\"phoneme_id_map\":{\"_\":[0],\"^\":[1],\"$\":[2],\",\": [3],\".\":[4],\"a\":[10]}}");
-        final java.util.Set<Long> vitsNonSpeech = PiperEngine.nonSpeechIds(piper);
-        assertFalse(PiperEngine.hasSpeechIds(
-                PiperPhonemes.toIds(java.util.Arrays.asList(".", ",", "."), piper, null, null), piper, vitsNonSpeech));
-        assertTrue(PiperEngine.hasSpeechIds(
-                PiperPhonemes.toIds(java.util.Collections.singletonList("a"), piper, null, null), piper, vitsNonSpeech));
+        assertFalse(piper.kind.hasSpeech(
+                PiperPhonemes.toIds(java.util.Arrays.asList(".", ",", "."), piper, null, null), piper));
+        assertTrue(piper.kind.hasSpeech(
+                PiperPhonemes.toIds(java.util.Collections.singletonList("a"), piper, null, null), piper));
     }
 
     /** Three languages on a phone that keeps two voices: the third no longer pushes out one in use. */
@@ -153,5 +149,51 @@ public class PiperEngineTest {
         assertTrue(PiperEngine.hasPlace(2, 3, "ta", loaded, used, now));
         used.put("hi", now - 2 * PiperEngine.IN_USE_NANOS);
         assertTrue(PiperEngine.hasPlace(2, 2, "ta", loaded, used, now));
+    }
+
+    /** Voices loaded in case they are wanted wait for the ones a request asked for. */
+    @Test
+    public void aWantedVoiceLoadsBeforeGuesses() throws Exception {
+        final PiperEngine engine = PiperEngine.get();
+        final PiperVoiceConfig config = PiperVoiceConfig.parse("en_US-test-medium",
+                "{\"audio\":{\"sample_rate\":22050},\"phoneme_type\":\"espeak\",\"phoneme_id_map\":{\"a\":[10]}}");
+        final java.util.List<String> order = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        final java.util.concurrent.CountDownLatch all = new java.util.concurrent.CountDownLatch(4);
+        engine.setListener(new PiperEngine.Listener() {
+            @Override
+            public void onLoaded(String key, long millis) {
+            }
+
+            @Override
+            public void onLoadFailed(String key, Throwable error) { // no such file: the order is what counts
+                order.add(key);
+                all.countDown();
+            }
+
+            @Override
+            public void onMissingPhonemes(String key, java.util.List<String> phonemes) {
+            }
+        });
+        try {
+            final java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+            engine.runOnLoader(() -> {
+                try {
+                    go.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            final java.io.File none = new java.io.File("build/no-such-voice/model.onnx");
+            engine.preloadIfRoom("guess 1", none, config);
+            engine.preloadIfRoom("guess 2", none, config);
+            engine.preloadIfRoom("guess, then wanted", none, config);
+            engine.preload("wanted", none, config);
+            engine.preload("guess, then wanted", none, config);
+            go.countDown();
+            assertTrue(all.await(20, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(java.util.Arrays.asList("guess, then wanted", "wanted", "guess 1", "guess 2"), order);
+        } finally {
+            engine.setListener(null);
+        }
     }
 }

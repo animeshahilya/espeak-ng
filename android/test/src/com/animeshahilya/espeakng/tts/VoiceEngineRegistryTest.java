@@ -12,8 +12,6 @@ package com.animeshahilya.espeakng.tts;
 import com.animeshahilya.espeakng.tts.VoiceEngine;
 import com.animeshahilya.espeakng.tts.VoiceEngineRegistry;
 
-import android.content.Context;
-import android.content.SharedPreferences;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -27,33 +25,16 @@ public class VoiceEngineRegistryTest {
 
     private static class TestEngine implements VoiceEngine {
         final String id;
-        final String name;
         final AtomicBoolean stopped = new AtomicBoolean(false);
         final AtomicInteger trimmedLevel = new AtomicInteger(-1);
 
-        TestEngine(String id, String name) {
+        TestEngine(String id) {
             this.id = id;
-            this.name = name;
         }
 
         @Override
         public String getId() {
             return id;
-        }
-
-        @Override
-        public String getName() {
-            return name;
-        }
-
-        @Override
-        public boolean isAvailable(Context context) {
-            return true;
-        }
-
-        @Override
-        public boolean isEnabled(SharedPreferences prefs) {
-            return true;
         }
 
         @Override
@@ -77,26 +58,25 @@ public class VoiceEngineRegistryTest {
 
     @Test
     public void registersAndRetrievesEngines() {
-        TestEngine engine1 = new TestEngine("engine1", "Engine One");
-        TestEngine engine2 = new TestEngine("engine2", "Engine Two");
+        TestEngine engine1 = new TestEngine("engine1");
+        TestEngine engine2 = new TestEngine("engine2");
 
         registry.register(engine1);
         registry.register(engine2);
 
-        assertEquals(2, registry.getEngines().size());
         assertSame(engine1, registry.getEngine("engine1"));
         assertSame(engine2, registry.getEngine("engine2"));
 
         assertNull(registry.getEngine("unknown"));
-        assertSame(engine1, registry.unregister("engine1"));
+        assertTrue(registry.unregister(engine1));
         assertNull(registry.getEngine("engine1"));
-        assertEquals(1, registry.getEngines().size());
+        assertSame(engine2, registry.getEngine("engine2"));
     }
 
     @Test
     public void unregisteringAnOldInstanceKeepsTheNewOne() {
-        TestEngine old = new TestEngine("e", "Old service's");
-        TestEngine current = new TestEngine("e", "New service's");
+        TestEngine old = new TestEngine("e");
+        TestEngine current = new TestEngine("e");
         registry.register(old);
         registry.register(current); // a new service instance, same id
 
@@ -108,8 +88,8 @@ public class VoiceEngineRegistryTest {
 
     @Test
     public void broadcastsStopAndTrimToAllRegisteredEngines() {
-        TestEngine engine1 = new TestEngine("e1", "E1");
-        TestEngine engine2 = new TestEngine("e2", "E2");
+        TestEngine engine1 = new TestEngine("e1");
+        TestEngine engine2 = new TestEngine("e2");
 
         registry.register(engine1);
         registry.register(engine2);

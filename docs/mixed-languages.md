@@ -47,6 +47,10 @@ script - the Arabic voice spelled Sorani out. `ScriptDetectionCorpusTest`
 Kurdish voices) and `SoraniArabicDeviceTest` (routing + lengths: everything
 within 15% of its own voice).
 
+Tajik (2026-12-25): its own letters ғ ӣ қ ӯ ҳ ҷ decide (`LanguageRuns`, script
+"tg"); ғ қ ҳ are Uzbek or Kazakh Cyrillic too, and a tie goes to the language
+already speaking. The add-on's `naturalRuns.py` does the same.
+
 Refinements (2026-10-29, later): sentences whose letters do not decide are
 judged by common words only one language of a pair uses
 (`LanguageRuns.WORDS`, `byWords`; Cyrillic: Russian and Ukrainian only,

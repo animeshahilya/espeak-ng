@@ -28,7 +28,7 @@ public class TinyIndicTest {
     public void idsMatchTheGradedTokenizer() throws Exception {
         final PiperVoiceConfig c = hindi();
         assertNotNull(c.tinyIndic);
-        assertTrue(c.isTinyVoca() && c.usesEspeak());
+        assertTrue(c.kind == VoiceKind.TINY_INDIC && c.kind.usesEspeak());
         int n = 0;
         for (String line : Files.readAllLines(Paths.get("test/resources/tiny_indic_cases.tsv"), StandardCharsets.UTF_8)) {
             if (line.startsWith("#")) {

@@ -36,6 +36,7 @@ import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.piper.PiperSettings;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.piper.VoiceImport;
+import com.animeshahilya.espeakng.piper.VoiceKind;
 import com.animeshahilya.espeakng.text.AsciiUtils;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.tts.ImportedVariants;
@@ -244,7 +245,7 @@ public final class PickedFiles {
             out.append(context.getString(R.string.piper_import_done_several, r.voices.size()));
         }
         for (PiperVoiceStore.Installed v : r.voices) {
-            tinyVoca |= v.config.isTinyVoca();
+            tinyVoca |= v.config.kind == VoiceKind.TINY_VOCA || v.config.kind == VoiceKind.TINY_INDIC;
             final String language = PiperSettings.languageName(v.config.languageFamily);
             if (r.voices.size() > 1) {
                 out.append('\n').append(v.config.displayName()).append(", ").append(language);

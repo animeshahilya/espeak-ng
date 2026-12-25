@@ -1,0 +1,39 @@
+// Tajik (tg). о е ӯ are the longer ("stable") vowels, а и у the shorter ones.
+// Consonants are base1's: Q" ғ, q қ, X х, h ҳ, dZ ҷ, * р (a tap).
+
+phoneme a
+  vwl starttype #a endtype #a
+  length 160
+  FMT(vowel/a_2)
+endphoneme
+
+phoneme i
+  vwl starttype #i endtype #i
+  length 150
+  IfNextVowelAppend(;)
+  FMT(vowel/i)
+endphoneme
+
+phoneme u
+  vwl starttype #u endtype #u
+  length 150
+  FMT(vowel/u_bck)
+endphoneme
+
+phoneme e
+  vwl starttype #e endtype #e
+  length 200
+  FMT(vowel/e)
+endphoneme
+
+phoneme O
+  vwl starttype #o endtype #o
+  length 210
+  FMT(vowel/oo_4)
+endphoneme
+
+phoneme 8   // ӯ
+  vwl starttype #@ endtype #@
+  length 200
+  FMT(vowel/8)
+endphoneme

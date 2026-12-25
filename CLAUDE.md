@@ -79,7 +79,7 @@ All from `android/`:
 # Build release APK (signed if android/keystore.properties exists, unsigned otherwise)
 ./gradlew assembleRelease
 
-# Run JVM unit tests (no device required, 66 test classes)
+# Run JVM unit tests (no device required, 67 test classes)
 ./gradlew testDebugUnitTest
 
 # Run on-device instrumentation tests (requires connected device/emulator, 45 classes / ~235 tests)
@@ -99,10 +99,10 @@ Output APKs land in `build/outputs/apk/debug/` and `build/outputs/apk/release/`.
 - Edge-to-edge Material 3 UI with `WindowInsetsControllerCompat` and predictive back gesture support (`enableOnBackInvokedCallback="true"`, `OnBackPressedCallback`)
 - `gradle.properties` enables Gradle's build cache and a larger daemon heap - build-time only, no effect on the shipped app; the native CMake build and the ~30MB multi-language data archive make clean builds slow enough for this to matter locally and in CI
 
-Note: The app ships 154 languages.
+Note: The app ships 155 languages.
 
 The Gradle build has custom tasks that run automatically:
-1. CMake builds `libttsespeak.so` (JNI) + generates `espeak-ng-data/` (all 154 languages)
+1. CMake builds `libttsespeak.so` (JNI) + generates `espeak-ng-data/` (all 155 languages)
 2. `createDataArchive` zips the tree except the compiled dictionaries into
    `res/raw/espeakdata.zip` (~0.5 MB); `createPackedAssets` puts every
    `*_dict` in the APK as `assets/espeak-dicts/<name>_dict.zst` (zstd 19 - 20/22 measured, no smaller,
@@ -286,7 +286,11 @@ package-private access works.
 - `piper/`: natural voices (docs/natural-voices.md). `PiperCatalog` is what is on
   offer, `PiperDownloads` fetches, installs and updates, `SharedModels` keeps one copy
   of a model used by several voices, `PiperVoiceStore` what is installed and chosen;
-  `PiperEngine`, `PiperModel`, `PiperPhonemes` and `PiperAudio` speak;
+  `PiperEngine`, `PiperModel`, `PiperPhonemes` and `PiperAudio` speak, the same way for
+  every kind; `VoiceKind` and `ModelInputs` hold what differs, so a new engine is a row
+  there (never a check for one kind elsewhere). `EngineGoldenTest` runs every kind and
+  compares the audio sample for sample (`test/resources/engine_golden.txt`): record it
+  again only for a change that is meant to be heard;
   `PiperSettings` is the page
 - `ui/`: `VoiceSettings` (every stored setting), `SettingsFragment` (screens, focus,
   search), `SettingsBuilder` (wires every row), `SettingsDialogs` (every dialog opens
@@ -406,7 +410,8 @@ Rules:
   `VoiceImport`), port it to `natural*.py`.
 - Test: `tests/testNaturalUnit.py` and `tests/testNaturalLoading.py`; and after every
   driver change `tests/runInNvda.py STORE_DIR`, which runs the build inside the
-  installed NVDA silently, on a desktop of its own. Unit tests cannot see what breaks
+  installed NVDA silently, on a desktop of its own; before a release also with
+  `--first-use`, `--language hi`, and an unpacked 32-bit NVDA (2024.1). Unit tests cannot see what breaks
   only there. Keep the count in `setting_better_pronunciation_summary` right
   (`python android/tools/update_better_dicts.py --check`).
 
@@ -416,7 +421,7 @@ Rules:
 android/
 ├── src/com/animeshahilya/espeakng/   # Java: 6 root classes + text/ tts/ piper/ ui/ util/ (see Key Classes)
 │   └── ui/preference/                # Custom preference widgets (13 classes)
-├── test/                             # Host JVM unit tests (66 classes)
+├── test/                             # Host JVM unit tests (67 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
 ├── eSpeakTests/                      # On-device instrumentation tests (45 classes, ~235 tests)
@@ -440,7 +445,7 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 66 classes (~580 tests in total) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 67 classes (~590 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
 - `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `VoiceEngineRegistryTest`, `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
