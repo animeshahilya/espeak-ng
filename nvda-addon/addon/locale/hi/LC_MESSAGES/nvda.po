@@ -52,6 +52,21 @@ msgstr "जापानी कांजी पढ़ें (14 MB डाउन�
 msgid "Japanese kanji are now read"
 msgstr "जापानी कांजी अब पढ़ी जाती है"
 
+#. Translators: said when a natural voice does not work. {voice}: its name, {error}: the reason.
+#: addon/synthDrivers/espeakAdvanced/__init__.py
+msgid "The natural voice {voice} does not work, so eSpeak NG reads instead: {error}"
+msgstr "नेचुरल आवाज़ {voice} काम नहीं कर रही, इसलिए eSpeak NG पढ़ रहा है: {error}"
+
+#. Translators: all there is on the natural voices page while another synthesizer speaks.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "First press NVDA+Control+S and choose {product}, then open this page again."
+msgstr "पहले NVDA+Control+S दबाकर {product} चुनें, फिर यह पेज दोबारा खोलें।"
+
+#. Translators: all there is on the natural voices page in a 32-bit NVDA.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Natural voices need the 64-bit NVDA, version 2026.1 or newer."
+msgstr "नेचुरल आवाज़ों के लिए 64-बिट NVDA, वर्शन 2026.1 या नया चाहिए।"
+
 #. Translators: said when the dictionary for reading Japanese kanji could not be downloaded.
 #: addon/synthDrivers/espeakAdvanced/__init__.py
 msgid "The Japanese dictionary could not be downloaded. It will be tried again later."
@@ -256,11 +271,13 @@ msgstr "आवाज़ के इंजन"
 msgid ""
 "Voices of an engine you turn off leave the voice list. Voices you already have keep speaking. "
 "Piper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound "
-"more expressive but start slower. SYSPIN and Rasa are for Indian languages."
+"more expressive but start slower. Kokoro is for long reading, such as books: natural, but a big "
+"download and slower to start. SYSPIN and Rasa are for Indian languages."
 msgstr ""
 "जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती "
 "रहेंगी। Piper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और "
-"Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होती हैं। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं।"
+"Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होती हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ "
+"स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं।"
 
 #. Translators: label of the check list in the voice engines dialog.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
@@ -355,6 +372,11 @@ msgstr "{language}: {voice}"
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "recommended"
 msgstr "सुझाई गई"
+
+#. Translators: a voice that suits books, in the natural voices panel.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "good for long reading"
+msgstr "लंबे पाठ के लिए अच्छी"
 
 #. Translators: the voice chosen for a language, in the natural voices panel.
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py

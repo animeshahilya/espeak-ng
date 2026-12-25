@@ -120,7 +120,9 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			cfg_path = os.path.join(d, "cfg.json")
 			with open(cfg_path, "w", encoding="utf-8") as f:
-				json.dump({"audio": {"sample_rate": 22050, "hop_length": 512}, "phoneme_type": "espeak"}, f)
+				json.dump({"audio": {"sample_rate": 22050, "hop_length": 512}, "phoneme_type": "espeak",
+					"espeak": {"voice": "en-gb"}}, f)
+			self.assertEqual("en", natural.Config("en_GB-x-medium", cfg_path).espeak_voice)  # eSpeak has no "en-gb"
 			priya = natural.Config("en_IN-priya-medium", cfg_path)
 			rahul = natural.Config("en_IN-rahul-medium", cfg_path)
 			af = natural.Config("af_ZA-google-medium", cfg_path)
@@ -225,7 +227,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(67, len(store.languages))
-			self.assertEqual(231, len(store.voices))
+			self.assertEqual(237, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -259,8 +261,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 53, "kitten": 26, "paradee": 6, "pocket": 21},
+				{"letters": 30, "tiny_voca": 53, "kitten": 26, "kokoro": 6, "paradee": 6, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
+			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
+			self.assertEqual(6, len(books))
 			self.assertIn("samples-v1/af_ZA-google-medium.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
 			self.assertIn("samples-v1/ku_TR-berfin_renas-medium.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
 			pocket = next((k for k, v in store.voices.items() if v.get("extra_files") and "pocket" in k), None)
@@ -1727,6 +1731,33 @@ class AuditFixTests(unittest.TestCase):
 			with self.assertRaises(ValueError):
 				st.import_voice([more, settings], "pt")
 
+			# Paradee, the app's own cases too: with its files or the model alone.
+			with open(os.path.join(here, "..", "..", "android", "test", "resources", "paradee_import_cases.json"), encoding="utf-8") as f:
+				cases = json.load(f)
+			for case in cases:
+				picked = [write(case["model"], onnx(("input_ids", "speed", "voice")[:3 if case["several"] else 2], ("waveform",)))]
+				picked += [write(n, json.dumps(d)) for n, d in case["files"].items()]
+				if case["asked"]:
+					with self.assertRaises(naturalImport.LanguageNeeded):
+						st.import_voice(picked)
+				key, cfg = st.import_voice(picked, case["asked"])
+				want = case["expected"]
+				self.assertEqual(want["voice"], cfg["espeak"]["voice"], case["name"])
+				self.assertEqual(want["code"], cfg["language"]["code"], case["name"])
+				self.assertEqual(want["default"], cfg["default_speaker_id"], case["name"])
+				self.assertEqual({n: i for i, n in enumerate(want["speakers"])}, cfg["speaker_id_map"], case["name"])
+				ids = cfg["phoneme_id_map"]
+				self.assertEqual([[0], [0], [0], [156]], [ids[s] for s in "_^$ˈ"], case["name"])
+				self.assertEqual({k: [v] for k, v in want["more"].items()},
+					{k: ids[k] for k in ("ɭ", "ʉ") if k in ids}, case["name"])
+
+			# Japanese tiny-voca brings the dictionary our own Japanese voices read kanji with.
+			settings = write("settings.json", json.dumps({"symbols": ["<pad>", "<bos>", "<eos>", "<sp>", ".", "a"]}))
+			with mock.patch.object(st, "_fetch_published", side_effect=lambda info: st._store_shared(write("x.dic", info["path"]))):
+				key, cfg = st.import_voice([model, settings], "ja")
+			self.assertEqual(st.KANJI[1], cfg["tiny_voca"]["files"]["japanese.dic"]["md5_digest"])
+			self.assertTrue(os.path.basename(st._index(key)["japanese.dic"]))
+
 			# Kitten: every voice of the .npz is a speaker, its table read at its own place.
 			npz = io.BytesIO()
 			head = b"{'descr': '<f4', 'fortran_order': False, 'shape': (3, 256), }\n"
@@ -1916,11 +1947,14 @@ class AuditFixTests(unittest.TestCase):
 			calls.append(a)
 			raise RuntimeError("no voice")
 		drv._natural = types.SimpleNamespace(speak=boom, stop=lambda: None)
+		noted = []
+		drv._noteFailure = lambda key, error: noted.append((key, str(error)))
 		drv._espeakSpeak = lambda ssml: spoken.append(ssml)
 		drv._speakNatural("en_US-emma_f2-medium",
 			[("text", "one", "<s1/>", (1.0, 1.0, 1.0)), ("text", "two", "<s2/>", (1.0, 1.0, 1.0))],
 			lambda: False)
 		self.assertEqual(1, len(calls))
+		self.assertEqual([("en_US-emma_f2-medium", "no voice")], noted)
 		self.assertEqual(["<s1/>", "<s2/>"], spoken)
 
 	def test_is_speaking_cleared_when_stopped_before_espeak_part(self):

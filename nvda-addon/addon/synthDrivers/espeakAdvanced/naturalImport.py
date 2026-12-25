@@ -8,9 +8,9 @@
 Known kinds, by what the files hold and not by their names: Piper voices (a
 config with a phoneme_id_map), sherpa-onnx's Piper, Coqui and MMS voices
 (tokens.txt, with the voice's facts in the model's metadata), tiny-voca
-(a .json with its symbols), KittenTTS 2 (a voices .npz) and Pocket TTS voices from
-its makers' "export-voice" (.safetensors). The last four get a config written for
-them; an exported Pocket voice also needs the model it speaks with, downloaded once. No NVDA imports and no ONNX Runtime: the model's
+(a .json with its symbols), KittenTTS 2 (a voices .npz), Paradee (its config.json
+helps) and Pocket TTS voices from its makers' "export-voice" (.safetensors). All
+but Piper's get a config written for them; an exported Pocket voice also needs the model it speaks with, downloaded once. No NVDA imports and no ONNX Runtime: the model's
 inputs and metadata are read straight from its protobuf.
 """
 
@@ -21,7 +21,6 @@ import mmap
 import os
 import re
 import struct
-import tarfile
 import zipfile
 
 MAX_TOTAL = 512 * 1024 * 1024
@@ -83,6 +82,8 @@ def unpack(paths, folder):
 					if not info.is_dir():
 						keep(info.filename, info.file_size, lambda i=info: z.open(i))
 		elif head[:3] == b"BZh" or head[:2] == b"\x1f\x8b" or head[257:262] == b"ustar":
+			import tarfile  # here: an older NVDA may not have it, and its settings page loads this file
+
 			with tarfile.open(path, "r|*") as t:
 				for info in t:
 					if info.isfile():
@@ -337,12 +338,15 @@ def _tiny_voca(model, names, jsons, inputs, chosen, languages):
 	family, region, slug = _language(names, [v for f in ("locale", "language", "espeak_voice") for v in said(f)],
 		chosen, languages)
 	voice = _espeak_voice(family, region, "tʃ" in symbols)
-	replace, fallback = respell(voice, symbols, _maps())
+	# Japanese symbols are what the dictionary's kana become (japanese.c): nothing to respell
+	replace, fallback = ({}, {}) if family == "ja" else respell(voice, symbols, _maps())
 	ids = {s: [i] for s, i in symbols.items()}
 	ids.update({"_": ids["<pad>"], "^": ids["<bos>"], "$": ids["<eos>"]})
 	config = {"phoneme_type": "tiny_voca", "espeak": {"voice": voice}, "phoneme_id_map": ids,
 		"audio": {"sample_rate": next(said("sample_rate"), 24000)}, "hop_length": next(said("hop"), 256),
 		"tiny_voca": {"replace": replace, "fallback": fallback, "stress": True}}
+	if family == "ja":
+		config["tiny_voca"]["files"] = _maps()["japanese_files"]
 	_speakers(config, [str(n) for n in next((v for v in said("voices", "speakers") if isinstance(v, list)), [])])
 	key = _finish(config, family, region, slug, "tiny_voca", languages)
 	return Found(model, config, {}, key)
@@ -376,6 +380,20 @@ def read_styles(path):
 	return out, rows
 
 
+def _misaki_ids(jsons, maps, end):
+	"""The ids Kitten and Paradee share, from the vocab picked with the model (vocab.json, a config, a tokenizer.json)."""
+	vocab = maps["kitten_vocab"]
+	for d in jsons:
+		if isinstance(d, dict):
+			tokenizer = d.get("model")
+			for v in (d, d.get("vocab"), tokenizer.get("vocab") if isinstance(tokenizer, dict) else None):
+				if isinstance(v, dict) and isinstance(v.get("ˈ"), int):
+					vocab = v
+	ids = {k: [v] for k, v in vocab.items() if isinstance(v, int)}
+	ids.update({"_": [0], "^": [0], "$": [end]})
+	return ids
+
+
 def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 	if "durations" not in outputs:
 		raise ValueError("this is an older Kitten TTS voice; only Kitten TTS 2 voices work")
@@ -384,8 +402,6 @@ def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 			else "pick only one voices file (voices_….npz)")
 	family, region, slug = _language([os.path.basename(packs[0]), *names], [], chosen, languages)
 	maps = _maps()
-	vocab = next((d for d in jsons if isinstance(d, dict) and "ˈ" in d and all(isinstance(v, int) for v in d.values())),
-		maps["kitten_vocab"])
 	styles, rows = read_styles(packs[0])
 	style = os.path.join(folder, "style.bin")
 	md5, size = hashlib.md5(), 0
@@ -394,8 +410,7 @@ def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 			f.write(table)
 			md5.update(table)
 			size += len(table)
-	ids = {k: [v] for k, v in vocab.items()}
-	ids.update({"_": [0], "^": [0], "$": [10]})
+	ids = _misaki_ids(jsons, maps, 10)
 	folds = maps["kitten_replace"]
 	config = {"phoneme_type": "kitten", "espeak": {"voice": _espeak_voice(family, region, True)},
 		"phoneme_id_map": ids, "audio": {"sample_rate": 24000}, "hop_length": 600,
@@ -404,6 +419,33 @@ def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 	_speakers(config, [n for n, _t in styles])
 	key = _finish(config, family, region, "" if slug in ("nano", "mini", "pico") else slug, "kitten", languages)
 	return Found(model, config, {"style.bin": style}, key)
+
+
+# Paradee
+
+def _paradee(model, names, jsons, several, chosen, languages):
+	maps = _maps()
+	dicts = [d for d in jsons if isinstance(d, dict)]
+	teacher = next((d["teacher_voice"] for d in dicts if isinstance(d.get("teacher_voice"), str)), None)
+	voices = next((d["voices"] for d in dicts if isinstance(d.get("voices"), list)), [teacher] if teacher else [])
+	voices = [str(v) for v in voices]
+	said = next((d["languages"] for d in dicts if isinstance(d.get("languages"), dict)), {})
+	# What the config says, else the first letter of a Kokoro name ("pf_dora" speaks Brazilian Portuguese)
+	spoken = [str(said.get(v) or (maps["kokoro_languages"].get(v[0], "") if re.match("[a-z][fm]_.", v) else ""))
+		for v in voices]
+	families = {code.split("-")[0] for code in spoken}
+	shared = spoken[0] if len(set(spoken)) == 1 else families.pop() if len(families) == 1 else ""
+	family, region, slug = _language(names, [shared], chosen, languages)
+	ids = _misaki_ids(jsons, maps, 0)
+	for symbol, i in maps["paradee_symbols"].get(family, {}).items():
+		ids.setdefault(symbol, [i])
+	config = {"phoneme_type": "paradee", "espeak": {"voice": _espeak_voice(family, region, True)},
+		"phoneme_id_map": ids, "audio": {"sample_rate": 24000}, "hop_length": 600, "paradee": {}}
+	# One voice unless the model is told which: its config may list every voice its maker published (Paradee-8M-PtBr)
+	_speakers(config, voices if several else [])
+	if several:  # a model of several languages starts with a voice of the chosen one
+		config["default_speaker_id"] = next((i for i, code in enumerate(spoken) if code.split("-")[0] == family), 0)
+	return Found(model, config, {}, _finish(config, family, region, slug, "paradee", languages))
 
 
 # Pocket TTS: a voice from "pocket-tts export-voice"
@@ -619,14 +661,17 @@ def find(paths, picked, folder, languages, chosen=None):
 	inputs, outputs, meta = model_facts(model)
 	names = [os.path.basename(model), os.path.basename(picked[0])] if len(picked) == 1 else [os.path.basename(model)]
 	kitten = {"input_ids", "style", "speed"} == set(inputs)
-	if len(models) > 1 and (kitten or _TINY_VOCA <= set(inputs)):
+	paradee = {"input_ids", "speed"} == set(inputs) - {"voice"}
+	if len(models) > 1 and (kitten or paradee or _TINY_VOCA <= set(inputs)):
 		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
 	if kitten:
-		return _kitten(model, names, jsons.values(), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)
+		return _kitten(model, names, list(jsons.values()), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)
+	if paradee:
+		return _paradee(model, names, list(jsons.values()), "voice" in inputs, chosen, languages)
 	if _TINY_VOCA <= set(inputs):
 		return _tiny_voca(model, names, jsons.values(), inputs, chosen, languages)
 	if not ({"input", "input_lengths", "scales"} <= set(inputs) or {"x", "x_length", "noise_scale"} <= set(inputs)):
-		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca, Kitten TTS 2 and Pocket TTS voices are")
+		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices are")
 	if "tokens.txt" not in by_name:
 		name = os.path.basename(model)
 		raise ValueError(f"{name} needs its settings file, {name}.json (or tokens.txt). Pick both files together.")

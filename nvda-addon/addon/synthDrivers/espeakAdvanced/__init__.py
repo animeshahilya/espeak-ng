@@ -709,9 +709,21 @@ class SynthDriver(_driver.SynthDriver):
 			self._natural.load(key).voice.add_done_callback(lambda voice, key=key: self._noteFailure(key, voice.exception()))
 
 	def _noteFailure(self, key, error):
-		if error is not None and not isinstance(error, self._naturalModule.NotLoaded):
-			self._failed[key] = time.monotonic()
-			log.error(f"Natural voice {key} failed to load", exc_info=error)
+		"""A voice failed to load or to speak: it rests, and NVDA says so the first time."""
+		if error is None or isinstance(error, self._naturalModule.NotLoaded):
+			return
+		log.error(f"Natural voice {key} failed; eSpeak reads instead", exc_info=error)
+		if key not in self._failed:
+			import queueHandler
+			import ui
+			from .naturalPanel import _voiceName
+
+			# Not wx.CallAfter: a voice may fail before NVDA has its wx.App.
+			queueHandler.queueFunction(queueHandler.eventQueue, ui.message, _(
+				# Translators: said when a natural voice does not work. {voice}: its name, {error}: the reason.
+				"The natural voice {voice} does not work, so eSpeak NG reads instead: {error}",
+			).format(voice=_voiceName(key), error=error))
+		self._failed[key] = time.monotonic()
 
 	def voiceChanged(self, key, wait=False):
 		"""A voice was downloaded again or deleted: forget what was known of it, and read its files again."""
@@ -1023,14 +1035,13 @@ class SynthDriver(_driver.SynthDriver):
 						return
 					except self._naturalModule.NotLoaded:
 						failed = True  # for this part only: it goes on loading
-					except Exception:
+					except Exception as e:
 						if stopped():
 							return
 						# eSpeak reads the rest of this part too, instead of
 						# the voice being tried again for every entry.
 						failed = True
-						log.error(f"Natural voice {key} failed; eSpeak reads instead", exc_info=True)
-						self._failed[key] = time.monotonic()
+						self._noteFailure(key, e)
 					finally:
 						self._player.bypass_optimizer = False
 				self._espeakReads(ssml)

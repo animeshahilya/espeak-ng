@@ -18,14 +18,18 @@ import globalVars
 import gui
 import nvwave
 import speech
+import ui
 import synthDriverHandler
 import winUser
 import wx
+from logHandler import log
 from NVDAObjects.IAccessible import getNVDAObjectFromEvent
 from speech.commands import BreakCommand, CallbackCommand, LangChangeCommand, PitchCommand
 
 CONFIG = globalVars.appArgs.configPath
 AMY, VINCENT, ITALIAN = "en_US-amy-medium", "en_US-kitten_vincent-medium", "it_IT-tiny_voca_f-medium"
+NATURAL = sys.maxsize > 2**32  # 32-bit NVDA (before 2026.1) has no natural voices
+FIRST_USE = os.path.exists(os.path.join(CONFIG, "firstUse"))  # runInNvda.py --first-use
 results = []
 feeds = []  # (when, seconds of audio, whether it is louder than silence)
 _feed = nvwave.WavePlayer.feed
@@ -94,13 +98,68 @@ def checkSpeech(driver, spoken):
 	):
 		spoken.clear()
 		r = say(*sequence)
-		check(name, r["done"] and r["first"] and bool(spoken) == natural, r)
+		check(name, r["done"] and r["first"] and bool(spoken) == (natural and NATURAL), r)
+	if not NATURAL:
+		return
 	driver.naturalVoices = False
 	spoken.clear()
 	r = say("Plain eSpeak speaks")
 	check("natural voices off", r["done"] and r["first"] and not spoken, r)
 	driver.naturalVoices = True
 	time.sleep(1)
+
+
+def checkEveryLanguage(driver):
+	"""Each eSpeak voice makes a sound, and the language can be changed back."""
+	before, silent = driver.voice, []
+	for voice in list(driver.availableVoices):
+		onMain(setattr, driver, "voice", voice)
+		feeds.clear()
+		onMain(speech.speak, ["123"])
+		end = time.perf_counter() + 3
+		while not any(f[2] for f in feeds) and time.perf_counter() < end:
+			time.sleep(0.005)
+		if not any(f[2] for f in feeds):
+			silent.append(voice)
+		onMain(speech.cancelSpeech)
+	onMain(setattr, driver, "voice", before)
+	check(f"every one of {len(driver.availableVoices)} eSpeak voices speaks", not silent, silent)
+	r = say("Back in English")
+	check("speech after all of them", r["done"] and r["first"], r)
+
+
+def checkFirstUse(driver, panelModule):
+	"""A new user: nothing on the disk, a voice downloaded from the page, and it speaks. Needs the internet."""
+	store = driver._store
+	check("nothing is downloaded or on at first", not store.installed() and not driver.naturalVoices
+		and not os.path.exists(store.runtime))
+	onMain(gui.mainFrame.popupSettingsDialog, gui.settingsDialogs.NVDASettingsDialog, panelModule.NaturalVoicesPanel)
+	panel = panelModule._livePanel()
+	key = ITALIAN
+
+	def choose():
+		panel.language.SetSelection(panel.languages.index("it"))
+		panel._refresh()
+		panel.voices.SetSelection(panel.keys.index(key))
+		panel._update()
+		panel._onDownload(None)
+
+	start = time.perf_counter()
+	onMain(choose)
+	worst = 0
+	while panelModule._download is not None and time.perf_counter() - start < 60:
+		worst = max(worst, timed(lambda: None))
+		time.sleep(0.02)
+	check("a first voice downloads with its runtime", store.is_installed(key) and os.path.isfile(store.runtime),
+		f"{time.perf_counter() - start:.1f} s, NVDA held {worst} ms at most")
+	onMain(lambda: None)  # the page's last words come with the end of the download
+	check("it is on and reads its language", driver.naturalVoices and driver.assigned() == {"it": key}, panel.status.GetLabel())
+	time.sleep(2)
+	spoken, speak = [], driver._natural.speak
+	driver._natural.speak = lambda key, text, *a, **k: spoken.append(key) or speak(key, text, *a, **k)
+	r = say(LangChangeCommand("it"), "Buongiorno a tutti.")
+	check("it speaks", r["done"] and r["first"] and spoken == [key], r)
+	onMain(lambda: [w.Close() for w in wx.GetTopLevelWindows() if isinstance(w, gui.settingsDialogs.NVDASettingsDialog)])
 
 
 def checkStops():
@@ -139,6 +198,11 @@ def heard(window):
 
 def checkPage(driver, panel, panelModule):
 	"""The page's controls: a name each, letters of their own, and the focus never on a button that is off."""
+	def english():  # the page starts on NVDA's own language
+		panel.language.SetSelection(panel.languages.index("en"))
+		panel._refresh()
+
+	onMain(english)
 	controls = [w for w in children(panel) if w.AcceptsFocus() and not isinstance(w, wx.StaticBox)]
 	spoken = [onMain(heard, control) for control in controls]
 	check("every control has a name", all(words for _group, words in spoken), "".join("\n\t%s: %s" % s for s in spoken))
@@ -196,6 +260,7 @@ def checkPage(driver, panel, panelModule):
 
 def checkPanelAndUpdate(driver, panelModule):
 	store, engine = driver._store, driver._natural
+	words = panelModule._  # the page in NVDA's language
 	dialog = gui.settingsDialogs.NVDASettingsDialog
 	took = timed(gui.mainFrame.popupSettingsDialog, dialog, panelModule.NaturalVoicesPanel)
 	panel = panelModule._livePanel()
@@ -209,7 +274,7 @@ def checkPanelAndUpdate(driver, panelModule):
 
 	checkPage(driver, panel, panelModule)
 	now = onMain(row, AMY)
-	check("a current voice", "downloaded" in now[0] and not now[2], now)
+	check("a current voice", words("downloaded") in now[0] and not now[2], now)
 	with open(os.path.join(CONFIG, "server.txt")) as f:
 		server = f.read()
 	index = os.path.join(store.voice_dir(AMY), "files.json")
@@ -225,7 +290,7 @@ def checkPanelAndUpdate(driver, panelModule):
 	store.files_of = lambda key: catalogFiles(key) if key != AMY else [
 		(server + files["model.onnx"], files["model.onnx"], 0, "voice.onnx"), (server + config, config, 0, "voice.onnx.json")]
 	now = onMain(row, AMY)
-	check("a voice with a newer version", "update available" in now[0] and now[1:] == ("Up&date", True), now)
+	check("a voice with a newer version", words("update available") in now[0] and now[1:] == (words("Up&date"), True), now)
 	old = engine.voices.get(AMY)
 	onMain(driver.setUpdateVoices, True)
 	for _ in range(100):
@@ -266,6 +331,49 @@ def checkSettings(driver):
 	check("the settings ring", True)
 
 
+def checkFailureIsSaid(driver):
+	"""NVDA says once that a voice does not work, and why."""
+	said, message = [], ui.message
+	ui.message = lambda text, *a, **k: said.append(text)
+	log.error = lambda *a, **k: None  # runInNvda.py counts errors in the log
+	try:
+		for _ in range(2):
+			driver._noteFailure(ITALIAN, OSError("no such file"))
+		time.sleep(0.5)
+	finally:
+		ui.message = message
+		del log.error
+		driver._failed.pop(ITALIAN, None)
+	check("a voice that fails is said once", len(said) == 1 and "no such file" in said[0], said)
+
+
+def checkPageWithoutDriver(panelModule):
+	"""Under another synthesizer the page says what to do, and fills in once ours is chosen."""
+	dialog = gui.settingsDialogs.NVDASettingsDialog
+	onMain(synthDriverHandler.setSynth, "espeak")
+	onMain(gui.mainFrame.popupSettingsDialog, dialog, panelModule.NaturalVoicesPanel)
+	window = next(w for w in wx.GetTopLevelWindows() if isinstance(w, dialog))
+	panel = window.currentCategory
+	reach = [w for w in children(panel) if w.AcceptsFocus()]
+	check("the page under another synthesizer", len(reach) == 1
+		and ("NVDA+Control+S" if NATURAL else "2026.1") in reach[0].GetValue(), onMain(heard, reach[0]))
+	onMain(synthDriverHandler.setSynth, "espeakAdvanced")
+	if not NATURAL:
+		onMain(window.onOk, wx.CommandEvent())
+		return
+	onMain(panel.onPanelDeactivated)
+	onMain(panel.onPanelActivated)
+	check("the page fills in once the synthesizer is ours", panelModule._livePanel() is panel and panel.voices.GetCount())
+	onMain(synthDriverHandler.setSynth, "espeak")
+	onMain(panel.onPanelDeactivated)
+	onMain(panel.onPanelActivated)
+	check("and empties when it is not", panelModule._livePanel() is None and len(
+		[w for w in children(panel) if w.AcceptsFocus()]) == 1)
+	onMain(window.onOk, wx.CommandEvent())
+	time.sleep(0.3)
+	check("and closes", not [w for w in wx.GetTopLevelWindows() if isinstance(w, dialog)])
+
+
 def checkSwitches(panelModule):
 	for i in range(3):
 		onMain(synthDriverHandler.setSynth, "espeak")
@@ -274,7 +382,7 @@ def checkSwitches(panelModule):
 		took = timed(synthDriverHandler.setSynth, "espeakAdvanced")
 		synthDriverHandler.getSynth().volume = 100
 		again = say("Good morning to you")
-		check(f"switching synthesizers {i + 1}", builtIn["done"] and again["done"] and not listed, (f"start {took} ms", again))
+		check(f"switching synthesizers {i + 1}", builtIn["done"] and again["done"] and listed, (f"start {took} ms", again))
 	import synthDrivers._espeak as builtInEngine
 	check("NVDA's own eSpeak is untouched",
 		builtInEngine._speak.__module__ == "synthDrivers._espeak" and builtInEngine.espeakDLL is None)
@@ -285,16 +393,29 @@ def run():
 		time.sleep(4)  # NVDA's start, and the voices load
 		driver = synthDriverHandler.getSynth()
 		check("the synthesizer", driver.name == "espeakAdvanced", driver.name)
-		check("voices loaded at start", {AMY, ITALIAN} <= set(driver._natural.voices), list(driver._natural.voices))
 		driver.volume = 100
-		spoken, speak = [], driver._natural.speak
-		driver._natural.speak = lambda key, text, *a, **k: spoken.append(key) or speak(key, text, *a, **k)
+		if not driver.voice.startswith("en"):  # NVDA in another language starts with its voice
+			onMain(setattr, driver, "voice", "en-gb" if "en-gb" in driver.availableVoices else "en")
+		spoken = []
 		panelModule = sys.modules[type(driver).__module__ + ".naturalPanel"]
+		if NATURAL and FIRST_USE:
+			checkFirstUse(driver, panelModule)
+			check("finished", True)
+			wx.CallAfter(core.triggerNVDAExit)
+			return
+		if NATURAL:
+			check("voices loaded at start", {AMY, ITALIAN} <= set(driver._natural.voices), list(driver._natural.voices))
+			speak = driver._natural.speak
+			driver._natural.speak = lambda key, text, *a, **k: spoken.append(key) or speak(key, text, *a, **k)
 		checkSpeech(driver, spoken)
 		checkStops()
 		checkSettings(driver)
-		checkPanelAndUpdate(driver, panelModule)
+		if NATURAL:
+			checkPanelAndUpdate(driver, panelModule)
+			checkFailureIsSaid(driver)
+		checkEveryLanguage(driver)
 		checkSwitches(panelModule)
+		checkPageWithoutDriver(panelModule)
 		check("finished", True)
 	except Exception:
 		check("the test itself", False, traceback.format_exc())

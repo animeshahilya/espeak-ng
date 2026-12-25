@@ -59,6 +59,19 @@ class LoadingTests(unittest.TestCase):
 		self.engine._open_voice = open_voice
 		self.engine._speak = lambda voice, text, *a, **k: self.spoken.append((voice, text))
 
+	def test_the_cpp_library_windows_may_lack_comes_with_the_addon(self):
+		loaded = []
+
+		def bare_windows(path):
+			if path == "msvcp140_1.dll":
+				raise OSError("not found")
+			loaded.append(path)
+
+		with mock.patch.object(natural.ctypes, "WinDLL", bare_windows):
+			natural._load_cpp_library()
+		self.assertEqual(4, len(loaded))
+		self.assertTrue(os.path.isabs(loaded[3]) and loaded[3].endswith("msvcp140_1.dll"))
+
 	def start_slow(self):
 		load = self.engine.load("slow")
 		while self.engine._loading is None:

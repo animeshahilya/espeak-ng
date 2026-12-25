@@ -5,8 +5,8 @@
 
 """NVDA settings -> Natural voices (eSpeak NG Advanced): switch natural voices
 on, and per language download a voice, listen to it and choose it (or eSpeak NG).
-Listed while eSpeak NG Advanced is the synthesizer; NVDA's built-in eSpeak NG
-is not affected.
+Always listed (globalPlugins/espeakAdvanced.py); while another synthesizer speaks
+it says how to get here. NVDA's built-in eSpeak NG is not affected.
 
 Downloads run apart from the panel: closing NVDA's settings does not stop one,
 and NVDA says when it has finished.
@@ -27,7 +27,8 @@ from gui.settingsDialogs import NVDASettingsDialog, SettingsPanel
 from gui.nvdaControls import CustomCheckListBox
 from logHandler import log
 
-from .naturalStore import ENGINES
+from . import NATURAL
+from .naturalStore import ENGINES, is_for_long_reading
 
 addonHandler.initTranslation()
 
@@ -46,11 +47,19 @@ class _Download:
 		self.percent = 0
 
 
+def addPage():
+	if NaturalVoicesPanel not in NVDASettingsDialog.categoryClasses:
+		NVDASettingsDialog.categoryClasses.append(NaturalVoicesPanel)
+
+
+def removePage():
+	if NaturalVoicesPanel in NVDASettingsDialog.categoryClasses:
+		NVDASettingsDialog.categoryClasses.remove(NaturalVoicesPanel)
+
+
 def register(driver):
 	global _driver
 	_driver = driver
-	if NaturalVoicesPanel not in NVDASettingsDialog.categoryClasses:
-		NVDASettingsDialog.categoryClasses.append(NaturalVoicesPanel)
 
 
 def unregister():
@@ -64,8 +73,6 @@ def unregister():
 		panel._listenGen += 1
 		panel._importing = False
 	_stopRecording()
-	if NaturalVoicesPanel in NVDASettingsDialog.categoryClasses:
-		NVDASettingsDialog.categoryClasses.remove(NaturalVoicesPanel)
 
 
 # Words of voice names not simply capitalized; the app's list (PiperVoiceConfig.NAME_WORDS).
@@ -337,8 +344,9 @@ class _EnginesDialog(wx.Dialog):
 			# Translators: help in the voice engines dialog. The names are voice engines.
 			"Voices of an engine you turn off leave the voice list. Voices you already have keep "
 			"speaking. Piper has the most languages. tiny-voca and Paradee are quick and clear. "
-			"Kitten and Pocket sound more expressive but start slower. SYSPIN and Rasa are for "
-			"Indian languages.",
+			"Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, "
+			"such as books: natural, but a big download and slower to start. SYSPIN and Rasa are "
+			"for Indian languages.",
 		)))
 		text.Wrap(self.FromDIP(480))
 		self.engines = helper.addLabeledControl(
@@ -364,13 +372,25 @@ def _setItems(control, labels):
 
 
 class NaturalVoicesPanel(SettingsPanel):
-	# Translators: a category in NVDA's settings, shown while eSpeak NG Advanced speaks.
+	# Translators: a category in NVDA's settings.
 	title = _("Natural voices ({product})").format(product=_PRODUCT)
 
 	def makeSettings(self, settingsSizer):
 		global _panel
-		_panel = self
 		helper = guiHelper.BoxSizerHelper(self, sizer=settingsSizer)
+		_panel = None
+		self._needsSynth = _driver is None
+		if self._needsSynth:
+			# A text field, not a label: Tab reaches it. One line, as NVDA reads a line.
+			helper.addItem(wx.TextCtrl(self, value=_(
+				# Translators: all there is on the natural voices page while another synthesizer speaks.
+				"First press NVDA+Control+S and choose {product}, then open this page again.",
+			).format(product=_PRODUCT) if NATURAL else _(
+				# Translators: all there is on the natural voices page in a 32-bit NVDA.
+				"Natural voices need the 64-bit NVDA, version 2026.1 or newer.",
+			), size=self.scaleSize((540, -1)), style=wx.TE_READONLY))
+			return
+		_panel = self
 		store = _driver._store
 		self.languages = sorted(store.language_codes(), key=_languageName)
 		self.helpText = helper.addItem(wx.StaticText(self, label=_(
@@ -404,6 +424,13 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
 		self._refresh()
 		_showProgress()
+
+	def onPanelActivated(self):
+		if self._needsSynth != (_driver is None):  # another synthesizer since, chosen on the Speech page
+			self.settingsSizer.Clear(delete_windows=True)
+			self.makeSettings(self.settingsSizer)
+			self._sendLayoutUpdatedEvent()
+		super().onPanelActivated()
 
 	def _makeVoices(self, helper):
 		"""Which voice reads a language, and everything about the selected voice."""
@@ -539,6 +566,9 @@ class NaturalVoicesPanel(SettingsPanel):
 			if key == rec:
 				# Translators: the voice that reads a language best, in the natural voices panel.
 				notes.append(_("recommended"))
+			if is_for_long_reading(key):
+				# Translators: a voice that suits books, in the natural voices panel.
+				notes.append(_("good for long reading"))
 			if key == chosen:
 				# Translators: the voice chosen for a language, in the natural voices panel.
 				notes.append(_("in use"))

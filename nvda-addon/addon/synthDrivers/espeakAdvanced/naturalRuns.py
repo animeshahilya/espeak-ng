@@ -33,7 +33,7 @@ LANGUAGE_SCRIPT = {
 	"ml": "Mlym", "si": "Sinh", "th": "Thai", "my": "Mymr", "shn": "Mymr", "ur": "Arab", "ar": "Arab",
 	"fa": "Arab", "ps": "Arab", "sd": "Arab", "ckb": "Arab", "ug": "Arab", "he": "Hebr", "ru": "Cyrl",
 	"uk": "Cyrl", "be": "Cyrl", "bg": "Cyrl", "mk": "Cyrl", "sr": "Cyrl", "kk": "Cyrl", "ky": "Cyrl",
-	"mn": "Cyrl", "tt": "Cyrl", "ba": "Cyrl", "cv": "Cyrl", "ab": "Cyrl", "el": "Grek", "hy": "Armn",
+	"mn": "Cyrl", "tt": "Cyrl", "ba": "Cyrl", "cv": "Cyrl", "tg": "Cyrl", "ab": "Cyrl", "el": "Grek", "hy": "Armn",
 	"ka": "Geor", "am": "Ethi", "ti": "Ethi", "ko": "Hang", "zh": "Hani", "yue": "Hani", "hak": "Hani",
 	"ja": "Jpan",
 }
@@ -156,15 +156,15 @@ def _writes(language, text):
 	return not any(ch in never for ch in text.lower())
 
 
-def _by_letters(script, text):
-	"""(language, how many of its letters, only shared letters) or (None, 0, False)."""
+def _by_letters(script, own, text):
+	"""(language, how many of its letters, only shared letters) or (None, 0, False); own wins a tie."""
 	low = text.lower()
 	for weak in (False, True):
 		best, most = None, 0
 		for shared, language, letters in LETTERS[script]:
 			if shared == weak:
 				n = sum(ch in letters for ch in low)
-				if n > most and _writes(language, text):
+				if n and (n > most or n == most and language == own) and _writes(language, text):
 					best, most = language, n
 		if best:
 			return best, most, weak
@@ -183,7 +183,7 @@ def _by_words(script, language, text):
 
 def _by_sentence(script, language, text):
 	"""(the sentence's language, whether the sentence itself says so) (LanguageRuns.bySentence)."""
-	found, count, weak = _by_letters(script, text)
+	found, count, weak = _by_letters(script, language, text)
 	if found == language:
 		return language, True
 	if found is None or weak:

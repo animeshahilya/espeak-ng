@@ -54,6 +54,15 @@ def run_in_vs(vcvarsall, arch, commands):
 	subprocess.run(["cmd", "/d", "/c", batch], check=True)
 
 
+def copy_cpp_library(vcvarsall):
+	"""msvcp140_1.dll, which ONNX Runtime needs and NVDA does not ship (natural._load_cpp_library)."""
+	redist = os.path.join(os.path.dirname(vcvarsall), "..", "..", "Redist", "MSVC")
+	found = glob.glob(os.path.join(redist, "*", "x64", "Microsoft.VC*.CRT", "msvcp140_1.dll"))
+	if not found:
+		sys.exit("msvcp140_1.dll was not found: install the Visual C++ redistributables with Visual Studio.")
+	shutil.copy2(max(found), os.path.join(PACKAGE, "x64"))
+
+
 def build_data(vcvarsall):
 	out = os.path.join(BUILD, "data")
 	run_in_vs(vcvarsall, "x64", [
@@ -357,6 +366,7 @@ def main():
 		shutil.copy2(dll, tmp_dll)
 		os.replace(tmp_dll, dest_dll)
 		print(f"{folder}: {dll}")
+	copy_cpp_library(vcvarsall)
 	print(f"Data: {target}")
 
 

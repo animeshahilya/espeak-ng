@@ -23,16 +23,18 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.3.1",
+	addon_version="1.4.0",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""NVDA's Speech settings open again while eSpeak NG Advanced is on. In versions 1.2.0 and 1.3.0 the page failed, and NVDA's settings could then not be opened or saved.
-Natural voices you already have now really update by themselves. You can turn this off in the natural voices settings.
-The natural voices settings are in three groups and easier to follow, and deleting a voice asks first.
-NVDA no longer freezes when you use the natural voices settings during a download, and a download that fails no longer deletes the voice you had.
-Speech no longer waits while another voice loads.
-Natural voices no longer cut off, garble or click in some sentences.
-Read Hinglish and Pause before phrases now also work in 32-bit NVDA."""),
+	addon_changelog=_("""Natural voices now also work on computers where a Windows file they need was missing. Before, eSpeak kept reading and nothing said why.
+When a natural voice does not work, NVDA now says so, with the reason.
+The Natural voices page is always in NVDA's settings. While another synthesizer is in use, it says how to switch.
+Six new Kokoro voices for long reading, such as books, in American and British English.
+New language: Tajik.
+Numbers in every script's digits are read, and many languages say numbers better.
+New settings, off by default: Read Japanese kanji, and in Mixed-language options, Spanish, French, German, Italian and Portuguese phrases inside other text.
+With text that mixes languages, the voice no longer jumps to another language and back.
+Pocket TTS, Paradee and Japanese voices can be imported, and imported British English voices that stayed silent now speak."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support
@@ -63,7 +65,7 @@ Read Hinglish and Pause before phrases now also work in 32-bit NVDA."""),
 # pythonSources = ["addon/globalPlugins/*.py"]
 # For more information on SCons Glob expressions please take a look at:
 # https://scons.org/doc/production/HTML/scons-user/apd.html
-pythonSources: list[str] = ["addon/synthDrivers/espeakAdvanced/*.py"]
+pythonSources: list[str] = ["addon/synthDrivers/espeakAdvanced/*.py", "addon/globalPlugins/*.py"]
 
 # Files that contain strings for translation. Usually your python sources
 i18nSources: list[str] = pythonSources + ["buildVars.py"]

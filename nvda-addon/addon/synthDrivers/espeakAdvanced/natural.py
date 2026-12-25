@@ -63,6 +63,18 @@ class NotLoaded(Exception):
 	"""A voice is still loading; what it should say cannot wait for it."""
 
 
+def _load_cpp_library():
+	"""Load the Visual C++ files ONNX Runtime is linked to. NVDA ships all but msvcp140_1.dll, which
+	Windows has only once some program installed it: the add-on's copy then. Loaded, they are found by name."""
+	for name in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140_1.dll"):
+		for path in (name, os.path.join(os.path.dirname(os.path.abspath(__file__)), "x64", name)):
+			try:
+				ctypes.WinDLL(path)
+				break
+			except OSError:
+				pass  # nv_ort_load says what is missing
+
+
 def _bind(dll):
 	sig = {
 		"nv_ort_load": (c_int, [c_wchar_p, c_char_p, c_int]),
@@ -275,6 +287,8 @@ class Config:
 		self.sample_rate = audio.get("sample_rate", 22050)
 		self.hop_length = audio.get("hop_length", 256)
 		self.espeak_voice = (c.get("espeak") or {}).get("voice")
+		if self.espeak_voice == "en-gb":
+			self.espeak_voice = "en"  # British English's name in eSpeak, which refuses "en-gb": no speech
 		self.family = (c.get("language") or {}).get("family", "")
 		inf = c.get("inference") or {}
 		self.noise_scale = inf.get("noise_scale", 0.667)
@@ -1143,6 +1157,8 @@ def slow_above_normal(speed):
 
 
 class KittenVoice(Voice):
+	"""Kitten, and Kokoro exported to the same inputs."""
+
 	max_model_speed = 1.25
 	DIM = 256
 	styles = None
@@ -1162,7 +1178,7 @@ class KittenVoice(Voice):
 		tie = ord("^") if self.config.replace else 0
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400, tie=tie)
 
-	def ids(self, ipa, end=True):
+	def ids(self, ipa):
 		c = self.config
 		space, comma = c.ids.get(" "), c.ids.get(",")
 		s = ipa.strip()
@@ -1185,7 +1201,8 @@ class KittenVoice(Voice):
 			out += [p[0] for p in parts]
 		if len(out) > 1 and space and out[-1] == space[0]:
 			out.pop()
-		return out + ([10, 0] if end else [0])
+		# Kitten closes with its "$" (10), Kokoro and Paradee ("$" is 0) with the blank alone.
+		return out + ([10, 0] if (c.ids.get("$") or [10])[0] else [0])
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
@@ -1214,9 +1231,6 @@ class ParadeeVoice(KittenVoice):
 		if self.config.tones:
 			text = tiny_tonal_text(text)
 		return phoneme_chunks(self.nv, self.config.espeak_voice, text, cap=400)
-
-	def ids(self, ipa):
-		return super().ids(ipa, end=False)
 
 	def render(self, chunk, model_speed):
 		ids = self.ids(chunk)
@@ -1982,6 +1996,7 @@ class Engine:
 	def load_runtime(self):
 		if self.runtime_loaded:
 			return
+		_load_cpp_library()
 		err = ctypes.create_string_buffer(_ERR)
 		if self.nv.nv_ort_load(self.store.runtime, err, _ERR) == 0:
 			self.runtime_loaded = True

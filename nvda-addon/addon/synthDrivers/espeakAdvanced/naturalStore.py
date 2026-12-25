@@ -355,8 +355,8 @@ def _abandoned(path):
 
 # The kinds of natural voice, as the app's PiperCatalog.ENGINES.
 ENGINES = {
-	"piper": "Piper", "tiny_voca": "tiny-voca", "kitten": "Kitten", "paradee": "Paradee",
-	"pocket": "Pocket", "letters": "SYSPIN and Rasa",
+	"piper": "Piper", "tiny_voca": "tiny-voca", "kitten": "Kitten", "kokoro": "Kokoro",
+	"paradee": "Paradee", "pocket": "Pocket", "letters": "SYSPIN and Rasa",
 }
 
 
@@ -365,11 +365,16 @@ def engine(key, entry):
 	name = key.partition("-")[2]
 	for prefix, kind in (
 		("tiny_", "tiny_voca"), ("emma", "tiny_voca"), ("kitten_", "kitten"),
-		("paradee_", "paradee"), ("pocket_", "pocket"),
+		("kokoro_", "kokoro"), ("paradee_", "paradee"), ("pocket_", "pocket"),
 	):
 		if name.startswith(prefix):
 			return kind
 	return "letters" if any("/vits-" in path for path in entry.get("files", ())) else "piper"
+
+
+def is_for_long_reading(key):
+	"""Kokoro: sounds best over a whole book, but starts later (PiperCatalog.isForLongReading)."""
+	return "-kokoro_" in key
 
 
 class Store:

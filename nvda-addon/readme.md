@@ -5,7 +5,7 @@ This add-on adds **eSpeak NG Advanced** to NVDA's list of synthesizers. It is th
 It works like NVDA's built-in eSpeak NG: the same voices, variants, rate boost, settings ring and language switching. What differs is the pronunciation:
 
 * Fixes for Indian languages: Hindi, Marathi, Urdu, Indian English (en-in) and others.
-* Newer eSpeak NG fixes, and added languages such as Swiss German and Sardinian.
+* Newer eSpeak NG fixes, and added languages such as Swiss German, Sardinian and Tajik.
 * Stylized letters (𝐇𝐞𝐥𝐥𝐨, Ｈｅｌｌｏ) are read as words instead of being spelled out.
 
 NVDA's built-in eSpeak NG stays available, so you can switch between the two at any time. The add-on's settings are in English and Hindi.
@@ -25,15 +25,17 @@ Its settings are kept apart from the built-in eSpeak NG's, so changing one does 
 
 Beside NVDA's own eSpeak settings there are these, all off or neutral until you change them: **Pause length**, **Smoother sound** (a softer, less buzzy voice), **Sound enhancement**, **Pause before phrases** and **Read Hinglish** (Hindi typed in English letters). They have the same names as in the Android app.
 
+**Read Japanese kanji** (64-bit NVDA) lets the Japanese voice read words written in kanji instead of saying "Chinese letter". It is off by default, and turning it on downloads a dictionary (14 MB) once.
+
 ## Better pronunciation
 
 Voice settings has a **Better pronunciation** checkbox, off by default. When it is on, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Haitian Creole, French, Turkish, Oromo and Russian use newer word fixes from eSpeak NG contributors. When it is off, every voice reads exactly as NVDA's built-in eSpeak NG.
 
 ## Natural voices (64-bit NVDA)
 
-eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 231 voices in 67 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
+eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 237 voices in 67 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
 
-1. Choose eSpeak NG Advanced as your synthesizer, open NVDA settings and go to **Natural voices (eSpeak NG Advanced)**.
+1. Choose eSpeak NG Advanced as your synthesizer, open NVDA settings and go to **Natural voices (eSpeak NG Advanced)**. The page is always in the list; while another synthesizer is in use, it tells you how to switch.
 2. Pick a language and a voice. The first voice listed reads that language best, and each voice shows its download size. Press **Listen** to hear it first.
 3. Press **Download**. The first download also fetches the speech runtime (about 7 MB). You can close the settings while it downloads; NVDA tells you when the voice is ready.
 
@@ -65,7 +67,15 @@ Short phrases a voice has said once, such as "button" or a menu name, are spoken
 
 Voices run on your computer; the internet is used only to download and update them and to play their samples. When a new version of the add-on has a better copy of a voice you downloaded, it downloads by itself, and the old copy speaks until the new one is ready. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
 
-Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. While a voice loads, or if it cannot load, eSpeak NG Advanced reads instead.
+The Kokoro voices, in American and British English, are made for long reading, such as books, and say so in the list. They share one download of about 100 MB.
+
+Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. While a voice loads, or if it cannot load, eSpeak NG Advanced reads instead. If a voice does not work, NVDA says so with the reason.
+
+### If a natural voice does not speak
+
+* Check that NVDA is the 64-bit version, 2026.1 or newer: open the NVDA menu, then **Help**, then **About**.
+* Check that **Read chosen languages with natural voices** is on, and that the voice is chosen for the language of your text.
+* Listen for the reason NVDA gives, then [open an issue](https://github.com/animeshahilya/espeak-ng/issues/new/choose) with it, your NVDA version, and the log (NVDA menu, **Tools**, **View log**). The log can hold text NVDA read, so look through it before you share it.
 
 ## Requirements
 
