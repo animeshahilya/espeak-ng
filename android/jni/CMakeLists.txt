@@ -79,7 +79,7 @@ target_compile_options(bz2dec PRIVATE -O2 -ffunction-sections -fdata-sections)
 
 # Barq (vendored, src/barq): Arabic vowel marks for natural voices, so not in
 # the 32-bit Lite build, which has none. Optimized in every build, like zstd.
-if(NOT ANDROID_ABI STREQUAL "armeabi-v7a")
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
   enable_language(CXX)
   set(BARQ_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/barq")
   add_library(barq OBJECT "${BARQ_DIR}/barq.cpp" "${BARQ_DIR}/diacritizer.cpp")
@@ -95,6 +95,7 @@ add_library(ttsespeak SHARED
         jni/piperPhonemizer.c
         jni/japanese.c
         jni/bzip2Stream.c
+        jni/crashNote.c
         $<TARGET_OBJECTS:zstddec>
         $<TARGET_OBJECTS:bz2dec>
         ${BARQ_OBJECTS}

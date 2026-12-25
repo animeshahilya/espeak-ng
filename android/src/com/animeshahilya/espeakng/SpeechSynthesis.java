@@ -100,6 +100,7 @@ public class SpeechSynthesis {
 
     static {
         System.loadLibrary("ttsespeak");
+        com.animeshahilya.espeakng.util.ProblemReporter.watchNative(); // before the engine can crash
 
         nativeClassInit();
     }
@@ -700,6 +701,9 @@ public class SpeechSynthesis {
     }
 
     private static native boolean nativeClassInit();
+
+    /** Writes the next native crash to a file (jni/crashNote.c); for ProblemReporter only. */
+    public static native boolean nativeNoteCrashes(String path);
 
     /** An asset the build stored zstd-compressed (see BundledData), unpacked; null if missing. */
     public static byte[] unpackAsset(android.content.res.AssetManager assets, String path) {

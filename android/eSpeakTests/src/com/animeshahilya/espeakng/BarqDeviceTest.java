@@ -45,6 +45,7 @@ public class BarqDeviceTest {
 
     @Test
     public void aDamagedModelReadsUnvowelled() {
+        assumeTrue("32-bit build", android.os.Process.is64Bit());
         assertEquals(0, SpeechSynthesis.openBarq("/system/etc/hosts"));
         assertEquals(0, SpeechSynthesis.openBarq("/no/such/file"));
     }

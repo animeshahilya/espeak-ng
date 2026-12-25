@@ -194,14 +194,16 @@ public final class SettingsDialogs {
         // characters: TalkBack reads them out.
         TextView tvFeatures = aboutView.findViewById(R.id.about_features);
         if (tvFeatures != null) {
-            final CharSequence[] lines = {
+            final java.util.List<CharSequence> lines = new java.util.ArrayList<>(java.util.Arrays.asList(
                     context.getText(R.string.about_feature_offline),
                     context.getText(R.string.about_feature_languages),
                     context.getText(R.string.about_feature_natural),
                     context.getText(R.string.about_feature_indian),
                     context.getText(R.string.about_feature_dict),
-                    context.getText(R.string.about_feature_locks),
-            };
+                    context.getText(R.string.about_feature_locks)));
+            if (!BuildConfig.NATURAL_VOICES) {
+                lines.remove(context.getText(R.string.about_feature_natural));
+            }
             tvFeatures.setText(android.text.TextUtils.join("\n\n", lines));
         }
 
@@ -266,9 +268,10 @@ public final class SettingsDialogs {
             if (TtsSettingsActivity.isGone(context)) {
                 return;
             }
+            final String natural = BuildConfig.NATURAL_VOICES ? context.getString(R.string.whats_new_natural) : "";
             final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                     .setTitle(R.string.whats_new_title)
-                    .setMessage(R.string.whats_new_body)
+                    .setMessage(context.getString(R.string.whats_new_body) + (natural.isEmpty() ? "" : "\n" + natural))
                     .setPositiveButton(android.R.string.ok, null)
                     .create();
             dialog.setOnDismissListener(d ->

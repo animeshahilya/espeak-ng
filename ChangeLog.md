@@ -7,6 +7,14 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased
+
+*  **32-bit phones (beta)**:
+   *  A separate app for older phones that can't install the normal one. It has every eSpeak language and setting, but no natural voices.
+   *  It finds its own updates, apart from the normal app.
+*  **Problem reports**:
+   *  On Android 8 to 11, more kinds of crash are now reported. As before, never what was read, and you can turn reports off in Backup and about.
+
 ### 2.20 (Android and NVDA add-on)
 
 *  **Languages**:

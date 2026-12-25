@@ -34,7 +34,7 @@ def path(locale):
 
 
 def skipped(name):
-    return name in ("whats_new_title", "whats_new_body")
+    return name in ("whats_new_title", "whats_new_body", "whats_new_natural")
 
 
 def neutral(text):

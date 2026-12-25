@@ -57,6 +57,7 @@
   <string name="variant_fast">سريع</string>
   <string name="import_voice_title">استيراد صوت أو قاموس eSpeak</string>
   <string name="import_voice_description">ملف نوع صوت (كالذي يتشاركه مستخدمو NVDA)، أو قاموس (_dict)، أو أرشيف أصوات (.zip). تعمل هنا أيضًا ملفات الأصوات الطبيعية.</string>
+  <string name="import_voice_description_lite">ملف نوع صوت (كالذي يتشاركه مستخدمو NVDA)، أو قاموس (_dict)، أو أرشيف أصوات (.zip).</string>
   <string name="setting_emoji_processing">الرموز التعبيرية</string>
   <string name="emoji_announce">نطق الرموز التعبيرية</string>
   <string name="emoji_no_skin_tone">نطقها دون ألوان البشرة</string>

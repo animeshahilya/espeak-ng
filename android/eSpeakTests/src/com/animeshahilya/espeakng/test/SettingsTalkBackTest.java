@@ -146,7 +146,12 @@ public class SettingsTalkBackTest {
     }
 
     private void click(AccessibilityNodeInfo node) {
-        assertTrue(actionable(node).performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        final AccessibilityNodeInfo target = actionable(node);
+        if (!target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            android.util.Log.w("SettingsTalkBackTest", "retry " + target + " refresh " + target.refresh());
+            SystemClock.sleep(300);
+            assertTrue(target.toString(), target.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        }
         mInstrumentation.waitForIdleSync();
     }
 

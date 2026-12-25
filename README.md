@@ -25,6 +25,7 @@ It speaks the way eSpeak NG speaks in NVDA, so it sounds familiar if you already
 ## Download
 
 - **Latest release:** [GitHub Releases](https://github.com/animeshahilya/espeak-ng/releases/latest). Download `espeak-ng-<version>.apk` and open it to install.
+- **32-bit phones (beta):** if the normal app will not install on an older phone, try [the 32-bit beta](https://github.com/animeshahilya/espeak-ng/releases/tag/v2.20-32bit-beta1). It has everything except natural voices.
 - **Updates:** the app checks for a new version when you open its settings, at most once a day, or when you press **Check for updates** in **Backup and about**. **Update** opens the download in your browser, and Android installs it over the old version with your settings and voices kept.
 - **NVDA on Windows:** the same engine is also an [NVDA add-on](nvda-addon/readme.md). In NVDA, open **Tools**, then **Add-on store**, and search for **eSpeak NG Advanced**. The newest version is also attached to each release as a file ending in `.nvda-addon`.
 - **Test builds:** every change builds an APK, attached to its [CI run](https://github.com/animeshahilya/espeak-ng/actions/workflows/android.yml).

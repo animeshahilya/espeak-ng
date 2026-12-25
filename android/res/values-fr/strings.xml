@@ -54,6 +54,7 @@
   <string name="variant_fast">Rapide</string>
   <string name="import_voice_title">Importer une voix ou un dictionnaire eSpeak</string>
   <string name="import_voice_description">Un fichier de variante de voix (comme en partagent les utilisateurs de NVDA), un dictionnaire (_dict) ou une archive de voix (.zip). Les fichiers de voix naturelles fonctionnent aussi.</string>
+  <string name="import_voice_description_lite">Un fichier de variante de voix (comme en partagent les utilisateurs de NVDA), un dictionnaire (_dict) ou une archive de voix (.zip).</string>
   <string name="setting_emoji_processing">Émojis</string>
   <string name="emoji_announce">Annoncer les émojis</string>
   <string name="emoji_no_skin_tone">Annoncer, sans les couleurs de peau</string>

@@ -23,6 +23,7 @@ import androidx.annotation.RequiresApi;
 
 import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.EspeakApp;
+import com.animeshahilya.espeakng.SpeechSynthesis;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
 import org.json.JSONArray;
@@ -64,6 +65,8 @@ public final class ProblemReporter {
     private static final String TAG = "ProblemReporter";
     private static final String APP = "com.animeshahilya.espeakng.";
     private static final String QUEUE_FILE = "problem_reports.json";
+    /** Android 8 to 11: where jni/crashNote.c writes a native crash. */
+    private static final String NATIVE_NOTE = "native_crash.txt";
     /** When the exits already looked at ended (device-local; not backed up). */
     public static final String PREF_EXITS_SEEN = "problem_exits_seen";
     static final int MAX_QUEUE = 20;
@@ -72,6 +75,7 @@ public final class ProblemReporter {
     static final int MAX_SEND_BYTES = 40_000;
     private static final long QUIET_MS = 60_000;
     private static final long AFTER_START_MS = 20_000;
+    private static final long CRASH_LOOP_SEND_MS = 3_000;
 
     private static final Object LOCK = new Object();
     /** Problems waiting, by kind|area|title; null until read. */
@@ -127,6 +131,52 @@ public final class ProblemReporter {
         }), AFTER_START_MS);
     }
 
+    /**
+     * Right after the native library loads, before anything of it runs. Android 12
+     * and newer describe a native crash themselves ({@link #readExits}); before
+     * that the library leaves a note, read here at the next start.
+     */
+    public static void watchNative() {
+        if (!isOn()) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            final File note = new File(EspeakApp.getStorageContext().getFilesDir(), NATIVE_NOTE);
+            try {
+                if (note.length() > 0) {
+                    final NativeCrash crash = NativeCrash.ofNote(FileUtils.readText(note));
+                    add("native", crash.area(), crash.title(), crash.trace());
+                    save(); // the note is emptied next
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Native crash note not readable", e);
+            }
+            SpeechSynthesis.nativeNoteCrashes(note.getPath());
+        }
+        if (isCrashLoop()) {
+            // It may crash again before the usual time to send: send first. Speech waits, but it has none now.
+            final Thread sender = new Thread(() -> send(EspeakApp.getStorageContext()), "ProblemReporter");
+            sender.start();
+            try {
+                sender.join(CRASH_LOOP_SEND_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    /** The same crash twice with nothing sent between: the app does not live long enough to send. */
+    private static boolean isCrashLoop() {
+        synchronized (LOCK) {
+            for (JSONObject p : queue().values()) {
+                if (p.optInt("count") > 1 && ("crash".equals(p.optString("kind")) || "native".equals(p.optString("kind")))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     /** A failure the user could hear or see. Cheap, so speech may call it; network trouble is not one. */
     public static void error(Throwable error) {
         if (!isOn() || isExpected(error)) {
@@ -157,6 +207,8 @@ public final class ProblemReporter {
             sQueue = new LinkedHashMap<>();
             //noinspection ResultOfMethodCallIgnored
             file().delete();
+            //noinspection ResultOfMethodCallIgnored
+            new File(EspeakApp.getStorageContext().getFilesDir(), NATIVE_NOTE).delete();
         }
     }
 
@@ -261,15 +313,15 @@ public final class ProblemReporter {
                 continue; // at the first look, what is there is not news
             }
             final int reason = exit.getReason();
-            if (reason != ApplicationExitInfo.REASON_ANR && reason != ApplicationExitInfo.REASON_CRASH_NATIVE) {
+            if (reason != ApplicationExitInfo.REASON_ANR && (reason != ApplicationExitInfo.REASON_CRASH_NATIVE
+                    || Build.VERSION.SDK_INT < Build.VERSION_CODES.S)) { // Android 11 only counts them: watchNative
                 continue;
             }
             try (InputStream in = exit.getTraceInputStream()) {
                 if (reason == ApplicationExitInfo.REASON_ANR) {
                     addFreeze(in == null ? new ArrayList<>() : mainThread(in));
                 } else {
-                    final NativeCrash crash = in == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                            ? new NativeCrash() : NativeCrash.read(readUpTo(in, 8 * 1024 * 1024));
+                    final NativeCrash crash = in == null ? new NativeCrash() : NativeCrash.read(readUpTo(in, 8 * 1024 * 1024));
                     add("native", crash.area(), crash.title(), crash.trace());
                 }
             } catch (IOException | RuntimeException e) {
@@ -330,6 +382,22 @@ public final class ProblemReporter {
     static final class NativeCrash {
         String signal = "";
         final List<String[]> frames = new ArrayList<>(); // {library, function or address}
+
+        /** A line of jni/crashNote.c: "SIGSEGV 1a2b 0 3c4d", where 0 is outside our library. */
+        static NativeCrash ofNote(String note) {
+            final NativeCrash out = new NativeCrash();
+            final String[] parts = note.trim().split(" ");
+            if (!parts[0].matches("SIG[A-Z]+")) {
+                return out;
+            }
+            out.signal = parts[0];
+            for (int i = 1; i < parts.length; i++) {
+                if (parts[i].matches("[0-9a-f]{1,16}") && (i == 1 || !parts[i].equals("0"))) {
+                    out.frames.add(new String[] {parts[i].equals("0") ? "system" : "libttsespeak.so", "0x" + parts[i]});
+                }
+            }
+            return out;
+        }
 
         static NativeCrash read(byte[] data) {
             final NativeCrash out = new NativeCrash();

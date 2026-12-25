@@ -36,8 +36,9 @@ if (keystorePropertiesFile.exists()) {
 // voices are left out (BuildConfig.NATURAL_VOICES) and so is its library.
 def lite = project.hasProperty('lite')
 // -Pemulator builds x86_64 for CI's emulator, eSpeak only for the same reason.
+// Both together build the lite app for a 32-bit emulator (x86).
 def emulator = project.hasProperty('emulator')
-def abi = lite ? 'armeabi-v7a' : emulator ? 'x86_64' : 'arm64-v8a'
+def abi = lite ? (emulator ? 'x86' : 'armeabi-v7a') : emulator ? 'x86_64' : 'arm64-v8a'
 def naturalVoices = !lite && !emulator
 
 
@@ -90,6 +91,7 @@ dependencies {
     // APK only compiles against it and never runs it.
     if (lite) {
         compileOnly files('libs/onnxruntime-voices-1.32.0.aar')
+        androidTestImplementation files('libs/onnxruntime-voices-1.32.0.aar')
     } else {
         implementation files('libs/onnxruntime-voices-1.32.0.aar')
     }
@@ -130,6 +132,9 @@ android {
         targetSdk = 37
         versionCode = 45
         versionName = "2.20"
+        if (lite) {
+            versionNameSuffix = "-32bit-beta1" // About, the exported log and problem reports say which app it is
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "boolean", "NATURAL_VOICES", naturalVoices.toString()
         // Where problem reports go (util/ProblemReporter): "problems.url" in local.properties, which is

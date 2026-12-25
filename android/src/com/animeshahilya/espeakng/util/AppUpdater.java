@@ -91,7 +91,8 @@ public final class AppUpdater {
     /**
      * Parses latest.json for one kind of APK ("" standard, "snapdragon",
      * "lite"); null when it names no APK for this kind, or its URL or hash
-     * is unusable.
+     * is unusable. "liteVersionCode", "liteVersionName" and "liteNotes" win
+     * for "lite", so its betas come out apart from the standard APK.
      */
     static Release parse(String json, String kind) throws JSONException {
         final JSONObject o = new JSONObject(json);
@@ -100,8 +101,9 @@ public final class AppUpdater {
         if (!allowedUrl(url) || !sha.matches("[0-9a-fA-F]{64}")) {
             return null;
         }
-        return new Release(o.getInt("versionCode"), o.optString("versionName", ""), url,
-                sha.toLowerCase(Locale.ROOT), o.optString("notes", ""));
+        return new Release(o.optInt(kind + "VersionCode", o.getInt("versionCode")),
+                o.optString(kind + "VersionName", o.optString("versionName", "")), url,
+                sha.toLowerCase(Locale.ROOT), o.optString(kind + "Notes", o.optString("notes", "")));
     }
 
     static boolean allowedUrl(String url) {

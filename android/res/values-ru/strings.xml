@@ -55,6 +55,7 @@
   <string name="variant_fast">Быстрый</string>
   <string name="import_voice_title">Импорт голоса или словаря eSpeak</string>
   <string name="import_voice_description">Файл варианта голоса (такими делятся пользователи NVDA), словарь (_dict) или архив голосов (.zip). Файлы естественных голосов тоже подходят.</string>
+  <string name="import_voice_description_lite">Файл варианта голоса (такими делятся пользователи NVDA), словарь (_dict) или архив голосов (.zip).</string>
   <string name="setting_emoji_processing">Эмодзи</string>
   <string name="emoji_announce">Произносить эмодзи</string>
   <string name="emoji_no_skin_tone">Произносить без оттенков кожи</string>

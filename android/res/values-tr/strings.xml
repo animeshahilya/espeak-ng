@@ -53,6 +53,7 @@
   <string name="variant_fast">Hızlı</string>
   <string name="import_voice_title">eSpeak sesi veya sözlüğü içe aktar</string>
   <string name="import_voice_description">Ses türü dosyası (NVDA kullanıcılarının paylaştığı gibi), sözlük (_dict) veya ses arşivi (.zip). Doğal ses dosyaları da burada kullanılabilir.</string>
+  <string name="import_voice_description_lite">Ses türü dosyası (NVDA kullanıcılarının paylaştığı gibi), sözlük (_dict) veya ses arşivi (.zip).</string>
   <string name="setting_emoji_processing">Emoji</string>
   <string name="emoji_announce">Emojileri söyle</string>
   <string name="emoji_no_skin_tone">Ten rengi olmadan söyle</string>

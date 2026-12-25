@@ -54,6 +54,7 @@
   <string name="variant_fast">तेज़</string>
   <string name="import_voice_title">eSpeak की आवाज़ या शब्दकोश इंपोर्ट करें</string>
   <string name="import_voice_description">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), शब्दकोश (_dict) या आवाज़ का आर्काइव (.zip)। नेचुरल आवाज़ की फ़ाइलें भी यहाँ चलती हैं।</string>
+  <string name="import_voice_description_lite">आवाज़ के प्रकार की फ़ाइल (जैसी NVDA उपयोगकर्ता साझा करते हैं), शब्दकोश (_dict) या आवाज़ का आर्काइव (.zip)।</string>
   <string name="setting_emoji_processing">इमोजी</string>
   <string name="emoji_announce">इमोजी बोलें</string>
   <string name="emoji_no_skin_tone">त्वचा का रंग बताए बिना बोलें</string>
@@ -662,7 +663,9 @@
   <string name="preset_tile_none">अभी कोई प्रीसेट नहीं</string>
   <string name="preset_tile_own">अपनी सेटिंग</string>
   <string name="whats_new_title">2.20 में नया क्या है</string>
-  <string name="whats_new_body">2.20 में नया\n• पूरा ऐप अब स्पेनिश, ब्राज़ीली पुर्तगाली, फ़्रेंच, जर्मन, रूसी, तुर्की और अरबी में भी है।\n• नई भाषा: ताजिक।\n• किताबों जैसे लंबे पाठ के लिए अमेरिकी और ब्रिटिश अंग्रेज़ी की छह Kokoro आवाज़ें।\n• हर लिपि के अंक पढ़े जाते हैं, और कई भाषाएँ संख्याएँ बेहतर बोलती हैं।\n• eSpeak की जापानी आवाज़ कांजी पढ़ सकती है। इसे पढ़ना, उच्चारण में चालू करें।\n• Pocket TTS, Paradee और जापानी आवाज़ें इंपोर्ट करें।\n• कई भाषाओं वाले पाठ में आवाज़ अब बार-बार नहीं बदलती।\n• ऐप क्रैश हो या कोई आवाज़ काम न करे, तो ऐप खुद इसकी रिपोर्ट भेज सकता है, पर यह कभी नहीं कि क्या पढ़ा जा रहा था। इसे बैकअप और परिचय में बंद कर सकते हैं।</string>
+  <string name="whats_new_body">2.20 में नया\n• पूरा ऐप अब स्पेनिश, ब्राज़ीली पुर्तगाली, फ़्रेंच, जर्मन, रूसी, तुर्की और अरबी में भी है।\n• नई भाषा: ताजिक।\n• हर लिपि के अंक पढ़े जाते हैं, और कई भाषाएँ संख्याएँ बेहतर बोलती हैं।\n• eSpeak की जापानी आवाज़ कांजी पढ़ सकती है। इसे पढ़ना, उच्चारण में चालू करें।\n• कई भाषाओं वाले पाठ में आवाज़ अब बार-बार नहीं बदलती।\n• ऐप क्रैश हो या कोई आवाज़ काम न करे, तो ऐप खुद इसकी रिपोर्ट भेज सकता है, पर यह कभी नहीं कि क्या पढ़ा जा रहा था। इसे बैकअप और परिचय में बंद कर सकते हैं।</string>
+  <!-- What's new about natural voices, left out of the 32-bit app. Empty when there is nothing. -->
+  <string name="whats_new_natural">• किताबों जैसे लंबे पाठ के लिए अमेरिकी और ब्रिटिश अंग्रेज़ी की छह Kokoro आवाज़ें।\n• Pocket TTS, Paradee और जापानी आवाज़ें इंपोर्ट करें।</string>
   <string name="intonation_natural">स्वाभाविक</string>
   <string name="intonation_natural_questions">स्वाभाविक, प्रश्न ज़्यादा साफ़</string>
   <string name="intonation_flat">सपाट, तेज़ गति पर ज़्यादा साफ़</string>

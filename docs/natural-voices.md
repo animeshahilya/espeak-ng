@@ -1522,5 +1522,14 @@ deleted to free space.
   (`SettingsBuilder`), `VoiceImport.install` refuses (`piper_import_lite`),
   `ImportVoiceActivity` is disabled (`${naturalVoices}` manifest
   placeholder), and `AppUpdater` reads `liteApkUrl`/`liteSha256` from
-  latest.json (none listed means no update offered).
-  Never run on a 32-bit device yet (the Pixel 8 and S25 are 64-bit only).
+  latest.json (none listed means no update offered; `liteVersionCode`,
+  `liteVersionName` and `liteNotes` give a 32-bit beta its own version there).
+  Its version name ends in "-32bit", and a beta adds "-beta1" (`versionNameSuffix`):
+  no spaces, the problem reports' server drops them. A next beta needs a higher
+  `versionCode`, taken from the same count as the standard APK. Also natural-voice wording is left out
+  (`import_voice_description_lite`; in "What's new", put natural-voice lines in
+  `whats_new_natural`, which this APK does not show).
+  `./gradlew assembleDebug assembleDebugAndroidTest -Plite -Pemulator` builds it for a
+  32-bit x86 emulator (Android 10, 2026-12-25): the device tests pass, and eSpeak gives the
+  same phonemes as on arm64 in every language. The ARM library itself has not run yet:
+  no phone here is 32-bit, and an emulator needs the Android 11 x86 image for it.

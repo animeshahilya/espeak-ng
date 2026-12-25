@@ -277,6 +277,7 @@ public final class SettingsBuilder {
         } else {
             if (!BuildConfig.NATURAL_VOICES) { // the lite APK
                 screen.removePreferenceRecursively(PiperSettings.KEY_SCREEN);
+                screen.findPreference("action_import_voice").setSummary(R.string.import_voice_description_lite);
             }
             configureSupportedLanguages(context, screen.findPreference(LanguageSettings.PREF_SUPPORTED_LANGUAGES), voices);
 

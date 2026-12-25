@@ -111,6 +111,7 @@
   <string name="variant_fast">Fast</string>
   <string name="import_voice_title">Import eSpeak voice or dictionary</string>
   <string name="import_voice_description">A voice variant file (as NVDA users share), a dictionary (_dict) or a voice archive (.zip). Natural voice files work here too.</string>
+  <string name="import_voice_description_lite">A voice variant file (as NVDA users share), a dictionary (_dict) or a voice archive (.zip).</string>
   <string name="setting_emoji_processing">Emoji</string>
   <string name="emoji_announce">Announce emojis</string>
   <string name="emoji_no_skin_tone">Announce, without skin tones</string>
@@ -491,7 +492,9 @@
   <string name="update_no_browser">No browser found to download the update. Get it from github.com/animeshahilya/espeak-ng/releases.</string>
   <string name="update_check_failed">Could not check for updates. Check your internet connection and try again.</string>
   <string name="whats_new_title">What\'s new in 2.20</string>
-  <string name="whats_new_body">NEW IN 2.20\n• The whole app is now also in Spanish, Brazilian Portuguese, French, German, Russian, Turkish and Arabic.\n• New language: Tajik.\n• Six Kokoro voices for long reading, such as books, in American and British English.\n• Numbers in every script\'s digits are read, and many languages say numbers better.\n• eSpeak\'s Japanese voice can read kanji. Turn it on in Reading, Pronunciation.\n• Import Pocket TTS, Paradee and Japanese voices.\n• Mixed languages: the voice no longer jumps back and forth.\n• When the app crashes or a voice fails, it can report that by itself, never what was read. You can turn this off in Backup and about.</string>
+  <string name="whats_new_body">NEW IN 2.20\n• The whole app is now also in Spanish, Brazilian Portuguese, French, German, Russian, Turkish and Arabic.\n• New language: Tajik.\n• Numbers in every script\'s digits are read, and many languages say numbers better.\n• eSpeak\'s Japanese voice can read kanji. Turn it on in Reading, Pronunciation.\n• Mixed languages: the voice no longer jumps back and forth.\n• When the app crashes or a voice fails, it can report that by itself, never what was read. You can turn this off in Backup and about.</string>
+  <!-- What's new about natural voices, left out of the 32-bit app. Empty when there is nothing. -->
+  <string name="whats_new_natural">• Six Kokoro voices for long reading, such as books, in American and British English.\n• Import Pocket TTS, Paradee and Japanese voices.</string>
 
   <!-- Favorite voices: pinned to the top of the system voice list -->
   <string name="screen_voice_list_title">Voice list</string>

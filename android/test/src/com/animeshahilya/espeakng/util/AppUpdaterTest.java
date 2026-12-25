@@ -40,6 +40,18 @@ public class AppUpdaterTest {
     }
 
     @Test
+    public void aBetaOfOneKindHasItsOwnVersion() throws Exception {
+        final String json = manifest(BASE + "espeak-ng-2.9.apk", SHA).replace("}", ", \"liteApkUrl\": \"" + BASE
+                + "lite.apk\", \"liteSha256\": \"" + SD_SHA + "\", \"liteVersionCode\": 33, "
+                + "\"liteVersionName\": \"2.9-32bit-beta2\", \"liteNotes\": \"Fixes.\"}");
+        final AppUpdater.Release lite = AppUpdater.parse(json, "lite");
+        assertEquals(33, lite.versionCode);
+        assertEquals("2.9-32bit-beta2", lite.versionName);
+        assertEquals("Fixes.", lite.notes);
+        assertEquals("the standard APK is not offered it", 32, AppUpdater.parse(json, "").versionCode);
+    }
+
+    @Test
     public void untrustedOrUnverifiableReleasesAreRefused() throws Exception {
         assertNull(AppUpdater.parse(manifest("https://example.com/espeak.apk", SHA), ""));
         assertNull(AppUpdater.parse(manifest("http://github.com/x.apk", SHA), ""));

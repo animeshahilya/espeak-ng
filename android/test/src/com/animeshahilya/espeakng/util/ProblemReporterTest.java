@@ -74,6 +74,18 @@ public class ProblemReporterTest {
                 ProblemReporter.mainThread(new ByteArrayInputStream(dump.getBytes(StandardCharsets.UTF_8))));
     }
 
+    @Test
+    public void aNativeCrashNoteNamesOurLibrary() {
+        final ProblemReporter.NativeCrash ours = ProblemReporter.NativeCrash.ofNote("SIGBUS 0 1a2b 3c4d");
+        assertEquals("Native crash SIGBUS in libttsespeak.so", ours.title());
+        assertEquals("speech", ours.area());
+        assertEquals("Native crash\n\tat system.0x0(Native Method)\n\tat libttsespeak.so.0x1a2b(Native Method)"
+                + "\n\tat libttsespeak.so.0x3c4d(Native Method)", ours.trace());
+        assertEquals("Native crash SIGABRT in system", ProblemReporter.NativeCrash.ofNote("SIGABRT 0 0").title());
+        assertEquals("cut short or damaged", "Native crash ",
+                ProblemReporter.NativeCrash.ofNote(SPOKEN).title());
+    }
+
     // tombstone.proto, written by hand
 
     private static byte[] join(byte[]... parts) {
