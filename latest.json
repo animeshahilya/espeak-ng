@@ -1,9 +1,9 @@
 {
-  "versionCode": 44,
-  "versionName": "2.19",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.19/espeak-ng-2.19.apk",
-  "sha256": "5d285f6a5acbca2529984f6c30db53b6ecab996cacce8cdf70fc57b188e04059",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.19/espeak-ng-2.19.apk",
-  "snapdragonSha256": "5d285f6a5acbca2529984f6c30db53b6ecab996cacce8cdf70fc57b188e04059",
-  "notes": "Settings in Hindi, new Japanese voices and new small voices for eight more languages, faster and smaller natural voices, easier swiping with TalkBack, shorter voice lists, and many fixes for names, numbers and long text."
+  "versionCode": 45,
+  "versionName": "2.20",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.20/espeak-ng-2.20.apk",
+  "sha256": "522857030dc37a00ab3b3eb17e298f6b25afd7767c712c671b4cfdd2718e93d7",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.20/espeak-ng-2.20.apk",
+  "snapdragonSha256": "522857030dc37a00ab3b3eb17e298f6b25afd7767c712c671b4cfdd2718e93d7",
+  "notes": "The whole app in seven more languages, Tajik, six Kokoro voices for long reading in English, numbers read better in many languages, Japanese kanji, Pocket TTS voice import, and steadier voices in text with several languages."
 }
