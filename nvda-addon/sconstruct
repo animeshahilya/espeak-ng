@@ -83,6 +83,8 @@ env.Append(**env["addon_info"])
 
 addonFile = env.File("${addon_name}-${addon_version}.nvda-addon")
 addon = env.NVDAAddon(addonFile, env.Dir(addonDir), excludePatterns=buildVars.excludedFiles)
+# The engine, its data and the voice list are not among the dependencies below.
+env.AlwaysBuild(addon)
 
 langDirs: list[FS.Dir] = [env.Dir(d) for d in env.Glob(localeDir/"*/") if d.isdir()]
 
