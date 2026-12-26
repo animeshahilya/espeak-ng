@@ -89,7 +89,7 @@ public class PiperPhonemesTest {
     public void modifierLetterFallsBackToPlainLetter() throws Exception {
         final List<String> missing = new java.util.ArrayList<>();
         final long[] ids = PiperPhonemes.toIds(java.util.Arrays.asList("t", "ʰ", "ⁿ"),
-                amy(), missing);
+                amy(), missing, null);
         // ^ _ t _ h(from ʰ) _ $ : ⁿ -> n, which this subset lacks, is skipped and reported.
         assertArrayEquals(new long[] {1, 0, 32, 0, 20, 0, 2}, ids);
         assertEquals(java.util.Collections.singletonList("ⁿ"), missing);
@@ -151,10 +151,10 @@ public class PiperPhonemesTest {
         assertTrue(clauses.get(1).endsSentence);
 
         // One sentence = one chunk when the budget allows, as in Piper.
-        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 1000, 1000);
+        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 1000, 1000, false, 0);
         assertEquals(1, chunks.size());
         final List<String> missing = new ArrayList<>();
-        final long[] ids = PiperPhonemes.toIds(PiperPhonemes.tokenize(chunks.get(0).ipa, c), c, missing);
+        final long[] ids = PiperPhonemes.toIds(PiperPhonemes.tokenize(chunks.get(0).ipa, c), c, missing, null);
         assertArrayEquals(GOLDEN_IDS, ids);
         assertTrue(missing.isEmpty());
     }
@@ -163,14 +163,14 @@ public class PiperPhonemesTest {
     public void finalStopEndsOnlyUnpunctuatedSentences() {
         final List<PiperPhonemes.Clause> label = Collections.singletonList(
                 new PiperPhonemes.Clause(true, 0, 5, "kaθˈos"));
-        assertEquals("kaθˈos", PiperPhonemes.chunk(label, 60, 220).get(0).ipa);
-        assertEquals("kaθˈos.", PiperPhonemes.chunk(label, 60, 220, true).get(0).ipa);
+        assertEquals("kaθˈos", PiperPhonemes.chunk(label, 60, 220, false, 0).get(0).ipa);
+        assertEquals("kaθˈos.", PiperPhonemes.chunk(label, 60, 220, true, 0).get(0).ipa);
         final List<PiperPhonemes.Clause> asked = Collections.singletonList(
                 new PiperPhonemes.Clause(true, 0, 6, "kaθˈos?"));
-        assertEquals("kaθˈos?", PiperPhonemes.chunk(asked, 60, 220, true).get(0).ipa);
+        assertEquals("kaθˈos?", PiperPhonemes.chunk(asked, 60, 220, true, 0).get(0).ipa);
         // A chunk cut mid-sentence for the budget is not a sentence end.
         final List<PiperPhonemes.Clause> clauses = PiperPhonemes.parseRecords(RECORDS);
-        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 10, 1000, true);
+        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 10, 1000, true, 0);
         assertFalse(chunks.get(0).ipa.endsWith("."));
     }
 
@@ -190,7 +190,7 @@ public class PiperPhonemesTest {
     @Test
     public void longFirstSentenceIsCutAtAClauseForLatency() {
         final List<PiperPhonemes.Clause> clauses = PiperPhonemes.parseRecords(RECORDS);
-        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 10, 1000);
+        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses, 10, 1000, false, 0);
         assertEquals(2, chunks.size());
         assertFalse(chunks.get(0).endsSentence);
         assertEquals(0, chunks.get(0).start);
@@ -202,7 +202,7 @@ public class PiperPhonemesTest {
     public void unknownPhonemesAreSkippedAndReported() throws Exception {
         final PiperVoiceConfig c = amy();
         final List<String> missing = new ArrayList<>();
-        final long[] ids = PiperPhonemes.toIds(Arrays.asList("h", "ʈ", "o"), c, missing);
+        final long[] ids = PiperPhonemes.toIds(Arrays.asList("h", "ʈ", "o"), c, missing, null);
         assertArrayEquals(new long[] {1, 0, 20, 0, 27, 0, 2}, ids);
         assertEquals(Arrays.asList("ʈ"), missing);
     }
@@ -327,16 +327,16 @@ public class PiperPhonemesTest {
 
     @Test
     public void textVoicesSplitAtSentences() {
-        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("One. Two! Three");
+        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("One. Two! Three", null, 0);
         assertEquals(3, c.size());
         assertEquals("One. ", c.get(0).ipa);
         assertEquals(15, c.get(2).end);
 
         // Null and empty safety
-        assertTrue(PiperPhonemes.textClauses(null).isEmpty());
-        assertTrue(PiperPhonemes.textClauses("").isEmpty());
-        assertTrue(PiperPhonemes.textClauses(null, null).isEmpty());
-        assertTrue(PiperPhonemes.textClauses("", null).isEmpty());
+        assertTrue(PiperPhonemes.textClauses(null, null, 0).isEmpty());
+        assertTrue(PiperPhonemes.textClauses("", null, 0).isEmpty());
+        assertTrue(PiperPhonemes.textClauses(null, null, 0).isEmpty());
+        assertTrue(PiperPhonemes.textClauses("", null, 0).isEmpty());
         assertTrue(PiperPhonemes.alignToText(null, "hello").isEmpty());
         assertTrue(PiperPhonemes.alignToText(Collections.emptyList(), "hello").isEmpty());
         assertEquals(c, PiperPhonemes.alignToText(c, null));
@@ -358,7 +358,7 @@ public class PiperPhonemesTest {
         // য় (U+09DF) is not in the map: its NFD parts are.
         assertEquals(Arrays.asList("য", "়"), PiperPhonemes.tokenize("য়", c));
         assertArrayEquals(new long[] {0, 0, 5, 0, 6, 0, 0},
-                PiperPhonemes.toIds(PiperPhonemes.tokenize("কো", c), c, null));
+                PiperPhonemes.toIds(PiperPhonemes.tokenize("কো", c), c, null, null));
     }
 
     /** Rahul collapses past ~110 letters: a long sentence is read in pieces of about 70, between words. */
@@ -366,9 +366,9 @@ public class PiperPhonemesTest {
     public void shortChunkVoicesReadLongSentencesInPieces() {
         final String text = "During several days, it confronts and brings together different readings, "
                 + "opinions and recommendations from high level international policymakers. Short one.";
-        final List<PiperPhonemes.Clause> clauses = PiperPhonemes.textClauses(text, null, true);
+        final List<PiperPhonemes.Clause> clauses = PiperPhonemes.textClauses(text, null, PiperPhonemes.SHORT_CHUNK);
         final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(clauses,
-                PiperPhonemes.FIRST_CHUNK_PHONEMES, PiperPhonemes.SHORT_CHUNK, false);
+                PiperPhonemes.FIRST_CHUNK_PHONEMES, PiperPhonemes.SHORT_CHUNK, false, 0);
         assertEquals(3, chunks.size());
         assertFalse(chunks.get(0).endsSentence);
         assertTrue(chunks.get(1).endsSentence);
@@ -377,7 +377,7 @@ public class PiperPhonemesTest {
             assertTrue(chunk.ipa, chunk.ipa.length() <= 100);
         }
         // Other voices: one clause per sentence, as before.
-        final List<PiperPhonemes.Clause> whole = PiperPhonemes.textClauses(text, null);
+        final List<PiperPhonemes.Clause> whole = PiperPhonemes.textClauses(text, null, 0);
         assertEquals(2, whole.size());
         assertTrue(whole.get(0).ipa.length() > 140);
     }
@@ -397,7 +397,7 @@ public class PiperPhonemesTest {
 
     @Test
     public void textClausesKeepDecimalsAndTimesWhole() {
-        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("It is 3.5 km at 10.30. Next!");
+        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("It is 3.5 km at 10.30. Next!", null, 0);
         assertEquals(2, c.size());
         assertEquals("It is 3.5 km at 10.30. ", c.get(0).ipa);
         assertEquals("Next! ", c.get(1).ipa);
@@ -405,7 +405,7 @@ public class PiperPhonemesTest {
 
     @Test
     public void textClausesSpellEachSentence() {
-        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("A 5. B", t -> t.replace("5", "five"));
+        final List<PiperPhonemes.Clause> c = PiperPhonemes.textClauses("A 5. B", t -> t.replace("5", "five"), 0);
         assertEquals("A five. ", c.get(0).ipa);
         assertEquals(4, c.get(0).end);
     }
@@ -416,7 +416,7 @@ public class PiperPhonemesTest {
         final long[] ids = PiperPhonemes.toIds(PiperPhonemes.tokenize("həlˈoʊ wˈɜːld, ðɪs.", c),
                 c, null, starts);
         // Same ids as without word tracking.
-        assertArrayEquals(PiperPhonemes.toIds(PiperPhonemes.tokenize("həlˈoʊ wˈɜːld, ðɪs.", c), c, null),
+        assertArrayEquals(PiperPhonemes.toIds(PiperPhonemes.tokenize("həlˈoʊ wˈɜːld, ðɪs.", c), c, null, null),
                 ids);
         // BOS PAD, then h; "wˈɜːld," starts after 6 phonemes + space (2 ids each);
         // the comma and space are not words.
@@ -458,11 +458,11 @@ public class PiperPhonemesTest {
     @Test
     public void multilingualSentenceEndsRecognizedInTextClauses() {
         // Indic double danda (॥) and Arabic/Urdu question mark (؟)
-        final List<PiperPhonemes.Clause> devanagari = PiperPhonemes.textClauses("नमस्ते॥ आप कैसे हैं?");
+        final List<PiperPhonemes.Clause> devanagari = PiperPhonemes.textClauses("नमस्ते॥ आप कैसे हैं?", null, 0);
         assertEquals(2, devanagari.size());
         assertEquals("नमस्ते॥ ", devanagari.get(0).ipa);
 
-        final List<PiperPhonemes.Clause> urdu = PiperPhonemes.textClauses("کیا حال ہے؟ ٹھیک ہے.");
+        final List<PiperPhonemes.Clause> urdu = PiperPhonemes.textClauses("کیا حال ہے؟ ٹھیک ہے.", null, 0);
         assertEquals(2, urdu.size());
         assertEquals("کیا حال ہے؟ ", urdu.get(0).ipa);
     }
@@ -512,9 +512,9 @@ public class PiperPhonemesTest {
 
     @Test
     public void chunkAndToIdsNullGuards() throws Exception {
-        assertTrue(PiperPhonemes.chunk(null, 60, 220).isEmpty());
-        assertTrue(PiperPhonemes.chunk(Collections.emptyList(), 60, 220).isEmpty());
-        assertEquals(0, PiperPhonemes.toIds(null, amy(), null).length);
-        assertEquals(0, PiperPhonemes.toIds(Collections.singletonList("a"), null, null).length);
+        assertTrue(PiperPhonemes.chunk(null, 60, 220, false, 0).isEmpty());
+        assertTrue(PiperPhonemes.chunk(Collections.emptyList(), 60, 220, false, 0).isEmpty());
+        assertEquals(0, PiperPhonemes.toIds(null, amy(), null, null).length);
+        assertEquals(0, PiperPhonemes.toIds(Collections.singletonList("a"), null, null, null).length);
     }
 }

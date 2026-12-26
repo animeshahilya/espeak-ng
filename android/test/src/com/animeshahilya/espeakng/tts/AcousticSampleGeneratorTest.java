@@ -222,7 +222,7 @@ public class AcousticSampleGeneratorTest {
                 true, /* sibilantBypass */ false,
                 false, false, false, false, false, 175, false);
         byte[] tgNaiveBytes = shortsToPcmBytes(cleanRaw);
-        tgNaive.process(tgNaiveBytes, tgNaiveBytes.length);
+        tgNaive.process(tgNaiveBytes, 0, tgNaiveBytes.length);
         writeSampleFiles("02_tgspeechbox_naive_lf_no_zcr.wav", tgNaiveBytes, SAMPLE_RATE);
         short[] tgProcessed = pcmBytesToShorts(tgNaiveBytes);
 
@@ -231,7 +231,7 @@ public class AcousticSampleGeneratorTest {
                 true, /* sibilantBypass */ true,
                 true, true, true, true, true, 175, false);
         byte[] ogBalancedBytes = shortsToPcmBytes(cleanRaw);
-        ogBalanced.process(ogBalancedBytes, ogBalancedBytes.length);
+        ogBalanced.process(ogBalancedBytes, 0, ogBalancedBytes.length);
         writeSampleFiles("03_og_balanced_modular_optimizer.wav", ogBalancedBytes, SAMPLE_RATE);
         short[] ogProcessed = pcmBytesToShorts(ogBalancedBytes);
 
@@ -240,7 +240,7 @@ public class AcousticSampleGeneratorTest {
                 true, /* sibilantBypass */ true,
                 true, true, true, true, true, 500, false);
         byte[] ogHighSpeedBytes = shortsToPcmBytes(cleanRaw);
-        ogHighSpeed.process(ogHighSpeedBytes, ogHighSpeedBytes.length);
+        ogHighSpeed.process(ogHighSpeedBytes, 0, ogHighSpeedBytes.length);
         writeSampleFiles("04_og_high_speed_500wpm_rate_adaptive.wav", ogHighSpeedBytes, SAMPLE_RATE);
         short[] ogFastProcessed = pcmBytesToShorts(ogHighSpeedBytes);
 

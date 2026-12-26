@@ -237,10 +237,6 @@ public final class AppCards {
     }
 
     /** What the card changes, or "Same as main settings". */
-    static CharSequence summary(Context context, SharedPreferences prefs, String name) {
-        return summary(context, prefs, name, false);
-    }
-
     static CharSequence summary(Context context, SharedPreferences prefs, String name,
                                 boolean includePackage) {
         final List<String> parts = new ArrayList<>();

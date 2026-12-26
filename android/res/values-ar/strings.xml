@@ -625,6 +625,8 @@
   <string name="piper_speaker_number">المتحدث %1$d</string>
   <string name="piper_speaker_named">المتحدث %1$d (%2$s)</string>
   <string name="setting_piper_style">أسلوب الكلام</string>
+  <string name="setting_fuller_sound">صوت أكثر امتلاءً</string>
+  <string name="setting_fuller_sound_summary">يوازن نبرة كل صوت طبيعي ويُبرز الأصوات الخافتة. عند الإيقاف: الصوت الأصلي كما هو</string>
   <string name="piper_style_steady">ثابت: متساوٍ وواضح، بأخطاء أقل</string>
   <string name="piper_style_natural">طبيعي: كما صُنع الصوت</string>
   <string name="piper_style_lively">حيوي: نبرة وإيقاع أكثر تنوعًا</string>

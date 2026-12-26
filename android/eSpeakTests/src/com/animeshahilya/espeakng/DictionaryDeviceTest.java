@@ -98,26 +98,26 @@ public class DictionaryDeviceTest {
         assertThat(IndianText.normalizeIndicDigits("൦൧൨൩൪൫൬൭൮൯"), is("0123456789"));
 
         // Full Indian formatting on Devanagari digits: ₹१,५०,००० -> 1 lakh 50000 rupees
-        String res = IndianText.preprocessIndianText("कुल राशि ₹१,५०,००० प्राप्त हुई।");
+        String res = IndianText.preprocessIndianText("कुल राशि ₹१,५०,००० प्राप्त हुई।", "");
         assertThat(res, containsString("1 lakh 50000 rupees"));
     }
 
     @Test
     public void testNatoPhoneticSpelling() {
-        assertThat(Spelling.expandNatoSpelling("a"), is("a, Alfa"));
-        assertThat(Spelling.expandNatoSpelling("B"), is("B, Bravo"));
-        assertThat(Spelling.expandNatoSpelling("z"), is("z, Zulu"));
+        assertThat(Spelling.expandNatoSpelling("a", "en"), is("a, Alfa"));
+        assertThat(Spelling.expandNatoSpelling("B", "en"), is("B, Bravo"));
+        assertThat(Spelling.expandNatoSpelling("z", "en"), is("z, Zulu"));
         // Full words unaffected
-        assertThat(Spelling.expandNatoSpelling("cat"), is("cat"));
+        assertThat(Spelling.expandNatoSpelling("cat", "en"), is("cat"));
     }
 
     @Test
     public void testDevanagariDiacriticsExploration() {
-        assertThat(Spelling.expandDevanagariDiacritic("\u093E"), is("आ की मात्रा"));
-        assertThat(Spelling.expandDevanagariDiacritic("\u094D"), is("हलन्त"));
-        assertThat(Spelling.expandDevanagariDiacritic("\u0902"), is("अनुस्वार"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u093E", ""), is("आ की मात्रा"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u094D", ""), is("हलन्त"));
+        assertThat(Spelling.expandDevanagariDiacritic("\u0902", ""), is("अनुस्वार"));
         // Normal text unaffected
-        assertThat(Spelling.expandDevanagariDiacritic("नमस्ते"), is("नमस्ते"));
+        assertThat(Spelling.expandDevanagariDiacritic("नमस्ते", ""), is("नमस्ते"));
     }
 
     @Test

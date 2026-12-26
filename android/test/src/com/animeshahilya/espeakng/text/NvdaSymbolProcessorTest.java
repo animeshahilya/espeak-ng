@@ -187,7 +187,7 @@ public class NvdaSymbolProcessorTest {
         }
         NvdaSymbolProcessor.setDataSource(null);
         for (int i = 0; i < levels.length; i++) {
-            assertEquals(NvdaSymbolProcessor.processText(text, levels[i], true), withData.get(i));
+            assertEquals(NvdaSymbolProcessor.processText(text, levels[i], true, "en"), withData.get(i));
         }
         assertEquals("tilde", NvdaSymbolProcessor.processSingleSymbol("~", "en"));
     }
@@ -202,8 +202,8 @@ public class NvdaSymbolProcessorTest {
 
     @Test
     public void isAnnouncedNullSymbolSafe() {
-        assertFalse(NvdaSymbolProcessor.isAnnounced(null, NvdaSymbolProcessor.LEVEL_ALL, null));
-        assertFalse(NvdaSymbolProcessor.isAnnounced("", NvdaSymbolProcessor.LEVEL_ALL, null));
+        assertFalse(NvdaSymbolProcessor.isAnnounced(null, NvdaSymbolProcessor.LEVEL_ALL, null, "en"));
+        assertFalse(NvdaSymbolProcessor.isAnnounced("", NvdaSymbolProcessor.LEVEL_ALL, null, "en"));
         assertFalse(NvdaSymbolProcessor.isAnnounced(null, NvdaSymbolProcessor.LEVEL_ALL, null, "en"));
         assertFalse(NvdaSymbolProcessor.isAnnounced("", NvdaSymbolProcessor.LEVEL_ALL, null, "en"));
     }

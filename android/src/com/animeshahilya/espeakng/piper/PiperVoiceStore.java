@@ -69,6 +69,8 @@ public final class PiperVoiceStore {
     public static final String PREF_VOICE_SPEED_PREFIX = "piper_speed_";
     /** Speaking style for every natural voice, see {@link #styleScales}. */
     public static final String PREF_STYLE = "piper_style";
+    /** "Fuller voice sound" ({@link VoiceTone}); on by default. */
+    public static final String PREF_FULLER_SOUND = "piper_fuller_sound";
     public static final String STYLE_STEADY = "steady";
     public static final String STYLE_NATURAL = "natural";
     public static final String STYLE_LIVELY = "lively";
@@ -80,6 +82,8 @@ public final class PiperVoiceStore {
     public static final String OLD_SUFFIX = ".old";
 
     public static final String MODEL_FILE = "model.onnx";
+    /** Model and config MD5s an installed voice came from (one per line); none for one of unknown origin. */
+    public static final String SOURCE_FILE = "source";
     public static final String CONFIG_FILE = "model.onnx.json";
     /**
      * Marks a voice the user imported ({@link VoiceImport}; holds the file name
@@ -120,18 +124,16 @@ public final class PiperVoiceStore {
         public long sizeBytes() {
             long bytes = 0;
             final java.util.Set<String> seen = new java.util.HashSet<>();
-            for (File f : files()) {
+            for (File f : files(new File(dir.getParentFile().getParentFile(), SHARED_DIR).listFiles())) {
                 bytes += countOnce(f, seen);
             }
             return bytes;
         }
 
-        /** The folder's files and the shared store's files derived from this voice's model. */
-        List<File> files() {
-            return files(sharedFiles(dir));
-        }
-
-        /** Those files, given the shared store's listing (read once per totals pass). */
+        /**
+         * The folder's files and those of the shared store derived from this
+         * voice's model, given the store's listing (read once per totals pass).
+         */
         List<File> files(File[] shared) {
             final List<File> out = new ArrayList<>();
             final File[] own = dir.listFiles();
@@ -152,43 +154,6 @@ public final class PiperVoiceStore {
                 }
             }
             return out;
-        }
-
-        /**
-         * The shared store's listing, memoized by the directory's mtime:
-         * sizeBytes() asked per voice row on the settings pages, and each
-         * ask re-listed the whole shared store. Entry add/remove bumps the
-         * directory mtime; file sizes are statted fresh by callers.
-         */
-        private static volatile File[] sSharedListing;
-        private static volatile long sSharedListingStamp = -1;
-        private static volatile String sSharedListingDir;
-
-        private static File[] sharedListing(File sharedDir) {
-            final String path = sharedDir.getAbsolutePath();
-            final long stamp = sharedDir.lastModified();
-            if (path.equals(sSharedListingDir) && stamp == sSharedListingStamp) {
-                return sSharedListing;
-            }
-            synchronized (PiperVoiceStore.class) {
-                if (path.equals(sSharedListingDir) && stamp == sSharedListingStamp) {
-                    return sSharedListing;
-                }
-                final File[] listing = sharedDir.listFiles();
-                sSharedListingDir = path;
-                sSharedListingStamp = stamp;
-                sSharedListing = listing;
-                return listing;
-            }
-        }
-
-        /** The shared store's files for a voice folder, or null without an MD5. */
-        private static File[] sharedFiles(File dir) {
-            final File parent = dir.getParentFile();
-            if (parent == null || parent.getParentFile() == null) {
-                return null;
-            }
-            return sharedListing(new File(parent.getParentFile(), SHARED_DIR));
         }
 
         private volatile String mLanguageKey;
@@ -345,7 +310,7 @@ public final class PiperVoiceStore {
         // The model itself is deleted once its optimized copy loads
         // (ModelFiles.dropOriginal); its "source" MD5 record stays.
         if (!dir.isDirectory() || !json.isFile()
-                || !(new File(dir, MODEL_FILE).isFile() || new File(dir, PiperDownloads.SOURCE_FILE).isFile())) {
+                || !(new File(dir, MODEL_FILE).isFile() || new File(dir, PiperVoiceStore.SOURCE_FILE).isFile())) {
             return null;
         }
         final String key = dir.getName();
@@ -403,7 +368,7 @@ public final class PiperVoiceStore {
         // which kept its shared file alive after the last user was deleted.
         invalidate();
         // A removed voice's shared bytes stay while another voice uses them.
-        SharedModels.collectSharedGarbage(storageContext, null);
+        SharedModels.collectSharedGarbage(storageContext);
         // Languages it spoke go back to eSpeak rather than to a missing voice.
         final SharedPreferences.Editor editor = prefs.edit();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {

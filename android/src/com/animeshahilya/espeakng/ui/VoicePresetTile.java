@@ -16,9 +16,6 @@
 
 package com.animeshahilya.espeakng.ui;
 
-import android.annotation.SuppressLint;
-import android.app.PendingIntent;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.service.quicksettings.Tile;
@@ -43,7 +40,7 @@ public class VoicePresetTile extends TileService {
     public void onClick() {
         final SharedPreferences prefs = EspeakApp.prefs(this);
         if (VoicePresets.names(prefs).isEmpty()) {
-            openSettings();
+            RecentSpeechTile.open(this, TtsSettingsActivity.class);
             return;
         }
         show(VoicePresets.next(prefs));
@@ -65,18 +62,5 @@ public class VoicePresetTile extends TileService {
             tile.setStateDescription(state);
         }
         tile.updateTile();
-    }
-
-    // The Intent form is the only one below Android 14.
-    @SuppressWarnings("deprecation")
-    @SuppressLint("StartActivityAndCollapseDeprecated")
-    private void openSettings() {
-        final Intent intent = new Intent(this, TtsSettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent,
-                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        } else {
-            startActivityAndCollapse(intent);
-        }
     }
 }

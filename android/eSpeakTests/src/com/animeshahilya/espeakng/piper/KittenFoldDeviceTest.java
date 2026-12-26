@@ -51,7 +51,7 @@ public class KittenFoldDeviceTest {
             final File slow = new File(dir, "slow.ort");
             Files.copy(voice.getCanonicalFile().toPath(), copy.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             // What 2.17 and 2.18 left on phones, whichever kind this phone has now.
-            assertTrue(ModelFiles.saveOptimized(copy, slow, 4, false));
+            assertTrue(ModelFiles.saveOptimized(copy, slow, 4));
             assertTrue(ModelFiles.isOrtFormat(slow));
             final long before = slow.length();
             final long t = System.nanoTime();

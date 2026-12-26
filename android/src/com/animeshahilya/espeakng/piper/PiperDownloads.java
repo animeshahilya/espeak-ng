@@ -89,8 +89,8 @@ public final class PiperDownloads {
                 // Which voices this phone used lately (startup preloading).
                 || key.equals(PiperVoiceStore.PREF_RECENT)
                 || key.equals(com.animeshahilya.espeakng.util.ProblemReporter.PREF_EXITS_SEEN)
-                // Phrase-cache totals since install: counters, not choices.
-                || key.equals("piper_cache_hits_total") || key.equals("piper_cache_chunks_total")
+                // Which files on this phone were checked, and when they were written.
+                || key.startsWith(PREF_VERIFIED) || key.startsWith(PREF_TASHKEEL_STAMP)
                 // Last auto-update check time: a clock time on this phone.
                 || key.equals(PREF_UPDATE_CHECKED)
                 // A running sleep timer's stop time: a clock time on this phone.
@@ -230,41 +230,46 @@ public final class PiperDownloads {
             return false;
         }
         try {
-            final File staging = stagingDir(storageContext, voice.key);
-            FileUtils.deleteRecursively(staging);
-            if (!staging.mkdirs()) {
-                return false;
-            }
-            FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), configBytes);
-            FileUtils.write(new File(staging, "expected"),
-                    (voice.modelMd5 + "\n" + voice.modelSize).getBytes(StandardCharsets.UTF_8));
-            FileUtils.write(new File(staging, SOURCE_FILE),
-                    (voice.modelMd5 + "\n" + md5(configBytes)).getBytes(StandardCharsets.UTF_8));
+            final File staging = stage(storageContext, voice, configBytes);
             if (shared != null && !SharedModels.linkOrCopy(shared, new File(staging, PiperVoiceStore.MODEL_FILE))) {
-                FileUtils.deleteRecursively(staging);
-                return false;
+                throw new IOException("Cannot link " + shared);
             }
-            final File dest = new File(PiperVoiceStore.voicesDir(storageContext), voice.key);
-            try {
-                moveIntoPlace(staging, dest);
-            } catch (IOException e) {
-                FileUtils.deleteRecursively(staging);
-                logw("Shared install of " + voice.key + " failed", e);
-                return false;
-            }
-            PiperVoiceStore.invalidate();
-            final String assigned = assignIfFirst(storageContext, voice.key);
-            broadcastChanged(appContext, voice.key, assigned);
-            EspeakApp.runAsync(() -> {
-                fetchVoiceExtras(appContext, storageContext);
-                prepare(storageContext, voice.key);
-            });
+            install(appContext, storageContext, voice.key, staging);
             return true;
         } catch (IOException | RuntimeException e) {
             logw("Shared install of " + voice.key + " failed", e);
             FileUtils.deleteRecursively(stagingDir(storageContext, voice.key));
             return false;
         }
+    }
+
+    /**
+     * A fresh staging folder with everything of the voice but its model: the
+     * config, and which catalog version it is ({@link #checkForUpdates}; the
+     * model must match its MD5 at install time).
+     */
+    private static File stage(Context storageContext, PiperCatalog.CatalogVoice voice, byte[] configBytes)
+            throws IOException {
+        final File staging = stagingDir(storageContext, voice.key);
+        FileUtils.deleteRecursively(staging);
+        if (!staging.mkdirs()) {
+            throw new IOException("Cannot create " + staging);
+        }
+        FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), configBytes);
+        FileUtils.write(new File(staging, PiperVoiceStore.SOURCE_FILE),
+                (voice.modelMd5 + "\n" + md5(configBytes)).getBytes(StandardCharsets.UTF_8));
+        return staging;
+    }
+
+    /** Moves a staged voice in, tells the app, then gets the files that go with it and makes it ready to speak. */
+    private static void install(Context appContext, Context storageContext, String key, File staging)
+            throws IOException {
+        moveIntoPlace(staging, new File(PiperVoiceStore.voicesDir(storageContext), key));
+        announceInstalled(appContext, storageContext, key);
+        EspeakApp.runAsync(() -> {
+            fetchVoiceExtras(appContext, storageContext);
+            prepare(storageContext, key);
+        });
     }
 
     /**
@@ -288,6 +293,11 @@ public final class PiperDownloads {
                 || name.endsWith("_qnn.bin") || name.endsWith(".failed") || name.endsWith(".boundary");
     }
 
+    /** Set once the retired-voice cleanup below has run to completion. */
+    private static final String PREF_RETIRED_CLEANED = "piper_retired_cleaned_v1";
+    /** Set once reconcile's shared-model dedup has run to completion. */
+    private static final String PREF_DEDUP_SHARED_DONE = "piper_dedup_shared_v1";
+
     /**
      * Once after the update that removed QNN, then cheap: deletes Phonon and
      * Supertonic voices (a language one of them spoke moves to the best other
@@ -296,11 +306,6 @@ public final class PiperDownloads {
      * files only they used go with {@link PiperVoiceStore#delete}'s
      * collection. Off the main thread.
      */
-    /** Set once the retired-voice cleanup below has run to completion. */
-    private static final String PREF_RETIRED_CLEANED = "piper_retired_cleaned_v1";
-    /** Set once reconcile's shared-model dedup has run to completion. */
-    private static final String PREF_DEDUP_SHARED_DONE = "piper_dedup_shared_v1";
-
     public static void removeRetiredVoices(Context appContext, Context storageContext) {
         final File voicesDir = PiperVoiceStore.voicesDir(storageContext);
         final SharedPreferences settings = prefs(storageContext);
@@ -382,21 +387,13 @@ public final class PiperDownloads {
      *
      * <p>When the model bytes are already on disk in the shared store (a
      * second Rasa voice once the first downloaded), the voice is installed
-     * at once and {@code -1} is returned instead of a DownloadManager id.
+     * at once and {@code -1} is returned instead of a DownloadManager id. A
+     * newer version of an installed voice downloads like any other (mobile
+     * data too, no charging wait) and replaces the old files only once verified.
      *
      * @return the DownloadManager id, or -1 when installed from shared bytes
      */
     public static long start(Context appContext, Context storageContext, PiperCatalog.CatalogVoice voice)
-            throws IOException, JSONException, UnsupportedVoiceException {
-        return start(appContext, storageContext, voice, false);
-    }
-
-    /**
-     * @param update a newer version of an installed voice: downloads like any
-     *               other (mobile data too, no charging wait) and replaces the
-     *               old files only once verified
-     */
-    public static long start(Context appContext, Context storageContext, PiperCatalog.CatalogVoice voice, boolean update)
             throws IOException, JSONException, UnsupportedVoiceException {
         final byte[] configBytes = fetch(voice.baseUrl + voice.configPath, 1024 * 1024);
         if (voice.configMd5 != null && !voice.configMd5.equalsIgnoreCase(md5(configBytes))) {
@@ -418,18 +415,7 @@ public final class PiperDownloads {
                 return -1;
             }
 
-            final File staging = stagingDir(storageContext, voice.key);
-            if (!staging.isDirectory() && !staging.mkdirs()) {
-                throw new IOException("Cannot create " + staging);
-            }
-            FileUtils.write(new File(staging, PiperVoiceStore.CONFIG_FILE), configBytes);
-            // Remember what the model must match, for install time.
-            FileUtils.write(new File(staging, "expected"), (voice.modelMd5 + "\n" + voice.modelSize)
-                    .getBytes(StandardCharsets.UTF_8));
-            // Kept with the voice: which catalog version it is (checkForUpdates).
-            FileUtils.write(new File(staging, SOURCE_FILE), (voice.modelMd5 + "\n" + md5(configBytes))
-                    .getBytes(StandardCharsets.UTF_8));
-
+            stage(storageContext, voice, configBytes);
             final File target = downloadTarget(appContext, voice.key);
             if (target == null) {
                 throw new IOException("External app storage unavailable");
@@ -558,31 +544,20 @@ public final class PiperDownloads {
             if (status != DownloadManager.STATUS_SUCCESSFUL || target == null || !target.isFile()) {
                 throw new IOException("Download " + id + " ended with status " + status);
             }
-            final String[] expected = FileUtils.readText(new File(staging, "expected"))
-                    .trim().split("\\r?\\n");
+            final String expectedMd5 = ModelFiles.sourceMd5(staging);
             final File model = new File(staging, PiperVoiceStore.MODEL_FILE);
             final String md5 = copyWithMd5(target, model);
             // The catalog only lists voices with an MD5, so a missing one is
             // damage: refuse it rather than install unchecked bytes.
-            final String expectedMd5 = expected.length > 0 ? expected[0].trim() : "";
             if (!PiperCatalog.isMd5(expectedMd5) || !expectedMd5.equalsIgnoreCase(md5)) {
                 throw new IOException("Model checksum mismatch for " + key);
             }
-            //noinspection ResultOfMethodCallIgnored
-            new File(staging, "expected").delete();
-            final File dest = new File(PiperVoiceStore.voicesDir(storageContext), key);
-            moveIntoPlace(staging, dest);
-            announceInstalled(appContext, storageContext, key);
-            // Files that go with some voices: companions (Pocket, Kitten), Arabic vowel marks.
-            EspeakApp.runAsync(() -> {
-                fetchVoiceExtras(appContext, storageContext);
-                prepare(storageContext, key);
-            });
+            install(appContext, storageContext, key, staging);
             // Feed the shared store so the next voice with this file skips its
             // download, and fold any older duplicate copies into links.
             // Queued, not awaited: complete() holds the class lock, and the
             // loader may be busy with loads for a long time.
-            SharedModels.dedupOnLoader(storageContext, null, null);
+            SharedModels.dedupOnLoader(storageContext, null);
             return Result.INSTALLED;
         } catch (IOException | RuntimeException e) {
             // Runtime too: this runs on bare threads, where anything uncaught
@@ -672,7 +647,7 @@ public final class PiperDownloads {
         // separate caller and is not gated by this stamp.
         if (!prefs.getBoolean(PREF_DEDUP_SHARED_DONE, false)) {
             try {
-                if (SharedModels.dedupSharedModels(storageContext) >= 0) {
+                if (SharedModels.dedupAndWait(storageContext)) {
                     prefs.edit().putBoolean(PREF_DEDUP_SHARED_DONE, true).apply();
                 }
             } catch (RuntimeException e) {
@@ -707,24 +682,56 @@ public final class PiperDownloads {
         synchronized (EXTRAS_LOCK) {
             final File sharedDir = PiperVoiceStore.sharedDir(storageContext);
             final File shared = new File(sharedDir, md5 + ext);
-            if (shared.isFile() && shared.length() == size && md5.equalsIgnoreCase(md5(shared))) {
+            if (intact(storageContext, shared, md5, size)) {
                 return shared;
-            }
-            final byte[] data = fetch(PiperCatalog.RESPIN_SYSPIN_RELEASES + path, 64 * 1024 * 1024);
-            if (!md5.equalsIgnoreCase(md5(data))) {
-                throw new IOException("Companion file checksum mismatch: " + path);
             }
             //noinspection ResultOfMethodCallIgnored
             sharedDir.mkdirs();
+            // Streamed: the kanji dictionary alone is over 50 MB.
             final File tmp = new File(sharedDir, md5 + ext + ".tmp");
-            FileUtils.write(tmp, data);
-            if (!tmp.renameTo(shared)) {
+            try {
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    fetchTo(PiperCatalog.RESPIN_SYSPIN_RELEASES + path, 64L * 1024 * 1024, out);
+                    out.getFD().sync(); // hashed once and then trusted: a power cut must not lose it
+                }
+                if (!md5.equalsIgnoreCase(md5(tmp))) {
+                    throw new IOException("Companion file checksum mismatch: " + path);
+                }
+                if (!tmp.renameTo(shared)) {
+                    throw new IOException("Cannot store " + shared);
+                }
+            } finally {
                 //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-                throw new IOException("Cannot store " + shared);
+                tmp.delete(); // not there any more once stored
             }
             return shared;
         }
+    }
+
+    /** A file checked against its MD5: its length and time then, so it is hashed again only once it changes. */
+    private static final String PREF_VERIFIED = "piper_verified_";
+
+    /**
+     * Whether {@code file} holds these bytes. The size alone accepted a
+     * same-size corrupt file forever; hashing every voice's files at each
+     * service start read the same shared ones again for every voice.
+     */
+    private static boolean intact(Context storageContext, File file, String md5, long size) throws IOException {
+        if (!file.isFile() || file.length() != size) {
+            return false;
+        }
+        final File real = file.getCanonicalFile(); // a link's target: once for all its voices
+        final String key = PREF_VERIFIED + real.getParentFile().getName() + "/" + real.getName();
+        final String stamp = md5 + ":" + real.length() + ":" + real.lastModified();
+        final SharedPreferences prefs = prefs(storageContext);
+        if (stamp.equals(prefs.getString(key, null))) {
+            return true;
+        }
+        if (!md5.equalsIgnoreCase(md5(real))) {
+            return false;
+        }
+        prefs.edit().putString(key, stamp).apply();
+        return true;
     }
 
     /**
@@ -747,12 +754,7 @@ public final class PiperDownloads {
                     final long size = Long.parseLong(e.getValue()[1]);
                     final String md5 = e.getValue()[2].toLowerCase(Locale.ROOT);
                     final File target = new File(v.dir, e.getKey());
-                    // Size alone accepted a same-size corrupt file forever
-                    // (nothing re-checked it, and the phrase-cache key does
-                    // not cover companion bytes). Verify the MD5 the config
-                    // pins, refetch on mismatch.
-                    if (target.isFile() && target.length() == size
-                            && md5.equalsIgnoreCase(md5(target))) {
+                    if (intact(storageContext, target, md5, size)) {
                         continue;
                     }
                     if (!PiperCatalog.isMd5(md5) || !PiperCatalog.isSafePath(path)
@@ -779,6 +781,8 @@ public final class PiperDownloads {
         }
     }
 
+    private static final String PREF_TASHKEEL_STAMP = "tashkeel_stamp_";
+
     /**
      * The vowel-mark model (~5 MB, any network, MD5-checked) beside each
      * installed voice that uses it; the next request picks it up.
@@ -792,7 +796,7 @@ public final class PiperDownloads {
             final File target = new File(v.dir, Tashkeel.MODEL_FILE);
             // Verified once at install, then by stamp (size+mtime): hashing
             // the model on every service start bought nothing.
-            final String stampKey = "tashkeel_stamp_" + v.key;
+            final String stampKey = PREF_TASHKEEL_STAMP + v.key;
             final String stamp = target.isFile()
                     ? target.length() + ":" + target.lastModified() : null;
             if (stamp != null && stamp.equals(settings.getString(stampKey, null))) {
@@ -862,7 +866,7 @@ public final class PiperDownloads {
         }
         if (merged) {
             PiperVoiceStore.invalidate();
-            SharedModels.collectSharedGarbage(storageContext, null);
+            SharedModels.collectSharedGarbage(storageContext);
         }
     }
 
@@ -905,7 +909,7 @@ public final class PiperDownloads {
         // (Piper "high" configs are indented differently): record its MD5 so
         // checkForUpdates does not download the same voice again.
         final String configMd5 = standard.configMd5 != null ? standard.configMd5 : md5(bytes);
-        FileUtils.write(new File(target, SOURCE_FILE), (modelMd5 + "\n" + configMd5).getBytes(StandardCharsets.UTF_8));
+        FileUtils.write(new File(target, PiperVoiceStore.SOURCE_FILE), (modelMd5 + "\n" + configMd5).getBytes(StandardCharsets.UTF_8));
 
         final SharedPreferences prefs = prefs(storageContext);
         final Map<String, ?> all = prefs.getAll();
@@ -931,8 +935,6 @@ public final class PiperDownloads {
         e.remove(PiperCrashGuard.PREF_SUSPENDED + compact.key).apply();
     }
 
-    /** Model and config MD5s an installed voice came from (one per line). */
-    public static final String SOURCE_FILE = "source";
     private static final String PREF_UPDATE_CHECKED = "piper_update_checked";
     private static final long UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000;
 
@@ -982,7 +984,7 @@ public final class PiperDownloads {
     private static void downloadAgain(Context appContext, Context storageContext, PiperCatalog.CatalogVoice entry, String why,
                                       List<String> started) {
         try {
-            if (start(appContext, storageContext, entry, true) >= 0) {
+            if (start(appContext, storageContext, entry) >= 0) {
                 started.add(entry.key);
                 Log.i(TAG, why + " of " + entry.key + " started");
             } else {
@@ -1036,7 +1038,7 @@ public final class PiperDownloads {
 
     /** {model MD5, config MD5} of an installed voice; hashed once for voices from before. */
     static String[] installedSource(PiperVoiceStore.Installed v) {
-        final File source = new File(v.dir, SOURCE_FILE);
+        final File source = new File(v.dir, PiperVoiceStore.SOURCE_FILE);
         try {
             if (source.isFile()) {
                 final String[] lines = FileUtils.readText(source).trim().split("\n");

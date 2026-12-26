@@ -40,12 +40,7 @@ public final class Earcons {
         return c >= FIRST && c < FIRST + TONES.length;
     }
 
-    /** Text with every sounding symbol the level announces replaced by its marker. */
-    public static String mark(String text, int level, String customChars) {
-        return mark(text, level, customChars, null);
-    }
-
-    /** {@link #mark(String, int, String)} with the voice language's symbol levels. */
+    /** Text with every sounding symbol the level announces (in the voice's language) replaced by its marker. */
     public static String mark(String text, int level, String customChars, String languageTag) {
         if (text == null || text.isEmpty()) {
             return text;

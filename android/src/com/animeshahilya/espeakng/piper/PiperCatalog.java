@@ -361,7 +361,7 @@ public final class PiperCatalog {
         return name.startsWith("tiny_") || name.startsWith("emma") ? "tiny_voca"
                 : name.startsWith("kitten_") ? "kitten"
                 : name.startsWith("kokoro_") ? "kokoro"
-                : name.startsWith("paradee_") ? "paradee"
+                : name.startsWith("paradee_") || name.startsWith("glas_") ? "paradee"
                 : name.startsWith("pocket_") ? "pocket"
                 : isLetterVoice(v) ? "letters" : "piper";
     }
@@ -436,7 +436,7 @@ public final class PiperCatalog {
     public static final String POCKET_CATALOG_ASSET = "piper/pocket_voices.json";
     static final String POCKET_RELEASE_PREFIX = "pocket-v";
 
-    private static String readAsset(Context context, String name) throws IOException {
+    static String readAsset(Context context, String name) throws IOException {
         try (InputStream in = context.getAssets().open(name)) {
             final ByteArrayOutputStream buf = new ByteArrayOutputStream();
             final byte[] b = new byte[8192];

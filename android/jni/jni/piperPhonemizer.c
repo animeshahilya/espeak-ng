@@ -199,7 +199,7 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
     return NULL;
   }
 
-  const int phoneme_mode = espeakPHONEMES_IPA
+  const int phoneme_mode = tie == PIPER_NAMES ? 0 : espeakPHONEMES_IPA
       | (tie > 0 ? espeakPHONEMES_TIE | (tie << 8) : 0);
   const int saved_phoneme_input = option_phoneme_input;
   option_phoneme_input = allow_phoneme_input ? 1 : 0;
@@ -246,7 +246,8 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
     char clause_stack[512];
     buf_t clause;
     buf_init_stack(&clause, clause_stack, sizeof(clause_stack));
-    append_without_language_flags(&clause, ph);
+    if (tie == PIPER_NAMES) buf_append(&clause, ph, strlen(ph));
+    else append_without_language_flags(&clause, ph);
 
     const int punct = terminator & PIPER_TERMINATOR_MASK;
     const int ends_sentence =

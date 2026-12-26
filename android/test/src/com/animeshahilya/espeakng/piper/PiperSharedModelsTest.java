@@ -1,6 +1,5 @@
 package com.animeshahilya.espeakng.piper;
 
-import com.animeshahilya.espeakng.piper.PiperDownloads;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 
 import org.junit.Rule;
@@ -98,7 +97,7 @@ public class PiperSharedModelsTest {
         final File beingWritten = new File(sharedDir, "other.onnx.tmp");
         Files.write(beingWritten.toPath(), new byte[]{6});
 
-        SharedModels.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep));
+        SharedModels.collectSharedGarbage(sharedDir, java.util.Collections.singleton(md5Keep), null);
 
         assertTrue(keepOnnx.isFile());
         assertTrue(keepEnc.isFile());
@@ -123,6 +122,25 @@ public class PiperSharedModelsTest {
         assertTrue(keepDec.isFile());
         assertTrue(lone.isFile());
         assertTrue(keepOnnx.isFile());
+    }
+
+    /** A damaged shared copy goes at its second failure; at the first only the voice's link does. */
+    @Test
+    public void unloadableSharedCopyIsNotLinkedForever() throws Exception {
+        final File shared = new File(tmp.newFolder(PiperVoiceStore.SHARED_DIR), "0123.1.30.0.enc.ort");
+        Files.write(shared.toPath(), new byte[]{1});
+        final File link = new File(tmp.newFolder("voice"), "model.1.30.0.enc.ort");
+        for (int failure = 1; failure <= 2; failure++) {
+            assertTrue(SharedModels.linkOrCopy(shared, link));
+            org.junit.Assume.assumeTrue("no links here", Files.isSymbolicLink(link.toPath()));
+            ModelFiles.dropUnloadable(link);
+            assertFalse(link.exists());
+            assertEquals(failure == 1, shared.isFile());
+        }
+        // A voice's own copy goes at once
+        Files.write(link.toPath(), new byte[]{1});
+        ModelFiles.dropUnloadable(link);
+        assertFalse(link.exists());
     }
 
     @Test

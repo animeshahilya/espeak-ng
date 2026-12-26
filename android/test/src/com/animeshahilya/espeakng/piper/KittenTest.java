@@ -121,7 +121,7 @@ public class KittenTest {
         // Without a limit (every other engine) nothing changes: the short first
         // clause and the long sentence stay one chunk, as before.
         assertEquals(1, PiperPhonemes.chunk(clauses, PiperPhonemes.FIRST_CHUNK_PHONEMES,
-                PiperPhonemes.CHUNK_PHONEMES, false).size());
+                PiperPhonemes.CHUNK_PHONEMES, false, 0).size());
         // One endless word is cut at the limit itself.
         final StringBuilder word = new StringBuilder();
         for (int i = 0; i < 900; i++) {
@@ -174,10 +174,10 @@ public class KittenTest {
         }
         final Kitten.Style s = new Kitten.Style(table);
         assertEquals(3, s.count);
-        assertEquals(0f, s.row(1)[0], 0f);
-        assertEquals(1f, s.row(2)[Kitten.DIM - 1], 0f);
+        assertEquals(0f, s.row(1, 0, 1)[0], 0f);
+        assertEquals(1f, s.row(2, 0, 1)[Kitten.DIM - 1], 0f);
         // Past the table: its last row (kittenml: min(tokens - 1, rows - 1))
-        assertEquals(2f, s.row(99)[0], 0f);
+        assertEquals(2f, s.row(99, 0, 1)[0], 0f);
     }
 
     @Test

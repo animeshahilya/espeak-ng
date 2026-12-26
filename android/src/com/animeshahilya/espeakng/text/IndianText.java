@@ -189,10 +189,6 @@ public final class IndianText {
         return sb != null ? sb.toString() : text;
     }
 
-    public static String indianGroupedNumberToWords(String grouped, boolean devanagari) {
-        return indianGroupedNumberToWords(grouped, devanagari, false);
-    }
-
     public static String indianGroupedNumberToWords(String grouped, boolean devanagari, boolean marathi) {
         String lakhWord = devanagari ? "लाख" : "lakh";
         String croreWord = devanagari ? (marathi ? "कोटी" : "करोड़") : "crore";
@@ -292,10 +288,6 @@ public final class IndianText {
         }
         String rupeesWord = devanagari ? "रुपये" : "rupees";
         return amount + " " + unitWord + " " + rupeesWord;
-    }
-
-    public static String preprocessIndianText(String text) {
-        return preprocessIndianText(text, "");
     }
 
     public static String preprocessIndianText(String text, String languageTag) {

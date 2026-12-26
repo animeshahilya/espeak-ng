@@ -81,26 +81,8 @@ public final class SettingsBuilder {
     private static SeekBarPreference.Parameter voiceParameter(Context context,
                                                               SpeechSynthesis.Parameter parameter,
                                                               String key, int titleRes) {
-        final String formatter;
-        if (VoiceSettings.PREF_WORD_GAP.equals(key)) {
-            formatter = context.getString(R.string.formatter_gap_ms);
-        } else {
-            switch (parameter.getUnitType())
-            {
-                case Percentage:
-                    formatter = context.getString(R.string.formatter_percentage);
-                    break;
-                case WordsPerMinute:
-                    formatter = context.getString(R.string.formatter_wpm);
-                    break;
-                default:
-                    // A future engine parameter whose UnitType this formatter
-                    // doesn't know must not crash the settings screen while
-                    // it builds - format it as a percentage and move on.
-                    formatter = context.getString(R.string.formatter_percentage);
-                    break;
-            }
-        }
+        final String formatter = context.getString(VoiceSettings.PREF_WORD_GAP.equals(key) ? R.string.formatter_gap_ms
+                : VoiceSettings.PREF_RATE.equals(key) ? R.string.formatter_wpm : R.string.formatter_percentage);
 
         final SharedPreferences prefs = com.animeshahilya.espeakng.util.TolerantPreferences.of(
                 TtsSettingsActivity.getPrefs());

@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(218, voices.size()); // 212 + Kokoro (kitten-v3)
+        assertEquals(229, voices.size()); // 218 + community-v2
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -150,6 +150,9 @@ public class PiperCatalogTest {
                     // tiny-voca from other people: one model for a language's voices, a config each
                     assertTrue(v.key, v.modelPath.matches("community-v1/(tiny-ava-fa|vocina-it|tiny-voca-ja|tiny-voca-vi(-quynh-anh)?)\\.onnx"));
                     assertEquals(v.key, "community-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v2/")) {
+                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-id|glas-bg)\\.onnx"));
+                    assertEquals(v.key, "community-v2/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
@@ -281,7 +284,13 @@ public class PiperCatalogTest {
         assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
         assertEquals("sw_KE-tiny_voca_f-medium", keptAsset().get("sw").iterator().next());
         assertEquals("tr_TR-tiny_voca_clarvia_f-medium", keptAsset().get("tr").iterator().next());
-        assertEquals("uz_UZ-cv30fd02-medium", keptAsset().get("uz").iterator().next());
+        // community-v2 (2026-12-26), 40 labels and 40 sentences each: zh F vs Huayan, ko M vs KSS,
+        // id M vs news_tts, bg M1 vs Dimitar, uz Nilufar vs cv30fd02 (numbers in docs/natural-voices.md).
+        assertEquals("zh_CN-tiny_voca_f-medium", keptAsset().get("zh").iterator().next());
+        assertEquals("ko_KR-tiny_voca_m-medium", keptAsset().get("ko").iterator().next());
+        assertEquals("id_ID-tiny_voca_m-medium", keptAsset().get("id").iterator().next());
+        assertEquals("bg_BG-glas_m1-medium", keptAsset().get("bg").iterator().next());
+        assertEquals("uz_UZ-tiny_voca_nilufar-medium", keptAsset().get("uz").iterator().next());
     }
 
     @Test
@@ -329,9 +338,9 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(53, (int) counts.get("tiny_voca"));
+        assertEquals(61, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
-        assertEquals(6, (int) counts.get("paradee"));
+        assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));
         assertEquals(6, voices.stream().filter(PiperCatalog::isForLongReading).count());
     }

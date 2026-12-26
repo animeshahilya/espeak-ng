@@ -143,6 +143,12 @@
             android:defaultValue="natural"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="piper_fuller_sound"
+            android:title="@string/setting_fuller_sound"
+            android:summary="@string/setting_fuller_sound_summary"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
       </com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory>
     </PreferenceScreen>
     <!-- Sound: changes to how eSpeak itself sounds. Every row is an extra, so the page is hidden until advanced options are on. -->

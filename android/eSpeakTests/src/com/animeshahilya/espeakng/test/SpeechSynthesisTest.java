@@ -203,7 +203,7 @@ import static org.hamcrest.Matchers.*;
 
     public static boolean isCoreVoice(String name) {
         if (name == null) return false;
-        if (com.animeshahilya.espeakng.SpeechSynthesis.REDUNDANT_VOICE_NAMES.contains(name)) {
+        if (com.animeshahilya.espeakng.SpeechSynthesis.isRedundantVoice(name)) {
             return false;
         }
         if (name.equals("en") || name.startsWith("en-") || name.startsWith("en_")) {

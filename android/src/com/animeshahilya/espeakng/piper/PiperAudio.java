@@ -43,6 +43,13 @@ public final class PiperAudio {
      */
     static final float QUIET_START_BELOW_SPEECH_DB = 18f;
     static final int QUIET_START_MARGIN_MS = 30;
+    /**
+     * Any voice: a start quieter than that for longer than a consonant lasts
+     * is breath or hiss too (up to 400 ms, Indonesian before a "d", Tom, Rahul),
+     * and this much of it stays. Same errors with it and without over 58 such
+     * starts of 14 voices (2026-12-26, 249 and 253 of 2723 characters).
+     */
+    static final int QUIET_START_KEPT_MS = 60;
     /** Ramps at trimmed ends, so a cut into low noise does not click. */
     static final int EDGE_FADE_MS = 5;
     static final int QUIET_START_FADE_MS = 10;
@@ -177,37 +184,22 @@ public final class PiperAudio {
      * in a breath used to stop it, leaving 200-600 ms of near-silence at every
      * switch between two languages' voices.
      *
-     * @param volume linear gain after normalization (1 = the target level)
-     */
-    static Pcm process(float[] audio, float volume, int sampleRate, boolean trim) {
-        return process(audio, volume, sampleRate, trim, 0);
-    }
-
-    /**
-     * As {@link #process(float[], float, int, boolean)}, also shortening
-     * pauses inside the chunk to {@code maxPauseMs} (0 = keep them); the
-     * middle of a long pause is cut, so its fade-out and fade-in stay.
-     */
-    static Pcm process(float[] audio, float volume, int sampleRate, boolean trim, int maxPauseMs) {
-        return process(audio, volume, sampleRate, trim, trim, maxPauseMs, 0);
-    }
-
-    /**
-     * One piece of a chunk rendered in pieces (PiperEngine): silence is
-     * trimmed only at the chunk's own ends, and a later piece takes the
-     * level of the whole chunk ({@link #speechPower} of all its audio so
-     * far), which is the level the chunk would get rendered whole.
+     * A chunk may come in pieces (PiperEngine): silence is then trimmed only at
+     * the chunk's own ends, and a later piece takes the level of the whole chunk
+     * ({@link #speechPower} of all its audio so far), which is the level the
+     * chunk would get rendered whole.
      *
-     * @param level speech power to set the level from, 0 = this audio's
+     * @param volume     linear gain after normalization (1 = the target level)
+     * @param maxPauseMs longer pauses inside the chunk are shortened to this (0 = keep
+     *                   them): the middle is cut, so the fade-out and fade-in stay
+     * @param level      speech power to set the level from, 0 = this audio's
+     * @param quietStart trim a hissy voice's noisy lead-in too (QUIET_START_BELOW_SPEECH_DB)
+     * @param tone       the chunk's fuller sound, or null. Applied to what stays: the trims
+     *                   go by the voice's own sound, or a lifted breath would pass for speech
      */
     static Pcm process(float[] audio, float volume, int sampleRate, boolean trimLead,
-                       boolean trimTail, int maxPauseMs, double level) {
-        return process(audio, volume, sampleRate, trimLead, trimTail, maxPauseMs, level, false);
-    }
-
-    /** @param quietStart trim a hissy voice's noisy lead-in too (QUIET_START_BELOW_SPEECH_DB) */
-    static Pcm process(float[] audio, float volume, int sampleRate, boolean trimLead,
-                       boolean trimTail, int maxPauseMs, double level, boolean quietStart) {
+                       boolean trimTail, int maxPauseMs, double level, boolean quietStart,
+                       VoiceTone tone) {
         if (audio == null || audio.length == 0) {
             return new Pcm(new short[0], 0, 0);
         }
@@ -229,10 +221,13 @@ public final class PiperAudio {
                 first++;
             }
             int start = first;
-            if (trimLead && quietStart) {
+            if (trimLead) {
                 final double voiced = speech * QUIET_START_FACTOR;
                 while (start < frames && power[start] < voiced) {
                     start++;
+                }
+                if (start == frames || !quietStart && (start - first) * FRAME_MS <= QUIET_START_KEPT_MS + TRIM_MARGIN_MS) {
+                    start = first;
                 }
             }
             int last = frames - 1;
@@ -241,7 +236,7 @@ public final class PiperAudio {
             }
             final int margin = sampleRate * TRIM_MARGIN_MS / 1000;
             from = !trimLead ? 0 : start > first
-                    ? Math.max(0, start * frame - sampleRate * QUIET_START_MARGIN_MS / 1000)
+                    ? Math.max(0, start * frame - sampleRate * (quietStart ? QUIET_START_MARGIN_MS : QUIET_START_KEPT_MS) / 1000)
                     : Math.max(0, first * frame - margin);
             to = trimTail ? Math.min(audio.length, (last + 1) * frame + margin) : audio.length;
             if (maxPauseMs > 0 && start <= last) {
@@ -266,6 +261,9 @@ public final class PiperAudio {
             return new Pcm(new short[0], 0, 0);
         }
         final double gain = TARGET_SPEECH_LINEAR / Math.sqrt(speech) * volume;
+        if (tone != null) {
+            tone.level(Math.sqrt(speech));
+        }
         final short[] out = new short[outLen];
         int o = 0;
         int c = 0;
@@ -279,7 +277,7 @@ public final class PiperAudio {
                 }
                 c += 2;
             }
-            out[o++] = (short) Math.round(limit(audio[i] * gain) * 32767);
+            out[o++] = (short) Math.round(limit((tone == null ? audio[i] : tone.next(audio[i])) * gain) * 32767);
         }
         final short[] finalOut = (o == outLen) ? out : Arrays.copyOf(out, o);
         if (from > 0 && finalOut.length > 0) {
@@ -457,25 +455,10 @@ public final class PiperAudio {
     }
 
     /**
-     * Word starts within a chunk, as frame offsets. Piper reports no timing,
+     * Word starts within a chunk piece, as frame offsets. Piper reports no timing,
      * so each word is placed in proportion to where its first letter sits in
      * the chunk's text - good enough for TalkBack's highlight to follow
      * along, which is all the framework uses these for.
-     *
-     * @param words     code point [start, end) pairs of the words, relative to the chunk
-     * @param textLength chunk length in code points
-     * @param frames    audio frames the chunk produced
-     * @return one frame offset per word
-     */
-    static int[] estimateWordFrames(int[] words, int textLength, int frames) {
-        if (words == null) {
-            return new int[0];
-        }
-        return estimateWordFrames(words, 0, words.length / 2, textLength, frames);
-    }
-
-    /**
-     * Word starts within a chunk piece, as frame offsets.
      *
      * @param words      code point [start, end) pairs of the words, relative to the chunk
      * @param wordFrom   start word index within chunk (inclusive)
@@ -508,8 +491,8 @@ public final class PiperAudio {
     /**
      * Exact word starts from the model's own durations (Piper alignments):
      * the samples before each word's first phoneme id, moved by the silence
-     * trim and scaled by any time-stretch, as frame offsets into the PCM
-     * actually delivered.
+     * trim and the shortened pauses ({@link Pcm#cuts}) and scaled by any
+     * time-stretch, as frame offsets into the PCM actually delivered.
      *
      * @param wordStartIds id index of each phoneme word (PiperPhonemes#toIds)
      * @param durations    frames per id from the model, or null
@@ -517,14 +500,6 @@ public final class PiperAudio {
      *         pair up one to one with the text's words (a number read as
      *         several words, say); the caller estimates instead
      */
-    static int[] alignedWordFrames(List<Integer> wordStartIds, float[] durations,
-                                   int hopLength, int textWords, int trimmedLead,
-                                   int speechSamples, int outSamples) {
-        return alignedWordFrames(wordStartIds, durations, hopLength, textWords, trimmedLead,
-                new int[0], speechSamples, outSamples);
-    }
-
-    /** As above, for a chunk whose long pauses were shortened ({@link Pcm#cuts}). */
     static int[] alignedWordFrames(List<Integer> wordStartIds, float[] durations,
                                    int hopLength, int textWords, int trimmedLead, int[] cuts,
                                    int speechSamples, int outSamples) {

@@ -585,6 +585,8 @@
   <string name="piper_speaker_number">Диктор %1$d</string>
   <string name="piper_speaker_named">Диктор %1$d (%2$s)</string>
   <string name="setting_piper_style">Стиль речи</string>
+  <string name="setting_fuller_sound">Более насыщенный звук голоса</string>
+  <string name="setting_fuller_sound_summary">Выравнивает тембр каждого естественного голоса и делает тихие звуки заметнее. Выключено: исходное звучание голоса</string>
   <string name="piper_style_steady">Ровный: спокойный и чёткий, меньше сбоев</string>
   <string name="piper_style_natural">Естественный: как задумано в голосе</string>
   <string name="piper_style_lively">Живой: разнообразнее тон и ритм</string>

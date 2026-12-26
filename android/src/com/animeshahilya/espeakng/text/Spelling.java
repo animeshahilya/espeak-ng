@@ -33,10 +33,6 @@ public final class Spelling {
             "Victor", "Whiskey", "Xray", "Yankee", "Zulu"
     };
 
-    public static String expandNatoSpelling(String text) {
-        return expandNatoSpelling(text, "en");
-    }
-
     /**
      * A lone character with the words that tell it apart: NVDA's
      * characterDescriptions for the voice's language ("b, Berlin" in German,
@@ -91,10 +87,6 @@ public final class Spelling {
             "पतंग", "फणस", "बदक", "भटजी", "मगर", "यज्ञ", "रथ", "लसूण", "वजन",
             "शहामृग", "षटकोन", "ससा", "हरीण", "बाळ",
     };
-
-    public static String expandDevanagariDiacritic(String text) {
-        return expandDevanagariDiacritic(text, "");
-    }
 
     public static String expandDevanagariDiacritic(String text, String languageTag) {
         if (text == null) return text;

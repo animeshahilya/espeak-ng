@@ -34,10 +34,6 @@ public final class AsciiUtils {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 
-    public static boolean isAsciiLetter(int cp) {
-        return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z');
-    }
-
     public static boolean isAsciiDigit(char c) {
         return c >= '0' && c <= '9';
     }

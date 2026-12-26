@@ -94,6 +94,7 @@ add_library(ttsespeak SHARED
         jni/eSpeakService.c
         jni/piperPhonemizer.c
         jni/japanese.c
+        jni/hangulPinyin.c
         jni/bzip2Stream.c
         jni/crashNote.c
         $<TARGET_OBJECTS:zstddec>

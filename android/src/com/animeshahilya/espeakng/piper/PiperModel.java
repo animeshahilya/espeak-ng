@@ -73,8 +73,6 @@ public final class PiperModel implements Closeable {
      * of Sonata's RT voices -13 to -33 dB.
      */
     static final int DECODE_OVERLAP = 12;
-    /** PiperDownloads.SOURCE_FILE: the installed model and config MD5s. */
-    static final String SOURCE_FILE = "source";
 
     public final PiperVoiceConfig config;
     public final File file;
@@ -230,13 +228,10 @@ public final class PiperModel implements Closeable {
      * @param voiceFile the new voice's own model.onnx: a Pocket voice's state is read beside it
      */
     PiperModel withConfig(PiperVoiceConfig newConfig, File voiceFile) {
-        if (newConfig == null) {
-            return null;
-        }
         Pocket.Voice newVoice = null;
         if (group.pocket != null) {
             try {
-                newVoice = Pocket.Voice.load((voiceFile != null ? voiceFile : file).getParentFile(), group.pocket);
+                newVoice = Pocket.Voice.load(voiceFile.getParentFile(), group.pocket);
             } catch (IOException e) {
                 return null; // its voice state is missing: loaded on its own, which reports why
             }
@@ -251,7 +246,7 @@ public final class PiperModel implements Closeable {
         // above, the Tashkeel model). Keeping the first voice's file made a
         // switched-to Kitten voice speak with the first voice's style - the
         // "cannot switch Kitten voices" report - until that voice was deleted.
-        final PiperModel m = new PiperModel(newConfig, voiceFile != null ? voiceFile : file, group);
+        final PiperModel m = new PiperModel(newConfig, voiceFile, group);
         m.pocketVoice = newVoice;
         return m;
     }
@@ -317,7 +312,7 @@ public final class PiperModel implements Closeable {
         final File optimized = ModelFiles.derivedFile(onnx, OPTIMIZED_SUFFIX);
         final File encoder = ModelFiles.derivedFile(onnx, ENCODER_SUFFIX);
         final File decoderFile = ModelFiles.derivedFile(onnx, DECODER_SUFFIX);
-        if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile())) {
+        if (!hasCopy(optimized, encoder, decoderFile)) {
             final File sharedEnc = ModelFiles.sharedDerivedFile(onnx, ENCODER_SUFFIX);
             final File sharedDec = ModelFiles.sharedDerivedFile(onnx, DECODER_SUFFIX);
             final File sharedOpt = ModelFiles.sharedDerivedFile(onnx, OPTIMIZED_SUFFIX);
@@ -328,13 +323,13 @@ public final class PiperModel implements Closeable {
                 SharedModels.linkOrCopy(sharedOpt, optimized);
             }
         }
-        if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && !onnx.isFile()) {
+        if (!hasCopy(optimized, encoder, decoderFile) && !onnx.isFile()) {
             ModelFiles.adoptOlderOptimized(onnx, optimized, encoder, decoderFile);
         }
         // The optimized copy keeps its INT8 weights (folded to float, an 18 MB
         // Kitten voice took 67 MB). A foldsWeights() voice folds at every load
         // instead, which needs ONNX format: see ModelFiles.makeFoldable.
-        if (!optimized.isFile() && !(encoder.isFile() && decoderFile.isFile()) && onnx.isFile()) {
+        if (!hasCopy(optimized, encoder, decoderFile) && onnx.isFile()) {
             ModelFiles.buildOptimized(onnx, optimized, encoder, decoderFile, threads);
         }
         if (config.kind.foldsWeights() && optimized.isFile()) {
@@ -363,9 +358,8 @@ public final class PiperModel implements Closeable {
                 decoder = null;
                 mapped = null;
                 mappedDecoder = null;
-                fromOptimized = false;
-                encoder.delete(); // stale or damaged: rebuilt at the next load
-                decoderFile.delete();
+                ModelFiles.dropUnloadable(encoder);
+                ModelFiles.dropUnloadable(decoderFile);
             }
         }
         if (session == null && optimized.isFile()) {
@@ -382,8 +376,7 @@ public final class PiperModel implements Closeable {
                 closeQuietly(session);
                 session = null;
                 mapped = null;
-                fromOptimized = false;
-                optimized.delete(); // stale or damaged: rebuilt at the next load
+                ModelFiles.dropUnloadable(optimized);
             }
         }
         if (session == null) {
@@ -402,10 +395,15 @@ public final class PiperModel implements Closeable {
             model.close();
             throw e;
         }
-        if (mapped != null || fromOptimized) {
+        if (fromOptimized) {
             ModelFiles.dropOriginal(onnx);
         }
         return model;
+    }
+
+    /** Whether the voice folder holds an optimized copy for this runtime, whole or split. */
+    private static boolean hasCopy(File optimized, File encoder, File decoder) {
+        return optimized.isFile() || (encoder.isFile() && decoder.isFile());
     }
 
     /** The process's ONNX Runtime environment. */
@@ -467,7 +465,7 @@ public final class PiperModel implements Closeable {
      * {@link VoiceKind#foldsWeights}: int8 weights turned into float once, at optimization.
      * Does nothing, without a word, for a model in ORT format: ONNX Runtime never optimizes those.
      */
-    static void foldWeights(OrtSession.SessionOptions options, boolean fold) throws OrtException {
+    private static void foldWeights(OrtSession.SessionOptions options, boolean fold) throws OrtException {
         if (fold) {
             options.addConfigEntry("session.disable_quant_qdq", "1");
             options.addConfigEntry("mlas.enable_gemm_fastmath_arm64_bfloat16", "1");

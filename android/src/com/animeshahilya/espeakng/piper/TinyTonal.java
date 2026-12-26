@@ -154,6 +154,53 @@ final class TinyTonal {
                 }
             }
         }
+        return finish(out, map, afterSound);
+    }
+
+    /**
+     * As {@link #ids}, from what hangulPinyin.c read: each sound a symbol and a capital letter,
+     * which counts tone * 4 + place from A ("nAiJxAaʊN." is ni3hao3, said ni2hao3).
+     */
+    static long[] readIds(String sounds, PiperVoiceConfig config, List<Integer> wordStarts) {
+        final Map<String, int[]> map = config.phonemeIdMap;
+        final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
+        final List<Long> out = new ArrayList<>();
+        out.add(map.get(PiperVoiceConfig.BOS)[0] | none);
+        boolean afterSound = false;
+        for (String word : sounds.trim().split("\\s+")) {
+            int from = 0;
+            for (int i = 0; i < word.length(); i++) {
+                final char c = word.charAt(i);
+                if (c < 'A' || c > 'Z') {
+                    continue;
+                }
+                final int[] id = map.get(word.substring(from, i));
+                if (id != null) {
+                    if (from == 0) {
+                        if (afterSound) {
+                            out.add(map.get(TinyVoca.WORD_GAP)[0] | none);
+                        }
+                        if (wordStarts != null) {
+                            wordStarts.add(out.size());
+                        }
+                    }
+                    out.add(id[0] | (long) (c - 'A') << TinyVoca.STRESS_SHIFT);
+                    afterSound = true;
+                }
+                from = i + 1;
+            }
+            final int[] mark = from < word.length() ? map.get(word.substring(from, from + 1)) : null;
+            if (mark != null && afterSound) {
+                out.add(mark[0] | none);
+                afterSound = false;
+            }
+        }
+        return finish(out, map, afterSound);
+    }
+
+    /** Ends with a full stop, unless a mark is there already, and the end sign. */
+    private static long[] finish(List<Long> out, Map<String, int[]> map, boolean afterSound) {
+        final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
         if (afterSound || out.size() == 1) {
             out.add(map.get(".")[0] | none);
         }

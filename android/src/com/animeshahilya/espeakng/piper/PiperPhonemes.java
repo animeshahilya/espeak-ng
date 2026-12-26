@@ -201,21 +201,10 @@ public final class PiperPhonemes {
      * Groups clauses into synthesis chunks: whole sentences, except that a
      * sentence running past the budget is cut at a clause boundary (never
      * mid-clause, so prosody only breaks where eSpeak already heard a comma).
-     */
-    static List<Chunk> chunk(List<Clause> clauses, int firstBudget, int budget) {
-        return chunk(clauses, firstBudget, budget, false);
-    }
-
-    /**
+     *
      * @param finalStop end a sentence that has no closing punctuation (a
      *        label, a list item, the last words of a request) with '.', for
      *        voices that garble such input ({@link PiperVoiceConfig#finalStop})
-     */
-    static List<Chunk> chunk(List<Clause> clauses, int firstBudget, int budget, boolean finalStop) {
-        return chunk(clauses, firstBudget, budget, finalStop, 0);
-    }
-
-    /**
      * @param maxPhonemes 0, or the most phonemes one model run may take
      *        ({@link VoiceKind#maxChunkPhonemes}): a longer clause (a
      *        run-on list, OCR text: eSpeak only splits clauses near 800
@@ -549,10 +538,6 @@ public final class PiperPhonemes {
         return ids.toArray();
     }
 
-    static long[] toIds(List<String> phonemes, PiperVoiceConfig config, List<String> missing) {
-        return toIds(phonemes, config, missing, null);
-    }
-
     private static boolean isPunctuation(String phoneme) {
         if (phoneme == null || phoneme.isEmpty()) {
             return false;
@@ -616,27 +601,8 @@ public final class PiperPhonemes {
     /**
      * For "text" voices (phonemes are the letters themselves): split at
      * sentence punctuation so long input still streams sentence by sentence.
-     */
-    static List<Clause> textClauses(String text) {
-        return textClauses(text, null);
-    }
-
-    /** @param spell rewrites each sentence before it is read (numbers into words), or null */
-    static List<Clause> textClauses(String text, java.util.function.UnaryOperator<String> spell) {
-        return textClauses(text, spell, false);
-    }
-
-    /**
-     * @param shortChunks a sentence longer than {@link #SHORT_CHUNK} letters
-     *        becomes one clause per word, so {@link #chunk} with that budget
-     *        reads it in pieces ({@link PiperVoiceConfig#shortChunks})
-     */
-    static List<Clause> textClauses(String text, java.util.function.UnaryOperator<String> spell,
-                                    boolean shortChunks) {
-        return textClauses(text, spell, shortChunks ? SHORT_CHUNK : 0);
-    }
-
-    /**
+     *
+     * @param spell     rewrites each sentence before it is read (numbers into words), or null
      * @param splitOver a sentence longer than this many letters becomes one
      *        clause per word, so {@link #chunk} can cut it at its budgets
      *        (0: never)

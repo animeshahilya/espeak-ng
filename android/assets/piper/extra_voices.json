@@ -6237,5 +6237,302 @@
         "md5_digest": "38d7f71c7ebeb3a1a274807fd6a90dfc"
       }
     }
+  },
+  "zh_CN-tiny_voca_f-medium": {
+    "key": "zh_CN-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "zh_CN",
+      "family": "zh",
+      "region": "CN",
+      "name_native": "简体中文",
+      "name_english": "Chinese",
+      "country_english": "China"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/pocket-voices-zh.onnx": {
+        "size_bytes": 7376796,
+        "md5_digest": "11984936bcf44e7240a5fe155cc42c81"
+      },
+      "community-v2/zh_CN-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 1882,
+        "md5_digest": "db6943006bb4c74f4d762d180f430cc6"
+      }
+    }
+  },
+  "zh_CN-tiny_voca_m-medium": {
+    "key": "zh_CN-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "zh_CN",
+      "family": "zh",
+      "region": "CN",
+      "name_native": "简体中文",
+      "name_english": "Chinese",
+      "country_english": "China"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/pocket-voices-zh.onnx": {
+        "size_bytes": 7376796,
+        "md5_digest": "11984936bcf44e7240a5fe155cc42c81"
+      },
+      "community-v2/zh_CN-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 1880,
+        "md5_digest": "1dd3b1f6ae59aad08c1423cf2363de65"
+      }
+    }
+  },
+  "ko_KR-tiny_voca_m-medium": {
+    "key": "ko_KR-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "ko_KR",
+      "family": "ko",
+      "region": "KR",
+      "name_native": "한국어",
+      "name_english": "Korean",
+      "country_english": "South Korea"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/pocket-voices-ko.onnx": {
+        "size_bytes": 7374723,
+        "md5_digest": "770e56288118038479ce70213d9912cd"
+      },
+      "community-v2/ko_KR-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 1668,
+        "md5_digest": "2e056bc5e4561e9df35698c5149f873f"
+      }
+    }
+  },
+  "ko_KR-tiny_voca_f-medium": {
+    "key": "ko_KR-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "ko_KR",
+      "family": "ko",
+      "region": "KR",
+      "name_native": "한국어",
+      "name_english": "Korean",
+      "country_english": "South Korea"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "datmt24/pocket-voices (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/pocket-voices-ko.onnx": {
+        "size_bytes": 7374723,
+        "md5_digest": "770e56288118038479ce70213d9912cd"
+      },
+      "community-v2/ko_KR-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 1670,
+        "md5_digest": "71717ad4629b2f4a206858d33432a2a2"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_nilufar-medium": {
+    "key": "uz_UZ-tiny_voca_nilufar-medium",
+    "name": "tiny_voca_nilufar",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/nano-uzbek-tts",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/nano-uzbek.onnx": {
+        "size_bytes": 6284220,
+        "md5_digest": "0b15bcf0c34451e126cde469db6bd796"
+      },
+      "community-v2/uz_UZ-tiny_voca_nilufar-medium.onnx.json": {
+        "size_bytes": 1945,
+        "md5_digest": "68b9f40cd749bf1ecf7edfa5e17a86df"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_bekzod-medium": {
+    "key": "uz_UZ-tiny_voca_bekzod-medium",
+    "name": "tiny_voca_bekzod",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/nano-uzbek-tts",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/nano-uzbek.onnx": {
+        "size_bytes": 6284220,
+        "md5_digest": "0b15bcf0c34451e126cde469db6bd796"
+      },
+      "community-v2/uz_UZ-tiny_voca_bekzod-medium.onnx.json": {
+        "size_bytes": 1943,
+        "md5_digest": "342a32cf767019f0669559c274f8ffed"
+      }
+    }
+  },
+  "id_ID-tiny_voca_m-medium": {
+    "key": "id_ID-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "id_ID",
+      "family": "id",
+      "region": "ID",
+      "name_native": "Bahasa Indonesia",
+      "name_english": "Indonesian",
+      "country_english": "Indonesia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kudaliar/tiny-voca-id",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/tiny-voca-id.onnx": {
+        "size_bytes": 7961969,
+        "md5_digest": "4335f5916648d0628d7dd27b58eb9f1a"
+      },
+      "community-v2/id_ID-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 1911,
+        "md5_digest": "43eaaccf292bbc7a7f62b9d9fc21da52"
+      }
+    }
+  },
+  "id_ID-tiny_voca_f-medium": {
+    "key": "id_ID-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "id_ID",
+      "family": "id",
+      "region": "ID",
+      "name_native": "Bahasa Indonesia",
+      "name_english": "Indonesian",
+      "country_english": "Indonesia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "kudaliar/tiny-voca-id",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/tiny-voca-id.onnx": {
+        "size_bytes": 7961969,
+        "md5_digest": "4335f5916648d0628d7dd27b58eb9f1a"
+      },
+      "community-v2/id_ID-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 1911,
+        "md5_digest": "67bf81320db06a1941b29094224a33b9"
+      }
+    }
+  },
+  "bg_BG-glas_m1-medium": {
+    "key": "bg_BG-glas_m1-medium",
+    "name": "glas_m1",
+    "language": {
+      "code": "bg_BG",
+      "family": "bg",
+      "region": "BG",
+      "name_native": "Български",
+      "name_english": "Bulgarian",
+      "country_english": "Bulgaria"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "monydochev/bgmtts3-fast",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v2/glas-bg.onnx": {
+        "size_bytes": 30203491,
+        "md5_digest": "9473acd0803f9e365d9678d1e7edeaac"
+      },
+      "community-v2/bg_BG-glas_m1-medium.onnx.json": {
+        "size_bytes": 4570,
+        "md5_digest": "849af45f89910cf4273e72b3376135f7"
+      }
+    }
+  },
+  "bg_BG-glas_m2-medium": {
+    "key": "bg_BG-glas_m2-medium",
+    "name": "glas_m2",
+    "language": {
+      "code": "bg_BG",
+      "family": "bg",
+      "region": "BG",
+      "name_native": "Български",
+      "name_english": "Bulgarian",
+      "country_english": "Bulgaria"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "monydochev/bgmtts3-fast",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v2/glas-bg.onnx": {
+        "size_bytes": 30203491,
+        "md5_digest": "9473acd0803f9e365d9678d1e7edeaac"
+      },
+      "community-v2/bg_BG-glas_m2-medium.onnx.json": {
+        "size_bytes": 4571,
+        "md5_digest": "f1e66192175830f22f7bec81b54d5a4c"
+      }
+    }
+  },
+  "bg_BG-glas_f1-medium": {
+    "key": "bg_BG-glas_f1-medium",
+    "name": "glas_f1",
+    "language": {
+      "code": "bg_BG",
+      "family": "bg",
+      "region": "BG",
+      "name_native": "Български",
+      "name_english": "Bulgarian",
+      "country_english": "Bulgaria"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "monydochev/bgmtts3-fast",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v2/glas-bg.onnx": {
+        "size_bytes": 30203491,
+        "md5_digest": "9473acd0803f9e365d9678d1e7edeaac"
+      },
+      "community-v2/bg_BG-glas_f1-medium.onnx.json": {
+        "size_bytes": 4572,
+        "md5_digest": "e63775d96fc0c23ae0755b90375c769c"
+      }
+    }
   }
 }

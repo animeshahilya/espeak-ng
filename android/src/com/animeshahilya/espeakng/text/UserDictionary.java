@@ -162,10 +162,6 @@ public class UserDictionary {
         compile();
     }
 
-    public void setLanguage(String language) {
-        mLanguage = language != null ? AsciiUtils.toAsciiLowerCase(language.trim()) : "";
-    }
-
     /** "" means this rule has no phoneme override and speaks {@link #getReplacement()} normally. */
     public String getPhonemes() {
         return mPhonemes;

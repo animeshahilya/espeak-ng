@@ -10,9 +10,7 @@ public class EarconsTest {
 
     @Test
     public void nullAndEmptyTextHandledSafely() {
-        assertNull(Earcons.mark(null, 100, null));
         assertNull(Earcons.mark(null, 100, null, "en"));
-        assertEquals("", Earcons.mark("", 100, null));
         assertEquals("", Earcons.mark("", 100, null, "en"));
     }
 

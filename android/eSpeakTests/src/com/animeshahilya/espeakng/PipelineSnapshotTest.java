@@ -124,7 +124,7 @@ public class PipelineSnapshotTest {
             engine.setVoice(voice, variant);
             for (String input : CORPUS) {
                 final String text = TextPreprocessor.process(
-                        input, voice, settings, false, null, null).text;
+                        input, voice, settings, false, null, null, false).text;
                 synchronized (digest) {
                     digest.reset();
                 }

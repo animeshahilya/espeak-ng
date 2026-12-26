@@ -11,6 +11,8 @@ import com.animeshahilya.espeakng.piper.PiperDownloads;
 import com.animeshahilya.espeakng.piper.PiperCatalog;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 
+import java.io.File;
+
 import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -57,6 +59,17 @@ public class NaturalVoiceSetupDeviceTest {
                 }
             }
             assertNotNull(key + " not in the catalog", voice);
+            final String staged = args.getString("staged");
+            if (staged != null && PiperVoiceStore.find(storage, key) == null) {
+                // The files a release will hold, before it is published: adb push them to this folder.
+                final File dir = new File(PiperVoiceStore.voicesDir(storage), key);
+                assertTrue(dir.mkdirs());
+                final File model = new File(staged, voice.modelPath.substring(voice.modelPath.lastIndexOf('/') + 1));
+                java.nio.file.Files.copy(model.toPath(), new File(dir, PiperVoiceStore.MODEL_FILE).toPath());
+                java.nio.file.Files.copy(new File(staged, key + ".onnx.json").toPath(),
+                        new File(dir, PiperVoiceStore.CONFIG_FILE).toPath());
+                PiperVoiceStore.invalidate();
+            }
             if (PiperVoiceStore.find(storage, key) == null) {
                 final long id = PiperDownloads.start(app, storage, voice);
                 for (int i = 0; i < 600 && PiperVoiceStore.find(storage, key) == null; i++) {

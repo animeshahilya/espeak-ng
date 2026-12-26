@@ -664,6 +664,8 @@
   <string name="piper_speaker_number">Speaker %1$d</string>
   <string name="piper_speaker_named">Speaker %1$d (%2$s)</string>
   <string name="setting_piper_style">Speaking style</string>
+  <string name="setting_fuller_sound">Fuller voice sound</string>
+  <string name="setting_fuller_sound_summary">Balances the tone of each natural voice and brings out its soft sounds. Off: the sound the voice was made with</string>
   <string name="piper_style_steady">Steady: even and clear, fewer glitches</string>
   <string name="piper_style_natural">Natural: as the voice was made</string>
   <string name="piper_style_lively">Lively: more varied tone and rhythm</string>

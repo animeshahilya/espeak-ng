@@ -126,16 +126,16 @@ public class TextPipelineDeviceTest {
     public void testCondenseRepeatedCharacters() {
         // NVDA repeat rule: 4+ identical symbols collapse to "N name" with
         // the table's singular names ("dash", not "dashes").
-        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Divider: -------------------- end");
+        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Divider: -------------------- end", "en");
         assertThat(counted, containsString("20"));
         assertThat(counted, containsString("dash"));
 
-        String asterisks = NvdaSymbolProcessor.collapseRepeatRuns("Password: ********");
+        String asterisks = NvdaSymbolProcessor.collapseRepeatRuns("Password: ********", "en");
         assertThat(asterisks, containsString("8"));
         assertThat(asterisks, containsString("star"));
 
         // NVDA has no letter collapsing: a letter run passes through untouched.
-        String letters = NvdaSymbolProcessor.collapseRepeatRuns("soooooooo long");
+        String letters = NvdaSymbolProcessor.collapseRepeatRuns("soooooooo long", "en");
         assertThat(letters, is("soooooooo long"));
     }
 
@@ -147,35 +147,35 @@ public class TextPipelineDeviceTest {
         // Flag pairs use \\u escapes (raw RI chars have been mangled by
         // tooling before); other emoji are literals with codepoints noted.
         String flag = "\uD83C\uDDEE\uD83C\uDDF3"; // U+1F1EE U+1F1F3
-        assertThat(EmojiText.clarifyEmojiAnnouncements(flag), is("flag India"));
-        assertThat(EmojiText.clarifyEmojiAnnouncements("Go " + flag + "!"), is("Go flag India !"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(flag, "en"), is("flag India"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements("Go " + flag + "!", "en"), is("Go flag India !"));
 
         // Two flags name *between* pairs, never within one.
         String fr = "\uD83C\uDDEB\uD83C\uDDF7"; // U+1F1EB U+1F1F7
         String de = "\uD83C\uDDE9\uD83C\uDDEA"; // U+1F1E9 U+1F1EA
-        assertThat(EmojiText.clarifyEmojiAnnouncements(fr + de), is("flag France flag Germany"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(fr + de, "en"), is("flag France flag Germany"));
 
         // Adjacent plain emoji each get their name; ZWJ families, skin tones
         // and VS16 sequences resolve to a single name.
         String tears = "😂"; // U+1F602
-        assertThat(EmojiText.clarifyEmojiAnnouncements(tears + tears),
+        assertThat(EmojiText.clarifyEmojiAnnouncements(tears + tears, "en"),
                 is("face with tears of joy face with tears of joy"));
         String family = "👨‍👩‍👧"; // U+1F468 U+200D U+1F469 U+200D U+1F467
-        assertThat(EmojiText.clarifyEmojiAnnouncements(family), is("family man, woman, girl"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(family, "en"), is("family man, woman, girl"));
         String toned = "👍🏽"; // U+1F44D U+1F3FD
-        assertThat(EmojiText.clarifyEmojiAnnouncements(toned), is("thumbs up medium skin tone"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(toned, "en"), is("thumbs up medium skin tone"));
         String heart = "❤️"; // U+2764 U+FE0F
-        assertThat(EmojiText.clarifyEmojiAnnouncements(heart), is("red heart"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements(heart, "en"), is("red heart"));
 
         // Abutting text is padded with spaces, as NVDA pads a replacement.
-        assertThat(EmojiText.clarifyEmojiAnnouncements("a⏯b"), is("a play or pause button b"));
+        assertThat(EmojiText.clarifyEmojiAnnouncements("a⏯b", "en"), is("a play or pause button b"));
 
         // A ZWJ pulls in whatever follows it even when that codepoint is not
         // emoji on its own: U+1F642 U+200D U+2194 is the single "head shaking
         // horizontally" emoji, and cutting the arrow off would announce two
         // wrong symbols instead (same failure mode as split flags).
         String shaking = "🙂‍↔";
-        assertThat(EmojiText.clarifyEmojiAnnouncements("a" + shaking + "b"),
+        assertThat(EmojiText.clarifyEmojiAnnouncements("a" + shaking + "b", "en"),
                 is("a head shaking horizontally b"));
     }
 
@@ -183,20 +183,20 @@ public class TextPipelineDeviceTest {
     public void testCondenseRepeatedCharactersIgnoresDigits() {
         // A repeated digit run (PIN, serial, phone number) must be read as-is:
         // never "4 fives".
-        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Your PIN is 5555.");
+        String counted = NvdaSymbolProcessor.collapseRepeatRuns("Your PIN is 5555.", "en");
         assertThat(counted, is("Your PIN is 5555."));
 
-        String truncated = NvdaSymbolProcessor.collapseRepeatRuns("Call 1112223333 now.");
+        String truncated = NvdaSymbolProcessor.collapseRepeatRuns("Call 1112223333 now.", "en");
         assertThat(truncated, is("Call 1112223333 now."));
 
         // Count mode also leaves plain letter runs alone (only runs get
         // counted) and never touches the surrounding sentence punctuation.
-        String lettersUntouched = NvdaSymbolProcessor.collapseRepeatRuns("yessss!!!!");
+        String lettersUntouched = NvdaSymbolProcessor.collapseRepeatRuns("yessss!!!!", "en");
         assertThat(lettersUntouched, containsString("yessss"));
         assertThat(lettersUntouched, containsString("4 bang"));
 
         // Three repeats are below NVDA's 4+ threshold: untouched.
-        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("hey!!!"),
+        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("hey!!!", "en"),
                 is("hey!!!"));
     }
 
@@ -247,23 +247,23 @@ public class TextPipelineDeviceTest {
     @Test
     public void testNvdaSymbolLevels() {
         assertThat(NvdaSymbolProcessor.processText("Hello, world. Bye.",
-                NvdaSymbolProcessor.LEVEL_SOME, true), is("Hello, world. Bye."));
+                NvdaSymbolProcessor.LEVEL_SOME, true, "en"), is("Hello, world. Bye."));
         assertThat(NvdaSymbolProcessor.processText("a.b",
-                NvdaSymbolProcessor.LEVEL_SOME, true), containsString("dot"));
+                NvdaSymbolProcessor.LEVEL_SOME, true, "en"), containsString("dot"));
         assertThat(NvdaSymbolProcessor.processText("End.",
-                NvdaSymbolProcessor.LEVEL_ALL, true), containsString("dot"));
+                NvdaSymbolProcessor.LEVEL_ALL, true, "en"), containsString("dot"));
 
         String none = NvdaSymbolProcessor.processText("Temp -5, ok.",
-                NvdaSymbolProcessor.LEVEL_NONE, true);
+                NvdaSymbolProcessor.LEVEL_NONE, true, "en");
         assertThat(none, containsString("minus"));
         assertThat(none, not(containsString("dot")));
         assertThat(none, containsString("."));
 
         assertThat(NvdaSymbolProcessor.processText("Pi is 3.14.",
-                NvdaSymbolProcessor.LEVEL_ALL, true), containsString("3.14"));
+                NvdaSymbolProcessor.LEVEL_ALL, true, "en"), containsString("3.14"));
 
         assertThat(NvdaSymbolProcessor.processText("well-known",
-                NvdaSymbolProcessor.LEVEL_SOME, true), not(containsString("dash")));
+                NvdaSymbolProcessor.LEVEL_SOME, true, "en"), not(containsString("dash")));
     }
 
     /**
@@ -273,31 +273,31 @@ public class TextPipelineDeviceTest {
      */
     @Test
     public void testNvdaCustomSymbols() {
-        assertThat(NvdaSymbolProcessor.processCustom("Wait... what? Yes!", ".", true),
+        assertThat(NvdaSymbolProcessor.processCustom("Wait... what? Yes!", ".", true, "en"),
                 is("Wait dot dot dot... what? Yes!"));
-        assertThat(NvdaSymbolProcessor.processCustom("a?b", ".?!", true),
+        assertThat(NvdaSymbolProcessor.processCustom("a?b", ".?!", true, "en"),
                 containsString("question"));
     }
 
     @Test
     public void testNvdaSingleSymbol() {
-        assertThat(NvdaSymbolProcessor.processSingleSymbol("!"), is("bang"));
-        assertThat(NvdaSymbolProcessor.processSingleSymbol("a"), is("a"));
-        assertThat(NvdaSymbolProcessor.processSingleSymbol(" "), is(" "));
-        assertThat(NvdaSymbolProcessor.processSingleSymbol(null), is(nullValue()));
+        assertThat(NvdaSymbolProcessor.processSingleSymbol("!", "en"), is("bang"));
+        assertThat(NvdaSymbolProcessor.processSingleSymbol("a", "en"), is("a"));
+        assertThat(NvdaSymbolProcessor.processSingleSymbol(" ", "en"), is(" "));
+        assertThat(NvdaSymbolProcessor.processSingleSymbol(null, "en"), is(nullValue()));
     }
 
     @Test
     public void testNvdaRepeatRuns() {
-        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("-------"), containsString("7 dash"));
-        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("hey!!!"), is("hey!!!"));
-        assertThat(NvdaSymbolProcessor.collapseRepeatRuns(null), is(nullValue()));
+        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("-------", "en"), containsString("7 dash"));
+        assertThat(NvdaSymbolProcessor.collapseRepeatRuns("hey!!!", "en"), is("hey!!!"));
+        assertThat(NvdaSymbolProcessor.collapseRepeatRuns(null, "en"), is(nullValue()));
     }
 
     @Test
     public void testNvdaEmojiNames() {
-        assertThat(NvdaEmoji.substitute("🇮🇳"), is("flag India"));
-        assertThat(NvdaEmoji.substitute("👍🏽"), is("thumbs up medium skin tone"));
+        assertThat(NvdaEmoji.substitute("🇮🇳", "en"), is("flag India"));
+        assertThat(NvdaEmoji.substitute("👍🏽", "en"), is("thumbs up medium skin tone"));
     }
 
     @Test
@@ -345,19 +345,19 @@ public class TextPipelineDeviceTest {
     /** Non-Latin-script voices: numbers inside English text are read in English. */
     @Test
     public void testEnglishNumbersInEnglishText() {
-        assertThat(NumberReading.englishNumbersInEnglishText("I have 25 apples and 3 books."),
+        assertThat(NumberReading.englishNumbers("I have 25 apples and 3 books.", false),
                 is("I have twenty five apples and three books."));
-        assertThat(NumberReading.englishNumbersInEnglishText("It weighs 3.5 kg"),
+        assertThat(NumberReading.englishNumbers("It weighs 3.5 kg", false),
                 is("It weighs three point five kg"));
-        assertThat(NumberReading.englishNumbersInEnglishText("Call 9876543210 now"),
+        assertThat(NumberReading.englishNumbers("Call 9876543210 now", false),
                 is("Call nine eight seven six five four three two one zero now"));
         // Hindi around the number, or nothing around it: the voice's own language.
-        assertThat(NumberReading.englishNumbersInEnglishText("मेरे पास 25 सेब हैं"),
+        assertThat(NumberReading.englishNumbers("मेरे पास 25 सेब हैं", false),
                 is("मेरे पास 25 सेब हैं"));
-        assertThat(NumberReading.englishNumbersInEnglishText("25"), is("25"));
-        assertThat(NumberReading.englishNumbersInEnglishText("मेरे पास 25. Okay"), is("मेरे पास 25. Okay"));
-        assertThat(NumberReading.englishNumbersInEnglishText("У меня 25 яблок"), is("У меня 25 яблок"));
-        assertThat(NumberReading.englishNumbersInEnglishText("1,00,000 people"), is("one hundred thousand people"));
+        assertThat(NumberReading.englishNumbers("25", false), is("25"));
+        assertThat(NumberReading.englishNumbers("मेरे पास 25. Okay", false), is("मेरे पास 25. Okay"));
+        assertThat(NumberReading.englishNumbers("У меня 25 яблок", false), is("У меня 25 яблок"));
+        assertThat(NumberReading.englishNumbers("1,00,000 people", false), is("one hundred thousand people"));
         // Which voices need it: Latin-script languages read Latin words as their own.
         assertThat(LanguageTags.isLatinScript("hi"), is(false));
         assertThat(LanguageTags.isLatinScript("ur"), is(false));
@@ -370,16 +370,16 @@ public class TextPipelineDeviceTest {
     /** Opt-in punctuation sounds: only symbols the level would name become markers. */
     @Test
     public void testPunctuationSounds() {
-        String most = Earcons.mark("f(x) \"hi\"", NvdaSymbolProcessor.LEVEL_MOST, null);
+        String most = Earcons.mark("f(x) \"hi\"", NvdaSymbolProcessor.LEVEL_MOST, null, "en");
         assertThat(most.length(), is(9));
         assertThat(Earcons.isMarker(most.charAt(1)), is(true));
         assertThat(Earcons.isMarker(most.charAt(3)), is(true));
         assertThat(Earcons.isMarker(most.charAt(5)), is(true));
         assertThat(most.charAt(1) != most.charAt(3), is(true));
         // At "some" brackets are not named, so nothing becomes a sound.
-        assertThat(Earcons.mark("f(x)", NvdaSymbolProcessor.LEVEL_SOME, null), is("f(x)"));
+        assertThat(Earcons.mark("f(x)", NvdaSymbolProcessor.LEVEL_SOME, null, "en"), is("f(x)"));
         // A custom list decides per character.
-        assertThat(Earcons.mark("(x)", NvdaSymbolProcessor.LEVEL_ALL, "("), is(Earcons.markerFor('(') + "x)"));
+        assertThat(Earcons.mark("(x)", NvdaSymbolProcessor.LEVEL_ALL, "(", "en"), is(Earcons.markerFor('(') + "x)"));
         byte[] pcm = Earcons.pcm(Earcons.markerFor('('), 22050, 1, 100);
         assertThat(pcm.length > 22050 / 10, is(true));
     }
@@ -412,9 +412,9 @@ public class TextPipelineDeviceTest {
     /** Phonetic letters on character navigation: Devanagari letters get the primer word. */
     @Test
     public void testDevanagariLetterWords() {
-        assertThat(Spelling.expandNatoSpelling("क"), is("क से कबूतर"));
-        assertThat(Spelling.expandNatoSpelling("ह"), is("ह से हल"));
-        assertThat(Spelling.expandNatoSpelling("b"), is("b, Bravo"));
+        assertThat(Spelling.expandNatoSpelling("क", "en"), is("क से कबूतर"));
+        assertThat(Spelling.expandNatoSpelling("ह", "en"), is("ह से हल"));
+        assertThat(Spelling.expandNatoSpelling("b", "en"), is("b, Bravo"));
     }
 
     /** Beta Hinglish reading: Hindi sentences in Latin letters become Devanagari, English stays. */
@@ -446,15 +446,23 @@ public class TextPipelineDeviceTest {
 
             // Opt-in (NVDA parity): off by default, the text is left alone.
             prefs.edit().remove(VoiceSettings.PREF_NORMALIZE_TECH_WORDS).commit();
-            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context).text,
+            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context, false).text,
                     containsString("ChatGPT"));
             // A natural voice gets it whatever the setting.
             assertThat(TextPreprocessor.process(input, voice, settings, false, null, context, true).text,
                     containsString("Chat G P T"));
+            // Korean and Japanese name "-" at the default level: no hyphen is put in for them to read.
+            for (String tag : new String[] {"ko", "ja"}) {
+                assertThat(TextPreprocessor.process("YouTube WiFi", new Voice(tag, tag, 0, 0, java.util.Locale.forLanguageTag(tag)),
+                        settings, false, null, context, true).text, is("You Tube Wi Fi"));
+            }
+
+            assertThat(TextPreprocessor.process("50%", new Voice("cmn", "cmn", 0, 0, java.util.Locale.CHINA),
+                    settings, false, null, context, true).text, is("百分之50"));
 
             prefs.edit().putBoolean(VoiceSettings.PREF_NORMALIZE_TECH_WORDS, true).commit();
             final TextPreprocessor.Result result = TextPreprocessor.process(
-                    input, voice, settings, false, null, context);
+                    input, voice, settings, false, null, context, false);
 
             assertThat(result.text, containsString("Chat G P T"));
             assertThat(result.text, containsString("G-Pay"));
@@ -520,12 +528,12 @@ public class TextPipelineDeviceTest {
             // the degree sign is announced by the symbol pass ("degrees"),
             // without the temperature reading's "Celsius".
             prefs.edit().remove(VoiceSettings.PREF_READ_TEMPERATURES).commit();
-            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context).text,
+            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context, false).text,
                     is("Current temperature is 24 degrees C outside."));
 
             // Enabled
             prefs.edit().putBoolean(VoiceSettings.PREF_READ_TEMPERATURES, true).commit();
-            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context).text,
+            assertThat(TextPreprocessor.process(input, voice, settings, false, null, context, false).text,
                     is("Current temperature is 24 degrees Celsius outside."));
         } finally {
             androidx.preference.PreferenceManager.getDefaultSharedPreferences(context).edit()

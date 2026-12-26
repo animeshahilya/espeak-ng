@@ -805,7 +805,7 @@ public class VoiceSettingsTest
 
         prefs.edit().clear().commit();
         assertThat(settings.isRateBoostEnabled(), is(false));
-        assertThat(settings.isAudioOptimizerEnabled(), is(false));
+        assertThat(settings.getAudioOptimizerLevel(), is(VoiceSettings.AUDIO_PROFILE_OFF));
         assertThat(settings.getPhoneticLetters(), is(VoiceSettings.PHONETIC_OFF));
 
         prefs.edit().putBoolean(VoiceSettings.PREF_RATE_BOOST, true)

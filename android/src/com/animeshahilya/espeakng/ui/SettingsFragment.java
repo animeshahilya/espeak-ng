@@ -276,27 +276,33 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         final androidx.recyclerview.widget.RecyclerView recycler =
                 (androidx.recyclerview.widget.RecyclerView) list;
         recycler.scrollToPosition(position);
-        final int[] attempts = {0};
-        final Runnable focus = new Runnable() {
+        focusWhenLaidOut(recycler, position, this::focusFirstRow);
+    }
+
+    /** Moves accessibility focus to a row the list was just scrolled to: it may take a few frames to be there. */
+    private static void focusWhenLaidOut(androidx.recyclerview.widget.RecyclerView recycler, int position,
+                                         Runnable orElse) {
+        recycler.post(new Runnable() {
+            private int attempts;
+
             @Override public void run() {
                 try {
-                    androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
+                    final androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
                             recycler.findViewHolderForAdapterPosition(position);
                     if (holder != null) {
                         holder.itemView.performAccessibilityAction(
                                 android.view.accessibility.AccessibilityNodeInfo
                                         .ACTION_ACCESSIBILITY_FOCUS, null);
-                    } else if (attempts[0]++ < 5) {
+                    } else if (attempts++ < 5) {
                         recycler.postDelayed(this, 60);
                     } else {
-                        focusFirstRow();
+                        orElse.run();
                     }
                 } catch (Exception e) {
                     Log.w(TAG, "Could not move TalkBack focus", e);
                 }
             }
-        };
-        recycler.post(focus);
+        });
     }
 
     /**
@@ -312,10 +318,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setPreferenceScreen(screen);
         updateTitle();
         focusFirstRow();
-    }
-
-    public void pushScreen(PreferenceScreen screen) {
-        pushScreen(screen, null);
     }
 
     /**
@@ -422,27 +424,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         } else {
             recycler.scrollToPosition(target);
         }
-        // The target row may not be laid out yet on the first posted pass;
-        // retry a few frames before giving up (focus then stays put).
-        final int[] attempts = {0};
-        final Runnable focusTarget = new Runnable() {
-            @Override public void run() {
-                try {
-                    androidx.recyclerview.widget.RecyclerView.ViewHolder holder =
-                            recycler.findViewHolderForAdapterPosition(target);
-                    if (holder != null) {
-                        holder.itemView.performAccessibilityAction(
-                                android.view.accessibility.AccessibilityNodeInfo
-                                        .ACTION_ACCESSIBILITY_FOCUS, null);
-                    } else if (attempts[0]++ < 5) {
-                        recycler.postDelayed(this, 60);
-                    }
-                } catch (Exception e) {
-                    Log.w(TAG, "Could not move TalkBack focus", e);
-                }
-            }
-        };
-        recycler.post(focusTarget);
+        focusWhenLaidOut(recycler, target, () -> { }); // not there: focus stays put
         return true;
     }
 
@@ -535,6 +517,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return "keep lock force apps";
             case "piper_natural_only":
                 return "turn off disable espeak";
+            case "piper_fuller_sound":
+                return "rich warm bass tone equalizer enhancement quality";
             case "piper_engines":
                 return "kokoro hide voices";
             case "espeak_opt_parts":
@@ -697,12 +681,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     /**
      * Filters the whole tree for {@code query} and shows the matches.
      * Returns true when the query was consumed (including "not ready").
-     */
-    public boolean setSearchQuery(String query) {
-        return setSearchQuery(query, false);
-    }
-
-    /**
+     *
      * @param focusResult true for an explicit submit: the results are shown
      *                    at once and focus moves to the first one. Typing,
      *                    by contrast, is debounced and never steals focus

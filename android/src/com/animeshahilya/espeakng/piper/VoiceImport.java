@@ -612,7 +612,7 @@ public final class VoiceImport {
      * its optimized copy loads.
      */
     private static String modelMd5(File voice) throws IOException {
-        final File source = new File(voice, PiperDownloads.SOURCE_FILE);
+        final File source = new File(voice, PiperVoiceStore.SOURCE_FILE);
         if (source.isFile()) {
             return FileUtils.readText(source).trim().split("\n")[0];
         }

@@ -132,10 +132,6 @@ public final class NvdaEmoji {
         }
     }
 
-    public static void warmup() {
-        root();
-    }
-
     /** Also loads one language's names file, which the root trie does not cover. */
     public static void warmup(String languageTag) {
         root();
@@ -188,11 +184,6 @@ public final class NvdaEmoji {
                 || (codePoint >= 0xFE00 && codePoint <= 0xFE0F)
                 || (codePoint >= 0x1F1E6 && codePoint <= 0x1F1FF)
                 || codePoint == 0x20E3;
-    }
-
-    /** {@link #substitute(String, String)} with English names. */
-    public static String substitute(String cluster) {
-        return substitute(cluster, "en");
     }
 
     /**

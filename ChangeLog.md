@@ -9,6 +9,23 @@ The espeak-ng project is a fork of the espeak project.
 
 ### Unreleased
 
+*  **Natural voices**:
+   *  New and clearer voices for Chinese, Korean, Indonesian and Uzbek, a woman and a man each. They are small and quick to download.
+   *  New voices for Bulgarian: two men and a woman, much easier to understand than the one before.
+   *  Your present voice stays. The new ones are in the list of natural voices.
+   *  With the new Korean and Chinese voices, numbers, dates and times are read the way people say them.
+   *  Some voices, such as Indonesian News, French Tom and Indian English Rahul, waited up to a third of a second before some words. They now start at once.
+   *  New "Fuller voice sound", in Natural voices, Reading, and in the NVDA add-on. It balances the tone of each voice and brings out its soft sounds, with no loss of speed. It is on; turn it off to hear the voices as before.
+   *  "Sound enhancement" now changes eSpeak alone. It was made for eSpeak's sound and made some natural voices duller.
+   *  Korean and Japanese voices no longer say the word for a dash in the middle of YouTube, Wi-Fi, Gmail and other names.
+   *  The phone kept two copies of most natural voices. It keeps one now, so they take about half the space. Voices you already have shrink the next time they speak.
+   *  A natural voice whose file got damaged gets itself working again. Before, eSpeak kept reading in its place until you deleted the voice.
+*  **Chinese**:
+   *  Words with 儿 at the end, such as 这儿 and 一点儿, and words such as 穷, 兄 and 熊 are read. They came out as English letters before.
+   *  切换, 重启, 重置, 换行 and other words of menus are said right.
+   *  Natural voices say 50% as 百分之五十 and ¥99 as 九十九元.
+*  **After an update**:
+   *  Sometimes the app froze for half a minute, without speech, right after an update. It no longer does.
 *  **32-bit phones (beta)**:
    *  A separate app for older phones that can't install the normal one. It has every eSpeak language and setting, but no natural voices.
    *  It finds its own updates, apart from the normal app.

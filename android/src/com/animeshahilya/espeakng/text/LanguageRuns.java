@@ -494,15 +494,8 @@ public final class LanguageRuns {
      *                    script's letters (a SYSPIN or Rasa natural voice):
      *                    a run in another script then always switches, as
      *                    that voice would drop it
-     */
-    static List<Run> applySensitivity(List<Run> runs, String baseLanguage, String sensitivity,
-                                      boolean lettersOnly) {
-        return applySensitivity(runs, baseLanguage, language -> sensitivity, lettersOnly);
-    }
-
-    /**
-     * As above, with the sensitivity of each foreign run's language (its
-     * language card, else the main setting).
+     * @param sensitivityFor the sensitivity of a foreign run's language (its
+     *                    language card, else the main setting)
      */
     static List<Run> applySensitivity(List<Run> runs, String baseLanguage,
                                       java.util.function.Function<String, String> sensitivityFor,
@@ -580,19 +573,6 @@ public final class LanguageRuns {
         return true;
     }
 
-    public static List<Run> split(String text, String language) {
-        return split(text, language, Collections.emptyMap(), null, null);
-    }
-
-    public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen) {
-        return split(text, language, chosen, null, null);
-    }
-
-    public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen,
-                           String numbers) {
-        return split(text, language, chosen, numbers, null);
-    }
-
     /**
      * Runs of {@code text} with the language each is read in, speaking
      * {@code language}, with {@code chosen} the languages the user chose for
@@ -602,33 +582,15 @@ public final class LanguageRuns {
      * @param numbers language digits are read in (their separators, like the
      *                colon of 10:30, go with them), or null for the language
      *                of the words around them
-     * @param sensitivity switching sensitivity (words, phrases, sentences),
-     *                    or null for default (words)
-     */
-    public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen,
-                           String numbers, String sensitivity) {
-        return split(text, language, chosen, numbers, sensitivity, false);
-    }
-
-    /** As above; {@code lettersOnly} as in {@link #applySensitivity}. */
-    public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen,
-                           String numbers, String sensitivity, boolean lettersOnly) {
-        return split(text, language, chosen, numbers, l -> sensitivity, lettersOnly);
-    }
-
-    /** As above, with each foreign language's own sensitivity (its language card). */
-    public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen,
-                           String numbers, java.util.function.Function<String, String> sensitivityFor,
-                           boolean lettersOnly) {
-        return split(text, language, chosen, numbers, sensitivityFor, lettersOnly, false);
-    }
-
-    /**
-     * As above. {@code detect} (Mixed languages -> "Detect the language of
-     * each sentence", off by default) also tells languages apart in a script
-     * the user chose a language for, which is then only the usual one: with
-     * Arabic script set to Central Kurdish, an Arabic sentence is still
-     * Arabic (a Kurdish tester could not have both).
+     * @param sensitivityFor each foreign language's switching sensitivity
+     *                (words, phrases, sentences), null for the default (words)
+     * @param lettersOnly as in {@link #applySensitivity}
+     * @param detect  (Mixed languages -> "Detect the language of each
+     *                sentence", off by default) also tells languages apart in
+     *                a script the user chose a language for, which is then
+     *                only the usual one: with Arabic script set to Central
+     *                Kurdish, an Arabic sentence is still Arabic (a Kurdish
+     *                tester could not have both)
      */
     public static List<Run> split(String text, String language, Map<UnicodeScript, String> chosen,
                            String numbers, java.util.function.Function<String, String> sensitivityFor,

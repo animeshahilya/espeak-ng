@@ -54,13 +54,10 @@ public class SpeechSynthesis {
     // Obscure/redundant variants, alternate-script transliteration modes (not a distinct spoken
     // accent - the same category as English's own Shavian-alphabet entry below), and internal
     // test-only voices, filtered from the UI to show genuinely distinct, real languages only.
-    // Both original-case and lowercased forms are listed since the native voice name's case isn't
-    // guaranteed consistent with the lang file's own filename casing.
-    public static final Set<String> REDUNDANT_VOICE_NAMES = new HashSet<String>(Arrays.asList(
-            "en-029", "en-GB-x-gbclan", "en-GB-x-gbcwmd", "en-GB-x-rp", "en-Shaw", "en-US-nyc",
-            "en-gb-x-gbclan", "en-gb-x-gbcwmd", "en-gb-x-rp", "en-shaw", "en-us-nyc",
-            "fa-Latn", "fa-latn", "cmn-Latn-pinyin", "cmn-latn-pinyin",
-            "yue-Latn-jyutping", "yue-latn-jyutping", "xex"
+    // Lower case: the native name's case need not match its file's.
+    private static final Set<String> REDUNDANT_VOICE_NAMES = new HashSet<>(Arrays.asList(
+            "en-029", "en-gb-x-gbclan", "en-gb-x-gbcwmd", "en-gb-x-rp", "en-shaw", "en-us-nyc",
+            "fa-latn", "cmn-latn-pinyin", "yue-latn-jyutping", "xex"
     ));
 
     // Cached voice list to avoid repeated native calls and Locale construction.
@@ -88,6 +85,13 @@ public class SpeechSynthesis {
     // not acquire this lock so it can immediately signal native abort without waiting.
     private static final Object sSynthLock = new Object();
 
+    /** Runs {@code work} with the engine idle: nothing speaks, lists voices or reads the voice data meanwhile. */
+    public static <T> T whileEngineIdle(java.util.function.Supplier<T> work) {
+        synchronized (sSynthLock) {
+            return work.get();
+        }
+    }
+
     public static final int GENDER_UNSPECIFIED = 0;
     public static final int GENDER_MALE = 1;
     public static final int GENDER_FEMALE = 2;
@@ -110,7 +114,6 @@ public class SpeechSynthesis {
     private final String mDatapath;
 
     private boolean mInitialized = false;
-    private int mVoiceCount = 0;
     private static volatile int sSampleRate = 0;
     private int mSampleRate = 0;
 
@@ -174,14 +177,8 @@ public class SpeechSynthesis {
         return null;
     }
 
-    /** Case-insensitive redundant-voice check (native name casing is inconsistent). */
-    private static boolean isRedundantVoice(String name) {
-        if (name == null) {
-            return true;
-        }
-        if (REDUNDANT_VOICE_NAMES.contains(name)) {
-            return true;
-        }
+    /** Whether the app leaves this eSpeak voice out of its lists. */
+    public static boolean isRedundantVoice(String name) {
         return REDUNDANT_VOICE_NAMES.contains(AsciiUtils.toAsciiLowerCase(name));
     }
 
@@ -201,10 +198,9 @@ public class SpeechSynthesis {
         // Lock order everywhere: sSynthLock, then EXTRACT_LOCK, then the
         // class. (reload() already takes sSynthLock -> class; the extraction
         // lock waits out a data re-extraction (listing mid-rmdir returns a
-        // partial set of voices); CheckVoiceData.onCreate holds it while it
-        // creates an engine (class lock). Taken the other way round here,
-        // startup's prewarm() and that check deadlocked right after an app
-        // update (Pixel 8, 2.13 release build: TtsService ANR). sSynthLock
+        // partial set of voices). Holding it while calling in here
+        // deadlocked with startup's prewarm() right after an app update
+        // (CheckVoiceData.onCreate, until 2.20: TtsService ANR). sSynthLock
         // outermost also serialises espeak_ListVoices (which frees and
         // rebuilds the native voice list) against synthesis/voice-setting
         // on other threads - the startup race that could free entries a
@@ -220,7 +216,6 @@ public class SpeechSynthesis {
             final String[] results = nativeGetAvailableVoices();
             final List<Voice> voices = new ArrayList<Voice>();
             if (results != null) {
-                mVoiceCount = results.length / 4;
                 for (int i = 0; i + 3 < results.length; i += 4) {
                     final String name = results[i];
                     final String identifier = results[i + 1];
@@ -243,14 +238,9 @@ public class SpeechSynthesis {
                     }
 
                     try {
-                        final Locale locale;
-                        if (identifier.equals("asia/fa-en-us")) {
-                            throw new IllegalArgumentException("Voice '" + identifier + "' is a duplicate voice.");
-                        } else {
-                            locale = getLocaleFromLanguageName(name);
-                            if (locale == null) {
-                                throw new IllegalArgumentException("Locale not supported.");
-                            }
+                        final Locale locale = getLocaleFromLanguageName(name);
+                        if (locale == null) {
+                            throw new IllegalArgumentException("Locale not supported.");
                         }
 
                         String language = locale.getISO3Language();
@@ -400,24 +390,15 @@ public class SpeechSynthesis {
     /** Announce some of the punctuation characters. */
     public static final int PUNCT_SOME = 2;
 
-    public enum UnitType {
-        Percentage,
-        WordsPerMinute,
-        /** One of the PUNCT_* constants. */
-        Punctuation,
-    }
-
     public class Parameter {
         private final int id;
         private final int min;
         private final int max;
-        private final UnitType unitType;
 
-        private Parameter(int id, int min, int max, UnitType unitType) {
+        private Parameter(int id, int min, int max) {
             this.id = id;
             this.min = min;
             this.max = max;
-            this.unitType = unitType;
         }
 
         public int getMinValue() {
@@ -434,12 +415,6 @@ public class SpeechSynthesis {
             }
         }
 
-        public int getValue() {
-            synchronized (sSynthLock) {
-                return nativeGetParameter(id, 1);
-            }
-        }
-
         /**
          * Under sSynthLock like every other native entry point: setting
          * espeakOPTIONS with the better-pronunciation bit reloads every
@@ -453,26 +428,22 @@ public class SpeechSynthesis {
                 nativeSetParameter(id, value);
             }
         }
-
-        public UnitType getUnitType() {
-            return unitType;
-        }
     }
 
     /** Speech rate. */
-    public final Parameter Rate = new Parameter(1, 80, 450, UnitType.WordsPerMinute);
+    public final Parameter Rate = new Parameter(1, 80, 450);
 
     /** Audio volume. */
-    public final Parameter Volume = new Parameter(2, 0, 200, UnitType.Percentage);
+    public final Parameter Volume = new Parameter(2, 0, 200);
 
     /** Base pitch. */
-    public final Parameter Pitch = new Parameter(3, 0, 100, UnitType.Percentage);
+    public final Parameter Pitch = new Parameter(3, 0, 100);
 
     /** Pitch range (monotone = 0). */
-    public final Parameter PitchRange = new Parameter(4, 0, 100, UnitType.Percentage);
+    public final Parameter PitchRange = new Parameter(4, 0, 100);
 
     /** Which punctuation characters to announce. */
-    public final Parameter Punctuation = new Parameter(5, 0, 2, UnitType.Punctuation);
+    public final Parameter Punctuation = new Parameter(5, 0, 2);
 
     /**
      * Capital letters indicator: 0=none, 1=sound icon, 2=spell out ("capital"),
@@ -481,13 +452,13 @@ public class SpeechSynthesis {
      * well past where a raise stops reading as emphasis and starts sounding
      * like a glitch.
      */
-    public final Parameter Capitals = new Parameter(6, 0, 60, UnitType.Percentage);
+    public final Parameter Capitals = new Parameter(6, 0, 60);
 
     /** Word gap (pause between words in 10mS units, 0=normal). */
-    public final Parameter WordGap = new Parameter(7, 0, 50, UnitType.Percentage);
+    public final Parameter WordGap = new Parameter(7, 0, 50);
 
     /** Intonation style (0=default, 1-7=intonation groups, e.g. 3=less intonation / flat). */
-    public final Parameter Intonation = new Parameter(9, 0, 7, UnitType.Percentage);
+    public final Parameter Intonation = new Parameter(9, 0, 7);
 
     /**
      * Reading pace: percent multiplier on clause/sentence/paragraph pause
@@ -498,14 +469,14 @@ public class SpeechSynthesis {
      * only offers reduction (down to 50%); the engine itself accepts up to
      * 400 for flexibility, clamped in espeak's SetParameter.
      */
-    public final Parameter PauseScale = new Parameter(11, 50, 100, UnitType.Percentage);
+    public final Parameter PauseScale = new Parameter(11, 50, 100);
 
     /**
      * Engine options (espeakOPTIONS, fork): bit 0 = smoother harmonics, bit 1 =
      * better pronunciation ("-better" dictionaries; changing it reloads the
      * loaded dictionaries). 0 = upstream's sound and NVDA's reading.
      */
-    public final Parameter Options = new Parameter(8, 0, 3, UnitType.Percentage);
+    public final Parameter Options = new Parameter(8, 0, 3);
 
     /**
      * @return false when the native call refused the text (no audio will
@@ -683,7 +654,7 @@ public class SpeechSynthesis {
         Locale target;
         try {
             target = new Locale.Builder().setLanguage(language)
-                    .setRegion(country != null ? country : "").build();
+                    .setRegion(country).build();
         } catch (java.util.IllformedLocaleException e) {
             target = Locale.forLanguageTag(language);
         }
@@ -790,133 +761,25 @@ public class SpeechSynthesis {
         void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames);
     }
 
+    /** Android hands engines three-letter codes: "hin" as "hi"; one without a two-letter form as it is. */
     public static String getIanaLanguageCode(String code) {
-        return getIanaLocaleCode(code, mJavaToIanaLanguageCode);
+        final String language = new android.icu.util.ULocale(code).getLanguage();
+        return "id".equals(language) ? "in" : language; // the old code, which Java and resources use
     }
 
+    /** "IND" as "IN". */
     public static String getIanaCountryCode(String code) {
-        return getIanaLocaleCode(code, mJavaToIanaCountryCode);
+        return new android.icu.util.ULocale("und_" + code).getCountry();
     }
 
-    private static String getIanaLocaleCode(String code, final Map<String, String> javaToIana) {
-        final String iana = javaToIana.get(code);
-        if (iana != null) {
-            return iana;
-        }
-        return code;
-    }
-
-    private static final Map<String, String> mJavaToIanaLanguageCode = new HashMap<String, String>();
-    private static final Map<String, String> mJavaToIanaCountryCode = new HashMap<String, String>();
-    private static final HashMap<String, Locale> mLocaleFixes = new HashMap<String, Locale>();
+    private static final Map<String, Locale> mLocaleFixes = new HashMap<>();
     static {
-        mJavaToIanaLanguageCode.put("afr", "af");
-        mJavaToIanaLanguageCode.put("amh", "am");
-        mJavaToIanaLanguageCode.put("ara", "ar");
-        mJavaToIanaLanguageCode.put("arg", "an");
-        mJavaToIanaLanguageCode.put("asm", "as");
-        mJavaToIanaLanguageCode.put("aze", "az");
-        mJavaToIanaLanguageCode.put("bul", "bg");
-        mJavaToIanaLanguageCode.put("ben", "bn");
-        mJavaToIanaLanguageCode.put("bos", "bs");
-        mJavaToIanaLanguageCode.put("cat", "ca");
-        mJavaToIanaLanguageCode.put("ces", "cs");
-        mJavaToIanaLanguageCode.put("cym", "cy");
-        mJavaToIanaLanguageCode.put("dan", "da");
-        mJavaToIanaLanguageCode.put("deu", "de");
-        mJavaToIanaLanguageCode.put("ell", "el");
-        mJavaToIanaLanguageCode.put("eng", "en");
-        mJavaToIanaLanguageCode.put("epo", "eo");
-        mJavaToIanaLanguageCode.put("spa", "es");
-        mJavaToIanaLanguageCode.put("est", "et");
-        mJavaToIanaLanguageCode.put("eus", "eu");
-        mJavaToIanaLanguageCode.put("fas", "fa");
-        mJavaToIanaLanguageCode.put("fin", "fi");
-        mJavaToIanaLanguageCode.put("fra", "fr");
-        mJavaToIanaLanguageCode.put("gle", "ga");
-        mJavaToIanaLanguageCode.put("gla", "gd");
-        mJavaToIanaLanguageCode.put("grn", "gn");
-        mJavaToIanaLanguageCode.put("guj", "gu");
-        mJavaToIanaLanguageCode.put("hin", "hi");
-        mJavaToIanaLanguageCode.put("hrv", "hr");
-        mJavaToIanaLanguageCode.put("hun", "hu");
-        mJavaToIanaLanguageCode.put("hye", "hy");
-        mJavaToIanaLanguageCode.put("ina", "ia");
-        mJavaToIanaLanguageCode.put("ind", "in"); // NOTE: The deprecated 'in' code is used by Java/Android.
-        mJavaToIanaLanguageCode.put("isl", "is");
-        mJavaToIanaLanguageCode.put("ita", "it");
-        mJavaToIanaLanguageCode.put("jpn", "ja");
-        mJavaToIanaLanguageCode.put("kat", "ka");
-        mJavaToIanaLanguageCode.put("kal", "kl");
-        mJavaToIanaLanguageCode.put("kan", "kn");
-        mJavaToIanaLanguageCode.put("kir", "ky");
-        mJavaToIanaLanguageCode.put("kor", "ko");
-        mJavaToIanaLanguageCode.put("kur", "ku");
-        mJavaToIanaLanguageCode.put("lat", "la");
-        mJavaToIanaLanguageCode.put("lit", "lt");
-        mJavaToIanaLanguageCode.put("lav", "lv");
-        mJavaToIanaLanguageCode.put("mkd", "mk");
-        mJavaToIanaLanguageCode.put("mal", "ml");
-        mJavaToIanaLanguageCode.put("mar", "mr");
-        mJavaToIanaLanguageCode.put("mlt", "mt");
-        mJavaToIanaLanguageCode.put("mri", "mi");
-        mJavaToIanaLanguageCode.put("msa", "ms");
-        mJavaToIanaLanguageCode.put("mya", "my");
-        mJavaToIanaLanguageCode.put("nep", "ne");
-        mJavaToIanaLanguageCode.put("nld", "nl");
-        mJavaToIanaLanguageCode.put("nob", "nb");
-        mJavaToIanaLanguageCode.put("nor", "no");
-        mJavaToIanaLanguageCode.put("ori", "or");
-        mJavaToIanaLanguageCode.put("orm", "om");
-        mJavaToIanaLanguageCode.put("pan", "pa");
-        mJavaToIanaLanguageCode.put("pol", "pl");
-        mJavaToIanaLanguageCode.put("por", "pt");
-        mJavaToIanaLanguageCode.put("ron", "ro");
-        mJavaToIanaLanguageCode.put("rus", "ru");
-        mJavaToIanaLanguageCode.put("sin", "si");
-        mJavaToIanaLanguageCode.put("slk", "sk");
-        mJavaToIanaLanguageCode.put("slv", "sl");
-        mJavaToIanaLanguageCode.put("snd", "sd");
-        mJavaToIanaLanguageCode.put("sqi", "sq");
-        mJavaToIanaLanguageCode.put("srp", "sr");
-        mJavaToIanaLanguageCode.put("swe", "sv");
-        mJavaToIanaLanguageCode.put("swa", "sw");
-        mJavaToIanaLanguageCode.put("tam", "ta");
-        mJavaToIanaLanguageCode.put("tel", "te");
-        mJavaToIanaLanguageCode.put("tgk", "tg");
-        mJavaToIanaLanguageCode.put("tat", "tt");
-        mJavaToIanaLanguageCode.put("tsn", "tn");
-        mJavaToIanaLanguageCode.put("tur", "tr");
-        mJavaToIanaLanguageCode.put("urd", "ur");
-        mJavaToIanaLanguageCode.put("vie", "vi");
-        mJavaToIanaLanguageCode.put("zho", "zh");
-
-        mJavaToIanaCountryCode.put("ARM", "AM");
-        mJavaToIanaCountryCode.put("AUS", "AU");
-        mJavaToIanaCountryCode.put("BEL", "BE");
-        mJavaToIanaCountryCode.put("BRA", "BR");
-        mJavaToIanaCountryCode.put("CAN", "CA");
-        mJavaToIanaCountryCode.put("CHE", "CH");
-        mJavaToIanaCountryCode.put("FRA", "FR");
-        mJavaToIanaCountryCode.put("GBR", "GB");
-        mJavaToIanaCountryCode.put("HKG", "HK");
-        mJavaToIanaCountryCode.put("IND", "IN");
-        mJavaToIanaCountryCode.put("JAM", "JM");
-        mJavaToIanaCountryCode.put("MEX", "MX");
-        mJavaToIanaCountryCode.put("PRT", "PT");
-        mJavaToIanaCountryCode.put("SGP", "SG");
-        mJavaToIanaCountryCode.put("USA", "US");
-        mJavaToIanaCountryCode.put("VNM", "VN");
-
         // Fix up BCP47 locales not handled correctly by Android. These are fixed
         // valid-BCP47 tags, so forLanguageTag builds exactly the same Locale
         // objects the constructors did (keep any new entries BCP47-valid).
         mLocaleFixes.put("cmn", Locale.forLanguageTag("zh"));
-        mLocaleFixes.put("en-029", Locale.forLanguageTag("en-JM"));
         mLocaleFixes.put("es-419", Locale.forLanguageTag("es-MX"));
         mLocaleFixes.put("hy-arevmda", Locale.forLanguageTag("hy-AM-arevmda")); // hy-arevmda crashes on Android 5.0
         mLocaleFixes.put("yue", Locale.forLanguageTag("zh-HK"));
     }
 }
-
-

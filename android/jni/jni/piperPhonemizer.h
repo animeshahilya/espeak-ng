@@ -37,7 +37,10 @@
 
 /* tie: 0 for plain IPA (every Piper voice), or a character eSpeak writes
  * inside multi-letter phonemes ("t^s", "a^ɪ"), as `espeak-ng --tie=^`:
- * Kitten voices were trained on misaki's folds of tied eSpeak output. */
+ * Kitten voices were trained on misaki's folds of tied eSpeak output.
+ * PIPER_NAMES gives eSpeak's own phoneme names instead of IPA, language-switch
+ * flags included (hangulPinyin.c). */
+#define PIPER_NAMES (-1)
 char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
                       int allow_phoneme_input, int tie);
 

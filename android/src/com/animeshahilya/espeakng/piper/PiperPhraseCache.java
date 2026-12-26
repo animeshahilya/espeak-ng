@@ -161,7 +161,6 @@ public final class PiperPhraseCache {
 
     private final long maxBytes;
     private final int maxSamplesPerEntry;
-    private final int admitAfter;
     private final Map<Key, Stored> entries = new LinkedHashMap<>(64, 0.75f, true);
     /** How often recent chunks were seen; bounded, access-ordered. */
     private final Map<Key, Integer> seen;
@@ -183,26 +182,21 @@ public final class PiperPhraseCache {
     /** File names with a write already queued or running: same bytes, no second write. */
     private static final Set<String> PENDING_DISK_WRITES = ConcurrentHashMap.newKeySet();
     private long bytes;
-    private long hits;
-    private long misses;
     private File diskDir;
     private long diskMaxBytes;
     private int diskAdmitAfter;
     /** Completions only (touched on the disk writer alone): every 20th trims. */
     private int diskWrites;
-    private long diskHits;
     private static final int MAGIC = 0x50435031; // "PCP1"
 
     /**
      * @param maxBytes           memory budget for the audio
      * @param maxSamplesPerEntry longer chunks are not kept (reading, not UI)
-     * @param admitAfter         sightings before a chunk is kept (2: on its first repeat)
      * @param seenCapacity       recent chunks whose sightings are counted
      */
-    public PiperPhraseCache(long maxBytes, int maxSamplesPerEntry, int admitAfter, final int seenCapacity) {
+    public PiperPhraseCache(long maxBytes, int maxSamplesPerEntry, final int seenCapacity) {
         this.maxBytes = maxBytes;
         this.maxSamplesPerEntry = maxSamplesPerEntry;
-        this.admitAfter = admitAfter;
         this.seen = new LinkedHashMap<Key, Integer>(64, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<Key, Integer> eldest) {
@@ -231,15 +225,12 @@ public final class PiperPhraseCache {
         if (e == null && diskDir != null) {
             e = readDisk(key);
             if (e != null) {
-                diskHits++;
                 put(key, e);
             }
         }
         if (e == null) {
-            misses++;
             return null;
         }
-        hits++;
         // A hit is a sighting too: once heard often enough, it goes to storage.
         if (diskDir != null) {
             final Integer n = seen.get(key);
@@ -252,12 +243,12 @@ public final class PiperPhraseCache {
         return e.toEntry();
     }
 
-    /** A model run just made for {@code key}: counted, and kept once it has repeated. */
+    /** A model run just made for {@code key}: counted, and kept unless too long. */
     public synchronized void offer(Key key, float[] audio, float[] durations) {
         final Integer n = seen.get(key);
         final int count = n == null ? 1 : n + 1;
         seen.put(key, count);
-        if (count < admitAfter || audio == null || audio.length > maxSamplesPerEntry) {
+        if (audio == null || audio.length > maxSamplesPerEntry) {
             return;
         }
         Stored e = entries.get(key);
@@ -469,10 +460,6 @@ public final class PiperPhraseCache {
         });
     }
 
-    public synchronized long diskHits() {
-        return diskHits;
-    }
-
     /** Drops a voice's audio (unloaded, deleted or updated). */
     public synchronized void forget(String voicePrefix) {
         final Iterator<Map.Entry<Key, Stored>> it = entries.entrySet().iterator();
@@ -484,14 +471,6 @@ public final class PiperPhraseCache {
             }
         }
         seen.keySet().removeIf(k -> k.voice.startsWith(voicePrefix));
-    }
-
-    public synchronized long hits() {
-        return hits;
-    }
-
-    public synchronized long misses() {
-        return misses;
     }
 
     public synchronized long bytes() {

@@ -3,6 +3,7 @@ package com.animeshahilya.espeakng.piper;
 import com.animeshahilya.espeakng.Voice;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.text.LanguageRuns;
+import com.animeshahilya.espeakng.text.TestRuns;
 import com.animeshahilya.espeakng.text.LanguageTags;
 
 import android.content.SharedPreferences;
@@ -91,7 +92,7 @@ public class PiperNaturalOnlyVoicesTest {
 
     @Test
     public void devanagariStaysWithChhattisgarhi() {
-        final List<LanguageRuns.Run> runs = LanguageRuns.split("जय जोहार", "hne");
+        final List<LanguageRuns.Run> runs = TestRuns.split("जय जोहार", "hne");
         assertEquals(1, runs.size());
         assertEquals("hne", runs.get(0).language);
     }

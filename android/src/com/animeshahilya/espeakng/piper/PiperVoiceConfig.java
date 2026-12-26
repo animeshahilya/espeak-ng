@@ -191,6 +191,13 @@ public final class PiperVoiceConfig {
     /** Tone languages: eSpeak's tone mark -> the voice's tone number ({@link TinyTonal}), else null. */
     final Map<Character, Integer> tinyVocaTones;
     /**
+     * Voices whose sounds the app works out itself instead of taking eSpeak's IPA ("reader" in the
+     * "tiny_voca" block): Korean "hangul" and Chinese "pinyin" (jni hangulPinyin.c, read by
+     * {@link TinyTonal#readIds}). Null for others.
+     */
+    final String tinyVocaReader;
+    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin");
+    /**
      * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
      * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.
      */
@@ -250,6 +257,7 @@ public final class PiperVoiceConfig {
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
         tinyVocaTones = b.tinyVocaTones == null ? null : Collections.unmodifiableMap(b.tinyVocaTones);
+        tinyVocaReader = b.tinyVocaReader;
         tinyVocaPitchOffset = b.tinyVocaPitchOffset;
         tinyIndic = b.tinyIndic;
         leadIn = b.leadIn;
@@ -285,7 +293,8 @@ public final class PiperVoiceConfig {
             // Japanese without its dictionary would skip every kanji.
             case TINY_VOCA, TINY_INDIC -> ends && has("<sp>") && has(".") && espeakVoice != null
                     && (kind == VoiceKind.TINY_VOCA || has("<unk>"))
-                    && (!"ja".equals(espeakVoice) || hasDictionary());
+                    && (!"ja".equals(espeakVoice) || hasDictionary())
+                    && (tinyVocaReader == null || READERS.contains(tinyVocaReader));
             // Kitten.ids(): every map lookup is null-checked there.
             case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);
             case PARADEE -> has(PAD) && espeakVoice != null;
@@ -312,9 +321,14 @@ public final class PiperVoiceConfig {
         return companionFiles.containsKey(JAPANESE);
     }
 
-    /** What reads text for the voice in {@code voiceDir}: an eSpeak voice, or a dictionary's path. */
+    /** What reads text for the voice in {@code voiceDir}: an eSpeak voice, a dictionary's path or one of the readers. */
     String reader(File voiceDir) {
-        return hasDictionary() ? new File(voiceDir, JAPANESE).getPath() : espeakVoice;
+        return tinyVocaReader != null ? tinyVocaReader : hasDictionary() ? new File(voiceDir, JAPANESE).getPath() : espeakVoice;
+    }
+
+    /** Whether that is an eSpeak voice, which another of the language can stand in for. */
+    public static boolean isEspeakVoice(String reader) {
+        return !reader.startsWith("/") && !READERS.contains(reader);
     }
 
     /**
@@ -518,6 +532,7 @@ public final class PiperVoiceConfig {
         if (tv != null) {
             b.tinyVocaStress = tv.optBoolean("stress", true);
             b.tinyVocaPitchOffset = (float) tv.optDouble("pitch_offset", 0);
+            b.tinyVocaReader = tv.optString("reader", null);
             b.tinyIndic = TinyIndic.parse(tv.optJSONObject("indic"));
             putFiles(b, tv.optJSONObject("files"));
             putReplace(b, tv.optJSONObject("replace"));
@@ -606,6 +621,7 @@ public final class PiperVoiceConfig {
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;
         Map<Character, Integer> tinyVocaTones;
+        String tinyVocaReader;
         float tinyVocaPitchOffset;
         TinyIndic.Frontend tinyIndic;
         boolean leadIn = true;

@@ -545,6 +545,8 @@
   <string name="piper_speaker_number">Sprecher %1$d</string>
   <string name="piper_speaker_named">Sprecher %1$d (%2$s)</string>
   <string name="setting_piper_style">Sprechstil</string>
+  <string name="setting_fuller_sound">Vollerer Stimmklang</string>
+  <string name="setting_fuller_sound_summary">Gleicht den Klang jeder natürlichen Stimme aus und hebt leise Laute hervor. Aus: der ursprüngliche Klang der Stimme</string>
   <string name="piper_style_steady">Ruhig: gleichmäßig und klar, weniger Fehler</string>
   <string name="piper_style_natural">Natürlich: so, wie die Stimme gemacht wurde</string>
   <string name="piper_style_lively">Lebhaft: mehr Abwechslung in Ton und Rhythmus</string>

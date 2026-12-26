@@ -15,6 +15,9 @@
   "as_IN-bornali-medium"
  ],
  "bg": [
+  "bg_BG-glas_m1-medium",
+  "bg_BG-glas_m2-medium",
+  "bg_BG-glas_f1-medium",
   "bg_BG-dimitar-medium"
  ],
  "bn": [
@@ -136,6 +139,8 @@
   "hy_AM-gor-medium"
  ],
  "id": [
+  "id_ID-tiny_voca_m-medium",
+  "id_ID-tiny_voca_f-medium",
   "id_ID-news_tts-medium"
  ],
  "is": [
@@ -170,6 +175,8 @@
   "kn_IN-vikram-medium"
  ],
  "ko": [
+  "ko_KR-tiny_voca_m-medium",
+  "ko_KR-tiny_voca_f-medium",
   "ko_KR-kss-medium"
  ],
  "ku": [
@@ -304,6 +311,8 @@
   "ur_PK-tiny_urdu-medium"
  ],
  "uz": [
+  "uz_UZ-tiny_voca_nilufar-medium",
+  "uz_UZ-tiny_voca_bekzod-medium",
   "uz_UZ-cv30fd02-medium"
  ],
  "vi": [
@@ -313,6 +322,8 @@
   "vi_VN-vais1000-medium"
  ],
  "zh": [
+  "zh_CN-tiny_voca_f-medium",
+  "zh_CN-tiny_voca_m-medium",
   "zh_CN-huayan-medium"
  ]
 }

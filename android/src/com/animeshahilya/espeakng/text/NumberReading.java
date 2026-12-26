@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.text;
 
 import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -184,6 +183,16 @@ public final class NumberReading {
         if (text == null || !containsAsciiDigit(text)) return text;
         return AsciiUtils.replaceMatches(LONG_NUMBER, text,
                 m -> DIGIT_BOUNDARY.matcher(m.group()).replaceAll(" "));
+    }
+
+    private static final Pattern CHINESE_PERCENT = Pattern.compile("(\\d+(?:[.,]\\d+)*) ?[%\uFF05]");
+    private static final Pattern CHINESE_MONEY = Pattern.compile("[\u00A5\uFFE5] ?(\\d+(?:[.,]\\d+)*[\u767E\u5343\u4E07\u4EBF]*)");
+
+    /** "50%" -> "百分之50", "¥99" -> "99元": the symbol pass says "50 percent sign" and nothing for "¥". */
+    static String readChineseSigns(String text) {
+        if (text == null || !containsAsciiDigit(text)) return text;
+        text = AsciiUtils.replaceMatches(CHINESE_PERCENT, text, m -> "\u767E\u5206\u4E4B" + m.group(1));
+        return AsciiUtils.replaceMatches(CHINESE_MONEY, text, m -> m.group(1) + "\u5143");
     }
 
     public static String readCodes(String text) {
@@ -779,6 +788,10 @@ public final class NumberReading {
     /** How far to look for the words either side of a number. */
     private static final int NEIGHBOUR_REACH = 40;
 
+    /** Clock times: 10:30, 9:05, 14:00 (not ratios or scores with more digits). */
+    private static final Pattern TIME = Pattern.compile(
+            "(?<![\\p{L}\\p{N}.,:])([01]?\\d|2[0-3]):([0-5]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)");
+
     /**
      * A voice for a non-Latin-script language (Hindi, Urdu, Russian, Arabic,
      * Greek...) reads English words in English but numbers in its own
@@ -787,20 +800,11 @@ public final class NumberReading {
      * is written out in English words, which eSpeak then reads in English
      * with the words around it. A number next to Hindi, Russian etc. is left
      * alone.
-     */
-    public static String englishNumbersInEnglishText(String text) {
-        return englishNumbers(text, false);
-    }
-
-    /** Clock times: 10:30, 9:05, 14:00 (not ratios or scores with more digits). */
-    private static final Pattern TIME = Pattern.compile(
-            "(?<![\\p{L}\\p{N}.,:])([01]?\\d|2[0-3]):([0-5]\\d)(?![\\p{L}\\p{N}]|[.,:]\\d)");
-
-    /**
-     * Numbers and clock times written out as English words (see
-     * {@link #englishNumbersInEnglishText}): every one when {@code all},
-     * else only those whose neighbouring words are English. 10:30 is "ten
-     * thirty", 9:05 "nine oh five", 10:00 "ten o'clock".
+     *
+     * <p>Clock times too: 10:30 is "ten thirty", 9:05 "nine oh five", 10:00
+     * "ten o'clock".
+     *
+     * @param all write out every number, whatever is around it
      */
     public static String englishNumbers(String text, boolean all) {
         if (text == null || !containsAsciiDigit(text)) {

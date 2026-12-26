@@ -70,11 +70,7 @@ final class SentenceChunks {
                 final int head = firstPiece(cps, s[0], s[1], first);
                 add(out, cps, s[0], head, head == s[1]);
                 if (head < s[1]) {
-                    final List<int[]> pieces = splitSentence(cps, skipSpaces(cps, head), s[1], later);
-                    for (int i = 0; i < pieces.size() - 1; i++) {
-                        add(out, cps, pieces.get(i)[0], pieces.get(i)[1], false);
-                    }
-                    curStart = pieces.get(pieces.size() - 1)[0];
+                    curStart = addAllButLast(out, cps, skipSpaces(cps, head), s[1], later);
                     curEnd = s[1];
                 }
                 continue;
@@ -86,17 +82,22 @@ final class SentenceChunks {
             if (curStart >= 0) {
                 add(out, cps, curStart, curEnd, true);
             }
-            final List<int[]> pieces = splitSentence(cps, s[0], s[1], later);
-            for (int i = 0; i < pieces.size() - 1; i++) {
-                add(out, cps, pieces.get(i)[0], pieces.get(i)[1], false);
-            }
-            curStart = pieces.get(pieces.size() - 1)[0];
+            curStart = addAllButLast(out, cps, s[0], s[1], later);
             curEnd = s[1];
         }
         if (curStart >= 0) {
             add(out, cps, curStart, curEnd, true);
         }
         return out;
+    }
+
+    /** The sentence [from, to) in pieces; returns where the last one starts: the next sentence may share it. */
+    private static int addAllButLast(List<PiperPhonemes.Chunk> out, int[] cps, int from, int to, int max) {
+        final List<int[]> pieces = splitSentence(cps, from, to, max);
+        for (int[] piece : pieces.subList(0, pieces.size() - 1)) {
+            add(out, cps, piece[0], piece[1], false);
+        }
+        return pieces.get(pieces.size() - 1)[0];
     }
 
     /** A chunk of [from, to); a piece that ends mid-sentence gets a comma. */

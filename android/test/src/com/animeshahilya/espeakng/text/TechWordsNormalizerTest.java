@@ -329,5 +329,6 @@ public class TechWordsNormalizerTest {
         assertEquals("U P I's app", TechWordsNormalizer.process("UPI’s app"));
         assertEquals("A-T M's", TechWordsNormalizer.process("ATM’s"));
         assertEquals("Q R codes", TechWordsNormalizer.process("QR codes"));
+        assertEquals("You Tube, Wi Fi 연결됨", TechWordsNormalizer.processWithoutHyphens("YouTube, Wi-Fi 연결됨"));
     }
 }

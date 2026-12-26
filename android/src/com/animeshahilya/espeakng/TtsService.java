@@ -32,7 +32,6 @@ import com.animeshahilya.espeakng.ui.AppCards;
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 import com.animeshahilya.espeakng.tts.DownloadVoiceData;
 import com.animeshahilya.espeakng.text.Earcons;
-import com.animeshahilya.espeakng.tts.EspeakVoiceEngine;
 import com.animeshahilya.espeakng.text.LanguageRuns;
 import com.animeshahilya.espeakng.ui.LanguageCards;
 import com.animeshahilya.espeakng.ui.LanguageSettings;
@@ -43,8 +42,9 @@ import com.animeshahilya.espeakng.piper.PiperDownloads;
 import com.animeshahilya.espeakng.piper.SharedModels;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperModel;
-import com.animeshahilya.espeakng.tts.PiperVoiceEngine;
+import com.animeshahilya.espeakng.piper.PiperVoiceConfig;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
+import com.animeshahilya.espeakng.piper.VoiceTone;
 import com.animeshahilya.espeakng.ui.RecentSpeech;
 import com.animeshahilya.espeakng.text.ReadIn;
 import com.animeshahilya.espeakng.text.ScriptLanguages;
@@ -55,11 +55,11 @@ import com.animeshahilya.espeakng.util.TolerantPreferences;
 import com.animeshahilya.espeakng.tts.TtsAudioDispatcher;
 import com.animeshahilya.espeakng.text.KeyboardLanguage;
 import com.animeshahilya.espeakng.text.LatinLanguageDetector;
-import com.animeshahilya.espeakng.tts.VoiceEngineRegistry;
 import com.animeshahilya.espeakng.ui.VoiceSettings;
 
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
+import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -84,13 +84,16 @@ import java.util.MissingResourceException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.lang.Character.UnicodeScript;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implements the eSpeak engine as a {@link TextToSpeechService}.
@@ -115,8 +118,8 @@ public class TtsService extends TextToSpeechService {
     private volatile SpeechSynthesis mEngine;
     /**
      * Serializes synthesis requests with each other (the per-request fields
-     * below - mCallback, mCurrentDispatcher, chunk counters -
-     * belong to exactly one request at a time), and nothing else. It is
+     * below - mCurrentDispatcher, chunk counters - belong to exactly one
+     * request at a time), and nothing else. It is
      * deliberately NOT the service monitor: the voices-reload path used to
      * take {@code synchronized(TtsService.this)} around seconds of re-init,
      * which queued TalkBack syntheses behind it. Reload now coordinates
@@ -124,24 +127,30 @@ public class TtsService extends TextToSpeechService {
      * native restart takes this lock, between requests.
      */
     private final Object mSynthLock = new Object();
-    private SynthesisCallback mCallback;
     private final AtomicBoolean mCallbackDone = new AtomicBoolean(false);
     private final AtomicInteger mSegmentsRemaining = new AtomicInteger(1);
     private final AtomicBoolean mIsStopped = new AtomicBoolean(false);
 
     /** Active audio and word boundary dispatcher for the ongoing synthesis. */
     private volatile TtsAudioDispatcher mCurrentDispatcher;
-    /** Transient resampling sink when eSpeak reads a fallback piece inside a 24 kHz / 16 kHz natural request. */
-    private volatile PiperEngine.Output mEspeakFallbackOutput;
-    private volatile double mEspeakFallbackScale = 1.0;
-    private volatile boolean mEspeakFallbackActive = false;
 
-    /** Central registry for pluggable voice synthesis engines (eSpeak NG, Piper, etc.). */
-    private final VoiceEngineRegistry mEngineRegistry = VoiceEngineRegistry.getInstance();
+    /** eSpeak reading one piece of a natural voice's request ({@link #speakWithEspeakFallback}). */
+    private static final class EspeakFallback {
+        /** Resamples to the request's rate, or null when the rates agree. */
+        final PcmResampler.Output output;
+        /** The request's rate over eSpeak's, for word places. */
+        final double scale;
+
+        EspeakFallback(PcmResampler.Output output, double scale) {
+            this.output = output;
+            this.scale = scale;
+        }
+    }
+
+    private volatile EspeakFallback mEspeakFallback;
+
     /** TtsService instances alive in this process (see onDestroy). */
     private static final AtomicInteger sLiveServices = new AtomicInteger();
-    private EspeakVoiceEngine mEspeakVoiceEngine;
-    private PiperVoiceEngine mPiperVoiceEngine;
 
     /**
      * Piper neural voices (see PiperEngine). Process-wide, like the native
@@ -186,16 +195,11 @@ public class TtsService extends TextToSpeechService {
         }
     }
 
-    private static volatile List<PlanPart> sShownPlan;
-    private static final Object SHOWN_PLAN_LOCK = new Object();
+    private static final AtomicReference<List<PlanPart>> sShownPlan = new AtomicReference<>();
 
     /** The plan the last {@link #PARAM_SHOW_PLAN} request recorded, then forgets it; null if none. */
     public static List<PlanPart> takeShownPlan() {
-        synchronized (SHOWN_PLAN_LOCK) {
-            final List<PlanPart> plan = sShownPlan;
-            sShownPlan = null;
-            return plan;
-        }
+        return sShownPlan.getAndSet(null);
     }
 
     /**
@@ -246,13 +250,7 @@ public class TtsService extends TextToSpeechService {
         if (pendingText != null) {
             plan.add(new PlanPart(pendingText, pendingLanguage, pendingKey, pendingReader, pendingRuns));
         }
-        synchronized (SHOWN_PLAN_LOCK) {
-            sShownPlan = plan;
-        }
-    }
-
-    public SpeechSynthesis getEngine() {
-        return mEngine;
+        sShownPlan.set(plan);
     }
 
     private List<Voice> mAllVoices = new ArrayList<Voice>();
@@ -411,30 +409,21 @@ public class TtsService extends TextToSpeechService {
             mPiper.unloadAllUnless(() -> PiperVoiceStore.isEnabled(prefs));
             return;
         }
-        final Voice current;
-        synchronized (mAvailableVoices) {
-            current = mMatchingVoice;
-        }
-        EspeakApp.runAsync(() -> preloadNaturalVoice(current));
+        preloadCurrentNaturalVoice();
+    }
+
+    /** The voice in use, off the main thread: resolving rescans the voice folders and parses their configs. */
+    private void preloadCurrentNaturalVoice() {
+        EspeakApp.runAsync(() -> {
+            final Voice current;
+            synchronized (mAvailableVoices) {
+                current = mMatchingVoice;
+            }
+            preloadNaturalVoice(current);
+        });
     }
 
     /**
-     * Reloads the voice list from the native engine when new voice data lands
-     * on disk (first-run extraction or a user-imported voice/zip). Without
-     * this, a service instance that was already running keeps serving the
-     * voice list it enumerated at onCreate() until the process happens to be
-     * killed and restarted, so an imported voice never becomes selectable.
-     *
-     * <p>Concurrency protocol: the heavy work (native reload, voice listing,
-     * map rebuild) runs on a background thread. The native reload waits for
-     * the request in progress (mSynthLock; a request's prosody is set once,
-     * see initializeTtsEngine) and serializes on
-     * {@code SpeechSynthesis.sSynthLock}; the voice maps swap atomically
-     * under the {@code mAvailableVoices} monitor, and synthesis snapshots its
-     * engine reference up front. Previously this took
-     * {@code synchronized(TtsService.this)} - the same monitor
-     * onSynthesizeText() held for the whole utterance - so a TalkBack request
-     * arriving mid-reload queued behind seconds of re-init and spoke late.
      * Guards {@link #mLanguagesUpdatedReceiver}: broadcasts can arrive
      * back-to-back (bulk voice import, restore, reinstall). Without this each
      * broadcast spawns a thread and they re-run the same re-init in turn. A
@@ -461,6 +450,24 @@ public class TtsService extends TextToSpeechService {
         }
     }
 
+    /**
+     * Reloads the voice list from the native engine when new voice data lands
+     * on disk (first-run extraction or a user-imported voice/zip). Without
+     * this, a service instance that was already running keeps serving the
+     * voice list it enumerated at onCreate() until the process happens to be
+     * killed and restarted, so an imported voice never becomes selectable.
+     *
+     * <p>Concurrency protocol: the heavy work (native reload, voice listing,
+     * map rebuild) runs on a background thread. The native reload waits for
+     * the request in progress (mSynthLock; a request's prosody is set once,
+     * see initializeTtsEngine) and serializes on
+     * {@code SpeechSynthesis.sSynthLock}; the voice maps swap atomically
+     * under the {@code mAvailableVoices} monitor, and synthesis snapshots its
+     * engine reference up front. Previously this took
+     * {@code synchronized(TtsService.this)} - the same monitor
+     * onSynthesizeText() held for the whole utterance - so a TalkBack request
+     * arriving mid-reload queued behind seconds of re-init and spoke late.
+     */
     private final BroadcastReceiver mLanguagesUpdatedReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -490,13 +497,7 @@ public class TtsService extends TextToSpeechService {
             if (changed != null) {
                 mPiper.unload(changed);
             }
-            final Voice current;
-            synchronized (mAvailableVoices) {
-                current = mMatchingVoice;
-            }
-            // Off the main thread: resolving rescans the voice folders and
-            // parses their configs.
-            EspeakApp.runAsync(() -> preloadNaturalVoice(current));
+            preloadCurrentNaturalVoice();
         }
     };
 
@@ -517,74 +518,51 @@ public class TtsService extends TextToSpeechService {
     }
 
     /**
-     * Then the voices used most recently, as many as the phone keeps loaded:
-     * after Android restarts the speech service, a Hindi word in English text
-     * is read by the Hindi voice at once instead of by eSpeak while it loads.
-     * Only into free places: a voice a request asked for meanwhile stays.
+     * Then as many more as the phone keeps loaded, so that a Hindi word in
+     * English text is read by the Hindi voice at once instead of by eSpeak
+     * while it loads: the voices used most recently, those of the languages
+     * chosen for other scripts (Settings -> Mixed languages), then any other
+     * language with a voice of its own. Only into free places: a voice a
+     * request asked for meanwhile stays.
      */
-    private void preloadRecentNaturalVoices() {
+    private void preloadLikelyNaturalVoices() {
         final SharedPreferences prefs = TolerantPreferences.of(mPreferences);
         if (!PiperVoiceStore.isEnabled(prefs) || !mPiper.keepsSeveralLoaded()) {
             return;
         }
         int budget = mPiper.maxLoaded() - 1; // the system language's voice took one
         for (String key : PiperVoiceStore.recent(prefs)) {
-            if (budget <= 0) {
-                break;
-            }
-            if (mPiper.isLoading(key) || mPiper.getLoaded(key) != null) {
-                continue; // the system language's voice, already on its way
-            }
-            final PiperVoiceStore.Installed v = PiperVoiceStore.find(mStorageContext, key);
-            if (v != null && !PiperCrashGuard.isSuspended(prefs, key)) {
-                mPiper.preloadIfRoom(v.key, v.model(), v.config);
+            if (budget > 0 && preloadIfNew(prefs, PiperVoiceStore.find(mStorageContext, key))) {
                 budget--;
             }
         }
-        // If budget remains, pre-warm assigned natural voices for user's configured
-        // script languages (Settings -> Mixed languages) so the first mixed utterance
-        // never falls back or hesitates.
-        if (budget > 0 && ScriptLanguages.naturalSwitching(prefs)) {
-            final Map<String, String> scriptLanguages = ScriptLanguages.chosen(prefs);
-            final Map<java.lang.Character.UnicodeScript, String> runLanguages =
-                    ScriptLanguages.runLanguages(scriptLanguages);
-            for (String lang : runLanguages.values()) {
-                if (budget <= 0) {
-                    break;
-                }
-                final PiperVoiceStore.Installed v = PiperVoiceStore.assignedFor(mStorageContext, prefs, lang);
-                if (v != null && !PiperCrashGuard.isSuspended(prefs, v.key)
-                        && !mPiper.isLoading(v.key) && mPiper.getLoaded(v.key) == null) {
-                    mPiper.preloadIfRoom(v.key, v.model(), v.config);
-                    budget--;
-                }
+        final Set<String> languages = new LinkedHashSet<>();
+        if (ScriptLanguages.naturalSwitching(prefs)) {
+            languages.addAll(ScriptLanguages.runLanguages(ScriptLanguages.chosen(prefs)).values());
+        }
+        final Set<String> assigned = new TreeSet<>();
+        for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+            if (e.getKey().startsWith(PiperVoiceStore.PREF_VOICE_PREFIX)
+                    && e.getValue() instanceof String && !((String) e.getValue()).isEmpty()) {
+                assigned.add(e.getKey().substring(PiperVoiceStore.PREF_VOICE_PREFIX.length()));
             }
         }
-        // Any other language with a natural voice assigned (Telugu in
-        // English text, say): the recent list only covers voices already
-        // used, so a first mixed utterance otherwise starts that voice's
-        // load at plan time and speaks the run with eSpeak.
-        if (budget > 0) {
-            final List<String> assigned = new ArrayList<>();
-            for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
-                if (e.getKey().startsWith(PiperVoiceStore.PREF_VOICE_PREFIX)
-                        && e.getValue() instanceof String && !((String) e.getValue()).isEmpty()) {
-                    assigned.add(e.getKey().substring(PiperVoiceStore.PREF_VOICE_PREFIX.length()));
-                }
-            }
-            Collections.sort(assigned);
-            for (String lang : assigned) {
-                if (budget <= 0) {
-                    break;
-                }
-                final PiperVoiceStore.Installed v = PiperVoiceStore.assignedFor(mStorageContext, prefs, lang);
-                if (v != null && !PiperCrashGuard.isSuspended(prefs, v.key)
-                        && !mPiper.isLoading(v.key) && mPiper.getLoaded(v.key) == null) {
-                    mPiper.preloadIfRoom(v.key, v.model(), v.config);
-                    budget--;
-                }
+        languages.addAll(assigned);
+        for (String language : languages) {
+            if (budget > 0 && preloadIfNew(prefs, PiperVoiceStore.assignedFor(mStorageContext, prefs, language))) {
+                budget--;
             }
         }
+    }
+
+    /** Starts loading a voice into a free place; false when there is nothing to load. */
+    private boolean preloadIfNew(SharedPreferences prefs, PiperVoiceStore.Installed voice) {
+        if (voice == null || PiperCrashGuard.isSuspended(prefs, voice.key)
+                || mPiper.isLoading(voice.key) || mPiper.getLoaded(voice.key) != null) {
+            return false;
+        }
+        mPiper.preloadIfRoom(voice.key, voice.model(), voice.config);
+        return true;
     }
 
     @Override
@@ -597,10 +575,6 @@ public class TtsService extends TextToSpeechService {
         mPreferences = EspeakApp.prefs(mStorageContext);
         mPreferences.registerOnSharedPreferenceChangeListener(mOnPreferencesChanged);
         initializeTtsEngine(); // new SpeechSynthesis() extracts the voice data when needed
-        mEspeakVoiceEngine = new EspeakVoiceEngine(this);
-        mPiperVoiceEngine = new PiperVoiceEngine(mPiper);
-        mEngineRegistry.register(mEspeakVoiceEngine);
-        mEngineRegistry.register(mPiperVoiceEngine);
         // Warm the user-dictionary singleton, emoji trie, and hinglish list off
         // the main/synth threads: without this the first synthesis request after
         // each process start pays that cost on the latency-critical path. Failure
@@ -614,7 +588,7 @@ public class TtsService extends TextToSpeechService {
                 final Voice systemVoice = findVoice(Voice.iso3Language(Locale.getDefault()),
                         "", "").first;
                 preloadNaturalVoice(systemVoice);
-                preloadRecentNaturalVoices();
+                preloadLikelyNaturalVoices();
                 // After the preloads: restoring a missing model may fetch the
                 // catalog over the network, and only queues the download -
                 // waiting for it here delayed the system voice for nothing.
@@ -658,7 +632,15 @@ public class TtsService extends TextToSpeechService {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        mEngineRegistry.trimAll(level);
+        // eSpeak has nothing to give back; the natural voices do.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+            mPiper.trim(true);
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            // UI_HIDDEN only says the settings screen closed: it unloaded every
+            // voice but one, and eSpeak read the other languages after it.
+            mPiper.trim(false);
+        }
     }
 
     @Override
@@ -670,13 +652,6 @@ public class TtsService extends TextToSpeechService {
         if (sLiveServices.decrementAndGet() == 0) {
             mPiper.unloadAllUnless(() -> sLiveServices.get() > 0);
         }
-        // Break the static-registry -> engine -> service chain: the registry
-        // is process-wide, and EspeakVoiceEngine holds this service. Without
-        // this, a destroyed service stays reachable until the process dies.
-        // Only this instance's own engines: a newer one registered its own.
-        mEngineRegistry.unregister(mEspeakVoiceEngine);
-        mEngineRegistry.unregister(mPiperVoiceEngine);
-        mCurrentDispatcher = null;
         // The native engine stays: it is shared with every other
         // SpeechSynthesis in this process (settings, Test voice, natural
         // voices), and terminating it under them crashed the process. The
@@ -951,18 +926,12 @@ public class TtsService extends TextToSpeechService {
 
     @Override
     public List<android.speech.tts.Voice> onGetVoices() {
-        // The cache below never hit: every call rebuilt (and invalidated)
-        // first, so the framework's frequent polling re-ran the whole
-        // Locale/HashSet/Voice construction each time. The set only changes
-        // inside rebuildAvailableVoices(), which already invalidates, so a
-        // cached list is exactly what a rebuild would produce.
+        // Built once per voice set: the framework polls this often, and
+        // rebuildAvailableVoices(), the only place the set changes, clears it.
         synchronized (mAvailableVoices) {
             if (mCachedFrameworkVoices != null) {
-                return new ArrayList<android.speech.tts.Voice>(mCachedFrameworkVoices);
+                return new ArrayList<>(mCachedFrameworkVoices);
             }
-        }
-        rebuildAvailableVoices();
-        synchronized (mAvailableVoices) {
             List<android.speech.tts.Voice> voices = new ArrayList<android.speech.tts.Voice>(mAvailableVoices.size());
             for (Voice voice : mAvailableVoices.values()) {
                 int quality = android.speech.tts.Voice.QUALITY_NORMAL;
@@ -1028,7 +997,16 @@ public class TtsService extends TextToSpeechService {
         if (dispatcher != null) {
             dispatcher.setStopped(true);
         }
-        mEngineRegistry.stopAll();
+        stopEngines();
+    }
+
+    /** Aborts whatever either engine is speaking. */
+    private void stopEngines() {
+        final SpeechSynthesis engine = mEngine;
+        if (engine != null) {
+            engine.stop();
+        }
+        mPiper.stop();
     }
 
     @SuppressWarnings("deprecation")
@@ -1066,31 +1044,16 @@ public class TtsService extends TextToSpeechService {
         return best;
     }
 
+    /**
+     * {@link #onLoadLanguage}, which already falls back to the voice in use or
+     * any other one: screen readers that ask for the system language (Jieshuo)
+     * must still speak when the user has selected only other languages. An
+     * error means there is no voice at all.
+     */
     protected int selectLanguageWithFallback(String language, String country, String variant) {
         final int result = onLoadLanguage(language, country, variant);
-        switch (result) {
-            case TextToSpeech.LANG_MISSING_DATA:
-                return TextToSpeech.ERROR;
-            case TextToSpeech.LANG_NOT_SUPPORTED:
-                // fall back to a previously selected or available voice instead of failing.
-                // This allows screen readers that request the system language (e.g. Jieshuo)
-                // to still work when the user has selected only other languages.
-                synchronized (mAvailableVoices) {
-                    // Prefer reusing the last matching voice if one is already selected.
-                    if (mMatchingVoice != null) {
-                        return TextToSpeech.SUCCESS;
-                    }
-                    // Otherwise, any available voice (deterministically chosen).
-                    final Voice fallback = fallbackVoiceLocked();
-                    if (fallback != null) {
-                        mMatchingVoice = fallback;
-                        return TextToSpeech.SUCCESS;
-                    }
-                }
-                // No previous voice and no available voices to fall back to.
-                return TextToSpeech.ERROR;
-        }
-        return TextToSpeech.SUCCESS;
+        return result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED
+                ? TextToSpeech.ERROR : TextToSpeech.SUCCESS;
     }
 
     private int selectVoice(SynthesisRequest request) {
@@ -1255,7 +1218,6 @@ public class TtsService extends TextToSpeechService {
 
         if (DEBUG) {
             Log.i(TAG, "Received synthesis request: {language=\"" + voice.name + "\"}");
-            RequestSettings.logSynthesisParams(request.getParams());
         }
 
         final Job job = new Job(request, callback, engine, voice, text);
@@ -1350,10 +1312,8 @@ public class TtsService extends TextToSpeechService {
 
         /** Opens the caller's audio and publishes the dispatcher for the synth callbacks; false: refused, and reported. */
         boolean start(int sampleRate, int channels) {
-            mCallback = callback;
             mCallbackDone.set(false);
             if (callback.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, channels) != TextToSpeech.SUCCESS) {
-                mCallback = null;
                 reportError(callback, TextToSpeech.ERROR_SERVICE);
                 return false;
             }
@@ -1371,7 +1331,7 @@ public class TtsService extends TextToSpeechService {
                     originalLength,
                     mIsStopped,
                     mCallbackDone,
-                    () -> mEngineRegistry.stopAll()
+                    TtsService.this::stopEngines
             );
             mCurrentDispatcher = dispatcher;
             return true;
@@ -1520,10 +1480,7 @@ public class TtsService extends TextToSpeechService {
         } else if (mode == 1) {
             job.capitalsBeep = true;
         } else if (mode == 2 && natural != null) {
-            if (mPiper.getLoaded(natural.key) == null && mPiper.isLoading(natural.key)) {
-                awaitNatural(natural.key);
-            }
-            if (mPiper.getLoaded(natural.key) != null) {
+            if (awaitNatural(natural.key)) {
                 job.text = "capital " + job.text;
                 if (job.offsetMap != null) {
                     job.offsetMap = job.offsetMap.prependBoundary(8);
@@ -1545,10 +1502,10 @@ public class TtsService extends TextToSpeechService {
         return job.engine.synthesize(kana != null ? kana.text : text, job.isSsml);
     }
 
-    /** Waits for a voice already loading, within the request's one deadline; whether it is loaded. */
+    /** Whether a voice is loaded, waiting for one already loading within the request's one deadline. */
     private boolean awaitNatural(String key) {
         final long remainingMs = (mNaturalWaitDeadlineNanos - System.nanoTime()) / 1_000_000L;
-        return remainingMs > 0 && mPiper.awaitLoaded(key, remainingMs, mIsStopped::get) != null;
+        return mPiper.awaitLoaded(key, remainingMs, mIsStopped::get) != null;
     }
 
     /** Speaks a request with eSpeak, with any units that have a natural voice read by it. */
@@ -1565,13 +1522,6 @@ public class TtsService extends TextToSpeechService {
 
         final NaturalAhead ahead = new NaturalAhead(job);
         final List<SynthUnit> units = job.units;
-        if (units.isEmpty()) {
-            // Preprocessing emptied the text and planning kept nothing
-            // (planUnits now re-adds an empty unit, but never index blindly):
-            // a successful empty utterance, like a blank one.
-            finishRequest();
-            return;
-        }
         // One plain unit in the request's own voice takes the direct path; a
         // whole text in another language (all Marathi, all Ukrainian) is one
         // unit too, but in that language's voice. A unit after a dictionary
@@ -1736,7 +1686,7 @@ public class TtsService extends TextToSpeechService {
         try {
             final PiperEngine.Prepared prepared = ahead.take(units, index);
             if (prepared != null) {
-                playAt(prepared, job.dispatcher.asPiperOutput(), job.sampleRate, () -> ahead.prepare(units, index + 1));
+                playAt(prepared, job.dispatcher.asPiperOutput(false), job.sampleRate, () -> ahead.prepare(units, index + 1));
             } else {
                 Log.w(TAG, "Natural voice " + unit.modelKey + " could not phonemize; eSpeak reads it");
             }
@@ -1884,10 +1834,8 @@ public class TtsService extends TextToSpeechService {
     private void speakWithEspeakFallback(Job job, SynthUnit unit) {
         final int engineRate = job.engine.getSampleRate();
         final PcmResampler.Output resampler = engineRate != job.sampleRate
-                ? new PcmResampler.Output(job.dispatcher.asPiperOutput(), engineRate, job.sampleRate) : null;
-        mEspeakFallbackScale = engineRate > 0 ? (double) job.sampleRate / engineRate : 1.0;
-        mEspeakFallbackOutput = resampler;
-        mEspeakFallbackActive = true;
+                ? new PcmResampler.Output(job.dispatcher.asPiperOutput(true), engineRate, job.sampleRate) : null;
+        mEspeakFallback = new EspeakFallback(resampler, (double) job.sampleRate / engineRate);
         try {
             if (!speakUnitWithEspeak(job, unit, job.settings.getVoiceVariant())) {
                 Log.w(TAG, "Native synthesis refused a natural piece in " + unit.language);
@@ -1898,9 +1846,7 @@ public class TtsService extends TextToSpeechService {
         } catch (Throwable t) {
             Log.w(TAG, "eSpeak fallback for a natural piece failed", t);
         } finally {
-            mEspeakFallbackActive = false;
-            mEspeakFallbackOutput = null;
-            mEspeakFallbackScale = 1.0;
+            mEspeakFallback = null;
         }
     }
 
@@ -1975,6 +1921,7 @@ public class TtsService extends TextToSpeechService {
         private PiperEngine.Prepared start(SynthUnit unit) throws ai.onnxruntime.OrtException {
             final SharedPreferences prefs = job.prefs;
             RequestSettings.forVoice(params, job.settings, job.request, prefs, unit.modelKey);
+            params.tone = VoiceTone.of(TtsService.this, prefs, unit.model.config, params.speakerId);
             params.speed *= LanguageCards.factor(prefs, unit.language, LanguageCards.SPEED);
             params.pitch = Math.max(0.5f, Math.min(2.0f,
                     basePitch * LanguageCards.factor(prefs, unit.language, LanguageCards.PITCH)));
@@ -2002,7 +1949,7 @@ public class TtsService extends TextToSpeechService {
         return (espeakVoice, unitText, ties) -> {
             String raw = engine.phonemizeForPiper(espeakVoice, unitText, ties);
             if (raw == null && voice.name != null && !voice.name.equals(espeakVoice)
-                    && !espeakVoice.startsWith("/")) { // a Japanese voice reads with its dictionary only
+                    && PiperVoiceConfig.isEspeakVoice(espeakVoice)) {
                 raw = engine.phonemizeForPiper(voice.name, unitText, ties);
             }
             return raw;
@@ -2099,10 +2046,7 @@ public class TtsService extends TextToSpeechService {
 
             @Override
             public boolean isLoaded(String key) {
-                if (mPiper.getLoaded(key) != null) {
-                    return true;
-                }
-                if (naturalOnly && mayPreload) {
+                if (naturalOnly && mayPreload && mPiper.getLoaded(key) == null) {
                     preload(key);
                 }
                 // A voice whose load is already in flight (bind, assignment,
@@ -2212,22 +2156,9 @@ public class TtsService extends TextToSpeechService {
 
     /** Whether {@code text} is one uppercase letter (spaces aside), as typed. */
     private static boolean isSingleUpperLetter(String text) {
-        if (text == null) {
-            return false;
-        }
-        int start = 0;
-        int end = text.length();
-        while (start < end && text.charAt(start) <= ' ') {
-            start++;
-        }
-        while (end > start && text.charAt(end - 1) <= ' ') {
-            end--;
-        }
-        if (start >= end) {
-            return false;
-        }
-        final int cp = text.codePointAt(start);
-        return start + Character.charCount(cp) == end && Character.isUpperCase(cp);
+        final String letter = text.trim();
+        return !letter.isEmpty() && letter.codePointCount(0, letter.length()) == 1
+                && Character.isUpperCase(letter.codePointAt(0));
     }
 
     private static boolean hasLatinLetter(String text) {
@@ -2314,8 +2245,6 @@ public class TtsService extends TextToSpeechService {
             if (mCurrentDispatcher == dispatcher) {
                 mCurrentDispatcher = null;
             }
-        } else if (mCallback != null && mCallbackDone.compareAndSet(false, true)) {
-            mCallback.done();
         }
     }
 
@@ -2382,9 +2311,9 @@ public class TtsService extends TextToSpeechService {
                 return;
             }
 
-            final PiperEngine.Output fallback = mEspeakFallbackOutput;
-            if (fallback != null) {
-                fallback.audio(audioData);
+            final EspeakFallback fallback = mEspeakFallback;
+            if (fallback != null && fallback.output != null) {
+                fallback.output.audio(audioData);
                 return;
             }
             final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
@@ -2395,8 +2324,8 @@ public class TtsService extends TextToSpeechService {
 
         @Override
         public void onSynthDataComplete() {
-            if (mEspeakFallbackActive) {
-                return;
+            if (mEspeakFallback != null) {
+                return; // the request's own pieces go on
             }
             segmentFinished();
         }
@@ -2405,8 +2334,9 @@ public class TtsService extends TextToSpeechService {
         public void onSynthWordBoundary(int textPosition, int textLength, int markerInFrames) {
             final TtsAudioDispatcher dispatcher = mCurrentDispatcher;
             if (dispatcher != null) {
-                final int scaledMarker = mEspeakFallbackOutput != null
-                        ? (int) Math.round(markerInFrames * mEspeakFallbackScale) : markerInFrames;
+                final EspeakFallback fallback = mEspeakFallback;
+                final int scaledMarker = fallback != null
+                        ? (int) Math.round(markerInFrames * fallback.scale) : markerInFrames;
                 dispatcher.dispatchWordBoundary(textPosition, textLength, scaledMarker);
             }
         }

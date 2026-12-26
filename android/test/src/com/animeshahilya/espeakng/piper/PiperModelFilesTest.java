@@ -92,4 +92,42 @@ public class PiperModelFilesTest {
                 new File(dir, "model.1.29.0.enc.ort"), new File(dir, "model.1.29.0.dec.ort"));
         assertTrue(whole.isFile());
     }
+
+    private File sharedVoice(File root, String key) throws Exception {
+        final File dir = new File(root, "voices/" + key);
+        assertTrue(dir.mkdirs());
+        write(new File(dir, "source"), MD5 + "\nabc\n");
+        assertTrue(SharedModels.linkOrCopy(new File(root, "shared/" + MD5 + ".onnx"), new File(dir, "model.onnx")));
+        return dir;
+    }
+
+    private static final String MD5 = "9473acd0803f9e365d9678d1e7edeaac";
+
+    @Test
+    public void theSharedOriginalGoesOnceOptimizedAndNoVoiceIsLeftWithoutAModel() throws Exception {
+        final File root = tmp.newFolder("piper");
+        final File shared = new File(root, "shared");
+        assertTrue(shared.mkdirs());
+        final File original = new File(shared, MD5 + ".onnx");
+        write(original, "weights");
+        final File used = sharedVoice(root, "bg_BG-glas_m1-medium");
+        final File unused = sharedVoice(root, "bg_BG-glas_m2-medium");
+        org.junit.Assume.assumeTrue("links refused here", Files.isSymbolicLink(new File(used, "model.onnx").toPath()));
+        ModelFiles.dropSharedOriginal(used, "1.32.0");
+        assertTrue("no optimized copy yet", original.isFile());
+        write(new File(shared, MD5 + ".1.32.0.enc.ort"), "e");
+        ModelFiles.dropSharedOriginal(used, "1.32.0");
+        assertTrue("half an optimized copy", original.isFile());
+        write(new File(shared, MD5 + ".1.32.0.dec.ort"), "d");
+        write(new File(unused, "imported"), "");
+        ModelFiles.dropSharedOriginal(used, "1.32.0");
+        assertTrue("an imported voice reads it", original.isFile());
+        assertTrue(new File(unused, "imported").delete());
+        ModelFiles.dropSharedOriginal(used, "1.32.0");
+        assertFalse(original.exists());
+        assertTrue(new File(unused, "model.1.32.0.enc.ort").isFile());
+        assertTrue(new File(unused, "model.1.32.0.dec.ort").isFile());
+        assertFalse(Files.isSymbolicLink(new File(unused, "model.onnx").toPath()));
+        assertTrue(ModelFiles.hasModel(unused));
+    }
 }

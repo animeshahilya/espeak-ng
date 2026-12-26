@@ -1431,6 +1431,7 @@ public final class PiperSettings {
                 final float[] style = PiperVoiceStore.styleScales(prefs);
                 params.noiseScale = style[0];
                 params.noiseW = style[1];
+                params.tone = VoiceTone.of(app, prefs, voice.config, params.speakerId);
                 PiperEngine.get().synthesize(model, text, espeak::phonemizeForPiper,
                         SpeechSynthesis::sonicStream, params,
                         new PiperEngine.Output() {

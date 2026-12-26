@@ -396,10 +396,6 @@ public final class DevanagariClassifier {
             this.spans = spans != null ? spans : Collections.emptyList();
         }
 
-        public boolean isEmpty() {
-            return spans.isEmpty();
-        }
-
         public String languageAt(int charIndex, String fallback) {
             final int size = spans.size();
             if (size == 0) {

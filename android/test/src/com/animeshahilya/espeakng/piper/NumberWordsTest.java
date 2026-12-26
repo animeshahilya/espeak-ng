@@ -26,7 +26,7 @@ public class NumberWordsTest {
     }
 
     private static String words(String language, long n) {
-        final String rules = PiperEngine.bundledRules(language);
+        final String rules = NumberWords.bundledRules(language);
         assertNotNull(language, rules);
         return new Spellout(rules).format(n, "%spellout-numbering");
     }
@@ -35,7 +35,7 @@ public class NumberWordsTest {
     public void sameWordsAsIcu() {
         final java.util.Random random = new java.util.Random(7);
         for (String language : LANGUAGES) {
-            final String rules = PiperEngine.bundledRules(language);
+            final String rules = NumberWords.bundledRules(language);
             final Spellout ours = new Spellout(rules);
             final RuleBasedNumberFormat icu = new RuleBasedNumberFormat(rules, new ULocale(language));
             for (int i = 0; i < 30000; i++) {
@@ -57,17 +57,17 @@ public class NumberWordsTest {
 
     @Test
     public void naturalVoicesGetWordsNotDigits() {
-        assertEquals("ಸಮಯ ಹತ್ತು : ಮೂವತ್ತು", PiperEngine.numberWords("kn").apply("ಸಮಯ 10:30"));
-        assertEquals("एक लाख रुपये", PiperEngine.numberWords("hi").apply("1,00,000 रुपये"));
+        assertEquals("ಸಮಯ ಹತ್ತು : ಮೂವತ್ತು", NumberWords.of("kn").apply("ಸಮಯ 10:30"));
+        assertEquals("एक लाख रुपये", NumberWords.of("hi").apply("1,00,000 रुपये"));
         // A decimal point is a word, not the end of a sentence.
-        assertEquals("तीन दशमलव एक चार मीटर", PiperEngine.numberWords("hi").apply("3.14 मीटर"));
-        assertEquals("এক দশমিক শূন্য পাঁচ", PiperEngine.numberWords("bn").apply("১.০৫"));
+        assertEquals("तीन दशमलव एक चार मीटर", NumberWords.of("hi").apply("3.14 मीटर"));
+        assertEquals("এক দশমিক শূন্য পাঁচ", NumberWords.of("bn").apply("১.০৫"));
         for (String language : LANGUAGES) {
-            assertFalse(language, PiperEngine.numberWords(language).apply("2.5").contains("."));
+            assertFalse(language, NumberWords.of(language).apply("2.5").contains("."));
         }
-        assertEquals("एक . दो . तीन", PiperEngine.numberWords("hi").apply("1.2.3"));
-        assertEquals("दो.", PiperEngine.numberWords("hi").apply("2.").replace(" ", ""));
+        assertEquals("एक . दो . तीन", NumberWords.of("hi").apply("1.2.3"));
+        assertEquals("दो.", NumberWords.of("hi").apply("2.").replace(" ", ""));
         // Devanagari languages eSpeak lacks read numbers as its Hindi stand-in did.
-        assertEquals("दो सौ पचास", PiperEngine.numberWords("mai").apply("२५०"));
+        assertEquals("दो सौ पचास", NumberWords.of("mai").apply("२५०"));
     }
 }

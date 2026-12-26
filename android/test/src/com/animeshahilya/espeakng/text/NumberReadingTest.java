@@ -348,4 +348,11 @@ public class NumberReadingTest {
         assertEquals("30 degrees Celsius today", NumberReading.readTemperatures("30°Celsius today"));
         assertEquals("98 degrees Fahrenheit", NumberReading.readTemperatures("98 °Fahrenheit"));
     }
+
+    @Test
+    public void chinesePercentAndMoneyAreSaidAsPeopleDo() {
+        assertEquals("电量百分之50，涨了百分之3.5", NumberReading.readChineseSigns("电量50%，涨了3.5 %"));
+        assertEquals("价格99元，共1,200.50元、3万元", NumberReading.readChineseSigns("价格¥99，共￥1,200.50、¥3万"));
+        assertEquals("% 和 ¥", NumberReading.readChineseSigns("% 和 ¥"));
+    }
 }

@@ -94,6 +94,9 @@ final class TinyVoca {
      * @param wordStarts if not null, receives the id index where each word starts
      */
     static long[] ids(String ipa, PiperVoiceConfig config, List<Integer> wordStarts) {
+        if (config.tinyVocaReader != null) {
+            return TinyTonal.readIds(ipa, config, wordStarts);
+        }
         if (config.tinyVocaTones != null) {
             return TinyTonal.ids(ipa, config, wordStarts);
         }

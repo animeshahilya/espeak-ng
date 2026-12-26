@@ -1,0 +1,180 @@
+{
+ "audio": {
+  "sample_rate": 24000,
+  "quality": "medium"
+ },
+ "espeak": {
+  "voice": "ko"
+ },
+ "language": {
+  "code": "ko_KR",
+  "family": "ko",
+  "region": "KR",
+  "name_native": "한국어",
+  "name_english": "Korean",
+  "country_english": "South Korea"
+ },
+ "dataset": "tiny_voca_m",
+ "phoneme_type": "tiny_voca",
+ "phoneme_id_map": {
+  "<pad>": [
+   0
+  ],
+  "_": [
+   0
+  ],
+  "<bos>": [
+   1
+  ],
+  "^": [
+   1
+  ],
+  "<eos>": [
+   2
+  ],
+  "$": [
+   2
+  ],
+  "<sp>": [
+   3
+  ],
+  ",": [
+   4
+  ],
+  ".": [
+   5
+  ],
+  "?": [
+   6
+  ],
+  "!": [
+   7
+  ],
+  ";": [
+   8
+  ],
+  ":": [
+   9
+  ],
+  "—": [
+   10
+  ],
+  "p": [
+   11
+  ],
+  "t": [
+   12
+  ],
+  "k": [
+   13
+  ],
+  "tɕ": [
+   14
+  ],
+  "p͈": [
+   15
+  ],
+  "t͈": [
+   16
+  ],
+  "k͈": [
+   17
+  ],
+  "tɕ͈": [
+   18
+  ],
+  "pʰ": [
+   19
+  ],
+  "tʰ": [
+   20
+  ],
+  "kʰ": [
+   21
+  ],
+  "tɕʰ": [
+   22
+  ],
+  "s": [
+   23
+  ],
+  "s͈": [
+   24
+  ],
+  "h": [
+   25
+  ],
+  "m": [
+   26
+  ],
+  "n": [
+   27
+  ],
+  "ŋ": [
+   28
+  ],
+  "l": [
+   29
+  ],
+  "p̚": [
+   30
+  ],
+  "t̚": [
+   31
+  ],
+  "k̚": [
+   32
+  ],
+  "i": [
+   33
+  ],
+  "e": [
+   34
+  ],
+  "ɛ": [
+   35
+  ],
+  "a": [
+   36
+  ],
+  "ʌ": [
+   37
+  ],
+  "o": [
+   38
+  ],
+  "u": [
+   39
+  ],
+  "ɯ": [
+   40
+  ],
+  "j": [
+   41
+  ],
+  "w": [
+   42
+  ],
+  "ɰ": [
+   43
+  ]
+ },
+ "num_symbols": 44,
+ "num_speakers": 1,
+ "speaker_id_map": {},
+ "default_speaker_id": 0,
+ "hop_length": 256,
+ "inference": {
+  "noise_scale": 0.667,
+  "length_scale": 1.0,
+  "noise_w": 0.8
+ },
+ "tiny_voca": {
+  "source": "datmt24/pocket-voices",
+  "voice": "male",
+  "replace": {},
+  "fallback": {},
+  "stress": true,
+  "reader": "hangul"
+ }
+}

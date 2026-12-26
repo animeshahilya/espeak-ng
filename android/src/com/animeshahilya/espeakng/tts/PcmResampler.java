@@ -72,12 +72,7 @@ public final class PcmResampler {
         coef = cachedCoef(up, down);
     }
 
-    /** Feeds input; returns the output samples whose whole window has arrived. */
-    public short[] process(short[] in) {
-        return process(in, in != null ? in.length : 0);
-    }
-
-    /** Feeds {@code count} samples from {@code in}. */
+    /** Feeds {@code count} samples from {@code in}; returns the output samples whose whole window has arrived. */
     public short[] process(short[] in, int count) {
         if (in == null || count <= 0) {
             return EMPTY_SHORTS;

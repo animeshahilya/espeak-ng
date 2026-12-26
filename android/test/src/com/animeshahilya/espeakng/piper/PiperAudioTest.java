@@ -20,7 +20,7 @@ public class PiperAudioTest {
         for (int i = 1000; i < 2000; i++) {
             audio[i] = (float) Math.sin(i * 0.3) * 0.25f;
         }
-        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, 16000, true);
+        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, 16000, true, true, 0, 0, false, null);
         // 10 ms frames and a 20 ms margin on each side at 16 kHz.
         assertTrue(pcm.samples.length <= 1000 + 2 * 160 + 2 * 320);
         assertTrue(pcm.samples.length >= 1000);
@@ -51,8 +51,8 @@ public class PiperAudioTest {
             quiet[i] = (float) Math.sin(i * 0.2) * 0.05f;
             loud[i] = (float) Math.sin(i * 0.2) * 0.6f;
         }
-        final short[] a = PiperAudio.process(quiet, 1f, 22050, false).samples;
-        final short[] b = PiperAudio.process(loud, 1f, 22050, false).samples;
+        final short[] a = PiperAudio.process(quiet, 1f, 22050, false, false, 0, 0, false, null).samples;
+        final short[] b = PiperAudio.process(loud, 1f, 22050, false, false, 0, 0, false, null).samples;
         assertEquals(speechDb(a, 0, a.length), speechDb(b, 0, b.length), 0.1);
     }
 
@@ -69,14 +69,14 @@ public class PiperAudioTest {
         }
         final float[] head = java.util.Arrays.copyOfRange(whole, 0, 4410);
         final float[] tail = java.util.Arrays.copyOfRange(whole, 4410, 8820);
-        final PiperAudio.Pcm a = PiperAudio.process(head, 1f, 22050, true, false, 0, 0);
+        final PiperAudio.Pcm a = PiperAudio.process(head, 1f, 22050, true, false, 0, 0, false, null);
         final PiperAudio.Pcm b = PiperAudio.process(tail, 1f, 22050, false, true, 0,
-                PiperAudio.speechPower(whole, 22050));
+                PiperAudio.speechPower(whole, 22050), false, null);
         assertTrue("lead trimmed", a.trimmedLead > 1500);
         assertEquals("end of the first piece kept", head.length - a.trimmedLead, a.samples.length);
         assertEquals("start of the second piece kept", 0, b.trimmedLead);
         assertTrue("tail trimmed", b.samples.length < 2205 + 2 * 441 + 220);
-        final short[] at = PiperAudio.process(whole, 1f, 22050, false, false, 0, 0).samples;
+        final short[] at = PiperAudio.process(whole, 1f, 22050, false, false, 0, 0, false, null).samples;
         for (int i = 0; i < 2000; i++) {
             assertEquals("sample " + i, at[4410 + i], b.samples[i]);
         }
@@ -93,7 +93,7 @@ public class PiperAudioTest {
         for (int i = 8000; i < 14000; i++) {
             audio[i] += (float) Math.sin(i * 0.2) * 0.3f;
         }
-        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, 22050, true);
+        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, 22050, true, true, 0, 0, false, null);
         assertTrue("lead " + pcm.trimmedLead, pcm.trimmedLead > 7000);
         assertTrue("length " + pcm.samples.length, pcm.samples.length < 6000 + 2 * 441 + 2 * 220);
     }
@@ -101,8 +101,8 @@ public class PiperAudioTest {
     @Test
     public void untrimmedKeepsLengthAndVolumeScales() {
         final float[] audio = {0f, 0.5f, -0.5f, 0f};
-        final PiperAudio.Pcm full = PiperAudio.process(audio, 1f, 22050, false);
-        final PiperAudio.Pcm half = PiperAudio.process(audio, 0.5f, 22050, false);
+        final PiperAudio.Pcm full = PiperAudio.process(audio, 1f, 22050, false, false, 0, 0, false, null);
+        final PiperAudio.Pcm half = PiperAudio.process(audio, 0.5f, 22050, false, false, 0, 0, false, null);
         assertEquals(4, half.samples.length);
         assertEquals(full.samples[1] / 2.0, half.samples[1], 1);
         assertEquals(-half.samples[1], half.samples[2]);
@@ -110,8 +110,8 @@ public class PiperAudioTest {
 
     @Test
     public void silentOrEmptyInputGivesNoAudio() {
-        assertEquals(0, PiperAudio.process(new float[100], 1f, 22050, true).samples.length);
-        assertEquals(0, PiperAudio.process(null, 1f, 22050, true).samples.length);
+        assertEquals(0, PiperAudio.process(new float[100], 1f, 22050, true, true, 0, 0, false, null).samples.length);
+        assertEquals(0, PiperAudio.process(null, 1f, 22050, true, true, 0, 0, false, null).samples.length);
     }
 
     @Test
@@ -122,7 +122,7 @@ public class PiperAudioTest {
         for (int i = 300; i < audio.length; i++) {
             audio[i] = (float) Math.sin(i * 0.2) * 0.02f;
         }
-        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 2f, 22050, false);
+        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 2f, 22050, false, false, 0, 0, false, null);
         assertTrue(pcm.samples[100] > 30000 && pcm.samples[100] <= 32767);
         assertTrue(pcm.samples[200] < -30000);
         assertEquals(0.5, PiperAudio.limit(0.5), 0);
@@ -147,7 +147,7 @@ public class PiperAudioTest {
     public void wordsAndProportionalTiming() {
         final int[] words = PiperAudio.findWords(" Hello  big world");
         assertArrayEquals(new int[] {1, 6, 8, 11, 12, 17}, words);
-        final int[] frames = PiperAudio.estimateWordFrames(words, 17, 1700);
+        final int[] frames = PiperAudio.estimateWordFrames(words, 0, words.length / 2, 17, 1700);
         assertArrayEquals(new int[] {100, 800, 1200}, frames);
 
         // Slice testing: first piece [0, 1) and second piece [1, 3)
@@ -157,9 +157,9 @@ public class PiperAudioTest {
         assertArrayEquals(new int[] {0, 400}, piece2);
 
         // Edge cases
-        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(null, 17, 1700));
-        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 0, 1700));
-        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 17, 0));
+        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(null, 0, 3, 17, 1700));
+        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 0, words.length / 2, 0, 1700));
+        assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 0, words.length / 2, 17, 0));
         assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 2, 2, 17, 1700));
         assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, 3, 1, 17, 1700));
         assertArrayEquals(new int[0], PiperAudio.estimateWordFrames(words, -2, -1, 17, 1700));
@@ -173,13 +173,13 @@ public class PiperAudioTest {
         final java.util.List<Integer> starts = java.util.Arrays.asList(1, 4);
         // No trim, no stretch: words at ids 1 and 4 -> samples 20 and 80.
         assertArrayEquals(new int[] {20, 80},
-                PiperAudio.alignedWordFrames(starts, durations, 10, 2, 0, 120, 120));
+                PiperAudio.alignedWordFrames(starts, durations, 10, 2, 0, new int[0], 120, 120));
         // 15 samples trimmed from the front, then stretched to half length.
         assertArrayEquals(new int[] {2, 32},
-                PiperAudio.alignedWordFrames(starts, durations, 10, 2, 15, 105, 52));
+                PiperAudio.alignedWordFrames(starts, durations, 10, 2, 15, new int[0], 105, 52));
         // Word counts that don't pair up, or no durations: caller estimates.
-        assertNull(PiperAudio.alignedWordFrames(starts, durations, 10, 3, 0, 120, 120));
-        assertNull(PiperAudio.alignedWordFrames(starts, null, 10, 2, 0, 120, 120));
+        assertNull(PiperAudio.alignedWordFrames(starts, durations, 10, 3, 0, new int[0], 120, 120));
+        assertNull(PiperAudio.alignedWordFrames(starts, null, 10, 2, 0, new int[0], 120, 120));
     }
 
     /** A 700 ms comma pause inside a chunk is cut to the cap; short gaps stay. */
@@ -196,14 +196,14 @@ public class PiperAudioTest {
         for (int i = 13800; i < 16000; i++) {
             audio[i] = (float) Math.sin(i * 0.3) * 0.3f;          // after an 80 ms gap
         }
-        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, rate, true, 250);
+        final PiperAudio.Pcm pcm = PiperAudio.process(audio, 1f, rate, true, true, 250, 0, false, null);
         assertEquals(2, pcm.cuts.length);
         assertEquals(7000 - 2500, pcm.cuts[1]);
         assertEquals(16000 - 4500, pcm.speechSamples, 2 * 200 + 100);
         // A word starting after the pause moves back by the cut; one before it doesn't.
         assertEquals(12000 - 4500, PiperAudio.toOutput(12000, 0, pcm.cuts), 0);
         assertEquals(3000, PiperAudio.toOutput(3000, 0, pcm.cuts), 0);
-        assertEquals(0, PiperAudio.process(audio, 1f, rate, true, 0).cuts.length);
+        assertEquals(0, PiperAudio.process(audio, 1f, rate, true, true, 0, 0, false, null).cuts.length);
     }
 
     @Test
@@ -266,7 +266,8 @@ public class PiperAudioTest {
 
     /**
      * A hissy voice's breathy lead-in (here 250 ms at -26 dB under speech) is
-     * trimmed with quietStart, kept without it, and the cut starts from zero.
+     * trimmed, closer with quietStart, and the cut starts from zero; one as
+     * short as a consonant (80 ms) stays.
      */
     @Test
     public void quietStartTrimsTheNoisyLeadIn() {
@@ -280,9 +281,13 @@ public class PiperAudioTest {
         for (int i = speechAt; i < rate - 2205; i++) {
             audio[i] = (float) (0.3 * Math.sin(i * 0.2));
         }
-        final PiperAudio.Pcm plain = PiperAudio.process(audio, 1f, rate, true, true, 0, 0, false);
-        final PiperAudio.Pcm quiet = PiperAudio.process(audio, 1f, rate, true, true, 0, 0, true);
-        assertTrue(plain.trimmedLead < 2205);
+        final PiperAudio.Pcm plain = PiperAudio.process(audio, 1f, rate, true, true, 0, 0, false, null);
+        final PiperAudio.Pcm quiet = PiperAudio.process(audio, 1f, rate, true, true, 0, 0, true, null);
+        final int kept = rate * PiperAudio.QUIET_START_KEPT_MS / 1000;
+        assertTrue(plain.trimmedLead >= speechAt - kept - rate / 100);
+        assertTrue(plain.trimmedLead < quiet.trimmedLead);
+        final float[] consonant = java.util.Arrays.copyOfRange(audio, speechAt - rate * 8 / 100, audio.length);
+        assertEquals(0, PiperAudio.process(consonant, 1f, rate, true, true, 0, 0, false, null).trimmedLead);
         final int margin = rate * PiperAudio.QUIET_START_MARGIN_MS / 1000;
         assertTrue(quiet.trimmedLead >= speechAt - margin - rate / 100);
         assertTrue(quiet.trimmedLead <= speechAt);
@@ -293,11 +298,11 @@ public class PiperAudioTest {
     @Test
     public void processHandlesExtremeTrimsAndNullSafely() {
         // Null or empty audio returns zero samples
-        assertEquals(0, PiperAudio.process(null, 1f, 22050, true).samples.length);
-        assertEquals(0, PiperAudio.process(new float[0], 1f, 22050, true).samples.length);
+        assertEquals(0, PiperAudio.process(null, 1f, 22050, true, true, 0, 0, false, null).samples.length);
+        assertEquals(0, PiperAudio.process(new float[0], 1f, 22050, true, true, 0, 0, false, null).samples.length);
 
         // All-silence audio
-        assertEquals(0, PiperAudio.process(new float[22050], 1f, 22050, true).samples.length);
+        assertEquals(0, PiperAudio.process(new float[22050], 1f, 22050, true, true, 0, 0, false, null).samples.length);
 
         // fadeIn edge cases
         PiperAudio.fadeIn(null, 22050);

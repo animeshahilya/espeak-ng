@@ -650,15 +650,6 @@ public class VoiceSettings {
         return mPreferences.getBoolean(PREF_HINGLISH, false);
     }
 
-    /**
-     * Default false: this tone-shaping chain was tuned by ear against a different synthesis
-     * engine (see {@link AudioOptimizer}'s own doc comment) - worth trying, not assumed to suit
-     * eSpeak's own formant timbre until actually confirmed on a real device.
-     */
-    public boolean isAudioOptimizerEnabled() {
-        return !AUDIO_PROFILE_OFF.equals(getAudioOptimizerLevel());
-    }
-
     /** {@link #AUDIO_PROFILE_OFF} or a profile, migrating the old toggle + profile on first read. */
     public String getAudioOptimizerLevel() {
         String level = mPreferences.getString(PREF_AUDIO_OPTIMIZER_LEVEL, null);
@@ -697,8 +688,6 @@ public class VoiceSettings {
     }
 
     public AudioOptimizer createAudioOptimizer(int sampleRateHz, int speechRateWpm, boolean isSingleCharUtterance) {
-        // The level read once: isAudioOptimizerEnabled() is exactly this
-        // comparison, so this is the same test with one read instead of two.
         final String profile = getAudioOptimizerLevel();
         if (AUDIO_PROFILE_OFF.equals(profile) || sampleRateHz <= 0) {
             return null;

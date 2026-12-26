@@ -11,7 +11,7 @@ import androidx.preference.PreferenceManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.animeshahilya.espeakng.piper.PiperEngine;
+import com.animeshahilya.espeakng.piper.NumberWords;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 
 import org.junit.After;
@@ -133,7 +133,7 @@ public class NumberWordsDeviceTest {
             if (voice.config.kind.usesEspeak() || voice.config.kind.readsText() || !WORD.containsKey(family)) {
                 continue;
             }
-            assertNotNull(family + " has number words", PiperEngine.numberWords(family));
+            assertNotNull(family + " has number words", NumberWords.of(family));
             final String languageKey = PiperVoiceStore.languageKey(family);
             final String before = PiperVoiceStore.assignedKey(mPrefs, languageKey);
             PiperVoiceStore.assign(mPrefs, languageKey, voice.key);

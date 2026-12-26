@@ -546,6 +546,8 @@
   <string name="piper_speaker_number">वक्ता %1$d</string>
   <string name="piper_speaker_named">वक्ता %1$d (%2$s)</string>
   <string name="setting_piper_style">बोलने की शैली</string>
+  <string name="setting_fuller_sound">आवाज़ को ज़्यादा भरा-पूरा बनाएँ</string>
+  <string name="setting_fuller_sound_summary">हर नेचुरल आवाज़ का टोन संतुलित करता है और धीमी ध्वनियों को उभारता है। बंद करने पर आवाज़ जैसी बनी थी, वैसी ही रहती है</string>
   <string name="piper_style_steady">स्थिर: एक जैसी और साफ़, कम गड़बड़ी</string>
   <string name="piper_style_natural">स्वाभाविक: जैसी आवाज़ बनाई गई थी</string>
   <string name="piper_style_lively">जीवंत: सुर और लय में ज़्यादा उतार-चढ़ाव</string>

@@ -153,11 +153,6 @@ public class AsciiUtilsTest {
 
     @Test
     public void testCodePointOverloads() {
-        assertTrue(AsciiUtils.isAsciiLetter((int) 'a'));
-        assertTrue(AsciiUtils.isAsciiLetter((int) 'Z'));
-        assertFalse(AsciiUtils.isAsciiLetter((int) '1'));
-        assertFalse(AsciiUtils.isAsciiLetter(0x10000));
-
         assertTrue(AsciiUtils.isAsciiDigit((int) '0'));
         assertTrue(AsciiUtils.isAsciiDigit((int) '9'));
         assertFalse(AsciiUtils.isAsciiDigit((int) 'a'));

@@ -21,7 +21,6 @@ import com.animeshahilya.espeakng.text.UserDictionaryManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Log;
 

@@ -10,6 +10,7 @@
 package com.animeshahilya.espeakng.piper;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -331,7 +332,7 @@ public class EngineGoldenTest {
         final PiperModel split = model(letters("en_US-split-medium", "espeak", 22050, 3),
                 encoder("input", "input_lengths", "scales", "sid"), decoder(256));
         // A second voice over the same sessions knows how fast they decode, but not its own level yet
-        final PiperModel shared = split.withConfig(letters("en_US-shared-medium", "espeak", 22050, 3), null);
+        final PiperModel shared = split.withConfig(letters("en_US-shared-medium", "espeak", 22050, 3), split.file);
         say("piper split", "to time the decoder", split, "Battery on", new PiperEngine.Params());
         say("piper shared", "first words", shared, LONG, new PiperEngine.Params());
         everyWay("piper shared", shared);
@@ -435,6 +436,27 @@ public class EngineGoldenTest {
         }
     }
 
+    /** "Fuller voice sound" changes the sound and nothing else: length, trims and word times stay, faster speech too. */
+    @Test
+    public void fullerSoundKeepsTheTimes() throws Exception {
+        final PiperModel model = model(letters("en_US-fuller-medium", "espeak", 22050, 1),
+                encoder("input", "input_lengths", "scales"), decoder(256));
+        for (float speed : new float[] {1f, 3f}) {
+            final PiperEngine.Params params = new PiperEngine.Params();
+            params.speed = speed;
+            say("fuller", "rendered", model, LONG, params);
+            say("fuller", "remembered", model, LONG, params);
+            params.tone = new float[] {4f, 1.5f, -2f, 3f, -4f, -1f};
+            say("fuller", "on", model, LONG, params.copy());
+            final String[] off = results.remove("fuller remembered").split(" ");
+            final String[] on = results.remove("fuller on").split(" ");
+            assertEquals(off[0], on[0]); // samples
+            assertNotEquals(off[2], on[2]); // the sound
+            assertEquals(off[3] + off[5], on[3] + on[5]); // words and their times
+        }
+        model.close();
+    }
+
     /** A voice's level outlives the service, so its first chunk after a restart can play in short pieces. */
     @Test
     public void aVoicesLevelIsRemembered() throws Exception {
@@ -486,7 +508,7 @@ public class EngineGoldenTest {
         final PiperEngine engine = new PiperEngine();
         final File[] models = {pocketFiles(), pocketFiles()};
         for (File model : models) { // the same model bytes: one runtime for both
-            Files.write(new File(model.getParentFile(), PiperModel.SOURCE_FILE).toPath(),
+            Files.write(new File(model.getParentFile(), PiperVoiceStore.SOURCE_FILE).toPath(),
                     "0123456789abcdef0123456789abcdef\n".getBytes(StandardCharsets.UTF_8));
         }
         final PiperModel first = engine.loadNow("a", models[0],

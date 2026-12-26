@@ -234,6 +234,11 @@ public final class TechWordsNormalizer {
         return AsciiUtils.replaceMatches(PATTERN, text, TechWordsNormalizer::say);
     }
 
+    /** With spaces for its hyphens ("You Tube"), where the symbol pass would read "-" out. */
+    static String processWithoutHyphens(String text) {
+        return AsciiUtils.replaceMatches(PATTERN, text, m -> say(m).replace('-', ' '));
+    }
+
     private static String say(Matcher m) {
         for (Term t : TERMS) {
             final String raw = m.group(t.group);

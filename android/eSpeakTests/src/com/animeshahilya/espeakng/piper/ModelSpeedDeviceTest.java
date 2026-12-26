@@ -67,14 +67,17 @@ public class ModelSpeedDeviceTest {
             for (File model : models) {
                 for (boolean fold : args.containsKey("unpack") ? new boolean[] {false, true} : new boolean[] {false}) {
                     final File ort = new File(dir, model.getName() + fold + ".ort");
-                    if (!ModelFiles.saveOptimized(model, ort, threads, fold)) {
+                    if (!ModelFiles.saveOptimized(model, ort, threads)) {
                         Log.i(TAG, model.getName() + " does not load");
                         continue;
                     }
                     final long t = System.nanoTime();
-                    maps.add(ModelFiles.map(ort));
-                    sessions.put(model.getName() + (fold ? " unpacked" : ""),
-                            PiperModel.open(null, maps.get(maps.size() - 1), threads));
+                    if (!fold) {
+                        maps.add(ModelFiles.map(ort));
+                    }
+                    sessions.put(model.getName() + (fold ? " unpacked" : ""), fold
+                            ? PiperModel.open(model, null, threads, true)
+                            : PiperModel.open(null, maps.get(maps.size() - 1), threads));
                     if (args.containsKey("config")) {
                         final String[] kv = args.getString("config").split("=", 2);
                         try (OrtSession.SessionOptions o = PiperModel.options(threads)) {

@@ -267,12 +267,7 @@ public final class AudioOptimizer {
             wBlend = 0.36f;
             gBlend = 0.45f;
             maxGain = 1.6f;
-        } else if (VoiceSettings.AUDIO_PROFILE_CUSTOM.equals(profile)) {
-            pBlend = PRESENCE_BLEND;
-            wBlend = WARMTH_BLEND;
-            gBlend = BASE_GLOTTAL_TILT_BLEND;
-            maxGain = LEVELER_MAX_GAIN;
-        }
+        } // balanced and custom: the values above
 
         // Rate-adaptive spectral tilt:
         // As speech rate increases above 200 WPM, glottal damping eases off smoothly
@@ -312,10 +307,6 @@ public final class AudioOptimizer {
     private static float oversampledSaturate(float prev, float current, float driveFactor) {
         float midpoint = (prev + current) * 0.5f;
         return (fastTanh(midpoint * driveFactor) + fastTanh(current * driveFactor)) * 0.5f;
-    }
-
-    public void process(byte[] data, int length) {
-        process(data, 0, length);
     }
 
     public void process(byte[] data, int offset, int length) {

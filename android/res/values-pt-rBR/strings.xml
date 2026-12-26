@@ -565,6 +565,8 @@
   <string name="piper_speaker_number">Falante %1$d</string>
   <string name="piper_speaker_named">Falante %1$d (%2$s)</string>
   <string name="setting_piper_style">Estilo de fala</string>
+  <string name="setting_fuller_sound">Som de voz mais encorpado</string>
+  <string name="setting_fuller_sound_summary">Equilibra o tom de cada voz natural e realça os sons suaves. Desativado: o som original da voz</string>
   <string name="piper_style_steady">Estável: uniforme e claro, com menos falhas</string>
   <string name="piper_style_natural">Natural: como a voz foi criada</string>
   <string name="piper_style_lively">Animado: com mais variação de tom e ritmo</string>

@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.piper;
 
 import com.animeshahilya.espeakng.piper.PiperDevice;
-import com.animeshahilya.espeakng.piper.PiperDownloads;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperVoiceConfig;
 
@@ -99,13 +98,13 @@ public class PiperEngineTest {
     @Test
     public void groupedNumbersParseAsOneNumber() {
         // DIGITS matches group commas; Long.parseLong must never see them.
-        org.junit.Assert.assertEquals("100000", PiperEngine.toAscii("1,00,000"));
-        org.junit.Assert.assertEquals("1234", PiperEngine.toAscii("१,२३४"));
+        org.junit.Assert.assertEquals("100000", NumberWords.toAscii("1,00,000"));
+        org.junit.Assert.assertEquals("1234", NumberWords.toAscii("१,२३४"));
     }
 
     @Test
     public void numberWordsNullLanguageReturnsNull() {
-        org.junit.Assert.assertNull(PiperEngine.numberWords(null));
+        org.junit.Assert.assertNull(NumberWords.of(null));
     }
 
     @Test

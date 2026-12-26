@@ -163,7 +163,7 @@ final class Pocket implements Closeable {
     private static OrtSession session(File model, int threads, ByteBuffer[] keep, int slot) throws OrtException {
         final File ort = optimizedCopy(model);
         if (ort != null && !ort.isFile()) {
-            ModelFiles.saveOptimized(model, ort, threads, false);
+            ModelFiles.saveOptimized(model, ort, threads);
         }
         if (ort != null && ort.isFile()) {
             try {

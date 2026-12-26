@@ -162,13 +162,20 @@ public class CheckVoiceData extends Activity {
      * user has the reinstall screen open); without a lock they would race
      * rmdir() against each other's writes into the same directory.
      *
-     * Readers of the tree take it too (SpeechSynthesis.getAvailableVoices(),
-     * onCreate() below): a voice listing taken mid-rmdir returned 8 of 137
-     * voices, and the check-voice-data result reported the rest missing.
+     * Readers of the tree take it too (SpeechSynthesis.getAvailableVoices()):
+     * a voice listing taken mid-rmdir returned 8 of 137 voices. Never call
+     * into the engine while holding it: the engine's lock comes first (the
+     * order is in getAvailableVoices()).
      */
     public static final Object EXTRACT_LOCK = new Object();
 
     public static boolean extractVoiceData(Context context) {
+        // The engine's lock first: clearVoiceCache() needs it, and taking it
+        // only there could deadlock with a voice listing on another thread.
+        return SpeechSynthesis.whileEngineIdle(() -> extractLocked(context));
+    }
+
+    private static boolean extractLocked(Context context) {
         synchronized (EXTRACT_LOCK) {
             // A concurrent caller may have already extracted a fresh, valid
             // tree while this thread was waiting on the lock - skip the
@@ -228,25 +235,25 @@ public class CheckVoiceData extends Activity {
         ArrayList<String> availableLanguages = new ArrayList<String>();
         ArrayList<String> unavailableLanguages = new ArrayList<String>();
 
-        final List<Voice> voices;
-        // Checked and listed under the extraction lock, so the answer
-        // describes one consistent tree, never one being rebuilt.
-        synchronized (EXTRACT_LOCK) {
-            boolean haveBaseResources = hasBaseResources(storageContext);
-            if (!haveBaseResources || canUpgradeResources(storageContext)) {
-                if (!haveBaseResources) {
-                    unavailableLanguages.add(Locale.ENGLISH.toString());
-                }
-                returnResults(Engine.CHECK_VOICE_DATA_FAIL, availableLanguages, unavailableLanguages);
-                return;
+        // Not under EXTRACT_LOCK: each step takes the locks it needs, and
+        // getAvailableVoices() waits out an extraction. Holding it here while
+        // that takes the engine's lock froze the app when Android asked for
+        // the languages while prewarm() listed the voices (Galaxy S25 Ultra,
+        // right after an update).
+        final boolean haveBaseResources = hasBaseResources(storageContext);
+        if (!haveBaseResources || canUpgradeResources(storageContext)) {
+            if (!haveBaseResources) {
+                unavailableLanguages.add(Locale.ENGLISH.toString());
             }
-
-            final SpeechSynthesis engine = new SpeechSynthesis(storageContext, mSynthReadyCallback);
-            final List<Voice> all = engine.getAvailableVoices();
-            voices = new ArrayList<>(LanguageSettings.filterVoices(all, prefs));
-            // The system's language list comes from here, not onGetVoices().
-            voices.addAll(PiperVoiceStore.naturalOnlyVoices(prefs, all));
+            returnResults(Engine.CHECK_VOICE_DATA_FAIL, availableLanguages, unavailableLanguages);
+            return;
         }
+
+        final SpeechSynthesis engine = new SpeechSynthesis(storageContext, mSynthReadyCallback);
+        final List<Voice> all = engine.getAvailableVoices();
+        final List<Voice> voices = new ArrayList<>(LanguageSettings.filterVoices(all, prefs));
+        // The system's language list comes from here, not onGetVoices().
+        voices.addAll(PiperVoiceStore.naturalOnlyVoices(prefs, all));
         if (BuildConfig.DEBUG) {
             Set<String> selected = LanguageSettings.getSelectedLanguages(prefs);
             Log.i(TAG, "CheckVoiceData: selected=" + (selected == null ? "ALL" : selected.size()) + ", exposing=" + voices.size());

@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.text;
 
 import com.animeshahilya.espeakng.text.TextPreprocessor;
-import com.animeshahilya.espeakng.ui.VoiceSettings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -19,16 +18,16 @@ public class TextSanitizeTest {
         // Malayalam chillu (virama + ZWJ), Persian ZWNJ, an emoji ZWJ family:
         // eSpeak reads all three itself.
         for (String s : new String[] {"അവന്‍", "می‌خواهم", "👨‍👩‍👧"}) {
-            assertEquals(s, TextPreprocessor.sanitizeForWatchdog(s));
+            assertEquals(s, TextPreprocessor.sanitizeForWatchdog(s, false));
         }
     }
 
     @Test
     public void otherInvisibleControlsAreStillStripped() {
-        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a​b"));
-        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‏b"));
-        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‮b"));
-        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("\uFEFFa\u0007b"));
+        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a​b", false));
+        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‏b", false));
+        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("a‮b", false));
+        assertEquals("ab", TextPreprocessor.sanitizeForWatchdog("\uFEFFa\u0007b", false));
     }
 
     @Test
@@ -159,9 +158,9 @@ public class TextSanitizeTest {
 
     @Test
     public void halfLetterIsNamed() {
-        assertEquals("क हलन्त", Spelling.expandDevanagariDiacritic("क्"));
-        assertEquals("हलन्त", Spelling.expandDevanagariDiacritic("्"));
-        assertEquals("कि", Spelling.expandDevanagariDiacritic("कि"));
+        assertEquals("क हलन्त", Spelling.expandDevanagariDiacritic("क्", ""));
+        assertEquals("हलन्त", Spelling.expandDevanagariDiacritic("्", ""));
+        assertEquals("कि", Spelling.expandDevanagariDiacritic("कि", ""));
     }
 
     @Test

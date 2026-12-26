@@ -29,8 +29,8 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeech;
-import android.util.Log;
 import com.animeshahilya.espeakng.SpeechSynthesis;
+import com.animeshahilya.espeakng.piper.NumberWords;
 import com.animeshahilya.espeakng.piper.PiperEngine;
 import com.animeshahilya.espeakng.piper.PiperVoiceStore;
 import com.animeshahilya.espeakng.text.Earcons;
@@ -54,24 +54,11 @@ public final class RequestSettings {
      */
     public static boolean needsDigitHelp(PiperVoiceStore.Installed natural) {
         return natural != null && !natural.config.kind.usesEspeak() && !natural.config.kind.readsText()
-                && PiperEngine.numberWords(natural.config.languageFamily) == null;
+                && NumberWords.of(natural.config.languageFamily) == null;
     }
 
-    // BaseBundle.get(String) was deprecated in API 33, but no typed getter
-    // preserves these reads: the debug dump takes arbitrary keys, and volume
-    // defensively accepts Number or String. Both callers keep exact behavior.
-    @SuppressWarnings("deprecation")
-    public static void logSynthesisParams(Bundle params) {
-        if (params == null) {
-            return;
-        }
-        for (String key : params.keySet()) {
-            Log.v(TAG,
-                    "Synthesis request contained param {" + key + ", " + params.get(key) + "}");
-        }
-    }
-
-    // See logSynthesisParams for why Bundle.get() stays here.
+    // Callers send the volume as a Number or a String, and no typed getter
+    // (the replacement for BaseBundle.get since API 33) takes both.
     @SuppressWarnings("deprecation")
     private static float getVolumeScale(Bundle params) {
         Object volObj = params.get(TextToSpeech.Engine.KEY_PARAM_VOLUME);
@@ -170,25 +157,18 @@ public final class RequestSettings {
 
     /**
      * The request's eSpeak pitch: the saved pitch scaled by the caller's
-     * pitch unless locked, times the calling app's card. Clamped in long:
-     * an absurd client pitch saturated the scale at Integer.MAX_VALUE and
-     * the multiply below overflowed into a negative/garbage pitch.
+     * pitch unless locked, times the calling app's card. The scale is
+     * clamped first: an absurd client pitch saturated it at Integer.MAX_VALUE
+     * and the multiply overflowed into a negative/garbage pitch.
      */
     public static int effectivePitch(VoiceSettings settings, SynthesisRequest request) {
-        int pitchScale = request.getPitch();
-        if (pitchScale <= 0) {
-            pitchScale = 100;
-        }
-        if (settings.isForcePitchEnabled()) {
-            pitchScale = 100;
-        }
-        pitchScale = Math.round(pitchScale * settings.appFactor(AppCards.PITCH));
-        if (pitchScale < 0) {
-            pitchScale = 0;
-        } else if (pitchScale > 1000) {
-            pitchScale = 1000;
-        }
-        return (int) Math.max(0, Math.min(100L, (long) settings.getPitch() * pitchScale / 100));
+        return Math.min(100, settings.getPitch() * pitchScale(settings, request) / 100);
+    }
+
+    /** The caller's pitch in percent (100 when locked or absent) times its app's card, 0-1000. */
+    private static int pitchScale(VoiceSettings settings, SynthesisRequest request) {
+        final int caller = settings.isForcePitchEnabled() || request.getPitch() <= 0 ? 100 : request.getPitch();
+        return Math.max(0, Math.min(1000, Math.round(caller * settings.appFactor(AppCards.PITCH))));
     }
 
     /**
@@ -196,16 +176,9 @@ public final class RequestSettings {
      * KEY_PARAM_VOLUME (accessibility ducking) unless volume is locked.
      */
     public static int effectiveVolume(VoiceSettings settings, SynthesisRequest request) {
-        float volumeScale = 1.0f;
         final Bundle params = request.getParams();
-        if (!settings.isForceVolumeEnabled() && params != null) {
-            volumeScale = getVolumeScale(params);
-        }
-        if (volumeScale < 0.0f) {
-            volumeScale = 0.0f;
-        } else if (volumeScale > 1.0f) {
-            volumeScale = 1.0f;
-        }
+        final float volumeScale = settings.isForceVolumeEnabled() || params == null ? 1f
+                : Math.max(0f, Math.min(1f, getVolumeScale(params)));
         return Math.min(200, Math.round(settings.getVolume() * volumeScale * settings.appFactor(AppCards.VOLUME)));
     }
 
@@ -231,21 +204,15 @@ public final class RequestSettings {
         return (float) Math.pow(2.0, shift / 100.0);
     }
 
+    /** Everything of the request but the speaker and speed, which each voice has of its own ({@link #forVoice}). */
     public static PiperEngine.Params naturalParams(VoiceSettings settings, SynthesisRequest request,
                                                     SharedPreferences prefs) {
         final PiperEngine.Params params = new PiperEngine.Params();
-        params.speed = effectiveRate(settings, request) / (float) PiperEngine.NORMAL_RATE
-                * PiperVoiceStore.speedFactor(prefs);
         final float[] style = PiperVoiceStore.styleScales(prefs);
         params.noiseScale = style[0];
         params.noiseW = style[1];
-        int pitchScale = request.getPitch();
-        if (pitchScale <= 0 || settings.isForcePitchEnabled()) {
-            pitchScale = 100;
-        }
-        pitchScale = Math.round(pitchScale * settings.appFactor(AppCards.PITCH));
-        final float userPitch = naturalPitch(settings.getPitch());
-        params.pitch = Math.max(0.5f, Math.min(2.0f, userPitch * pitchScale / 100f));
+        params.pitch = Math.max(0.5f, Math.min(2.0f,
+                naturalPitch(settings.getPitch()) * pitchScale(settings, request) / 100f));
         params.volume = effectiveVolume(settings, request) / 100f;
         params.pauseScale = settings.getPauseScale();
         return params;

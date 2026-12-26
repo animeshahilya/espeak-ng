@@ -65,17 +65,21 @@ public class RecentSpeechTile extends TileService {
         }
     }
 
-    // The Intent form is the only one below Android 14.
+    private void open() {
+        open(this, RecentSpeechActivity.class);
+    }
+
+    /** Closes the panel and opens a screen. The Intent form is the only one below Android 14. */
     @SuppressWarnings("deprecation")
     @SuppressLint("StartActivityAndCollapseDeprecated")
-    private void open() {
-        final Intent intent = new Intent(this, RecentSpeechActivity.class)
+    static void open(TileService tile, Class<? extends android.app.Activity> screen) {
+        final Intent intent = new Intent(tile, screen)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent,
+            tile.startActivityAndCollapse(PendingIntent.getActivity(tile, 0, intent,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         } else {
-            startActivityAndCollapse(intent);
+            tile.startActivityAndCollapse(intent);
         }
     }
 }

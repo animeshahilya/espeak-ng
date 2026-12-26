@@ -28,27 +28,59 @@ public final class ModelFiles {
 
     /**
      * Deletes the downloaded model once its optimized copy has loaded: the
-     * phone kept both, twice the space (Piper medium 17 + 18 MB). A shared
-     * model (all Rasa voices) goes too; its optimized copy stays in the
-     * shared store. Kept where a voice has no {@code source} record: it could
-     * not be matched to its catalog entry again, or was imported (no catalog
-     * has it).
+     * phone kept both, twice the space (Piper medium 17 + 18 MB). Kept where
+     * a voice has no {@code source} record: it could not be matched to its
+     * catalog entry again, or was imported (no catalog has it).
      */
     static void dropOriginal(File onnx) {
-        if (!new File(onnx.getParentFile(), PiperModel.SOURCE_FILE).isFile()
-                || new File(onnx.getParentFile(), PiperVoiceStore.IMPORTED_FILE).isFile()) {
+        final File dir = onnx.getParentFile();
+        if (!new File(dir, PiperVoiceStore.SOURCE_FILE).isFile()
+                || new File(dir, PiperVoiceStore.IMPORTED_FILE).isFile()) {
             return;
         }
         try {
-            // A symlink's target is the shared store's copy, which other
-            // voices may still link to: deleting it here left their model
-            // dangling (recoverable only by re-download). The shared store
-            // is garbage-collected reference-aware (PiperDownloads), so for
-            // a link only the link goes; a plain copy is this voice's alone.
-            java.nio.file.Files.deleteIfExists(onnx.toPath());
+            java.nio.file.Files.deleteIfExists(onnx.toPath()); // the voice's own copy, or its link into the store
+            dropSharedOriginal(dir, PiperModel.env().getVersion());
         } catch (IOException | RuntimeException ignored) {
             // Kept; tried again at the next load.
         }
+    }
+
+    /**
+     * The same for the shared store's original, which every downloaded model moves into. Voices still linked to it
+     * (not used yet) are linked to the optimized copy first: deleting it under them left them with nothing to load.
+     * Stays while an imported voice, or one of unknown origin, uses it.
+     */
+    static void dropSharedOriginal(File voiceDir, String version) throws IOException {
+        final String md5 = sourceMd5(voiceDir);
+        final File voices = voiceDir.getParentFile();
+        final File store = voices == null ? null : new File(voices.getParentFile(), PiperVoiceStore.SHARED_DIR);
+        final File original = new File(store, md5 + ".onnx");
+        if (md5 == null || !original.isFile() || !hasSharedOptimized(store, md5, version)) {
+            return;
+        }
+        final java.util.List<File> linked = new java.util.ArrayList<>();
+        final File[] dirs = voices.listFiles();
+        for (File dir : dirs == null ? new File[0] : dirs) {
+            final File model = new File(dir, PiperVoiceStore.MODEL_FILE);
+            if (model.isFile() && SharedModels.sameFile(model, original)) {
+                if (!md5.equals(sourceMd5(dir)) || new File(dir, PiperVoiceStore.IMPORTED_FILE).isFile()) {
+                    return;
+                }
+                linked.add(model);
+            }
+        }
+        for (File model : linked) {
+            for (String suffix : new String[] {PiperModel.ENCODER_SUFFIX, PiperModel.DECODER_SUFFIX, PiperModel.OPTIMIZED_SUFFIX}) {
+                final File copy = new File(store, md5 + "." + version + suffix);
+                if (copy.isFile() && !SharedModels.linkOrCopy(copy,
+                        new File(model.getParentFile(), PiperModel.OPTIMIZED_PREFIX + version + suffix))) {
+                    return;
+                }
+            }
+            java.nio.file.Files.deleteIfExists(model.toPath());
+        }
+        java.nio.file.Files.deleteIfExists(original.toPath());
     }
 
     /**
@@ -87,6 +119,9 @@ public final class ModelFiles {
         return md5 != null ? md5 : onnx.length() + ":" + onnx.lastModified();
     }
 
+    private static final java.util.Map<String, Object[]> sSourceMd5Cache =
+            new java.util.HashMap<>();
+
     /**
      * {@code source}'s first line: the installed model's MD5, or null.
      * Memoized per {@code source} file (validated by its length and mtime):
@@ -94,14 +129,11 @@ public final class ModelFiles {
      * repeatedly - {@code sharedWith} alone re-read them all per voice row,
      * opening a stream each time on the calling (often main) thread.
      */
-    private static final java.util.Map<String, Object[]> sSourceMd5Cache =
-            new java.util.HashMap<>();
-
     static String sourceMd5(File dir) {
         if (dir == null) {
             return null;
         }
-        final File source = new File(dir, PiperModel.SOURCE_FILE);
+        final File source = new File(dir, PiperVoiceStore.SOURCE_FILE);
         if (!source.isFile()) {
             return null;
         }
@@ -132,7 +164,7 @@ public final class ModelFiles {
 
     /** Whether a voice folder still has something to load: the model or an optimized copy of it. */
     static boolean hasModel(File dir) {
-        if (new File(dir, "model.onnx").isFile()) {
+        if (new File(dir, PiperVoiceStore.MODEL_FILE).isFile()) {
             return true;
         }
         final File[] ort = dir.listFiles((d, n) -> n.startsWith(PiperModel.OPTIMIZED_PREFIX) && n.endsWith(".ort"));
@@ -152,7 +184,11 @@ public final class ModelFiles {
      * (a second Rasa voice) with no model at all.
      */
     static boolean hasSharedOptimized(File sharedDir, String md5) {
-        final String base = md5.toLowerCase(java.util.Locale.ROOT) + "." + PiperModel.env().getVersion();
+        return hasSharedOptimized(sharedDir, md5, PiperModel.env().getVersion());
+    }
+
+    private static boolean hasSharedOptimized(File sharedDir, String md5, String version) {
+        final String base = md5.toLowerCase(java.util.Locale.ROOT) + "." + version;
         return (new File(sharedDir, base + PiperModel.ENCODER_SUFFIX).isFile() && new File(sharedDir, base + PiperModel.DECODER_SUFFIX).isFile())
                 || new File(sharedDir, base + PiperModel.OPTIMIZED_SUFFIX).isFile();
     }
@@ -176,12 +212,8 @@ public final class ModelFiles {
         if (parent == null) {
             return null;
         }
-        final File sharedDir;
-        if ("voices".equals(parent.getName())) {
-            sharedDir = new File(parent.getParentFile(), "shared");
-        } else {
-            sharedDir = new File(parent, "shared");
-        }
+        final File sharedDir = new File("voices".equals(parent.getName()) ? parent.getParentFile() : parent,
+                PiperVoiceStore.SHARED_DIR);
         if (!sharedDir.isDirectory() && !sharedDir.mkdirs()) {
             return null;
         }
@@ -216,8 +248,8 @@ public final class ModelFiles {
         final File decoderSource = new File(dir, PiperModel.OPTIMIZED_PREFIX + "decoder.tmp");
         try {
             if (PiperSplit.split(onnx, encoderSource, decoderSource)
-                    && saveOptimized(encoderSource, encoder, threads, false)) {
-                if (saveOptimized(decoderSource, decoder, threads, false)) {
+                    && saveOptimized(encoderSource, encoder, threads)) {
+                if (saveOptimized(decoderSource, decoder, threads)) {
                     if (sharedEnc != null && !sharedEnc.isFile()) {
                         share(encoder, sharedEnc);
                         share(decoder, sharedDec);
@@ -238,7 +270,7 @@ public final class ModelFiles {
         final File aligned = new File(dir, PiperModel.OPTIMIZED_PREFIX + "aligned.tmp");
         try {
             if (saveOptimized(PiperAlignment.addDurationOutput(onnx, aligned) ? aligned : onnx, optimized,
-                    threads, false)) {
+                    threads)) {
                 if (sharedOpt != null && !sharedOpt.isFile()) {
                     share(optimized, sharedOpt);
                 }
@@ -288,21 +320,20 @@ public final class ModelFiles {
         }
         try {
             final File real = optimized.getCanonicalFile();
-            saveOptimized(real, real, threads, false, "ONNX");
+            saveOptimized(real, real, threads, "ONNX");
         } catch (IOException e) {
             android.util.Log.w(TAG, "No foldable copy of " + optimized, e);
         }
     }
 
     /** {@code source} graph-optimized into ONNX Runtime's format at {@code out}. */
-    static boolean saveOptimized(File source, File out, int threads, boolean foldWeights) {
-        return saveOptimized(source, out, threads, foldWeights, "ORT");
+    static boolean saveOptimized(File source, File out, int threads) {
+        return saveOptimized(source, out, threads, "ORT");
     }
 
-    private static boolean saveOptimized(File source, File out, int threads, boolean foldWeights, String format) {
+    private static boolean saveOptimized(File source, File out, int threads, String format) {
         final File partial = new File(out.getParentFile(), out.getName() + ".tmp");
         try (OrtSession.SessionOptions options = PiperModel.options(threads)) {
-            PiperModel.foldWeights(options, foldWeights);
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             options.setOptimizedModelFilePath(partial.getAbsolutePath());
             options.addConfigEntry("session.save_model_format", format);
@@ -316,6 +347,36 @@ public final class ModelFiles {
         }
         partial.delete();
         return false;
+    }
+
+    /** Shared copies that failed to load once already ({@link #dropUnloadable}). */
+    private static final java.util.Set<String> sUnloadable = new java.util.HashSet<>();
+
+    /**
+     * An optimized copy that did not load, stale or damaged: it is made again
+     * at the next load. One linked from the shared store goes there only when
+     * it fails a second time: the first may have been a lack of memory, but a
+     * damaged one that stayed was linked again by every load, and the voice
+     * never came back.
+     */
+    static void dropUnloadable(File copy) {
+        try {
+            final File real = copy.getCanonicalFile();
+            if (!real.equals(copy.getAbsoluteFile())
+                    && SharedModels.isIn(real, PiperVoiceStore.SHARED_DIR)) {
+                synchronized (sUnloadable) {
+                    if (!sUnloadable.add(real.getPath())) {
+                        sUnloadable.remove(real.getPath());
+                        //noinspection ResultOfMethodCallIgnored
+                        real.delete();
+                    }
+                }
+            }
+        } catch (IOException e) {
+            android.util.Log.w(TAG, "Cannot resolve " + copy, e);
+        }
+        //noinspection ResultOfMethodCallIgnored
+        copy.delete();
     }
 
     static ByteBuffer map(File file) throws IOException {

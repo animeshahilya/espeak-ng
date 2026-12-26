@@ -201,7 +201,7 @@ public class TtsAudioDispatcherTest {
                 sink, null, null, "Hello world", 0, 11,
                 null, null, null
         );
-        PiperEngine.Output output = dispatcher.asPiperOutput();
+        PiperEngine.Output output = dispatcher.asPiperOutput(false);
 
         dispatcher.setChunkContext(0, 200); // 200 unit frame base
 
@@ -328,6 +328,23 @@ public class TtsAudioDispatcherTest {
             total += chunk.length;
         }
         assertEquals(20, total);
+    }
+
+    /** "Sound enhancement" is made for eSpeak: a natural voice's sound passes as it is, with no fade after it. */
+    @Test
+    public void enhancerLeavesNaturalVoicesAlone() {
+        final RecordingSink sink = new RecordingSink(512);
+        final TtsAudioDispatcher dispatcher = new TtsAudioDispatcher(sink,
+                new AudioOptimizer(22050, "full", true, true, true, true, true, true, true, 175, false),
+                null, "Hello", 0, 5, null, null, null);
+        final byte[] pcm = new byte[400];
+        java.util.Arrays.fill(pcm, (byte) 40);
+        assertTrue(dispatcher.asPiperOutput(true).audio(pcm.clone()));
+        assertFalse(java.util.Arrays.equals(pcm, sink.writtenChunks.get(0)));
+        assertTrue(dispatcher.asPiperOutput(false).audio(pcm.clone()));
+        assertArrayEquals(pcm, sink.writtenChunks.get(1));
+        dispatcher.finish();
+        assertEquals(2, sink.writtenChunks.size());
     }
 
     @Test

@@ -198,11 +198,6 @@ public final class EmojiText {
         return out.toString();
     }
 
-    /** {@link #clarifyEmojiAnnouncements(String, String)} with English names. */
-    public static String clarifyEmojiAnnouncements(String text) {
-        return clarifyEmojiAnnouncements(text, "en");
-    }
-
     /**
      * NVDA-style emoji announcement: each emoji run is replaced by its CLDR
      * name in the voice's language ({@link NvdaEmoji}, longest match first,

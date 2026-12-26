@@ -1075,11 +1075,8 @@ public final class NvdaSymbolProcessor {
 
             if (collapseRepeats && m.start(repeatedGroup) >= 0) {
                 final String run = m.group(repeatedGroup);
-                char rc = run.charAt(0);
-                Symbol symbol = (rc < 128) ? asciiSimple[rc] : null;
-                if (symbol == null) {
-                    symbol = simple.get(String.valueOf(rc));
-                }
+                final char rc = run.charAt(0);
+                final Symbol symbol = simple(rc);
                 if (symbol == null) {
                     return run;
                 }
@@ -1135,6 +1132,11 @@ public final class NvdaSymbolProcessor {
             return out.toString();
         }
 
+        private Symbol simple(char c) {
+            final Symbol symbol = c < 128 ? asciiSimple[c] : null;
+            return symbol != null ? symbol : simple.get(String.valueOf(c));
+        }
+
         String collapseRepeatRuns(String text) {
             if (text == null || text.isEmpty()) {
                 return text;
@@ -1143,11 +1145,8 @@ public final class NvdaSymbolProcessor {
                 // Whole match, not group("run"): the group only holds the first
                 // character, the backreference holds the rest.
                 final String run = m.group();
-                char rc = run.charAt(0);
-                Symbol symbol = (rc < 128) ? asciiSimple[rc] : null;
-                if (symbol == null) {
-                    symbol = simple.get(String.valueOf(rc));
-                }
+                final char rc = run.charAt(0);
+                final Symbol symbol = simple(rc);
                 if (symbol == null || symbol.replacement == null || symbol.replacement.isEmpty()) {
                     return run;
                 }
@@ -1163,16 +1162,7 @@ public final class NvdaSymbolProcessor {
             if (trimmed.isEmpty() || trimmed.codePointCount(0, trimmed.length()) != 1) {
                 return text;
             }
-            Symbol symbol = null;
-            if (trimmed.length() == 1) {
-                char ch = trimmed.charAt(0);
-                if (ch < 128) {
-                    symbol = asciiSimple[ch];
-                }
-            }
-            if (symbol == null) {
-                symbol = simple.get(trimmed);
-            }
+            final Symbol symbol = trimmed.length() == 1 ? simple(trimmed.charAt(0)) : simple.get(trimmed);
             if (symbol == null || symbol.replacement == null || symbol.replacement.isEmpty()) {
                 return text;
             }
@@ -1222,17 +1212,13 @@ public final class NvdaSymbolProcessor {
     private NvdaSymbolProcessor() {
     }
 
-    // ---- Public API: English unless a language tag is given --------------
+    // ---- Public API: symbol names of the language tag's language --------------
 
     /**
      * Whether a plain symbol is named at this level, or with a custom list
      * (customChars non-null) whether the list has it. Used by Earcons to swap
      * exactly the symbols this pass would have spoken.
      */
-    public static boolean isAnnounced(String symbol, int userLevel, String customChars) {
-        return isAnnounced(symbol, userLevel, customChars, EN);
-    }
-
     public static boolean isAnnounced(String symbol, int userLevel, String customChars,
             String languageTag) {
         return forLanguage(languageTag).isAnnounced(symbol, userLevel, customChars);
@@ -1247,11 +1233,6 @@ public final class NvdaSymbolProcessor {
      * @param collapseRepeats whether 4+ runs collapse to "N name"
      * @return the processed text
      */
-    public static String processText(String text, int userLevel, boolean collapseRepeats) {
-        return processText(text, userLevel, collapseRepeats, EN);
-    }
-
-    /** {@link #processText(String, int, boolean)} with the voice language's symbol names. */
     public static String processText(String text, int userLevel, boolean collapseRepeats,
             String languageTag) {
         return forLanguage(languageTag).process(text, userLevel, collapseRepeats, null);
@@ -1264,10 +1245,6 @@ public final class NvdaSymbolProcessor {
      *
      * @param customChars characters the user chose to hear, e.g. ".?!"
      */
-    public static String processCustom(String text, String customChars, boolean collapseRepeats) {
-        return processCustom(text, customChars, collapseRepeats, EN);
-    }
-
     public static String processCustom(String text, String customChars, boolean collapseRepeats,
             String languageTag) {
         if (text == null) {
@@ -1290,10 +1267,6 @@ public final class NvdaSymbolProcessor {
      * identical characters (NVDA's rule); anything else passes through,
      * so sentences keep their final punctuation here.
      */
-    public static String collapseRepeatRuns(String text) {
-        return collapseRepeatRuns(text, EN);
-    }
-
     public static String collapseRepeatRuns(String text, String languageTag) {
         return forLanguage(languageTag).collapseRepeatRuns(text);
     }
@@ -1304,10 +1277,6 @@ public final class NvdaSymbolProcessor {
      * Whitespace-only input passes through (navigating onto a space must
      * not announce "space" here; the engine handles the pause).
      */
-    public static String processSingleSymbol(String text) {
-        return processSingleSymbol(text, EN);
-    }
-
     public static String processSingleSymbol(String text, String languageTag) {
         return forLanguage(languageTag).processSingleSymbol(text);
     }

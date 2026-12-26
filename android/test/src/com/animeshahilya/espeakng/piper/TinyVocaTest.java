@@ -126,6 +126,29 @@ public class TinyVocaTest {
     }
 
     /**
+     * Korean and Chinese (community-v2) come from hangulPinyin.c as symbol + letter, not as IPA.
+     * The Chinese ids are the pocket-voices front end's own (tokensFromPhones) for 你好，花儿。
+     */
+    @Test
+    public void readersOfTheAppsOwnGiveTheVoicesIds() throws Exception {
+        final PiperVoiceConfig zh = config("zh_CN-tiny_voca_f-medium", "tiny_voca_zh_f.onnx.json");
+        assertTrue(zh.isSupported());
+        assertEquals("pinyin", zh.reader(new java.io.File("voice")));
+        assertTrue(!PiperVoiceConfig.isEspeakVoice(zh.reader(new java.io.File("voice"))));
+        final List<Integer> starts = new ArrayList<>();
+        assertArrayEquals(new long[] {196609, 17, 589865, 21, 852017, 196612, 21, 327732, 327714, 131105, 196613, 196610},
+                TinyVoca.ids("nAiJxAaʊN, xAwFaFɻC.", zh, starts));
+        assertEquals(Arrays.asList(1, 6), starts);
+        final PiperVoiceConfig ko = config("ko_KR-tiny_voca_m-medium", "tiny_voca_ko_m.onnx.json");
+        assertEquals("hangul", ko.reader(new java.io.File("voice")));
+        assertArrayEquals(new long[] {196609, 12, 65572, 131101, 13, 65569, 196611, 13, 65572, 131102, 24, 65569, 196613, 196610},
+                TinyVoca.ids("tAaBlCkAiB kAaBp̚Cs͈AiB", ko, null));
+        // A reader this version does not have is refused before the download
+        assertTrue(!PiperVoiceConfig.parse("zh_CN-x-medium", resource("tiny_voca_zh_f.onnx.json")
+                .replace("\"pinyin\"", "\"later\"")).isSupported());
+    }
+
+    /**
      * Tiny Vanya (region23/tiny-vanya) learned eSpeak's own Russian phonemes:
      * no respelling beyond tie bars and lone eSpeak units (FALLBACK), ɵ (ё)
      * takes the stress, and its pitch rides in the config. Ids from

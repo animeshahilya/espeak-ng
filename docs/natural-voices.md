@@ -337,6 +337,17 @@ deleted to free space.
   `piper_speed`, and `piper_speaker_<key>` picks the speaker of multi-speaker
   voices (names from `speaker_id_map`; the pref was read but had no UI
   before). Test voice uses all of these.
+- **Fuller voice sound** (`piper_fuller_sound`, 2026-12-26, user; on by
+  default). `VoiceTone` (the add-on's `nv_voice_tone`): five gentle filters
+  per voice, half way to the average tone of human speech (Byrne 1994), at
+  most 4 dB each, then soft sounds up to 4 dB nearer to loud ones. The
+  numbers are `assets/piper/voice_tone.json` ({low shelf 180 Hz, peaks 600,
+  1500 and 3500 Hz, high shelf 6500 Hz, loudness correction} in dB), made by
+  scratch/voice-eval `tone_table.py`: run it for a new voice. A voice with no
+  entry, or another speaker than the default, keeps its own sound. Runs after
+  the trims, which go by the voice's own sound (a lifted breath would pass for
+  speech), and before the limiter. Six voices read by speech recognition: error
+  3.7% with it, 3.8% without.
 - **Startup preload.** `piper_recent` (device-local, not backed up) keeps
   the last 3 voices used; the service preloads them after the system
   language's, up to the tier's loaded-voice budget. Before, after a service
@@ -379,7 +390,11 @@ deleted to free space.
   deleted with the voice (`PiperVoiceStore`). Once the optimized copy has
   loaded, `ModelFiles.dropOriginal` deletes model.onnx (and a shared
   original): the phone kept both, twice the space (Pixel 8, 2026-10-08:
-  Priyamvada 35 -> 18 MB, Hetal 93 -> 49, Kareem 137 -> 74). `source` (the
+  Priyamvada 35 -> 18 MB, Hetal 93 -> 49, Kareem 137 -> 74). Every
+  downloaded model moves into the shared store, so until 2026-12-26 only
+  its link went and the store kept the original (S25 Ultra: 21 voices,
+  468 MB); `dropSharedOriginal` now deletes it there, first linking voices
+  not used yet to the optimized copy. Pocket keeps its original. `source` (the
   model MD5) then stands for it: it marks the voice installed, keys the
   phrase cache and session sharing (`ModelFiles.stamp`), and a second Rasa
   voice installs from the shared optimized copy alone
@@ -395,7 +410,7 @@ deleted to free space.
   (`linkOrCopy`, copy fallback; hardlinks are denied by Android's SELinux
   policy in app storage, so the first version silently copied everything); a voice whose bytes are already shared
   installs with no download (`tryInstallShared`, `-1` from `start()`),
-  `dedupSharedModels` folds older duplicate copies on install and on
+  `SharedModels.dedupOnLoader` folds older duplicate copies on install and on
   `reconcile()`, and deleting the last voice using bytes garbage-collects
   them. Copies another ONNX Runtime version wrote (`<md5>.<version>.*`) go
   once the current runtime's copy exists - the Snapdragon build keeps
@@ -841,6 +856,26 @@ deleted to free space.
   32.0/36.2, Quynh Anh 33.1/40.1 vs vais1000 44.9/55.7 (lone Vietnamese words are too hard for this
   judge: vais1000 100%; sentences 17-21 vs 26-30). Not better, not added: pl 10.2 vs mc_speech 9.7,
   de 14.0 vs Kitten Lukas 9.6, vi TrucLy.
+  **Community voices, 2026-12-26** (release `community-v2`, `builders/build_community2.py`): Chinese and
+  Korean (datmt24/pocket-voices), Uzbek (repli-ai/nano-uzbek-tts), Indonesian (kudaliar/tiny-voca-id), all
+  tiny-voca, Apache-2.0; Bulgarian (monydochev/bgmtts3-fast, CC BY 4.0), rewritten to Paradee's inputs.
+  Character errors, mean of 40 screen-reader labels and 40 FLEURS sentences, the shipped files: zh F 2.2, M 2.8
+  (Huayan 8.6), ko M 3.9, F 4.0 (KSS 7.4), id M 7.1, F 8.0 (News 13.4), uz 2.0 and 3.0 (7.6, sentences only),
+  bg M1 13.9, M2 14.6, F1 18.6 (Dimitar 20.9). Tried and no better than ours: es, ru, en, it, pt, tr. German
+  Kartoffel f02 is (7.5; Kitten Mia 9.6, Lukas 9.9, Thorsten 10.0) but needs a second model, a vocoder.
+  Chinese and Korean were not trained on eSpeak's IPA: `tiny_voca.reader` in the config ("pinyin", "hangul")
+  sends eSpeak's reading through `hangulPinyin.c`, one symbol and one capital letter (tone * 4 + place in the
+  syllable) a sound; `TinyTonal.readIds` / `read_ids` split them again. An unknown reader makes a voice
+  unsupported, so an older app does not list it.
+  These models open with 0.1-0.5 s of silence, up to a third of a word's frames: `builders/short_pause.py` caps
+  the first and last token's length in the graph (same errors, 5-20% less model time).
+  `PiperAudio.QUIET_START_KEPT_MS` cuts what hiss is left there, for every voice.
+  Pixel 11 Pro, 450 wpm, first sound of a phrase / a sentence (`engine_bench.py`): zh 51/78 ms, ko 47/81, id
+  38/105, uz 29/89, bg 63/169. `VoiceStressDeviceTest` reads odd texts and a page without a full stop, changes
+  language 100 times and swipes 100 times: three voices take turns in 74 ms, memory stays level.
+  Galaxy S25 Ultra (Android 17, 2026-12-26), first sound of a word / a sentence: Amy 32/62 ms, Thorsten 58/119, Chetan
+  78/181, tiny-voca 23/67, Kitten 48/170, Paradee 25/81, Pocket 35/46. Seven languages in turn: 158 ms. Four threads are
+  15-25% slower there than six; seven and eight are no faster.
   **Japanese, 2026-12-23** (same release): gachimoto/tiny-voca-ja, `tiny-voca-ja.onnx` (6.3 MB
   INT8), voices `ja_JP-tiny_voca_f/m`. eSpeak reads no kanji, so `android/jni/jni/japanese.c`
   (app and add-on) reads with `japanese.dic` (13.8 MB, 698,547 words), a companion file of the
@@ -1196,9 +1231,7 @@ deleted to free space.
   Alt+arrow keys moved focus only sometimes): Pixel 8, Priya Compact, 258
   utterances: second-sighting/float 46% of chunks (its ceiling), 35 entries
   in 5.7 MB; first-sighting/16-bit 60% (ceiling 64%), 92 entries in 7.1 MB;
-  first audio 5 ms cached vs ~540 ms rendered. Counts only (never text) go
-  to the log every 25 chunks and accumulate in prefs
-  `piper_cache_hits_total` / `piper_cache_chunks_total`. Second tier on
+  first audio 5 ms cached vs ~540 ms rendered. Second tier on
   storage (`PiperPhraseCache.setDisk`, `files/piper/phrase-cache`,
   device-protected and outside the backup rules): 32 MB, a phrase written
   once heard twice (hits count as sightings - memory keeps it from the first,

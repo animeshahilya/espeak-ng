@@ -265,7 +265,7 @@ public class VoiceImportTest {
                 staged("kitten", PiperVoiceStore.MODEL_FILE, "weights", Kitten.STYLE, "s")));
         assertNull(VoiceImport.sameVoice(new File(voices, "none"), "hi_IN", same));
         // Later only the record of the model is left (its optimized copy speaks).
-        write(new File(one, PiperDownloads.SOURCE_FILE),
+        write(new File(one, PiperVoiceStore.SOURCE_FILE),
                 PiperDownloads.md5(new File(one, PiperVoiceStore.MODEL_FILE)) + "\nconfig");
         assertTrue(new File(one, PiperVoiceStore.MODEL_FILE).delete());
         assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same));

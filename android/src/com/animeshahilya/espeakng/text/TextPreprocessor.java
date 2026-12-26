@@ -99,16 +99,6 @@ public final class TextPreprocessor {
     // Core Pipeline Execution
     // ==========================================
 
-    public static Result process(
-            String text,
-            Voice voice,
-            VoiceSettings settings,
-            boolean isSsml,
-            TextOffsetMap initialOffsetMap,
-            Context storageContext) {
-        return process(text, voice, settings, isSsml, initialOffsetMap, storageContext, false);
-    }
-
     /**
      * @param naturalVoice a natural voice reads this language: acronyms,
      *        app names and long digit runs are written out for it whatever
@@ -279,11 +269,16 @@ public final class TextPreprocessor {
                 track(MarkdownText.cleanMarkdown(text));
             }
             if (naturalVoice || settings.isNormalizeTechWordsEnabled()) {
-                track(TechWordsNormalizer.process(text));
+                // Korean and Japanese name "-" by default: "You-Tube" was read "You dash Tube".
+                final boolean named = !"a-b".equals(processNvdaSymbols("a-b", settings, readingMode, lang, false));
+                track(named ? TechWordsNormalizer.processWithoutHyphens(text) : TechWordsNormalizer.process(text));
             }
             // Natural voices read "9876543210" as "nine billion ...".
             if (naturalVoice) {
                 track(NumberReading.spellLongNumbers(text));
+                if (java.util.Arrays.asList("zh", "zho", "cmn", "yue").contains(AsciiUtils.baseLanguage(lang))) {
+                    track(NumberReading.readChineseSigns(text));
+                }
             }
             // Hinglish words become Devanagari, which eSpeak's own script
             // detection then reads with Hindi pronunciation. Before the code
@@ -561,10 +556,6 @@ public final class TextPreprocessor {
     // ==========================================
     // Text Transformation Methods
     // ==========================================
-
-    public static String sanitizeForWatchdog(String text) {
-        return sanitizeForWatchdog(text, false);
-    }
 
     public static String sanitizeForWatchdog(String text, boolean isSsml) {
         if (text == null || text.isEmpty()) return text;

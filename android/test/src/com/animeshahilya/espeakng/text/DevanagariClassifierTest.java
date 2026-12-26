@@ -1,7 +1,6 @@
 package com.animeshahilya.espeakng.text;
 
 import com.animeshahilya.espeakng.text.DevanagariClassifier;
-import com.animeshahilya.espeakng.text.TextPreprocessor;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

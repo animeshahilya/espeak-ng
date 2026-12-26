@@ -67,7 +67,7 @@ public class IndianFeaturesDeviceTest {
     /** Code-reading mode: NVDA's symbol pass at ALL. */
     private static String codeSymbols(String text) {
         return com.animeshahilya.espeakng.text.NvdaSymbolProcessor.processText(text,
-                com.animeshahilya.espeakng.text.NvdaSymbolProcessor.LEVEL_ALL, true);
+                com.animeshahilya.espeakng.text.NvdaSymbolProcessor.LEVEL_ALL, true, "en");
     }
 
     @Test
@@ -103,20 +103,20 @@ public class IndianFeaturesDeviceTest {
     @Test
     public void testPreprocessIndianText_CurrencyAndCommas() {
         // Indian Rupee currency normalization with lakh verbalization
-        String res1 = IndianText.preprocessIndianText("Paid ₹1,50,000 for service");
+        String res1 = IndianText.preprocessIndianText("Paid ₹1,50,000 for service", "");
         assertThat(res1, containsString("1 lakh 50000 rupees"));
 
-        String res2 = IndianText.preprocessIndianText("Total is Rs. 25,000 only");
+        String res2 = IndianText.preprocessIndianText("Total is Rs. 25,000 only", "");
         assertThat(res2, containsString("25000 rupees"));
 
         // Indian comma grouping verbalization
-        String res3 = IndianText.preprocessIndianText("Population count 12,34,567 registered");
+        String res3 = IndianText.preprocessIndianText("Population count 12,34,567 registered", "");
         assertThat(res3, containsString("12 lakh 34567"));
 
         // Paise for decimal rupee amounts
-        assertThat(IndianText.preprocessIndianText("Paid ₹10.50 only"),
+        assertThat(IndianText.preprocessIndianText("Paid ₹10.50 only", ""),
                 containsString("10 rupees 50 paise"));
-        assertThat(IndianText.preprocessIndianText("Paid ₹10.00 only"),
+        assertThat(IndianText.preprocessIndianText("Paid ₹10.00 only", ""),
                 containsString("10 rupees"));
     }
 
@@ -170,21 +170,21 @@ public class IndianFeaturesDeviceTest {
     @Test
     public void testPreprocessIndianText_DandaAndBankingSlash() {
         // Danda spacing
-        String res1 = IndianText.preprocessIndianText("नमस्ते।आप कैसे हैं?");
+        String res1 = IndianText.preprocessIndianText("नमस्ते।आप कैसे हैं?", "");
         assertThat(res1, is("नमस्ते। आप कैसे हैं?"));
 
         // Banking transaction slash separation
-        String res2 = IndianText.preprocessIndianText("Transaction UPI/423891028341/PAYTM completed");
+        String res2 = IndianText.preprocessIndianText("Transaction UPI/423891028341/PAYTM completed", "");
         assertThat(res2, containsString("UPI / 423891028341 / PAYTM"));
     }
 
     @Test
     public void testPreprocessIndianText_ShorthandQuantities() {
-        assertThat(IndianText.preprocessIndianText("Salary is 50k"), containsString("50 thousand"));
-        assertThat(IndianText.preprocessIndianText("Budget of 5L allocated"), containsString("5 lakh"));
-        assertThat(IndianText.preprocessIndianText("Turnover 2cr expected"), containsString("2 crore"));
+        assertThat(IndianText.preprocessIndianText("Salary is 50k", ""), containsString("50 thousand"));
+        assertThat(IndianText.preprocessIndianText("Budget of 5L allocated", ""), containsString("5 lakh"));
+        assertThat(IndianText.preprocessIndianText("Turnover 2cr expected", ""), containsString("2 crore"));
         // Lowercase l is litres, not lakh.
-        assertThat(IndianText.preprocessIndianText("Add 2 l of water"), is("Add 2 l of water"));
+        assertThat(IndianText.preprocessIndianText("Add 2 l of water", ""), is("Add 2 l of water"));
     }
 
     @Test

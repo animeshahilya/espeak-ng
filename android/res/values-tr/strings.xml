@@ -545,6 +545,8 @@
   <string name="piper_speaker_number">Konuşmacı %1$d</string>
   <string name="piper_speaker_named">Konuşmacı %1$d (%2$s)</string>
   <string name="setting_piper_style">Konuşma biçimi</string>
+  <string name="setting_fuller_sound">Daha dolgun ses</string>
+  <string name="setting_fuller_sound_summary">Her doğal sesin tonunu dengeler ve yumuşak sesleri öne çıkarır. Kapalı: sesin özgün hali</string>
   <string name="piper_style_steady">Dengeli: düzgün ve net, daha az hata</string>
   <string name="piper_style_natural">Doğal: sesin yapıldığı gibi</string>
   <string name="piper_style_lively">Canlı: ton ve ritim daha değişken</string>

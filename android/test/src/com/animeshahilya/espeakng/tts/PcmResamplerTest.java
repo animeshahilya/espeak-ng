@@ -46,7 +46,7 @@ public class PcmResamplerTest {
     }
 
     private static short[] all(PcmResampler r, short[] in) {
-        return concat(r.process(in), r.flush());
+        return concat(r.process(in, in.length), r.flush());
     }
 
     @Test
@@ -87,11 +87,11 @@ public class PcmResamplerTest {
             final short[] piece = new short[Math.min(size, in.length - at)];
             System.arraycopy(in, at, piece, 0, piece.length);
             at += piece.length;
-            parts.add(r.process(piece));
+            parts.add(r.process(piece, piece.length));
         }
         final short[] rest = new short[in.length - at];
         System.arraycopy(in, at, rest, 0, rest.length);
-        parts.add(r.process(rest));
+        parts.add(r.process(rest, rest.length));
         parts.add(r.flush());
         assertArrayEquals(whole, concat(parts.toArray(new short[0][])));
     }

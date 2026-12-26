@@ -107,13 +107,13 @@ public class EspeakLatencyDeviceTest {
         final long[] total = new long[n];
         // One warm-up pass: dictionary and asset caches, JIT.
         for (String t : TRACE) {
-            engine.synthesize(TextPreprocessor.process(t, voice, settings, false, null, storage).text, false);
+            engine.synthesize(TextPreprocessor.process(t, voice, settings, false, null, storage, false).text, false);
         }
         int k = 0;
         for (int r = 0; r < rounds; r++) {
             for (String t : TRACE) {
                 final long t0 = System.nanoTime();
-                final String text = TextPreprocessor.process(t, voice, settings, false, null, storage).text;
+                final String text = TextPreprocessor.process(t, voice, settings, false, null, storage, false).text;
                 final long t1 = System.nanoTime();
                 timer.firstAudio = 0;
                 timer.start = t1;

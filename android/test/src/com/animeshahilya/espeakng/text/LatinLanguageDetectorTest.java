@@ -143,7 +143,7 @@ public class LatinLanguageDetectorTest {
         assertEquals("tur", LatinLanguageDetector.detect("Bu kitap benim için çok önemli.", "eng"));
         assertEquals("ita", LatinLanguageDetector.detect("Grazie mille, sono molto contento di te.", "eng"));
         final StringBuilder b = new StringBuilder();
-        for (LanguageRuns.Run r : LanguageRuns.split("Thank you. Spas, ez baş im. See you soon.", "eng")) {
+        for (LanguageRuns.Run r : TestRuns.split("Thank you. Spas, ez baş im. See you soon.", "eng")) {
             b.append(r.language).append(' ');
         }
         assertEquals("eng kur eng", b.toString().trim());
@@ -153,7 +153,7 @@ public class LatinLanguageDetectorTest {
     public void eachSentenceOfEnglishTextIsJudged() {
         // Judged whole, English and Spanish outweighed each other.
         final StringBuilder b = new StringBuilder();
-        for (LanguageRuns.Run r : LanguageRuns.split("See you soon. Muchas gracias por todo, mi amigo. Bye now.",
+        for (LanguageRuns.Run r : TestRuns.split("See you soon. Muchas gracias por todo, mi amigo. Bye now.",
                 "eng")) {
             b.append(r.language).append(' ');
         }

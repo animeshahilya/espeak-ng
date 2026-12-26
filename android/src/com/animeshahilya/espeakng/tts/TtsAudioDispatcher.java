@@ -249,6 +249,14 @@ public final class TtsAudioDispatcher {
     }
 
     public boolean writeAudio(byte[] audioData, int offset, int length) {
+        return writeAudio(audioData, offset, length, true);
+    }
+
+    /**
+     * @param enhance through the "Sound enhancement", made for eSpeak: natural voices
+     *                have their own ({@link com.animeshahilya.espeakng.piper.VoiceTone})
+     */
+    private boolean writeAudio(byte[] audioData, int offset, int length, boolean enhance) {
         if (audioData == null || length <= 0) {
             return !isStopped() && !mCallbackDone.get();
         }
@@ -281,7 +289,11 @@ public final class TtsAudioDispatcher {
         try {
             if (mOptimizer != null) {
                 synchronized (mOptimizer) {
-                    mOptimizer.process(audioData, safeOffset, safeEnd - safeOffset);
+                    if (enhance) {
+                        mOptimizer.process(audioData, safeOffset, safeEnd - safeOffset);
+                    } else {
+                        mOptimizer.generateTrailingFade(); // eSpeak's last sample is no longer what a stop fades from
+                    }
                 }
             }
 
@@ -441,8 +453,10 @@ public final class TtsAudioDispatcher {
 
     /**
      * Adapts this dispatcher into a {@link PiperEngine.Output}.
+     *
+     * @param espeak eSpeak's sound comes through it, not a natural voice's
      */
-    public PiperEngine.Output asPiperOutput() {
+    public PiperEngine.Output asPiperOutput(boolean espeak) {
         return new PiperEngine.Output() {
             @Override
             public void word(int position, int length, int frame) {
@@ -454,7 +468,7 @@ public final class TtsAudioDispatcher {
                 if (pcm == null || pcm.length == 0) {
                     return !isStopped();
                 }
-                return writeAudio(pcm);
+                return writeAudio(pcm, 0, pcm.length, espeak);
             }
 
             @Override
@@ -462,7 +476,7 @@ public final class TtsAudioDispatcher {
                 if (pcm == null || length <= 0) {
                     return !isStopped();
                 }
-                return writeAudio(pcm, offset, length);
+                return writeAudio(pcm, offset, length, espeak);
             }
 
             @Override

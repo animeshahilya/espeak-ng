@@ -206,11 +206,8 @@ Both engines write audio through one `TtsAudioDispatcher` per request
 (`TtsService.Job.start`): it splits PCM to the framework's buffer size,
 runs the optional `AudioOptimizer` DSP, and maps synthesizer code-point
 positions back through `TextOffsetMap` to the caller's UTF-16 text for word
-ranges. `VoiceEngineRegistry` holds `EspeakVoiceEngine` and
-`PiperVoiceEngine` (`VoiceEngine` SPI) for lifecycle fan-out only - stop
-and trim memory; synthesis routing stays in `TtsService`. The service
-registers them in `onCreate` and must unregister them in `onDestroy` (the
-registry is process-wide and would otherwise leak the service).
+ranges. `TtsService.stopEngines()` stops both; synthesis routing is in
+`TtsService` too.
 
 ### Natural voices (Piper)
 
@@ -281,8 +278,8 @@ package-private access works.
   `LanguageRuns`, `ScriptLanguages` and `DevanagariClassifier` for mixed languages;
   `TextOffsetMap` maps positions back to the caller's text
 - `tts/`: `TtsAudioDispatcher`, `AudioOptimizer`, `PcmResampler`, `RequestSettings`,
-  `RunPlan`, `VoiceEngineRegistry`, and the framework's `CheckVoiceData`,
-  `DownloadVoiceData`, `GetSampleText`
+  `RunPlan`, and the framework's `CheckVoiceData`, `DownloadVoiceData`,
+  `GetSampleText`
 - `piper/`: natural voices (docs/natural-voices.md). `PiperCatalog` is what is on
   offer, `PiperDownloads` fetches, installs and updates, `SharedModels` keeps one copy
   of a model used by several voices, `PiperVoiceStore` what is installed and chosen;
@@ -445,10 +442,10 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 67 classes (~590 tests in total) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 67 classes (~600 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
-- `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `VoiceEngineRegistryTest`, `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
+- `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
 - `piper/`: phonemes/id encoding, split, alignment, audio, catalog, compact policy, phrase cache, shared models, model files
 - `ui/`: `UserDictionaryScreenTest`
 
@@ -465,7 +462,7 @@ regexes, Locale or platform APIs needs a device run.
 
 ### Device Instrumentation Tests
 
-`./gradlew connectedAndroidTest` - 45 classes, ~235 tests, in
+`./gradlew connectedAndroidTest` - 48 classes, ~240 tests, in
 `eSpeakTests/src/com/animeshahilya/espeakng/` (plus its `test/` subpackage):
 voice enumeration, settings and `PreferenceStorageTest`, variant parsing and
 `VoiceVariantCatalogTest` (hardcoded picker vs shipped `voices/!v/` files -

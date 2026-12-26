@@ -80,7 +80,7 @@ public class AudioOptimizerTest {
         }
         byte[] original = pcmData.clone();
 
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
 
         // Must remain exactly identical byte-for-byte
         assertArrayEquals("Output must be bit-identical when all stages are disabled", original, pcmData);
@@ -101,7 +101,7 @@ public class AudioOptimizerTest {
             pcmData[i + 1] = (byte) ((val >> 8) & 0xFF);
         }
 
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
 
         // First sample (sample index 0) should have faded in at 0
         short firstSample = (short) (((pcmData[1] & 0xFF) << 8) | (pcmData[0] & 0xFF));
@@ -129,7 +129,7 @@ public class AudioOptimizerTest {
             pcmData[i] = (byte) (val & 0xFF);
             pcmData[i + 1] = (byte) ((val >> 8) & 0xFF);
         }
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
         assertEquals(12000f, optimizer.getPrevOutputSample(), 1.0f);
 
         // generateTrailingFade should emit smooth fade-out decaying to 0
@@ -166,7 +166,7 @@ public class AudioOptimizerTest {
         pcmData[2] = (byte) (spike & 0xFF);
         pcmData[3] = (byte) ((spike >> 8) & 0xFF);
 
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
 
         short outSpike = (short) (((pcmData[3] & 0xFF) << 8) | (pcmData[2] & 0xFF));
         assertTrue("Slew rate limiter must cap spike step to at most MAX_SLEW_DELTA",
@@ -184,7 +184,7 @@ public class AudioOptimizerTest {
             pcmData[i + 1] = (byte) ((val >> 8) & 0xFF);
         }
 
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
 
         // Verify all 16-bit values stay within [-32768, 32767]
         for (int i = 0; i < pcmData.length; i += 2) {
@@ -223,7 +223,7 @@ public class AudioOptimizerTest {
             pcmData[i] = (byte) (val & 0xFF);
             pcmData[i + 1] = (byte) ((val >> 8) & 0xFF);
         }
-        optimizer.process(pcmData, pcmData.length);
+        optimizer.process(pcmData, 0, pcmData.length);
         assertEquals(10000f, optimizer.getPrevOutputSample(), 1.0f);
 
         // Reset should clear previous output sample and restart attack fade
@@ -238,7 +238,7 @@ public class AudioOptimizerTest {
             nextPcm[i] = (byte) (val & 0xFF);
             nextPcm[i + 1] = (byte) ((val >> 8) & 0xFF);
         }
-        optimizer.process(nextPcm, nextPcm.length);
+        optimizer.process(nextPcm, 0, nextPcm.length);
         short firstSample = (short) (((nextPcm[1] & 0xFF) << 8) | (nextPcm[0] & 0xFF));
         assertEquals(0, firstSample);
     }
