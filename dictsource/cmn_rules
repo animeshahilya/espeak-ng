@@ -49,7 +49,7 @@
 
 .L01  j q x y
 .L02  1 2 3 4 5 // tone number
-.L03  a o e i u v ai ei ui ao ou iu ie ve er an en in un vn ang eng ing ong ua ue uo uai uan uang ia iao ian iang
+.L03  a o e i u v ai ei ui ao ou iu ie ve er an en in un vn ang eng ing ong ua ue uo uai uan uang ia iao ian iang iong
 
 
 // Note:  ngK  matches "ng" if not followed by a vowel
@@ -178,6 +178,7 @@ language).
 .group r
        r        _^_EN
        r (L03L02       z.
+    D) r (L02        @r   // erhua in cmn_list: hua1r5
 
 .group s
        s        _^_EN

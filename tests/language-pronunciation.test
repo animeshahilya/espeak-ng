@@ -108,6 +108,8 @@ si n'o @nz @nt@n'Em p@** l^@Ngw'adZ@
 test_phon cmn "z.'@35n_| z.'@35n_| s.'@55N_| '@r35_| ts'i[51_| j'iou35_|
 ts'ai51_| ts'u@55n_| j'iE35n_| X'o-35_| tS;h'y&35n_| l'i51_| s.'A51N_| ji35l'y51_| phi35Nt'@214N_|
 th'A55_| m@22n_| f'u51_| jiou35l'i21_| S;'i51N_| X'o-35_| l'iA35N_| S;'i55n_|" "人人生而自由，在尊严和权利上一律平等。他们赋有理性和良心。" "Hani"
+test_phon cmn "tS;h'u35N_| S;'y55N_| t'i51_| ts'ai51_| ts.o-51@r11_| wA35n@r33_|" "穷兄弟在这儿玩儿" "iong and the r of erhua are not read as English letters"
+test_phon cmn "tS;hiE53X'ua51n_| ts.hong35tS;h'i21_| Xua51nX'A35N_|" "切换 重启 换行" "words of menus with a second reading"
 test_phon cs "n'exc j'iS hR^'i:Sne: s'aksof,oni J'a:blu: R'ozezv,utSi: s'i:n^ 'u:Jesn,i:mi t'o:ni v'aldzu
 t'aNga_! a kv'itskstepu
 pR^'i:liZ Zl'ucoUtSki: k'u:n^ 'u:pjel J'a:belske: 'o:di" "Nechť již hříšné saxofony ďáblů rozezvučí síň úděsnými tóny waltzu, tanga a quickstepu. Příliš žluťoučký kůň úpěl ďábelské ódy." "Latn"
