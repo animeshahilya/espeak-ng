@@ -365,7 +365,7 @@ def engine(key, entry):
 	name = key.partition("-")[2]
 	for prefix, kind in (
 		("tiny_", "tiny_voca"), ("emma", "tiny_voca"), ("kitten_", "kitten"),
-		("kokoro_", "kokoro"), ("paradee_", "paradee"), ("pocket_", "pocket"),
+		("kokoro_", "kokoro"), ("paradee_", "paradee"), ("glas_", "paradee"), ("pocket_", "pocket"),
 	):
 		if name.startswith(prefix):
 			return kind

@@ -257,6 +257,18 @@ def checkPage(driver, panel, panelModule):
 	now = onMain(only)
 	check("natural voices only", now == (True, False), now)
 
+	def fuller():
+		saved = [panel.fuller.GetValue()]
+		for on in (False, True):
+			panel.fuller.SetValue(on)
+			panel._onFuller(None)
+			with open(driver._settingsPath(), encoding="utf-8") as f:
+				saved.append(json.load(f)["fullerSound"])
+		return saved
+
+	now = onMain(fuller)
+	check("fuller voice sound is on, and its switch is saved", now == [True, False, True], now)
+
 
 def checkPanelAndUpdate(driver, panelModule):
 	store, engine = driver._store, driver._natural
@@ -374,6 +386,40 @@ def checkPageWithoutDriver(panelModule):
 	check("and closes", not [w for w in wx.GetTopLevelWindows() if isinstance(w, dialog)])
 
 
+def checkDeletes(panelModule):
+	"""Delete voice and Delete all voices, answered with Yes: the files go, the page says so, eSpeak reads."""
+	driver = synthDriverHandler.getSynth()
+	store, words = driver._store, panelModule._
+	dialog = gui.settingsDialogs.NVDASettingsDialog
+	onMain(gui.mainFrame.popupSettingsDialog, dialog, panelModule.NaturalVoicesPanel)
+	panel = panelModule._livePanel()
+	said, ask, gui.messageBox = [], gui.messageBox, lambda *a, **k: wx.YES
+	panel._say = said.append
+
+	def press(button):
+		said.clear()
+		onMain(button, None)
+		for _ in range(100):
+			time.sleep(0.1)
+			if said:
+				return
+
+	try:
+		onMain(lambda: (panel._refresh(), panel.voices.SetSelection(panel.keys.index(AMY)), panel._update()))
+		press(panel._onDelete)
+		check("a voice is deleted", not store.is_installed(AMY) and store.is_installed(ITALIAN)
+			and AMY not in driver.assigned().values()
+			and said == [words("{voice} deleted").format(voice=panelModule._voiceName(AMY))], said)
+		press(panel._onDeleteAll)
+		check("all voices are deleted", not store.installed() and not any(driver.assigned().values())
+			and said == [words("All natural voices deleted")], said)
+	finally:
+		gui.messageBox = ask
+	onMain(lambda: [w.Close() for w in wx.GetTopLevelWindows() if isinstance(w, dialog)])
+	r = say("Speech after the voices are gone")
+	check("eSpeak reads once they are gone", r["done"] and r["first"], r)
+
+
 def checkSwitches(panelModule):
 	for i in range(3):
 		onMain(synthDriverHandler.setSynth, "espeak")
@@ -416,6 +462,9 @@ def run():
 		checkEveryLanguage(driver)
 		checkSwitches(panelModule)
 		checkPageWithoutDriver(panelModule)
+		if NATURAL:
+			onMain(synthDriverHandler.setSynth, "espeakAdvanced")
+			checkDeletes(panelModule)
 		check("finished", True)
 	except Exception:
 		check("the test itself", False, traceback.format_exc())

@@ -274,7 +274,6 @@ def number_words(language, data_dir=None):
 
 class LithuanianPhonemes:
 	ACUTE = "ˈ"
-	CIRCUMFLEX = "ˌ"
 	STRESS_MARKS = "ˈˌˋ"
 	IPA_VOWELS = "aeiouɑɐɔɛɪʊæøɘəɜ"
 	LENGTH = "ː"

@@ -461,6 +461,7 @@ class SynthDriver(_driver.SynthDriver):
 	_switchLanguages = True
 	_naturalSpeed = 100
 	_espeakForCharacters = True
+	_fullerSound = True
 	_switchingSensitivity = "words"
 	_detectLatin = False
 	_scriptLanguages = {}
@@ -596,6 +597,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._switchLanguages = data.get("switchLanguages", True) is not False
 		self._naturalSpeed = one_of("naturalSpeed", VOICE_SPEEDS, 100)
 		self._espeakForCharacters = data.get("espeakForCharacters", True) is not False
+		self._fullerSound = data.get("fullerSound", True) is not False
 		self._switchingSensitivity = one_of("switchingSensitivity", SWITCHING_SENSITIVITIES, "words")
 		self._detectLatin = data.get("detectLatin") is True
 		self._scriptLanguages = {
@@ -647,6 +649,7 @@ class SynthDriver(_driver.SynthDriver):
 					"switchLanguages": self._switchLanguages,
 					"naturalSpeed": self._naturalSpeed,
 					"espeakForCharacters": self._espeakForCharacters,
+					"fullerSound": self._fullerSound,
 					"switchingSensitivity": self._switchingSensitivity,
 					"detectLatin": self._detectLatin,
 					"scriptLanguages": self._scriptLanguages,
@@ -1029,7 +1032,8 @@ class SynthDriver(_driver.SynthDriver):
 					try:
 						self._natural.speak(key, value, outRate, max(0.25, voiceSpeed * rateBy),
 							max(0.25, min(4.0, pitchFactor * pitchBy)), max(0.0, volume * volumeBy), player.feed, stopped,
-							STYLES[self._style], self._speaker.get(key), continuation=more, pause_scale=self._pauseScale, wait=wait)
+							STYLES[self._style], self._speaker.get(key), continuation=more, pause_scale=self._pauseScale, wait=wait,
+							fuller=self._fullerSound)
 						continue
 					except self._naturalModule.Stopped:
 						return

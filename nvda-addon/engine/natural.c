@@ -495,9 +495,9 @@ static double speech_frame_powers(const float *a, int n, int frame, double *powe
 
 /*
  * 10 ms frame-power speech trimming (Android PiperAudio parity): trims
- * leading/trailing silence below -30 dB of speech power with 20 ms margin; for
- * hissy voices (hissy != 0), also skips leading breath noise below -18 dB and
- * keeps a 30 ms margin.
+ * leading/trailing silence below -30 dB of speech power with 20 ms margin. Leading
+ * breath noise below -18 dB is cut too, up to 30 ms for hissy voices (hissy != 0),
+ * for others up to 60 and only when longer than a consonant (QUIET_START_KEPT_MS).
  */
 NV_API void nv_trim_speech(const float *a, int n, int sample_rate, int hissy, int *start, int *end)
 {
@@ -529,14 +529,13 @@ NV_API void nv_trim_speech(const float *a, int n, int sample_rate, int hissy, in
 	int first = 0;
 	while (first < frames && power[first] < silence) first++;
 	int s = first;
-	if (hissy) {
-		const double voiced = speech * 0.015848931924611134; /* 10^(-18/10) */
-		while (s < frames && power[s] < voiced) s++;
-	}
+	const double voiced = speech * 0.015848931924611134; /* 10^(-18/10) */
+	while (s < frames && power[s] < voiced) s++;
+	if (s == frames || (!hissy && s - first <= 8)) s = first;
 	int last = frames - 1;
 	while (last > first && power[last] < silence) last--;
 	const long long margin = (long long)(sample_rate > 0 ? sample_rate : 22050) * 20 / 1000;
-	const long long qmargin = (long long)(sample_rate > 0 ? sample_rate : 22050) * 30 / 1000;
+	const long long qmargin = (long long)(sample_rate > 0 ? sample_rate : 22050) * (hissy ? 30 : 60) / 1000;
 	long long from = (s > first) ? ((long long)s * frame - qmargin) : ((long long)first * frame - margin);
 	if (from < 0) from = 0;
 	long long to = (long long)(last + 1) * frame + margin;
@@ -654,6 +653,65 @@ NV_API void nv_treble_cut(float *a, int n, int sample_rate, double *state)
 	state[1] = x2;
 	state[2] = y1;
 	state[3] = y2;
+}
+
+/*
+ * "Fuller sound", matching Android VoiceTone: a voice's five gentle filters
+ * and its own loudness correction (tone: 6 numbers in dB), then soft sounds
+ * brought up to 4 dB nearer to its speech level (rms), in place. state: 13
+ * numbers, zero before a chunk's first piece.
+ */
+NV_API void nv_voice_tone(float *a, int n, int sample_rate, const float *tone, float rms, double *state)
+{
+	static const double hz[5] = { 180, 600, 1500, 3500, 6500 };
+	if (!a || n <= 0 || !tone || !state || rms <= 0) return;
+	if (sample_rate < 8000) sample_rate = 8000;
+	double k[5][5];
+	for (int f = 0; f < 5; f++) {
+		const double amp = pow(10.0, tone[f] / 40.0);
+		const double w = 2.0 * 3.14159265358979323846 * fmin(hz[f], 0.45 * sample_rate) / sample_rate;
+		const double cs = cos(w), sn = sin(w);
+		double a0;
+		if (f > 0 && f < 4) { /* peaks, Q 0.8 */
+			const double q = sn / 1.6;
+			a0 = 1.0 + q / amp;
+			k[f][0] = (1.0 + q * amp) / a0;
+			k[f][1] = k[f][3] = -2.0 * cs / a0;
+			k[f][2] = (1.0 - q * amp) / a0;
+			k[f][4] = (1.0 - q / amp) / a0;
+		} else { /* low and high shelf */
+			const double side = f == 0 ? 1.0 : -1.0, q = sqrt(2.0 * amp) * sn;
+			const double up = amp + 1.0, down = side * (amp - 1.0);
+			a0 = up + down * cs + q;
+			k[f][0] = amp * (up - down * cs + q) / a0;
+			k[f][1] = 2.0 * side * amp * ((amp - 1.0) - side * up * cs) / a0;
+			k[f][2] = amp * (up - down * cs - q) / a0;
+			k[f][3] = -2.0 * side * ((amp - 1.0) + side * up * cs) / a0;
+			k[f][4] = (up + down * cs - q) / a0;
+		}
+	}
+	const double makeup = pow(10.0, tone[5] / 20.0), loud = 2.0 * rms;
+	const double rise = 1.0 - exp(-1.0 / (0.010 * sample_rate)), fall = 1.0 - exp(-1.0 / (0.120 * sample_rate));
+	const double glide = 1.0 - exp(-1.0 / (0.020 * sample_rate));
+	double env = state[10], lift = state[11], target = state[12];
+	for (int i = 0; i < n; i++) {
+		double y = a[i];
+		for (int f = 0; f < 5; f++) {
+			const double x = y;
+			y = k[f][0] * x + state[2 * f];
+			state[2 * f] = k[f][1] * x - k[f][3] * y + state[2 * f + 1];
+			state[2 * f + 1] = k[f][2] * x - k[f][4] * y;
+		}
+		const double size = fabs(y);
+		env += (size > env ? rise : fall) * (size - env);
+		if (i % 32 == 0) /* lift is kept as gain - 1, so that a zero state is no lift */
+			target = env < 0.03 * loud || env >= loud ? 0.0 : fmin(pow(loud / env, 0.33), 1.584893) - 1.0;
+		lift += glide * (target - lift);
+		a[i] = (float)(y * (1.0 + lift) * makeup);
+	}
+	state[10] = env;
+	state[11] = lift;
+	state[12] = target;
 }
 
 /* PiperAudio.limit: what gain would bring above 0.7 bends smoothly towards 1, instead of a whole chunk ducking. */

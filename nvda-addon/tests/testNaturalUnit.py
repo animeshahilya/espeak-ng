@@ -185,6 +185,20 @@ class ConfigAndStoreTests(unittest.TestCase):
 		self.assertEqual("Lưo trữ, nghiên cứo, rượu, LƯo", natural.tiny_tonal_text("Lưu trữ, nghiên cứu, rượu, LƯU"))
 		self.assertAlmostEqual(-0.173, natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json")).pitch_offset, places=6)
 
+	def test_own_readers_ids_match_android(self):
+		"""Korean and Chinese from hangulPinyin.c: TinyVocaTest's cases."""
+		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
+		for key, name, reader, sounds, packed in (
+			("zh_CN-tiny_voca_f-medium", "tiny_voca_zh_f.onnx.json", "pinyin", "nAiJxAaʊN, xAwFaFɻC.",
+				[196609, 17, 589865, 21, 852017, 196612, 21, 327732, 327714, 131105, 196613, 196610]),
+			("ko_KR-tiny_voca_m-medium", "tiny_voca_ko_m.onnx.json", "hangul", "tAaBlCkAiB kAaBp̚Cs͈AiB",
+				[196609, 12, 65572, 131101, 13, 65569, 196611, 13, 65572, 131102, 24, 65569, 196613, 196610]),
+		):
+			config = natural.Config(key, os.path.join(res, name))
+			self.assertEqual(reader, config.voice_reader)
+			tokens, places = natural.read_ids(sounds, config)
+			self.assertEqual(packed, [t | p << 16 for t, p in zip(tokens, places)])
+
 	def test_paradee_ids_and_config(self):
 		self.assertIs(natural.KINDS["paradee"], natural.ParadeeVoice)
 		with tempfile.TemporaryDirectory() as d:
@@ -227,7 +241,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(67, len(store.languages))
-			self.assertEqual(237, len(store.voices))
+			self.assertEqual(248, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -235,7 +249,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["ku_TR-berfin_renas-medium", "ku_TR-kurmanci-medium"], store.languages["ku"])
 			self.assertEqual("ku_TR-berfin_renas-medium", store.recommended("ku"))
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
-			self.assertEqual(["uz_UZ-cv30fd02-medium"], store.languages["uz"])
+			self.assertEqual(
+				["uz_UZ-tiny_voca_nilufar-medium", "uz_UZ-tiny_voca_bekzod-medium", "uz_UZ-cv30fd02-medium"], store.languages["uz"])
+			self.assertEqual("zh_CN-tiny_voca_f-medium", store.recommended("zh"))
+			self.assertEqual("ko_KR-tiny_voca_m-medium", store.recommended("ko"))
 			self.assertEqual("sw_KE-tiny_voca_f-medium", store.languages["sw"][0])
 			self.assertIn("pt_BR-paradee_alex-medium", store.languages["pt"])
 			self.assertIn("pt_PT-tiny_voca_m02-medium", store.languages["pt"])
@@ -261,7 +278,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 53, "kitten": 26, "kokoro": 6, "paradee": 6, "pocket": 21},
+				{"letters": 30, "tiny_voca": 61, "kitten": 26, "kokoro": 6, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -274,6 +291,30 @@ class ConfigAndStoreTests(unittest.TestCase):
 			extras_sum = sum(i["size_bytes"] for i in entry["extra_files"].values())
 			expected = files_sum + extras_sum + naturalStore.ORT_AT[1]
 			self.assertEqual(expected, store.download_bytes(pocket))
+
+	def test_fuller_sound_matches_android(self):
+		"""nv_voice_tone gives VoiceToneTest's numbers, in one piece or two, and nothing of a chunk stays plain."""
+		import ctypes, json
+		dll_path = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced", "x64", "espeak-ng.dll")
+		if not os.path.isfile(dll_path):
+			self.skipTest("x64 DLL not built yet")
+		nv = natural._bind(ctypes.cdll.LoadLibrary(dll_path))
+		n = 11025
+		buzz = [((i * 7919 % 200) / 100 - 1) * (0.3 if i < 5512 else 0.06) for i in range(n)]
+		tone, state = (ctypes.c_float * 6)(4, 1.5, -2, 3, -4, -1), ctypes.c_double * 13
+		whole, pieces = (ctypes.c_float * n)(*buzz), (ctypes.c_float * n)(*buzz)
+		nv.nv_voice_tone(whole, n, 22050, tone, 0.15, state())
+		for at, expected in ((100, 0.076068), (3000, -0.302187), (5000, -0.299869), (8000, -0.074135), (11000, -0.084467)):
+			self.assertAlmostEqual(expected, whole[at], places=4)
+		carried = state()
+		for start, count in ((0, 3200), (3200, n - 3200)):
+			nv.nv_voice_tone(ctypes.byref(pieces, 4 * start), count, 22050, tone, 0.15, carried)
+		self.assertEqual(list(whole), list(pieces))
+		with open(os.path.join(os.path.dirname(HERE), "..", "android", "assets", "piper", "voice_tone.json"), encoding="utf-8") as f:
+			tones = json.load(f)
+		with open(naturalStore.CATALOG, encoding="utf-8") as f:
+			voices = json.load(f)["voices"]
+		self.assertEqual({k: tones.get(k) for k in voices}, {k: v.get("tone") for k, v in voices.items()})
 
 	def test_dll_treble_cut_and_better_pronunciation(self):
 		import ctypes, math
@@ -1040,7 +1081,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertIsNotNone(getattr(nv, "nv_trim_speech", None))
 		self.assertIsNotNone(getattr(nv, "nv_cut_pauses", None))
 
-		# Frame-power trim with hissy quiet-start skips 200 ms of low noise (-22 dB relative to 1.0) before loud speech.
+		# 200 ms of low noise (-22 dB relative to 1.0) before loud speech: a hissy voice keeps 30 ms of it, others 60.
 		rate = 10000  # 10 ms frame = 100 samples
 		samples = [0.0] * 1000 + [0.08] * 2000 + [1.0] * 2000 + [0.0] * 1000
 		buf = (ctypes.c_float * len(samples))(*samples)
@@ -1049,7 +1090,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		nv.nv_trim_speech(buf, len(samples), rate, 1, ctypes.byref(ctypes.c_int()), ctypes.byref(e))
 		hs = ctypes.c_int()
 		nv.nv_trim_speech(buf, len(samples), rate, 1, ctypes.byref(hs), ctypes.byref(e))
-		self.assertLess(s.value, 1000)
+		self.assertEqual(2400, s.value)
 		self.assertGreaterEqual(hs.value, 2600)
 		self.assertLessEqual(hs.value, 3000)
 
@@ -1881,7 +1922,7 @@ class AuditFixTests(unittest.TestCase):
 			def render(self, chunk, model_speed, end_mark="."):
 				rendered.append(self.keys)
 
-		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "espeak_voice": "en-us"})()
+		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "voice_reader": None, "espeak_voice": "en-us"})()
 		session = type("S", (), {"close": lambda self: None})
 		# As Engine.voice builds every voice: opener by name.
 		V(None, config, lambda name: name, 1, opener=lambda *a: session())

@@ -30,11 +30,15 @@ if (ORT_INCLUDE)
     "${CMAKE_CURRENT_SOURCE_DIR}/natural.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/piperPhonemizer.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/japanese.c"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/hangulPinyin.c"
     "${BARQ_DIR}/barq.cpp"
     "${BARQ_DIR}/diacritizer.cpp")
   # Barq: Arabic vowel marks. No /arch:AVX2: older PCs run its plain code.
   set_source_files_properties("${BARQ_DIR}/barq.cpp" "${BARQ_DIR}/diacritizer.cpp"
     TARGET_DIRECTORY espeak-ng PROPERTIES COMPILE_OPTIONS "/utf-8;/EHsc;/std:c++17;/DBARQ_DLL")
+  # Hangul in the source
+  set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni/hangulPinyin.c"
+    TARGET_DIRECTORY espeak-ng PROPERTIES COMPILE_OPTIONS "/utf-8")
   target_include_directories(espeak-ng PRIVATE "${BARQ_DIR}")
   target_include_directories(espeak-ng PRIVATE "${ORT_INCLUDE}" "${SONIC_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../android/jni/jni")

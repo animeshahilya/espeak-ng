@@ -250,6 +250,7 @@ def write_catalog():
 			return json.load(f)
 
 	entries = {**load("extra_voices.json"), **load("pocket_voices.json")}
+	tones = load("voice_tone.json")
 	kept = load("kept_voices.json")
 	kept_set = {k for keys in kept.values() for k in keys}
 	languages, voices = {}, {}
@@ -271,6 +272,8 @@ def write_catalog():
 			v["extra_files"] = entry["extra_files"]
 		v["sample_url"] = sample_url(key, entry)
 		v["kept"] = key in kept_set
+		if key in tones:
+			v["tone"] = tones[key]
 		voices[key] = v
 		languages.setdefault(lang, [])
 		if key not in languages[lang]:

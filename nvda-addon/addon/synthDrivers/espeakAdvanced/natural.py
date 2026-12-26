@@ -44,7 +44,6 @@ except ImportError:  # run outside NVDA (tests)
 
 phrase_pauses = naturalText.phrase_pauses
 separate_indic_sentences = naturalText.separate_indic_sentences
-hinglish_process = naturalText.HinglishReader.process
 
 INT64 = 7  # and naturalCache.FLOAT: ONNX Runtime's numbers for the types
 _ERR = 512
@@ -96,6 +95,7 @@ def _bind(dll):
 		"nv_sonic_close": (None, [c_void_p]),
 		"nv_sonic_volume": (None, [c_void_p, c_float]),
 		"nv_treble_cut": (None, [c_void_p, c_int, c_int, POINTER(c_double)]),
+		"nv_voice_tone": (None, [c_void_p, c_int, c_int, POINTER(c_float), c_float, POINTER(c_double)]),
 		"nv_limit": (None, [c_void_p, c_int, c_float]),
 		"nv_speaking": (None, [c_int]),
 		"barq_open": (c_void_p, [c_char_p]),
@@ -313,6 +313,7 @@ class Config:
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
 		self.tones = tv.get("tones")  # tone languages (TinyTonal.java)
+		self.voice_reader = tv.get("reader")  # Korean "hangul", Chinese "pinyin": hangulPinyin.c in place of eSpeak's IPA
 		self.pitch_offset = float(tv.get("pitch_offset", 0.0))  # Tiny Vanya's per-token pitch
 		self.dictionary = "japanese.dic" if "japanese.dic" in (tv.get("files") or {}) else None  # reads kanji (japanese.c)
 		self.indic = tv.get("indic")  # RL10x Indic model's front end (TinyIndic.java)
@@ -471,6 +472,12 @@ def _split_sentence_budget(text, budget):
 	return [p for p in pieces if p]
 
 
+def _with_comma(piece):
+	"""A piece that ends mid-sentence, so that the voice does not end it like one."""
+	ended = piece[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
+	return piece if ended else piece + ","
+
+
 def sentence_chunks(text, model_speed=1.0):
 	"""Whole sentences and clause-bounded pieces for text-in voices (Android SentenceChunks)."""
 	grow = max(0.5, model_speed)
@@ -492,26 +499,18 @@ def sentence_chunks(text, model_speed=1.0):
 			head_end = end if end > 0 else _word_cut(s, 0, first, len(s))
 			head = s[:head_end].strip()
 			if head:
-				comma = head[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
-				out.append((head if head_end == len(s) or comma else head + ",", head_end == len(s)))
+				out.append((head, True) if head_end == len(s) else (_with_comma(head), False))
 			rest = s[head_end:].strip()
 			if rest:
 				pieces = _split_sentence_budget(rest, later)
-				for p in pieces[:-1]:
-					comma = p[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
-					out.append((p if comma else p + ",", False))
+				out.extend((_with_comma(p), False) for p in pieces[:-1])
 				cur = [pieces[-1]]
 			continue
 		if cur:
 			out.append((" ".join(cur), True))
 		pieces = _split_sentence_budget(s, later if out else first)
-		if len(pieces) == 1:
-			cur = [pieces[0]]
-		else:
-			for p in pieces[:-1]:
-				comma = p[-1] in (_CLAUSE_MARKS + _SOFT_SENTENCE_MARKS + _HARD_SENTENCE_MARKS + _CLOSERS)
-				out.append((p if comma else p + ",", False))
-			cur = [pieces[-1]]
+		out.extend((_with_comma(p), False) for p in pieces[:-1])
+		cur = [pieces[-1]]
 	if cur:
 		out.append((" ".join(cur), True))
 	return out
@@ -540,19 +539,21 @@ def kana(nv, dictionary, text):
 	return "".join(piece.partition(FIELD_SEP)[2] for piece in pieces.split(RECORD_SEP)) or text
 
 
+def _phonemize(nv, voice, text, tie=0):
+	"""eSpeak's records for the text, as they come from natural.c; "" when it cannot."""
+	ptr = nv.nv_phonemize(voice.encode(), text.encode("utf-8", "ignore"), tie)
+	if not ptr:
+		return ""
+	try:
+		return ctypes.string_at(ptr).decode("utf-8", "replace")
+	finally:
+		nv.nv_free(ptr)
+
+
 def _phonemize_word_fn(nv, voice):
 	def word_ipa(w):
-		if not w:
-			return ""
-		ptr = nv.nv_phonemize((voice or "lt").encode(), w.encode("utf-8", "ignore"), 0)
-		if not ptr:
-			return ""
-		try:
-			raw = ctypes.string_at(ptr).decode("utf-8", "replace")
-		finally:
-			nv.nv_free(ptr)
 		parts = []
-		for rec in raw.split(RECORD_SEP):
+		for rec in _phonemize(nv, voice or "lt", w).split(RECORD_SEP) if w else ():
 			fields = rec.split(FIELD_SEP)
 			if len(fields) >= 4:
 				parts.append(fields[3].strip(".,!?;: "))
@@ -582,14 +583,7 @@ def _clause_texts(records, text):
 
 def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_transform=None):
 	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
-	ptr = nv.nv_phonemize((voice or "en").encode(), text.encode("utf-8", "ignore"), tie)
-	if not ptr:
-		return []
-	try:
-		raw = ctypes.string_at(ptr).decode("utf-8", "replace")
-	finally:
-		nv.nv_free(ptr)
-	raw = doubled_stops(voice, raw)
+	raw = doubled_stops(voice, _phonemize(nv, voice or "en", text, tie))
 	chunks, ipa = [], ""
 	records = [f for f in (r.split(FIELD_SEP) for r in raw.split(RECORD_SEP)) if len(f) >= 4]
 	texts = None
@@ -1400,6 +1394,35 @@ def tiny_tonal_ids(ipa, c, keys, end_mark="."):
 	return tokens + [c.ids["$"][0]], extra + [3]
 
 
+def read_ids(sounds, c, end_mark="."):
+	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place."""
+	tokens, extra = [c.ids["^"][0]], [3]
+	after_sound = False
+	for word in sounds.split():
+		start = 0
+		for i, ch in enumerate(word):
+			if not "A" <= ch <= "Z":
+				continue
+			got = c.ids.get(word[start:i])
+			if got:
+				if start == 0 and after_sound:
+					tokens.append(c.ids["<sp>"][0])
+					extra.append(3)
+				tokens.append(got[0])
+				extra.append(ord(ch) - ord("A"))
+				after_sound = True
+			start = i + 1
+		mark = c.ids.get(word[start:start + 1])
+		if mark and after_sound:
+			tokens.append(mark[0])
+			extra.append(3)
+			after_sound = False
+	if after_sound or len(tokens) == 1:
+		tokens.append((c.ids.get(end_mark) or c.ids["."])[0])
+		extra.append(3)
+	return tokens + [c.ids["$"][0]], extra + [3]
+
+
 class TinyVocaVoice(Voice):
 	max_model_speed = 1.25
 	takes_end_mark = True
@@ -1410,8 +1433,13 @@ class TinyVocaVoice(Voice):
 	def load(self, threads):
 		config = self.config
 		self.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
-		self.reader = self.files(config.dictionary) if config.dictionary else config.espeak_voice
+		self.reader = config.voice_reader or (
+			self.files(config.dictionary) if config.dictionary else config.espeak_voice)
 		super().load(threads)
+
+	def _warmup_token(self):
+		tok = super()._warmup_token()
+		return tok + "B" if tok and self.config.voice_reader else tok  # a vowel, as read_ids takes it
 
 	def target_speed(self, speed):
 		"""Pace like the Piper voices at the same setting (TinyVoca.pace, TinyIndic.pace)."""
@@ -1428,10 +1456,14 @@ class TinyVocaVoice(Voice):
 	def chunks(self, text):
 		if self.config.tones:
 			text = tiny_tonal_text(text)
-		return phoneme_chunks(self.nv, self.reader, text, cap=400)
+		# A sound of the Korean and Chinese readers takes twice the room of one of IPA
+		room = 2 if self.config.voice_reader else 1
+		return phoneme_chunks(self.nv, self.reader, text, first=60 * room, later=220 * room, cap=400 * room)
 
 	def ids(self, ipa, end_mark="."):
 		c = self.config
+		if c.voice_reader:
+			return read_ids(ipa, c, end_mark)
 		if c.tones:
 			return tiny_tonal_ids(ipa, c, self.keys, end_mark)
 		s = ipa.strip()
@@ -1722,7 +1754,7 @@ class _Span:
 class _Utterance:
 	"""One text spoken with one voice: model audio -> level, trims and pauses -> libsonic -> player."""
 
-	def __init__(self, engine, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale):
+	def __init__(self, engine, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone=None):
 		self.engine, self.nv, self.voice = engine, engine.nv, voice
 		self.rate = voice.config.sample_rate
 		self.volume, self.feed, self.stopped = volume, feed, stopped
@@ -1731,6 +1763,9 @@ class _Utterance:
 		self.pause = max(0.25, min(4.0, (pause_scale or 100) / 100.0)) / max(1.0, self.speed)
 		self.out_rate = out_rate
 		self.pending = None  # the next chunk, rendering on the engine's thread
+		self.gain = 1.0  # what brings the chunk to the level every voice has
+		self.tone = (c_float * 6)(*tone) if tone else None  # the voice's fuller sound (nv_voice_tone)
+		self.tone_state = (c_double * 13)()
 		self.buf = (c_short * 8192)()
 		self.sonic = self.nv.nv_sonic_open(self.rate, self.speed / self.model_speed, pitch, self.rate / out_rate, volume)
 		if not self.sonic:
@@ -1781,13 +1816,12 @@ class _Utterance:
 	def _say_stream(self, chunk, mark, _following):
 		"""Pocket: pieces as they decode, at the level learnt for the voice."""
 		target = self.engine.TARGET_RMS
-		gain = max(0.3, min(30.0, target / (self.voice.level or target)))
-		self.nv.nv_sonic_volume(self.sonic, self.volume * gain)
+		self.gain = max(0.3, min(30.0, target / (self.voice.level or target)))
+		self.nv.nv_sonic_volume(self.sonic, self.volume * self.gain)
+		self.tone_state = (c_double * 13)()
 
 		def emit(tensor, _first):
-			span = _Span(tensor, self.rate)
-			self._limit(span, gain, self._measure(span)[1])
-			self._push(span, trim_start=False, trim_end=False)
+			self._push(_Span(tensor, self.rate), trim_start=False, trim_end=False)
 
 		self.voice.render_stream(chunk, emit, self.stopped, end_mark=mark)
 		self._push(None, flush=True)
@@ -1846,6 +1880,8 @@ class _Utterance:
 	def _say_audio(self, tensor, first=True, last=True):
 		"""A chunk's audio, or one piece of it, cleaned, levelled and played."""
 		span = _Span(tensor, self.rate)
+		if first:
+			self.tone_state = (c_double * 13)()
 		if self.voice.config.hissy:
 			if first:
 				self.treble = (c_double * 4)()
@@ -1857,18 +1893,22 @@ class _Utterance:
 		self.nv.nv_sonic_volume(self.sonic, self.volume * gain)
 		self._push(span, flush=last, trim_start=first, trim_end=last)
 
-	def _measure(self, span):
+	def _measure(self, ptr, count):
 		"""(level of the speech, highest peak)"""
 		rms, peak = c_float(), c_float()
-		self.nv.nv_level(span.ptr, span.count, byref(rms), byref(peak))
+		self.nv.nv_level(ptr, count, byref(rms), byref(peak))
 		return rms.value, peak.value
 
-	def _limit(self, span, gain, peak):
-		if peak > 0 and gain * peak > 0.97:
-			self.nv.nv_limit(span.ptr, span.count, gain)
+	def _shape(self, ptr, count):
+		"""The fuller sound, and its peaks gently limited. After trimming, which goes by the
+		voice's own sound: a lifted breath would pass for speech."""
+		if self.tone:
+			self.nv.nv_voice_tone(ptr, count, self.rate, self.tone, self.engine.TARGET_RMS / self.gain, self.tone_state)
+		if self.gain * self._measure(ptr, count)[1] > 0.97:
+			self.nv.nv_limit(ptr, count, self.gain)
 
 	def _gain(self, span, first, last):
-		"""What brings the voice's speech to one level, with peaks gently limited.
+		"""What brings the voice's speech to one level.
 
 		A whole chunk stays within ±3 dB of its own level. A streamed piece takes
 		the voice's long-term level alone, as its chunk's first piece found it: its
@@ -1877,7 +1917,7 @@ class _Utterance:
 		not move the long-term level either."""
 		voice, target = self.voice, self.engine.TARGET_RMS
 		whole = first and last
-		rms, peak = self._measure(span)
+		rms, _peak = self._measure(span.ptr, span.count)
 		speech = rms > 1e-4
 		if speech and (whole or span.count >= self.rate):
 			voice.level = rms if voice.level is None else 0.7 * voice.level + 0.3 * rms
@@ -1887,7 +1927,6 @@ class _Utterance:
 			level = max(rms * 0.7071, min(rms * 1.4142, level))  # PiperAudio.passageLevel
 		if first:
 			self.gain = max(0.3, min(12.0, target / level))
-		self._limit(span, self.gain, peak)
 		return self.gain
 
 	def _push(self, span, flush=False, trim_start=True, trim_end=True):
@@ -1899,6 +1938,9 @@ class _Utterance:
 				first, last = c_int(0), c_int(end)
 				self.nv.nv_trim_speech(span.ptr, end, self.rate, int(self.voice.config.hissy), byref(first), byref(last))
 				start, end = first.value if trim_start else 0, last.value if trim_end else end
+			if end > start:
+				self._shape(span.ptr + 4 * start, end - start)
+			if trim_start or trim_end:
 				_fade_edges(span.ptr, start, end, self.rate,
 					fade_in=trim_start and (start > 0 or span.lead > 0), fade_out=trim_end and end < span.count,
 					hissy_start=start > 0 and self.voice.config.hissy)
@@ -2159,14 +2201,15 @@ class Engine:
 					raise NotLoaded(key) from None
 
 	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped, noise=(1.0, 1.0), speaker=None,
-			continuation=False, pause_scale=100, wait=None):
+			continuation=False, pause_scale=100, wait=None, fuller=False):
 		"""Render text with a voice, feeding 16-bit PCM at out_rate to feed(bytes).
 
 		speed: 1 = the voice's normal pace (eSpeak's 175 words a minute); the
 		model does what it can and libsonic the rest, with pitch and volume.
 		noise: the speaking style's noise multipliers; speaker: a multi-speaker
 		voice's chosen speaker (None: the voice's default); wait: how many seconds
-		the voice may take to load (None: as many as it needs).
+		the voice may take to load (None: as many as it needs); fuller: the
+		"Fuller voice sound", for voices with measured numbers ("tone" in the catalog).
 		"""
 		with self._speak_lock:
 			while True:
@@ -2185,8 +2228,10 @@ class Engine:
 				c = voice.config
 				num = c.num_speakers if isinstance(c.num_speakers, int) else 1
 				c.speaker = speaker if isinstance(speaker, int) and 0 <= speaker < max(1, num) else c.default_speaker
+				# Measured on the default speaker, so only for that one
+				tone = self.store.voices.get(key, {}).get("tone") if fuller and c.speaker == c.default_speaker else None
 				self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped,
-					continuation=continuation, pause_scale=pause_scale)
+					continuation=continuation, pause_scale=pause_scale, tone=tone)
 			finally:
 				self.nv.nv_speaking(0)
 				with self.lock:
@@ -2196,10 +2241,10 @@ class Engine:
 					old.close()
 
 	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped,
-			continuation=False, pause_scale=100):
+			continuation=False, pause_scale=100, tone=None):
 		if voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4:
 			speed = 1.0
-		utterance = _Utterance(self, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale)
+		utterance = _Utterance(self, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone)
 		try:
 			utterance.run(text, continuation)
 		finally:

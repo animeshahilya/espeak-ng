@@ -192,6 +192,26 @@ def _finishDownload(error, driver, download):
 	ui.message(message)
 
 
+def _deleteFiles(remove, done, failed):
+	"""Runs remove off the wx thread (a voice tree can take a moment), then the panel says how it went."""
+	def finished(message):
+		panel = _livePanel()
+		if panel is not None:
+			panel._refresh()
+			panel._say(message)
+
+	def work():
+		try:
+			remove()
+			message = done
+		except Exception as e:
+			log.error("Deleting natural voices failed", exc_info=True)
+			message = failed.format(error=e)
+		wx.CallAfter(finished, message)
+
+	threading.Thread(target=work, name="espeakAdvanced.delete", daemon=True).start()
+
+
 def _needsDriver(handler):
 	"""Buttons do nothing once another synthesizer took over while the panel was open."""
 	@functools.wraps(handler)
@@ -490,6 +510,13 @@ class NaturalVoicesPanel(SettingsPanel):
 		style = _driver.naturalOption("style")
 		self.style.SetSelection(self.styleKeys.index(style if style in self.styleKeys else "natural"))
 		self.style.Bind(wx.EVT_CHOICE, self._onStyle)
+		self.fuller = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox in the natural voices panel: balances each voice's tone
+			# and brings out its soft sounds; off is the sound the voice was made with.
+			"Fuller voice sound",
+		)))
+		self.fuller.SetValue(_driver.naturalOption("fullerSound"))
+		self.fuller.Bind(wx.EVT_CHECKBOX, self._onFuller)
 		self.charEspeak = group.addItem(wx.CheckBox(box, label=_(
 			# Translators: a checkbox matching Android's espeak_for_characters setting.
 			"Keep si&ngle letters on eSpeak",
@@ -687,6 +714,10 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onCharEspeak(self, event):
 		_driver.setNaturalOption("espeakForCharacters", self.charEspeak.GetValue())
+
+	@_needsDriver
+	def _onFuller(self, event):
+		_driver.setNaturalOption("fullerSound", self.fuller.GetValue())
 
 	@_needsDriver
 	def _onUpdateVoices(self, event):
@@ -950,29 +981,12 @@ class NaturalVoicesPanel(SettingsPanel):
 			return
 		_driver.voiceChanged(key)
 		store = _driver._store
-
-		def work():
-			# Off the wx thread: removing a voice tree can take a moment.
-			try:
-				store.remove(key)
-				error = None
-			except Exception as e:
-				log.error("Deleting a natural voice failed", exc_info=True)
-				error = str(e)
-
-			def done(e=error):
-				panel = _livePanel()
-				if panel is None:
-					return
-				panel._refresh()
-				if e is None:
-					# Translators: reported when a natural voice was deleted.
-					panel._say(_("{voice} deleted").format(voice=_voiceName(key)))
-				else:
-					panel._say(_("The voice could not be deleted: {error}").format(error=e))
-			wx.CallAfter(done)
-
-		threading.Thread(target=work, name="espeakAdvanced.delete", daemon=True).start()
+		_deleteFiles(
+			lambda: store.remove(key),
+			# Translators: reported when a natural voice was deleted.
+			_("{voice} deleted").format(voice=_voiceName(key)),
+			_("The voice could not be deleted: {error}"),
+		)
 
 	@_needsDriver
 	def _onDeleteAll(self, event):
@@ -1019,27 +1033,12 @@ class NaturalVoicesPanel(SettingsPanel):
 		self._listenGen += 1
 		_stopRecording()
 
-		def work():
-			try:
-				store.remove_all()
-				error = None
-			except Exception as e:
-				log.error("Deleting all natural voices failed", exc_info=True)
-				error = str(e)
-
-			def done(e=error):
-				panel = _livePanel()
-				if panel is None:
-					return
-				panel._refresh()
-				if e is None:
-					# Translators: reported when every natural voice was deleted.
-					panel._say(_("All natural voices deleted"))
-				else:
-					panel._say(_("The voices could not be deleted: {error}").format(error=e))
-			wx.CallAfter(done)
-
-		threading.Thread(target=work, name="espeakAdvanced.deleteAll", daemon=True).start()
+		_deleteFiles(
+			store.remove_all,
+			# Translators: reported when every natural voice was deleted.
+			_("All natural voices deleted"),
+			_("The voices could not be deleted: {error}"),
+		)
 
 	def onSave(self):
 		pass

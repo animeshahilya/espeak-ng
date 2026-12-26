@@ -595,6 +595,9 @@ msgstr "इसके शब्द किससे पढ़ें (&W):"
 msgid "Language for each script"
 msgstr "हर लिपि की भाषा"
 
+msgid "Fuller voice sound"
+msgstr "आवाज़ को ज़्यादा भरा-पूरा बनाएँ"
+
 msgid "Keep si&ngle letters on eSpeak"
 msgstr "अकेले अक्षर eSpeak ही पढ़े (&N)"
 
