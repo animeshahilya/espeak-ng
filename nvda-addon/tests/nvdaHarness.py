@@ -418,6 +418,10 @@ def checkDeletes(panelModule):
 				return
 
 	try:
+		for _ in range(100):  # a voice that is still loading is not deleted, the page says so
+			if AMY in driver._natural.voices:
+				break
+			time.sleep(0.1)
 		# The page starts on NVDA's own language.
 		onMain(lambda: (panel.language.SetSelection(panel.languages.index("en")), panel._refresh(), panel.voices.SetSelection(panel.keys.index(AMY)), panel._update()))
 		press(panel._onDelete)
