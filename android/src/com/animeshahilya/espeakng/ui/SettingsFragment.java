@@ -520,7 +520,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             case "piper_fuller_sound":
                 return "rich warm bass tone equalizer enhancement quality";
             case "piper_engines":
-                return "kokoro hide voices";
+                return "kokoro kale hide voices";
             case "espeak_opt_parts":
                 return "warmth clarity buzz loudness limiter distortion clicks";
             case "show_advanced":

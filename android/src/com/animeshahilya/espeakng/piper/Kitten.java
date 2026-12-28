@@ -27,9 +27,9 @@ import java.util.Map;
  * "Deutschland" t-ʃ, "bereits" t-s; English "Carolina" ə-l). Hindi lists
  * none: eSpeak ties nothing there (scratch/voice-eval corpus: 0 tied pairs).
  *
- * Kokoro (kirillvh/Kokoro-Turbo, Apache-2.0) comes exported to the same inputs
- * and shares the vocabulary and folds; its style pack is stored two rows down,
- * as it counts rows without the two blanks.
+ * Kokoro (kirillvh/Kokoro-Turbo, Apache-2.0) and Kale (KaleComputer/kale-tts-1-tiny,
+ * Apache-2.0) come exported to the same inputs and share the vocabulary and folds;
+ * their style packs are stored two rows down, as they count rows without the two blanks.
  */
 final class Kitten {
     /** The voice's style pack beside its config: rows x {@link #DIM} little-endian float32. */

@@ -67,6 +67,8 @@ Short phrases a voice has said once, such as "button" or a menu name, are spoken
 
 Voices run on your computer; the internet is used only to download and update them and to play their samples. When a new version of the add-on has a better copy of a voice you downloaded, it downloads by itself, and the old copy speaks until the new one is ready. They are kept when the add-on is updated or removed, so delete them first if you want the space back.
 
+The ten Kale voices, in American and British English, are studio voices with character: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
+
 The Kokoro voices, in American and British English, are made for long reading, such as books, and say so in the list. They share one download of about 100 MB.
 
 Text in another script (Hindi words inside English, for example) goes to that language's natural voice when it has one. Single characters (a whole Indian syllable counts as one) and spelling stay with eSpeak NG Advanced. While a voice loads, or if it cannot load, eSpeak NG Advanced reads instead. If a voice does not work, NVDA says so with the reason.

@@ -6534,5 +6534,524 @@
         "md5_digest": "e63775d96fc0c23ae0755b90375c769c"
       }
     }
+  },
+  "en_US-tiny_voca_ada-medium": {
+    "key": "en_US-tiny_voca_ada-medium",
+    "name": "tiny_voca_ada",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "abishek-aiml/ada-tts-english-4.5m (a voice designed with Qwen3-TTS)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v2/ada-en.onnx": {
+        "size_bytes": 6279323,
+        "md5_digest": "5d63d5d3f24d02582c39c38a3dadb0d9"
+      },
+      "community-v2/en_US-tiny_voca_ada-medium.onnx.json": {
+        "size_bytes": 2379,
+        "md5_digest": "107969fec61f0349898c19dce1578610"
+      }
+    }
+  },
+  "en_US-tiny_voca_assistant_f-medium": {
+    "key": "en_US-tiny_voca_assistant_f-medium",
+    "name": "tiny_voca_assistant_f",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_assistant_f-medium.onnx.json": {
+        "size_bytes": 2371,
+        "md5_digest": "2039c30fb1c9ec8ae921f14b5516e7a1"
+      }
+    }
+  },
+  "en_US-tiny_voca_news_f-medium": {
+    "key": "en_US-tiny_voca_news_f-medium",
+    "name": "tiny_voca_news_f",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_news_f-medium.onnx.json": {
+        "size_bytes": 2370,
+        "md5_digest": "7f349ac9fd8a6c66e46afcf8896a3cfd"
+      }
+    }
+  },
+  "en_US-tiny_voca_story_m-medium": {
+    "key": "en_US-tiny_voca_story_m-medium",
+    "name": "tiny_voca_story_m",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_story_m-medium.onnx.json": {
+        "size_bytes": 2370,
+        "md5_digest": "d8c671b37be0e5cd1eba941a91c84e6b"
+      }
+    }
+  },
+  "en_US-tiny_voca_promo_f-medium": {
+    "key": "en_US-tiny_voca_promo_f-medium",
+    "name": "tiny_voca_promo_f",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_promo_f-medium.onnx.json": {
+        "size_bytes": 2370,
+        "md5_digest": "a6b501f0e789d454ae5f4741ebbb2e77"
+      }
+    }
+  },
+  "en_US-tiny_voca_promo_m-medium": {
+    "key": "en_US-tiny_voca_promo_m-medium",
+    "name": "tiny_voca_promo_m",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_promo_m-medium.onnx.json": {
+        "size_bytes": 2370,
+        "md5_digest": "68731c7c62d147952ba9a19364cd7133"
+      }
+    }
+  },
+  "en_US-tiny_voca_news_m-medium": {
+    "key": "en_US-tiny_voca_news_m-medium",
+    "name": "tiny_voca_news_m",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
+    "license": "Apache-2.0",
+    "files": {
+      "fast-v1/tiny-voca-en.onnx": {
+        "size_bytes": 6353507,
+        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
+      },
+      "community-v2/en_US-tiny_voca_news_m-medium.onnx.json": {
+        "size_bytes": 2370,
+        "md5_digest": "72d689345d974678f09d650404f37799"
+      }
+    }
+  },
+  "en_US-kale_kenzie_lively-medium": {
+    "key": "en_US-kale_kenzie_lively-medium",
+    "name": "kale_kenzie_lively",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_kenzie_lively-medium.onnx.json": {
+        "size_bytes": 2599,
+        "md5_digest": "f33a17edbd1ad93946e17714b87e0b17"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "7e956c62aef4957a89027dbb825b59fd"
+      }
+    }
+  },
+  "en_US-kale_simone_deep-medium": {
+    "key": "en_US-kale_simone_deep-medium",
+    "name": "kale_simone_deep",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_simone_deep-medium.onnx.json": {
+        "size_bytes": 2593,
+        "md5_digest": "acb6ea7c693ed0b98e2a585f40e52d64"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "585ff00aeb7181eda04a2e24851e6298"
+      }
+    }
+  },
+  "en_GB-kale_amy_news-medium": {
+    "key": "en_GB-kale_amy_news-medium",
+    "name": "kale_amy_news",
+    "language": {
+      "code": "en_GB",
+      "family": "en",
+      "region": "GB",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "Great Britain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_GB-kale_amy_news-medium.onnx.json": {
+        "size_bytes": 2536,
+        "md5_digest": "7c1ab1c906d04d90e12cb2c902364b78"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "12df5aefb6746c84e9b5661f09be98d5"
+      }
+    }
+  },
+  "en_US-kale_frankie_detective-medium": {
+    "key": "en_US-kale_frankie_detective-medium",
+    "name": "kale_frankie_detective",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_frankie_detective-medium.onnx.json": {
+        "size_bytes": 2606,
+        "md5_digest": "cfb830ece069f10632d3d51123714717"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "459f33a24d6ed90f5914d70851f6a055"
+      }
+    }
+  },
+  "en_US-kale_darlene_rough-medium": {
+    "key": "en_US-kale_darlene_rough-medium",
+    "name": "kale_darlene_rough",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_darlene_rough-medium.onnx.json": {
+        "size_bytes": 2598,
+        "md5_digest": "65ef9a6c36d09ea1693cc5d44504444d"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "360346a5243828602e946af5e01fa46a"
+      }
+    }
+  },
+  "en_US-kale_owen_host-medium": {
+    "key": "en_US-kale_owen_host-medium",
+    "name": "kale_owen_host",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_owen_host-medium.onnx.json": {
+        "size_bytes": 2588,
+        "md5_digest": "92fdfcdfa1647757159f5f73a81b3981"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "66ff74bf26eefcd137c3a54815881033"
+      }
+    }
+  },
+  "en_US-kale_toby_playful-medium": {
+    "key": "en_US-kale_toby_playful-medium",
+    "name": "kale_toby_playful",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_toby_playful-medium.onnx.json": {
+        "size_bytes": 2596,
+        "md5_digest": "95c496d6ce707febad3415bd5f3640e3"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "df489aebe3bdffb1144ddf97bf57b5c6"
+      }
+    }
+  },
+  "en_GB-kale_jack_news-medium": {
+    "key": "en_GB-kale_jack_news-medium",
+    "name": "kale_jack_news",
+    "language": {
+      "code": "en_GB",
+      "family": "en",
+      "region": "GB",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "Great Britain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_GB-kale_jack_news-medium.onnx.json": {
+        "size_bytes": 2538,
+        "md5_digest": "6d77a03a4def409fb686d9f99e9fd3c5"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "f8c732262f48f0c5f84308a6496967b4"
+      }
+    }
+  },
+  "en_US-kale_earl_jazz-medium": {
+    "key": "en_US-kale_earl_jazz-medium",
+    "name": "kale_earl_jazz",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_earl_jazz-medium.onnx.json": {
+        "size_bytes": 2590,
+        "md5_digest": "1886d943fa47d003c061444481f42add"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "88800ef326a8e6c71f4b4d618f235a41"
+      }
+    }
+  },
+  "en_US-kale_magnus_trailer-medium": {
+    "key": "en_US-kale_magnus_trailer-medium",
+    "name": "kale_magnus_trailer",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "KaleComputer/kale-tts-1-tiny",
+    "license": "Apache-2.0",
+    "files": {
+      "kitten-v4/kale-tiny.onnx": {
+        "size_bytes": 51677790,
+        "md5_digest": "40b480341276a711e118b43d915beffd"
+      },
+      "kitten-v4/en_US-kale_magnus_trailer-medium.onnx.json": {
+        "size_bytes": 2601,
+        "md5_digest": "fb86938201125e051838ce67c5ae3383"
+      }
+    },
+    "extra_files": {
+      "style.bin": {
+        "size_bytes": 522240,
+        "md5_digest": "7a4e36d8a9e754383a12bb0b31fe52a3"
+      }
+    }
   }
 }

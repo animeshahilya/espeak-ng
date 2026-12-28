@@ -365,8 +365,9 @@ class _EnginesDialog(wx.Dialog):
 			"Voices of an engine you turn off leave the voice list. Voices you already have keep "
 			"speaking. Piper has the most languages. tiny-voca and Paradee are quick and clear. "
 			"Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, "
-			"such as books: natural, but a big download and slower to start. SYSPIN and Rasa are "
-			"for Indian languages.",
+			"such as books: natural, but a big download and slower to start. Kale has studio voices "
+			"with character, such as newsreaders and a film trailer narrator. SYSPIN and Rasa are for "
+			"Indian languages.",
 		)))
 		text.Wrap(self.FromDIP(480))
 		self.engines = helper.addLabeledControl(

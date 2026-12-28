@@ -1002,6 +1002,22 @@ deleted to free space.
   pieces (3 times slower). Kitten 2 Mini: too slow. British voices ask eSpeak
   for "en": it has no voice named "en-gb" and refuses it, which was silence
   (`PiperVoiceConfig` and the add-on's `Config` read "en-gb" as "en").
+  **Kale** (2026-12-28, release `kitten-v4`, keys `en_US-kale_<name>_<style>-medium`, British `en_GB-kale_amy_news`,
+  `en_GB-kale_jack_news`): KaleComputer/kale-tts-1-tiny (Apache-2.0), ten studio voices designed from written
+  descriptions with Maya-1, none a copy of a person. `export_kale.py` gives it Kitten's inputs, so `Kitten` reads it as
+  it reads Kokoro (`build_kale.py`): its word reader (Ettin, 28 of 80 MB) is replaced by what it says for an empty
+  text, the voices' numbers sit inside and are picked by the style row, and sound lengths come out as `duration`.
+  Without the word reader the melody follows the original's a little less (correlation 0.89/0.92/0.68 for three voices,
+  0.95/0.95/0.75 with it) and the reading errors are no higher. 52 MB.
+  First sound of a word / a sentence (PC, add-on engine): Kale 26/96 ms, Kitten Vincent 61/231, Kokoro Heart 118/363.
+  Not measured on a phone yet.
+  **Ada and the English tiny-voca styles** (2026-12-28, in `community-v2`): abishek-aiml/ada-tts-english-4.5m, warm
+  mood only, and six more voices of oddadmix/tiny-voca-english over the model that `fast-v1` already hosts.
+  Character errors through the app's path, mean of two rounds (scratch/voice-eval/studio-en-2026-12-28): Assistant M
+  4.2, Assistant F 4.6, Kale Earl 4.7, Promo M 4.8, Frankie and Story M 5.1, Magnus 5.2, Darlene 5.3, Owen and Toby
+  5.4, Ada and Story F 5.6, Kokoro Heart 5.8, Kitten Vincent 5.9, Simone 6.0, News F 6.3, News M 6.5, Promo F 6.7,
+  Kitten Max 7.7; Kenzie, Amy and Jack had one round (8.6-9.1, Max 9.2 there). Assistant F won round one alone, so
+  Assistant M stays the recommended voice. The kept list has this order.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`

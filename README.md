@@ -131,6 +131,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - [Piper](https://huggingface.co/rhasspy/piper-voices) voices for dozens of languages.
 - Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download.
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
+- Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
 - Small, quick tiny-voca voices, most of them under 10 MB, for English, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
@@ -292,6 +293,6 @@ Android is a trademark of Google LLC.
 - [NVDA](https://www.nvaccess.org/) for its symbol, emoji and character data and its eSpeak NG driver
 - [Transifex translators](https://www.transifex.com/espeak-ng/espeak-ng-android/) for the app's translations
 - Google's [Dakshina dataset](https://github.com/google-research-datasets/dakshina) for Hinglish and Urdu data
-- [Piper](https://github.com/OHF-Voice/piper1-gpl) and the [piper-voices](https://huggingface.co/rhasspy/piper-voices) contributors, SYSPIN, AI4Bharat, KittenML, Kyutai, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) and [Kokoro Turbo](https://huggingface.co/kirillvh/Kokoro-Turbo), and the community voice authors for the natural voices
+- [Piper](https://github.com/OHF-Voice/piper1-gpl) and the [piper-voices](https://huggingface.co/rhasspy/piper-voices) contributors, SYSPIN, AI4Bharat, KittenML, Kyutai, [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) and [Kokoro Turbo](https://huggingface.co/kirillvh/Kokoro-Turbo), [Kale](https://huggingface.co/KaleComputer/kale-tts-1-tiny), and the community voice authors for the natural voices
 - [Barq](https://github.com/PlanetBlindTech/barq) for Arabic vowel marks
 - [ONNX Runtime](https://onnxruntime.ai/) for running the natural voices

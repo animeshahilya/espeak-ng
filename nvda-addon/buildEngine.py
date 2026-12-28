@@ -213,9 +213,10 @@ def sample_url(key, entry):
 	return urllib.parse.quote(PIPER_SAMPLES + directory + "/speaker_0.mp3", safe=":/")
 
 
-def drop_missing_samples(voices):
+def drop_missing_samples(voices, known):
 	"""Drop sample URLs that answer 404 (a newly added voice may have no
-	recording yet); inconclusive answers (offline, timeouts) keep the URL."""
+	recording yet); inconclusive answers (offline, timeouts) keep the URL.
+	known: the URLs of the last build, not asked again (a published recording stays)."""
 	import urllib.error
 	import urllib.request
 	from concurrent.futures import ThreadPoolExecutor
@@ -230,7 +231,7 @@ def drop_missing_samples(voices):
 		except Exception:
 			return False
 
-	with_url = [v for v in voices.values() if v.get("sample_url")]
+	with_url = [v for v in voices.values() if v.get("sample_url") and v["sample_url"] not in known]
 	if not with_url:
 		return
 	try:
@@ -291,9 +292,13 @@ def write_catalog():
 		if lang in ONLY_KEPT and key not in kept_set:
 			continue
 		add_entry(lang, key)
-	drop_missing_samples(voices)
-	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items() if keys}
 	dest = os.path.join(PACKAGE, "naturalVoices.json")
+	known = set()
+	if os.path.exists(dest):
+		with open(dest, encoding="utf-8") as f:
+			known = {v.get("sample_url") for v in json.load(f)["voices"].values()}
+	drop_missing_samples(voices, known)
+	samples = {lang: sample_text(lang, voices[keys[0]]["language"]) for lang, keys in languages.items() if keys}
 	tmp = dest + ".tmp"
 	with open(tmp, "w", encoding="utf-8", newline="\n") as f:
 		json.dump(

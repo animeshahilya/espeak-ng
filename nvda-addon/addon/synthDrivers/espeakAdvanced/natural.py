@@ -1151,7 +1151,7 @@ def slow_above_normal(speed):
 
 
 class KittenVoice(Voice):
-	"""Kitten, and Kokoro exported to the same inputs."""
+	"""Kitten, and Kokoro and Kale exported to the same inputs."""
 
 	max_model_speed = 1.25
 	DIM = 256
@@ -1195,7 +1195,7 @@ class KittenVoice(Voice):
 			out += [p[0] for p in parts]
 		if len(out) > 1 and space and out[-1] == space[0]:
 			out.pop()
-		# Kitten closes with its "$" (10), Kokoro and Paradee ("$" is 0) with the blank alone.
+		# Kitten closes with its "$" (10), Kokoro, Kale and Paradee ("$" is 0) with the blank alone.
 		return out + ([10, 0] if (c.ids.get("$") or [10])[0] else [0])
 
 	def render(self, chunk, model_speed):

@@ -352,7 +352,7 @@ public final class PiperCatalog {
     /** "piper_engine_" + one of {@link #ENGINES}: whether its voices are offered for download (default on). */
     public static final String PREF_ENGINE = "piper_engine_";
     /** The kinds of natural voice, as {@link #engine} names them; res/values/arrays.xml lists the same. */
-    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "paradee", "pocket", "letters"};
+    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "kale", "paradee", "pocket", "letters"};
 
     /** Which of {@link #ENGINES} a voice belongs to: the voice names say it, SYSPIN and Rasa models are vits-*. */
     static String engine(CatalogVoice v) {
@@ -361,6 +361,7 @@ public final class PiperCatalog {
         return name.startsWith("tiny_") || name.startsWith("emma") ? "tiny_voca"
                 : name.startsWith("kitten_") ? "kitten"
                 : name.startsWith("kokoro_") ? "kokoro"
+                : name.startsWith("kale_") ? "kale"
                 : name.startsWith("paradee_") || name.startsWith("glas_") ? "paradee"
                 : name.startsWith("pocket_") ? "pocket"
                 : isLetterVoice(v) ? "letters" : "piper";

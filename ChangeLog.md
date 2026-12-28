@@ -12,6 +12,8 @@ The espeak-ng project is a fork of the espeak project.
 *  **Natural voices**:
    *  New and clearer voices for Chinese, Korean, Indonesian and Uzbek, a woman and a man each. They are small and quick to download.
    *  New voices for Bulgarian: two men and a woman, much easier to understand than the one before.
+   *  Ten new Kale voices for English, studio voices with character: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB, and "Voice engines" can turn them off.
+   *  Seven more small English voices: Ada, Assistant F, Story M, and a woman and a man each for News and Promo. Assistant F is one of the clearest voices we have tested.
    *  Your present voice stays. The new ones are in the list of natural voices.
    *  With the new Korean and Chinese voices, numbers, dates and times are read the way people say them.
    *  Some voices, such as Indonesian News, French Tom and Indian English Rahul, waited up to a third of a second before some words. They now start at once.
@@ -19,6 +21,8 @@ The espeak-ng project is a fork of the espeak project.
    *  "Sound enhancement" now changes eSpeak alone. It was made for eSpeak's sound and made some natural voices duller.
    *  Korean and Japanese voices no longer say the word for a dash in the middle of YouTube, Wi-Fi, Gmail and other names.
    *  The phone kept two copies of most natural voices. It keeps one now, so they take about half the space. Voices you already have shrink the next time they speak.
+   *  The app could freeze when you left a voice sample that was still playing or loading. It no longer does.
+   *  On phones with little memory, the rest of a text could stay silent when another voice loaded at that moment. It is read now.
    *  A natural voice whose file got damaged gets itself working again. Before, eSpeak kept reading in its place until you deleted the voice.
 *  **Chinese**:
    *  Words with 儿 at the end, such as 这儿 and 一点儿, and words such as 穷, 兄 and 熊 are read. They came out as English letters before.

@@ -38,7 +38,7 @@ public enum VoiceKind {
     /** The RL10x Indic model: tiny-voca's, with a front end of its own in the config ({@link TinyIndic}). */
     TINY_INDIC("tiny_voca", TinyIndic.MAX_SPEED, VoiceKind.POSITIONS, TinyIndic::pace,
             (ipa, config, missing, starts) -> TinyIndic.ids(ipa, config, starts)),
-    /** KittenTTS 2, and Kokoro exported to the same inputs. */
+    /** KittenTTS 2, and Kokoro and Kale exported to the same inputs. */
     KITTEN("kitten", Kitten.MAX_SPEED, VoiceKind.POSITIONS, TinyIndic::pace,
             (ipa, config, missing, starts) -> Kitten.ids(ipa, config, starts)),
     PARADEE("paradee", Kitten.MAX_SPEED, VoiceKind.POSITIONS, TinyIndic::pace,

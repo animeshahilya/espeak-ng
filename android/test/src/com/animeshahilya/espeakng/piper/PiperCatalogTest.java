@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(229, voices.size()); // 218 + community-v2
+        assertEquals(246, voices.size()); // 229 + Kale, Ada and six English styles
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -151,7 +151,7 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.modelPath.matches("community-v1/(tiny-ava-fa|vocina-it|tiny-voca-ja|tiny-voca-vi(-quynh-anh)?)\\.onnx"));
                     assertEquals(v.key, "community-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("community-v2/")) {
-                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-id|glas-bg)\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-id|glas-bg|ada-en)\\.onnx"));
                     assertEquals(v.key, "community-v2/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
@@ -161,6 +161,10 @@ public class PiperCatalogTest {
                     // Kokoro: one model for American and British voices
                     assertEquals(v.key, "kitten-v3/kokoro-turbo.onnx", v.modelPath);
                     assertEquals(v.key, "kitten-v3/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.key.contains("-kale_")) {
+                    // Kale: one model for its ten voices
+                    assertEquals(v.key, "kitten-v4/kale-tiny.onnx", v.modelPath);
+                    assertEquals(v.key, "kitten-v4/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)) {
                     // Kitten Nano: one shared model per language, a config per voice
                     final String release = "hi".equals(v.family) ? "kitten-v1/" : "kitten-v2/";
@@ -338,10 +342,11 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(61, (int) counts.get("tiny_voca"));
+        assertEquals(68, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));
+        assertEquals(10, (int) counts.get("kale"));
         assertEquals(6, voices.stream().filter(PiperCatalog::isForLongReading).count());
     }
 
