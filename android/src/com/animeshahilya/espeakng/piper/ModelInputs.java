@@ -82,7 +82,8 @@ enum ModelInputs {
             final long[] one = indic ? new long[0] : new long[] {1};
             in.put("speed", new float[] {how.speed()}, one);
             in.put("pitch_shift", new float[] {0}, one); // pitch is libsonic's, as for every voice
-            in.put("pitch_range", new float[] {1}, one);
+            // A tone language's words are told apart by pitch: its range stays the voice's own
+            in.put("pitch_range", new float[] {config.tinyVocaTones != null ? 1f : how.pitchRange()}, one);
             if (model.takes("pitch_offset")) {
                 // Tiny Vanya: the voice's own pitch, per token (its card's default)
                 final float[] pitch = new float[n];
@@ -151,9 +152,9 @@ enum ModelInputs {
         return null;
     }
 
-    /** VITS: the output depends on noise_scale and noise_w (speaking style). */
-    boolean usesNoise() {
-        return this == PIPER || this == MMS;
+    /** The output depends on the speaking style: VITS's noise_scale and noise_w, tiny-voca's pitch_range. */
+    boolean usesStyle() {
+        return this == PIPER || this == MMS || this == TINY_VOCA;
     }
 
     /**

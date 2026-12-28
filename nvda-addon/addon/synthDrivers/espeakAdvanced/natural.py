@@ -684,6 +684,7 @@ class Voice:
 	max_model_speed = 1.8
 	pocket = False
 	uses_noise = False
+	uses_style = False  # its sound depends on the speaking style (self.noise)
 	split = False  # its model is in two halves, so a long chunk can be decoded in pieces
 	takes_end_mark = False  # render() adds the mark a chunk's reading closes with
 	session = None
@@ -698,7 +699,8 @@ class Voice:
 		self._opener = opener
 		self.levels = {}  # speaker id -> running RMS of that speaker's speech
 		# Speaking style: multipliers of the voice's noise_scale and noise_w (Android's
-		# piper_style: steady 0.5/0.5, natural 1/1, lively 1.3/1.25); VITS voices only.
+		# piper_style: steady 0.5/0.5, natural 1/1, lively 1.3/1.25). VITS voices take them
+		# as they are, tiny-voca turns them into a pitch range.
 		self.noise = (1.0, 1.0)
 		try:
 			self.load(threads)
@@ -809,7 +811,7 @@ class _Encoded:
 
 
 class PiperVoice(Voice):
-	uses_noise = True
+	uses_noise = uses_style = True
 	decoder = None  # the second half of a split model
 	tashkeel = None
 	_lt = None
@@ -1424,6 +1426,7 @@ def read_ids(sounds, c, end_mark="."):
 
 
 class TinyVocaVoice(Voice):
+	uses_style = True
 	max_model_speed = 1.25
 	takes_end_mark = True
 	reader = None  # an eSpeak voice, or the path of a dictionary (nv_phonemize)
@@ -1519,6 +1522,11 @@ class TinyVocaVoice(Voice):
 			stress.append(0)
 		return tokens + [c.ids["$"][0]], stress + [0]
 
+	def pitch_range(self):
+		"""How far the melody moves, from the speaking style (PiperModel.Manner.pitchRange)."""
+		noise = self.noise[0]
+		return 1.0 if self.config.tones or noise == 1 else 0.6 if noise < 1 else 1.4
+
 	def render(self, chunk, model_speed, end_mark="."):
 		indic = self.config.indic
 		tokens, stress = tiny_indic_ids(chunk, indic, self.config.ids) if indic else self.ids(chunk, end_mark)
@@ -1536,7 +1544,8 @@ class TinyVocaVoice(Voice):
 			"voice": Tensor.make(self.nv, INT64, [self.config.speaker], [1]),
 			"speed": Tensor.make(self.nv, FLOAT, [model_speed / self.config.length_scale], one),
 			"pitch_shift": Tensor.make(self.nv, FLOAT, [0.0], one),
-			"pitch_range": Tensor.make(self.nv, FLOAT, [1.0], one),
+			# As ModelInputs.TINY_VOCA; a tone language's words are told apart by pitch.
+			"pitch_range": Tensor.make(self.nv, FLOAT, [self.pitch_range()], one),
 		}
 		if "pitch_offset" in self.session.inputs:
 			feeds["pitch_offset"] = Tensor.make(self.nv, FLOAT, [self.config.pitch_offset] * n, [1, n])
@@ -1859,7 +1868,7 @@ class _Utterance:
 		"""Everything that shapes the model's output (PhraseCache)."""
 		voice = self.voice
 		return (voice.config.key, voice.stamp(), voice.config.speaker, round(self.model_speed, 3),
-			voice.noise if voice.uses_noise else (1.0, 1.0), chunk if mark == "." else chunk + "\0" + mark)
+			voice.noise if voice.uses_style else (1.0, 1.0), chunk if mark == "." else chunk + "\0" + mark)
 
 	def _render(self, chunk, mark):
 		key = self._key(chunk, mark)

@@ -53,9 +53,9 @@ tiny-voca label: 11280 samples 6e623f78, 2 words 17561eef4, fed dc9fa5ffe668d495
 tiny-voca label again: 11280 samples fffffffffbe0384b, 2 words 17561eef4, fed 0
 tiny-voca marks only: 0 samples 7, 0 words 7, fed 0
 tiny-voca passage: 166560 samples 5674dfca07032788, 26 words 1bb639ea4092fd6, fed bd909cce54ae68ae
-tiny-voca quicker, second speaker, calm: 163014 samples 5e20d29a3beed468, 26 words d2d6de19f58255a, fed 1e35f57629068c26
-tiny-voca fastest, higher, softer: 82902 samples b6e2ce1494c6a558, 26 words c0134f08bc4182df, fed b0e5a8bdc0ba8ace
-tiny-voca slow, untrimmed: 163632 samples 54f6a3f3c7475b40, 26 words 94c3162519e633dd, fed 961b0c57fa5d46a
+tiny-voca quicker, second speaker, calm: 163014 samples 5e20d29a3beed468, 26 words d2d6de19f58255a, fed bb15748c938988be
+tiny-voca fastest, higher, softer: 82902 samples b6e2ce1494c6a558, 26 words c0134f08bc4182df, fed 4dc527d42b3d8766
+tiny-voca slow, untrimmed: 163632 samples 54f6a3f3c7475b40, 26 words 94c3162519e633dd, fed a6412fdbea28d102
 tiny-voca tones label: 16800 samples ffffffffb4032dda, 2 words 17561fff4, fed e9d060bcf4d4d973
 tiny-voca tones label again: 16800 samples ffffffff93acc7f9, 2 words 17561fff4, fed 0
 tiny-voca tones marks only: 0 samples 7, 0 words 7, fed 0
@@ -67,16 +67,16 @@ tiny-voca pitched label: 13920 samples ffffffff9bae9251, 2 words 17561f4f4, fed 
 tiny-voca pitched label again: 13920 samples a94d3b0, 2 words 17561f4f4, fed 0
 tiny-voca pitched marks only: 0 samples 7, 0 words 7, fed 0
 tiny-voca pitched passage: 183360 samples 296f3a6b32c823db, 26 words 844e0c87d740f115, fed 48fa81b2af406578
-tiny-voca pitched quicker, second speaker, calm: 179814 samples b085bfe3689fc4fb, 26 words 8fc016cad28fe699, fed a99fda5a839888f0
-tiny-voca pitched fastest, higher, softer: 91970 samples 4ba47c4687bcc7d9, 26 words a781427305ae72f0, fed 3c4f8da21b4c8798
-tiny-voca pitched slow, untrimmed: 180272 samples a40b29df364249ef, 26 words c4e604e26e38a845, fed 94cb95a9da37d134
+tiny-voca pitched quicker, second speaker, calm: 179814 samples b085bfe3689fc4fb, 26 words 8fc016cad28fe699, fed 467f5970ee1b8588
+tiny-voca pitched fastest, higher, softer: 91970 samples 4ba47c4687bcc7d9, 26 words a781427305ae72f0, fed d92f0cb885cf8430
+tiny-voca pitched slow, untrimmed: 180272 samples a40b29df364249ef, 26 words c4e604e26e38a845, fed 31ab14c044bacdcc
 tiny-voca indic label: 15840 samples ffffffffe283e799, 2 words 17561f8f4, fed f637974b7a1d4a86
 tiny-voca indic label again: 15840 samples 695053ac, 2 words 17561f8f4, fed 0
 tiny-voca indic marks only: 0 samples 7, 0 words 7, fed 0
 tiny-voca indic passage: 205920 samples fb1565c204e4cde2, 26 words d3978a2d6c6f3415, fed 31fa557c7e16e277
-tiny-voca indic quicker, second speaker, calm: 177779 samples ab8b9023f6ec9899, 26 words c1ebd916ef9ce822, fed 37f47a350d96e277
+tiny-voca indic quicker, second speaker, calm: 177779 samples ab8b9023f6ec9899, 26 words c1ebd916ef9ce822, fed d4d3f94b7819df0f
 tiny-voca indic fastest, higher, softer: 90338 samples d498c6fd2a82feb9, 26 words 7e425f01f905f5c7, fed 0
-tiny-voca indic slow, untrimmed: 202800 samples dbfb2c7d9584284a, 26 words 27c59c8ee0ea5b45, fed b873a00dd359310f
+tiny-voca indic slow, untrimmed: 202800 samples dbfb2c7d9584284a, 26 words 27c59c8ee0ea5b45, fed 55531f243ddc2da7
 hi_IN kitten label: 44880 samples 1d0eb202, 2 words 17574767c, fed f5f5cac55e799d35
 hi_IN kitten label again: 44880 samples 533dc5e3, 2 words 17574767c, fed 0
 hi_IN kitten marks only: 0 samples 7, 0 words 7, fed 0

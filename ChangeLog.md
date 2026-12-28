@@ -14,6 +14,7 @@ The espeak-ng project is a fork of the espeak project.
    *  New voices for Bulgarian: two men and a woman, much easier to understand than the one before.
    *  Ten new Kale voices for English, studio voices with character: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB, and "Voice engines" can turn them off.
    *  Five more small English voices: Ada, Assistant F, Promo M, and a woman and a man for News. Assistant F is one of the clearest voices we have tested.
+   *  "Speaking style" now works for Tiny Voca voices too. Steady makes their melody calmer and Lively makes it livelier. Chinese, Korean and Vietnamese voices stay as they are.
    *  Your present voice stays. The new ones are in the list of natural voices.
    *  With the new Korean and Chinese voices, numbers, dates and times are read the way people say them.
    *  Some voices, such as Indonesian News, French Tom and Indian English Rahul, waited up to a third of a second before some words. They now start at once.

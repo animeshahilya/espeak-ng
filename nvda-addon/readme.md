@@ -48,7 +48,7 @@ The first voice you download for a language is used for it, and natural voices t
 **How natural voices read** holds the settings of all natural voices, the same ones as in the Android app:
 
 * **Natural voices speed**: one speed for all natural voices that have none of their own, compared with eSpeak NG at the same rate.
-* **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made) or Lively (more varied tone and rhythm).
+* **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made) or Lively (more varied tone and rhythm). It changes Piper and Tiny Voca voices.
 * **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
 * **Natural voices only**: turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
 * **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.

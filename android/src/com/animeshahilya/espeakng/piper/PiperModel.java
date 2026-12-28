@@ -190,6 +190,11 @@ public final class PiperModel implements Closeable {
         float speed() {
             return 1f / Math.max(0.05f, lengthScale);
         }
+
+        /** For models that take one: how far the melody moves, from the speaking style's noise. */
+        float pitchRange() {
+            return noise < 1f ? 0.6f : noise > 1f ? 1.4f : 1f;
+        }
     }
 
     /** A chunk through the encoder: the latent (1 x channels x frames) and what else the decoder reads. */
@@ -271,9 +276,9 @@ public final class PiperModel implements Closeable {
         return group.hasDurations;
     }
 
-    /** True for VITS models whose output depends on noise_scale / noise_w style parameters. */
-    boolean usesNoise() {
-        return group.pocket == null && group.inputs.usesNoise();
+    /** True for models whose output depends on the speaking style ({@link Manner#noise}). */
+    boolean usesStyle() {
+        return group.pocket == null && group.inputs.usesStyle();
     }
 
     /** True when {@link #encode}/{@link #decode} can render a chunk in pieces. */

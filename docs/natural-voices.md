@@ -333,7 +333,10 @@ deleted to free space.
 - **Customization.** `piper_style` (Steady/Natural/Lively) multiplies the
   voice's own `noise_scale`/`noise_w` (0.5/0.5, 1/1, 1.3/1.25; measured on
   a Pixel 8 with Priyamvada: mean utterance length 112.6k/117.3k/120.6k
-  bytes). Per voice, under Downloaded voices: `piper_speed_<key>` overrides
+  bytes). tiny-voca (2026-12-28, after what its other apps offer) moves its `pitch_range` to 0.6 or 1.4
+  instead: the melody's spread goes from 4.1 to 2.5 or 5.9 semitones (Assistant M), likewise in every
+  hosted model, with the same pitch, length and reading errors (en, es, ru at 0.5-1.5). Tone languages
+  keep 1, and pocket-voices' Korean and Chinese graphs do not read the input. Its `pitch_shift` read no better than libsonic at 0.8, 1.25 and 1.41, so pitch stays libsonic's. Per voice, under Downloaded voices: `piper_speed_<key>` overrides
   `piper_speed`, and `piper_speaker_<key>` picks the speaker of multi-speaker
   voices (names from `speaker_id_map`; the pref was read but had no UI
   before). Test voice uses all of these.

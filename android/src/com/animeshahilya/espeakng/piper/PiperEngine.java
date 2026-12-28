@@ -1331,8 +1331,8 @@ public final class PiperEngine {
             final int words = job.words.length / 2;
             // A chunk said before with these settings: its model run, re-processed.
             final PiperPhraseCache.Key cacheKey = new PiperPhraseCache.Key(voiceStamp(model), job.ids,
-                    how.speaker(), how.lengthScale(), model.usesNoise() ? how.noise() : 1f,
-                    model.usesNoise() ? how.noiseW() : 1f);
+                    how.speaker(), how.lengthScale(), model.usesStyle() ? how.noise() : 1f,
+                    model.usesStyle() ? how.noiseW() : 1f);
             final PiperPhraseCache.Entry cached = mCache.get(cacheKey);
             if (cached != null) {
                 noteLevel(model, cached.audio);

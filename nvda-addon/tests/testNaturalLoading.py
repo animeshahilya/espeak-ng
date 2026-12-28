@@ -29,7 +29,7 @@ AMY, HFC = "en_US-amy-medium", "en_US-hfc_female-medium"
 
 
 class FakeVoice:
-	uses_noise = False
+	uses_noise = uses_style = False
 
 	def __init__(self, key):
 		self.config = types.SimpleNamespace(key=key, num_speakers=1, default_speaker=0, speaker=0)

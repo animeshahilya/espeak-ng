@@ -2,6 +2,7 @@ package com.animeshahilya.espeakng.piper;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -308,6 +309,16 @@ public class TinyVocaTest {
             assertTrue("faster asked must stay faster at " + s, p > last);
             last = p;
         }
+    }
+
+    /** Steady and Lively move the pitch less and more; Natural leaves the voice as it was made. */
+    @Test
+    public void speakingStyleMovesThePitch() {
+        assertEquals(0.6f, new PiperModel.Manner(1f, 0, 0.5f, 0.5f).pitchRange(), 0f);
+        assertEquals(1f, new PiperModel.Manner(1f, 0, 1f, 1f).pitchRange(), 0f);
+        assertEquals(1.4f, new PiperModel.Manner(1f, 0, 1.3f, 1.25f).pitchRange(), 0f);
+        assertTrue(ModelInputs.TINY_VOCA.usesStyle());
+        assertFalse(ModelInputs.KITTEN.usesStyle());
     }
 
     @Test

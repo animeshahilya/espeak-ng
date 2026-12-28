@@ -843,10 +843,11 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 
 		tv = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
 		tv.config, tv.session, tv.nv = tv_cfg, FakeSession(), None
+		tv.noise = (1.0, 1.0)
 		tv.keys = sorted((k for k in tv_cfg.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
 
 		tv_in = natural.TinyVocaVoice.__new__(natural.TinyVocaVoice)
-		tv_in.config, tv_in.session, tv_in.nv = indic_cfg, FakeSession(), None
+		tv_in.config, tv_in.session, tv_in.nv, tv_in.noise = indic_cfg, FakeSession(), None, (1.0, 1.0)
 
 		kv = natural.KittenVoice.__new__(natural.KittenVoice)
 		kv.config, kv.session, kv.nv, kv.styles = k_cfg, FakeSession(), None, b"\x00" * (256 * 4 * 4)
@@ -868,7 +869,17 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			self.assertEqual("ok", pv.render("a", 1.0))
 			self.assertEqual("ok", tv.render(first_phone_key, 1.0))
 			self.assertEqual("ok", tv_in.render("kə", 1.0))
-			self.assertEqual(4, len(run_calls))
+		spoken = len(run_calls)
+		# The speaking style moves a tiny-voca voice's pitch less or more, never a tone language's
+		with mock.patch.object(natural.Tensor, "make", staticmethod(lambda nv, kind, data, shape: data)):
+			for noise, tones, want in ((0.5, None, 0.6), (1.0, None, 1.0), (1.3, None, 1.4), (1.3, {"1": 1}, 1.0)):
+				tv.noise, tv_cfg.tones = (noise, 1.0), tones
+				self.assertEqual([want], [tv.pitch_range()])
+				if not tones:
+					tv.render(first_phone_key, 1.0)
+					self.assertEqual([want], run_calls[-1]["pitch_range"])
+			tv_cfg.tones = None
+			self.assertEqual(4, spoken)
 
 		# A letter voice: punctuation alone (a danda, quotes) is never a model run.
 		lv = natural.PiperVoice.__new__(natural.PiperVoice)

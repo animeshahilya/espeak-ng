@@ -497,6 +497,7 @@ public final class PiperVoiceStore {
      * Speaking style: {noise_scale, noise_w} multipliers of the voice's own
      * values. Lower noise_scale gives flatter, steadier audio with fewer
      * glitches; lower noise_w gives more even phoneme lengths (rhythm).
+     * tiny-voca voices have no noise and move their pitch less or more instead ({@link PiperModel.Manner#pitchRange}).
      */
     public static float[] styleScales(SharedPreferences prefs) {
         final String style = prefs.getString(PREF_STYLE, STYLE_NATURAL);
