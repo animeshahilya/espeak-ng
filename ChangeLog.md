@@ -18,6 +18,7 @@ The espeak-ng project is a fork of the espeak project.
    *  Two small, quick voices for German, a woman and a man.
    *  The English voices Tiny Voca F2 and M2 are a third of their size: 6 MB in place of 20. They sound the same.
    *  In the NVDA add-on most Tiny Voca voices start up to a fifth sooner.
+   *  Languages with many voices, such as English, show their five best voices first. A button shows the rest. "Short voice lists" turns this off.
    *  "Speaking style" now works for Tiny Voca voices too. Steady makes their melody calmer and Lively makes it livelier. Chinese, Korean and Vietnamese voices stay as they are.
    *  Your present voice stays. The new ones are in the list of natural voices.
    *  With the new Korean and Chinese voices, numbers, dates and times are read the way people say them.

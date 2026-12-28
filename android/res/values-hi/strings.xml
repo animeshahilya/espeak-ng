@@ -451,6 +451,8 @@
   <string name="piper_speed_150">eSpeak से बहुत तेज़</string>
   <string name="setting_piper_engines">आवाज़ के इंजन</string>
   <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। tiny-voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। Kale में स्टूडियो जैसी ख़ास अंदाज़ वाली आवाज़ें हैं, जैसे समाचार वाचक और फ़िल्म ट्रेलर का वाचक। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
+  <string name="setting_piper_short_lists">आवाज़ों की छोटी सूची</string>
+  <string name="setting_piper_short_lists_summary">पहले किसी भाषा की पाँच सबसे अच्छी आवाज़ें दिखती हैं। बाकी एक बटन के नीचे रहती हैं।</string>
   <string name="piper_engine_all_off">इसकी सभी आवाज़ें आपके बंद किए इंजनों की हैं</string>
   <string name="piper_engine_hidden_summary">आपके बंद किए इंजनों से</string>
   <plurals name="piper_engine_hidden">

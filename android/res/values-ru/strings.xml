@@ -476,6 +476,8 @@
   <string name="piper_speed_150">Намного быстрее eSpeak</string>
   <string name="setting_piper_engines">Голосовые движки</string>
   <string name="setting_piper_engines_message">Голоса выключенного движка исчезают из списка загрузки. Уже загруженные голоса продолжают говорить.\n\nУ Piper больше всего языков. tiny-voca и Paradee быстрые и чёткие. Kitten и Pocket звучат выразительнее, но начинают медленнее. Kokoro подходит для долгого чтения, например книг: звучит естественно, но загрузка большая и начинает медленнее. У Kale студийные голоса с характером, например ведущие новостей и диктор кинотрейлеров. SYSPIN и Rasa предназначены для индийских языков, им нужен быстрый телефон.</string>
+  <string name="setting_piper_short_lists">Короткие списки голосов</string>
+  <string name="setting_piper_short_lists_summary">Сначала показывает пять лучших голосов языка. Остальные открываются кнопкой.</string>
   <string name="piper_engine_all_off">Все голоса этого языка относятся к выключенным вами движкам</string>
   <string name="piper_engine_hidden_summary">Из выключенных вами движков</string>
   <plurals name="piper_engine_hidden">

@@ -615,6 +615,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._updateVoices = data.get("updateVoices") is not False
 		hidden = data.get("hiddenEngines")
 		self._hiddenEngines = [e for e in hidden if isinstance(e, str)] if isinstance(hidden, list) else []
+		self._shortLists = data.get("shortLists") is not False
 		self._applyScriptLanguages()
 		self.preload()
 
@@ -657,6 +658,7 @@ class SynthDriver(_driver.SynthDriver):
 					"voiceSpeed": self._voiceSpeed,
 					"speaker": self._speaker,
 					"hiddenEngines": self._hiddenEngines,
+					"shortLists": self._shortLists,
 					"naturalOnly": self._naturalOnly,
 					"updateVoices": self._updateVoices,
 				}, f, indent="\t")

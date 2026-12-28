@@ -393,6 +393,36 @@ public final class PiperCatalog {
         return null;
     }
 
+    /** Whether a language's page opens with its {@link #shortList} (default on). */
+    static final String PREF_SHORT_LISTS = "piper_short_lists";
+    private static final int SHORT_LIST = 5;
+
+    /**
+     * What a language's page shows first: its five best graded voices that keep up on this
+     * phone, one of them from the phone's own country where there is one, and the ones
+     * downloading ({@code always}). All of {@code ranked} (best first) when that would hide only one or two.
+     */
+    static List<CatalogVoice> shortList(List<CatalogVoice> ranked, String home,
+                                        java.util.function.Predicate<CatalogVoice> slowHere,
+                                        java.util.function.Predicate<CatalogVoice> always) {
+        final List<CatalogVoice> best = new ArrayList<>(ranked);
+        best.removeIf(slowHere);
+        final CatalogVoice own = best.stream().filter(v -> home.equals(v.region)).findFirst().orElse(null);
+        for (CatalogVoice v : ranked) {
+            if (!best.contains(v)) {
+                best.add(v); // the slow ones last
+            }
+        }
+        if (own != null && best.indexOf(own) >= SHORT_LIST) {
+            best.remove(own);
+            best.add(SHORT_LIST - 1, own);
+        }
+        final List<CatalogVoice> top = best.subList(0, Math.min(SHORT_LIST, best.size()));
+        final List<CatalogVoice> out = new ArrayList<>(ranked);
+        out.removeIf(v -> !top.contains(v) && !always.test(v));
+        return ranked.size() - out.size() < 3 ? new ArrayList<>(ranked) : out;
+    }
+
     private static boolean isKept(CatalogVoice v, Map<String, java.util.Set<String>> kept) {
         final java.util.Set<String> keys = kept.get(v.family);
         return keys != null && keys.contains(v.key);

@@ -210,6 +210,19 @@ def checkPage(driver, panel, panelModule):
 	letters += ["c", "a"]  # NVDA's own on this window: Categories, Apply
 	check("shortcut letters", len(letters) == len(set(letters)), sorted(letters))
 
+	def more():
+		full, short = driver._store.offered("en", driver.naturalOption("hiddenEngines")), list(panel.keys)
+		panel._onMore(None)
+		longer, first, label = list(panel.keys), panel._key(), panel.more.GetLabel()
+		panel._onMore(None)
+		panel.voices.SetSelection(panel.keys.index(AMY))
+		panel._update()
+		here = [k for k in full if driver._store.is_installed(k)]
+		return AMY in short and len(short) <= 5 + len(here), sorted(longer) == sorted(full), first == longer[len(short)], panel.keys == short, label, len(short), len(full), here
+
+	now = onMain(more)
+	check("a short list with a button for the rest", all(now[:4]), now)
+
 	def readWithEspeak():
 		moved = []
 		panel.FindFocus, panel.voices.SetFocus = lambda: panel.espeak, lambda: moved.append(True)

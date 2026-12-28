@@ -630,3 +630,24 @@ msgstr "डाउनलोड की गई आवाज़ें अपने �
 #, python-brace-format
 msgid "Delete {voice}?"
 msgstr "{voice} को मिटाएँ?"
+
+#. Translators: a checkbox in the voice engines dialog.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "&Short voice list: the five best voices and the ones you have, the rest under a button"
+msgstr "आवाज़ों की छोटी सूची: पाँच सबसे अच्छी आवाज़ें और आपकी डाउनलोड की गई आवाज़ें, बाकी एक बटन के नीचे (&S)"
+
+#. Translators: a button in the natural voices panel, after the list was made longer.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "S&how fewer voices"
+msgstr "कम आवाज़ें दिखाएँ (&H)"
+
+#. Translators: a button in the natural voices panel: the list shows only the best voices.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+#, python-brace-format
+msgid "S&how {count} more voices"
+msgstr "{count} और आवाज़ें दिखाएँ (&H)"
+
+#. Translators: a button in the natural voices panel, off while every voice is listed.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "S&how more voices"
+msgstr "और आवाज़ें दिखाएँ (&H)"

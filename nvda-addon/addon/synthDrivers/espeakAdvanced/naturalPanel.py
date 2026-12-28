@@ -377,6 +377,11 @@ class _EnginesDialog(wx.Dialog):
 		hidden = _driver.naturalOption("hiddenEngines")
 		self.engines.CheckedItems = [i for i, e in enumerate(ENGINES) if e not in hidden]
 		self.engines.SetSelection(0)
+		self.short = helper.addItem(wx.CheckBox(self, label=_(
+			# Translators: a checkbox in the voice engines dialog.
+			"&Short voice list: the five best voices and the ones you have, the rest under a button",
+		)))
+		self.short.SetValue(_driver.naturalOption("shortLists"))
 		helper.addDialogDismissButtons(self.CreateButtonSizer(wx.OK | wx.CANCEL))
 		self.SetSizerAndFit(helper.sizer)
 		self.CenterOnParent()
@@ -385,6 +390,7 @@ class _EnginesDialog(wx.Dialog):
 	def apply(self):
 		checked = self.engines.CheckedItems
 		_driver.setNaturalOption("hiddenEngines", [e for i, e in enumerate(ENGINES) if i not in checked])
+		_driver.setNaturalOption("shortLists", self.short.GetValue())
 
 
 def _setItems(control, labels):
@@ -440,6 +446,7 @@ class NaturalVoicesPanel(SettingsPanel):
 		self.deleteAll.Bind(wx.EVT_BUTTON, self._onDeleteAll)
 		self.keys = []
 		self._lastCode = None
+		self._showMore = False
 		self._listenGen = 0
 		self._importing = False
 		self.Bind(wx.EVT_WINDOW_DESTROY, self._onDestroy)
@@ -467,6 +474,8 @@ class NaturalVoicesPanel(SettingsPanel):
 		# Translators: label of the voice list in the natural voices panel.
 		self.voices = group.addLabeledControl(_("&Voices:"), wx.ListBox, choices=[])
 		self.voices.Bind(wx.EVT_LISTBOX, lambda e: self._update())
+		self.more = group.addItem(wx.Button(box))
+		self.more.Bind(wx.EVT_BUTTON, self._onMore)
 		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		# Translators: a button in the natural voices panel: hear the selected voice.
 		self.listen = buttons.addButton(box, label=_("Lis&ten"))
@@ -587,7 +596,24 @@ class NaturalVoicesPanel(SettingsPanel):
 		hidden = _driver.naturalOption("hiddenEngines")
 		rec = store.recommended(code, hidden)
 		self.outdated = store.outdated()
-		self.keys = store.offered(code, hidden)
+		selected = self._key()
+		if code != self._lastCode:
+			self._showMore = False
+		offered = store.offered(code, hidden)
+		short = offered
+		if _driver.naturalOption("shortLists"):
+			short = store.short_list(offered, (languageHandler.getLanguage().split("_") + [None])[1])
+		self._shortCount = len(short)
+		rest = [k for k in offered if k not in short]
+		self.keys = short + rest if self._showMore else short
+		self.more.Enable(bool(rest))
+		self.more.SetLabel(
+			# Translators: a button in the natural voices panel, after the list was made longer.
+			_("S&how fewer voices") if self._showMore and rest
+			# Translators: a button in the natural voices panel: the list shows only the best voices.
+			else _("S&how {count} more voices").format(count=len(rest)) if rest
+			# Translators: a button in the natural voices panel, off while every voice is listed.
+			else _("S&how more voices"))
 		labels = []
 		for key in self.keys:
 			notes = []
@@ -613,19 +639,18 @@ class NaturalVoicesPanel(SettingsPanel):
 				# Translators: how much a voice download is, in the natural voices panel.
 				notes.append(_("{size} MB").format(size=max(1, round(store.download_bytes(key) / 1e6))))
 			labels.append(f"{_voiceName(key)} ({', '.join(notes)})")
-		missing = len(store.voice_keys(code)) - len(self.keys)
-		if missing:
+		missing = len(store.voice_keys(code)) - len(offered)
+		if missing and (self._showMore or not rest):
 			self.keys.append(None)  # a line of text, no voice: every button is off on it
 			# Translators: last line of the voice list. {count}: how many voices are not listed.
 			labels.append(_("Not listed, from voice engines you turned off: {count}").format(count=missing))
-		selected = self.voices.GetSelection()
 		_setItems(self.voices, labels)
 		if self.keys:
-			if code != getattr(self, "_lastCode", None):
+			if code != self._lastCode:
 				target = self.keys.index(chosen) if chosen in self.keys else 0
 				self._lastCode = code
 			else:
-				target = selected if 0 <= selected < len(self.keys) else 0
+				target = self.keys.index(selected) if selected in self.keys else 0
 			self.voices.SetSelection(target)
 		if self.languages:
 			_setItems(self.language, [self._languageLabel(c) for c in self.languages])
@@ -857,6 +882,15 @@ class NaturalVoicesPanel(SettingsPanel):
 				self._refresh()
 		finally:
 			dlg.Destroy()
+
+	@_needsDriver
+	def _onMore(self, event):
+		self._showMore = not self._showMore
+		self._refresh()
+		if self._showMore:
+			self.voices.SetSelection(self._shortCount)  # the first voice that was not listed
+			self._update()
+		self.voices.SetFocus()
 
 	@_needsDriver
 	def _onEngines(self, event):

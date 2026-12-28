@@ -115,6 +115,7 @@ public final class PiperSettings {
     /** Shows or hides everything that only matters while natural voices are on. */
     private static void applyNaturalVisibility(PreferenceScreen screen, boolean on) {
         for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT, KEY_ENGINES,
+                PiperCatalog.PREF_SHORT_LISTS,
                 KEY_SCREEN_READER_CATEGORY}) {
             final Preference p = screen.findPreference(key);
             if (p != null) {
@@ -547,9 +548,16 @@ public final class PiperSettings {
     }
 
     private static boolean isEngineOn(PiperCatalog.CatalogVoice v) {
+        return isOn(PiperCatalog.PREF_ENGINE + PiperCatalog.engine(v));
+    }
+
+    private static boolean isOn(String key) {
         return com.animeshahilya.espeakng.util.TolerantPreferences.of(
-                com.animeshahilya.espeakng.TtsSettingsActivity.getPrefs())
-                .getBoolean(PiperCatalog.PREF_ENGINE + PiperCatalog.engine(v), true);
+                com.animeshahilya.espeakng.TtsSettingsActivity.getPrefs()).getBoolean(key, true);
+    }
+
+    private static boolean slowHere(Context context, PiperCatalog.CatalogVoice v) {
+        return (PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v);
     }
 
     /**
@@ -569,8 +577,7 @@ public final class PiperSettings {
                 voices.add(v);
             }
         }
-        return PiperCatalog.recommended(voices, sKept.get(family),
-                v -> (PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v));
+        return PiperCatalog.recommended(voices, sKept.get(family), v -> slowHere(context, v));
     }
 
     /** "Priyamvada", "Zürich, Switzerland" or "Amy, Enhanced" for an installed voice. */
@@ -596,6 +603,7 @@ public final class PiperSettings {
     // user several levels up). Dialogs remain only to confirm or pick a value.
 
     private static final String KEY_HIDDEN_VOICES = "piper_row_hidden_voices";
+    private static final String KEY_MORE_VOICES = "piper_row_more_voices";
     private static final String KEY_PROGRESS = "piper_page_progress";
     private static final String KEY_DOWNLOAD_ROW = "piper_row_download";
 
@@ -809,6 +817,8 @@ public final class PiperSettings {
                                      final String openerKey) {
         final Context context = f.requireContext();
         final boolean[] showAll = {false};
+        final boolean[] showMore = {false};
+        final String home = Locale.getDefault().getCountry();
         open(f, newPage(f, context.getString(R.string.piper_choose_voice, languageName(voices.get(0).family)),
                 s -> {
                     s.removeAll();
@@ -816,12 +826,35 @@ public final class PiperSettings {
                     if (!showAll[0]) {
                         shown.removeIf(v -> !isOffered(context, v));
                     }
+                    final List<String> downloading = PiperDownloads.pendingKeys(storage(context));
+                    final List<PiperCatalog.CatalogVoice> best = !isOn(PiperCatalog.PREF_SHORT_LISTS) ? shown
+                            : PiperCatalog.shortList(shown, home, v -> slowHere(context, v), v -> downloading.contains(v.key));
+                    final List<PiperCatalog.CatalogVoice> rest = new ArrayList<>(shown);
+                    if (best.size() < shown.size()) {
+                        // The best few stay on top, as they were before "Show more".
+                        for (PiperCatalog.CatalogVoice v : best) {
+                            s.addPreference(row(context, v.key, v.displayName(),
+                                    voiceSummary(context, v, true), () -> openVoice(f, prefs, v)));
+                        }
+                        rest.removeAll(best);
+                        if (!showMore[0]) {
+                            s.addPreference(row(context, KEY_MORE_VOICES, context.getResources().getQuantityString(
+                                    R.plurals.piper_engine_hidden, rest.size(), rest.size()), null, () -> {
+                                showMore[0] = true;
+                                onShown(s);
+                                // The first voice that was not there before: the row after the best few.
+                                final Preference next = s.getPreference(best.size());
+                                refocusIfShown(f, s, next instanceof PreferenceCategory
+                                        ? ((PreferenceCategory) next).getPreference(0).getKey() : next.getKey());
+                            }));
+                            return;
+                        }
+                    }
                     // Grouped by country under headings, the phone's country
-                    // first: English alone has 40 voices.
+                    // first: English alone has over 80 voices.
                     final Map<String, List<PiperCatalog.CatalogVoice>> byRegion =
-                            groupBy(shown, v -> v.region != null ? v.region : "");
+                            groupBy(rest, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
-                    final String home = Locale.getDefault().getCountry();
                     Collections.sort(regions, (a, b) -> a.equals(home) != b.equals(home)
                             ? (a.equals(home) ? -1 : 1)
                             : regionName(byRegion.get(a).get(0)).compareToIgnoreCase(regionName(byRegion.get(b).get(0))));

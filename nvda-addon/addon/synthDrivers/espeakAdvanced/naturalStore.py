@@ -493,6 +493,17 @@ class Store:
 			if engine(key, self.voices.get(key, {})) not in hidden or self.is_installed(key)
 		]
 
+	def short_list(self, keys, home=None):
+		"""What the voice list opens with, as on Android: the five best graded, one of them from the
+		home country where there is one, and every voice on this computer. All of keys (best first)
+		when that would hide only one or two."""
+		best = list(keys[:5])
+		own = next((k for k in keys if home and k.split("-")[0].endswith("_" + home)), None)
+		if own and own not in best:
+			best[-1] = own
+		short = [k for k in keys if k in best or self.is_installed(k)]
+		return short if len(keys) - len(short) > 2 else list(keys)
+
 	def language_name(self, code):
 		"""English name of a catalog language from its bundled entries, or code."""
 		keys = self.languages.get(code) or ()

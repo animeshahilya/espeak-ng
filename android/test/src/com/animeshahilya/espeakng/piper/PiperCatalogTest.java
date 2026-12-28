@@ -235,6 +235,33 @@ public class PiperCatalogTest {
         assertFalse(PiperCatalog.isOffered("unknown"));
     }
 
+    private static String shortKeys(int count, String home, String slow, String always) {
+        final List<PiperCatalog.CatalogVoice> ranked = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            final PiperCatalog.CatalogVoice v = new PiperCatalog.CatalogVoice();
+            v.key = String.valueOf((char) ('a' + i));
+            v.region = i < 7 ? "US" : "GB";
+            ranked.add(v);
+        }
+        final StringBuilder out = new StringBuilder();
+        for (PiperCatalog.CatalogVoice v : PiperCatalog.shortList(ranked, home,
+                v -> slow.contains(v.key), v -> always.contains(v.key))) {
+            out.append(v.key);
+        }
+        return out.toString();
+    }
+
+    @Test
+    public void aLongLanguageOpensWithItsBestFewVoices() {
+        assertEquals("abcde", shortKeys(10, "US", "", ""));
+        assertEquals("the ones downloading are always listed", "abcdefj", shortKeys(10, "US", "", "fj"));
+        assertEquals("one from the phone's country", "abcdh", shortKeys(10, "GB", "", ""));
+        assertEquals("slow ones only when nothing else is left", "bdefg", shortKeys(10, "US", "ac", ""));
+        assertEquals("abcde", shortKeys(10, "US", "abcdefghij", ""));
+        assertEquals("abcdefg", shortKeys(7, "US", "", ""));
+        assertEquals("", shortKeys(0, "US", "", ""));
+    }
+
     @Test
     public void recommendedIsTheBestGradedVoiceThatKeepsUpHere() throws Exception {
         final java.util.Map<String, java.util.Set<String>> kept = PiperCatalog.parseKept(

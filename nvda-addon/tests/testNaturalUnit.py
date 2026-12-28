@@ -278,6 +278,14 @@ class ConfigAndStoreTests(unittest.TestCase):
 			with mock.patch.object(store, "is_installed", lambda key: key == "en_US-kitten_max-medium"):
 				listed = store.offered("en", ["kitten", "pocket"])
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
+			english = store.voice_keys("en")
+			with mock.patch.object(store, "is_installed", lambda key: key == english[-1]):
+				self.assertEqual(english[:5] + english[-1:], store.short_list(english))
+				british = next(k for k in english if k.startswith("en_GB"))
+				self.assertEqual({british, *english[:4], english[-1]}, set(store.short_list(english, "GB")))
+				self.assertEqual(english[:7], store.short_list(english[:7]))  # two more are not worth a button
+				self.assertEqual(english[:5], store.short_list(english[:8]))
+				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
 				{"letters": 30, "tiny_voca": 70, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},

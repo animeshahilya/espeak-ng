@@ -450,6 +450,8 @@
   <string name="piper_speed_150">eSpeak\'ten çok daha hızlı</string>
   <string name="setting_piper_engines">Ses motorları</string>
   <string name="setting_piper_engines_message">Kapattığınız motorun sesleri indirme listesinden kalkar. Elinizdeki sesler konuşmaya devam eder.\n\nEn çok dil Piper\'dadır. tiny-voca ve Paradee hızlı ve nettir. Kitten ve Pocket daha canlı duyulur ama daha geç başlar. Kokoro kitap gibi uzun okumalar içindir: doğal duyulur ama indirmesi büyüktür ve daha geç başlar. Kale\'de haber spikerleri ve film fragmanı anlatıcısı gibi karakterli stüdyo sesleri vardır. SYSPIN ve Rasa Hint dilleri içindir ve hızlı bir telefon ister.</string>
+  <string name="setting_piper_short_lists">Kısa ses listeleri</string>
+  <string name="setting_piper_short_lists_summary">Önce bir dilin en iyi beş sesini gösterir. Diğerleri bir düğmenin altındadır.</string>
   <string name="piper_engine_all_off">Tüm sesleri kapattığınız motorlara ait</string>
   <string name="piper_engine_hidden_summary">Kapattığınız motorlardan</string>
   <plurals name="piper_engine_hidden">

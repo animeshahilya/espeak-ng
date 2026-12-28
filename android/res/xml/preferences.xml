@@ -96,6 +96,12 @@
             android:entries="@array/piper_engine_entries"
             android:entryValues="@array/piper_engine_values"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="piper_short_lists"
+            android:title="@string/setting_piper_short_lists"
+            android:summary="@string/setting_piper_short_lists_summary"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="action_piper_import"
             android:title="@string/setting_piper_import"

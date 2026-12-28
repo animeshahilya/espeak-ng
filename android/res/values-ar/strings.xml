@@ -502,6 +502,8 @@
   <string name="piper_speed_150">أسرع بكثير من eSpeak</string>
   <string name="setting_piper_engines">محركات الأصوات</string>
   <string name="setting_piper_engines_message">تختفي أصوات المحرك الذي توقفه من قائمة التنزيل. وتستمر الأصوات الموجودة لديك في الكلام.\n\nيضم Piper أكبر عدد من اللغات. tiny-voca وParadee سريعان وواضحان. Kitten وPocket أكثر تعبيرًا لكنهما أبطأ في البدء. Kokoro للقراءة الطويلة كالكتب: صوته طبيعي، لكن تنزيله كبير وبدؤه أبطأ. Kale أصوات استوديو لها شخصية، مثل مذيعي الأخبار وراوي إعلانات الأفلام. SYSPIN وRasa للغات الهندية ويحتاجان إلى هاتف سريع.</string>
+  <string name="setting_piper_short_lists">قوائم أصوات قصيرة</string>
+  <string name="setting_piper_short_lists_summary">تعرض أولًا أفضل خمسة أصوات للغة. والباقي خلف زر.</string>
   <string name="piper_engine_all_off">كل أصواتها من محركات أوقفتها</string>
   <string name="piper_engine_hidden_summary">من محركات أوقفتها</string>
   <plurals name="piper_engine_hidden">

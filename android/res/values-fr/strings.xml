@@ -463,6 +463,8 @@
   <string name="piper_speed_150">Beaucoup plus rapide qu\'eSpeak</string>
   <string name="setting_piper_engines">Moteurs de voix</string>
   <string name="setting_piper_engines_message">Les voix d\'un moteur désactivé quittent la liste de téléchargement. Celles que vous avez déjà continuent de parler.\n\nPiper propose le plus de langues. tiny-voca et Paradee sont rapides et clairs. Kitten et Pocket sont plus expressifs mais démarrent plus lentement. Kokoro est fait pour les longues lectures, comme les livres : naturel, mais lourd à télécharger et plus lent à démarrer. Kale propose des voix de studio qui ont du caractère, comme des présentateurs de journal et un narrateur de bande-annonce. SYSPIN et Rasa sont pour les langues indiennes et demandent un téléphone rapide.</string>
+  <string name="setting_piper_short_lists">Listes de voix courtes</string>
+  <string name="setting_piper_short_lists_summary">Affiche d’abord les cinq meilleures voix d’une langue. Les autres sont derrière un bouton.</string>
   <string name="piper_engine_all_off">Toutes ses voix viennent de moteurs que vous avez désactivés</string>
   <string name="piper_engine_hidden_summary">De moteurs que vous avez désactivés</string>
   <plurals name="piper_engine_hidden">

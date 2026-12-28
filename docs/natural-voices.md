@@ -324,6 +324,12 @@ deleted to free space.
   Tamil (Rasa male 1.9% vs female 4.5%) and Kannada (Chetan 1.9 vs Spoorthi
   2.4) were reordered by that day's IndicConformer grading
   (scratch/voice-eval refresh/ninada.json).
+  **Short voice lists** (2026-12-28, user: "show top 5 and put the rest in show more"): a language's page opens with
+  `PiperCatalog.shortList` - the five best graded voices that keep up here, one of them from the phone's country, plus
+  any that is downloading; the others the user has are on the Downloaded voices page - and a "Show N more voices" row; the rest then follow under their country headings and
+  focus lands on the first new one. Not when it would hide only one or two. `piper_short_lists`, on by default. The
+  add-on: a button after the list (`naturalStore.short_list`), its switch in the Voice engines dialog. The add-on
+  also keeps every downloaded voice in the short list, as that list is its only place to choose one, and knows no slow voices.
 - **No NNAPI** (removed 2026-10-08 with its opt-in switch, user's call):
   on a Pixel 8 it took ~10 of ~2700 VITS nodes, ran them on Android's
   reference CPU driver (15% slower) and failed the run for the unoptimized

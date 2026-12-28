@@ -450,6 +450,8 @@
   <string name="piper_speed_150">Viel schneller als eSpeak</string>
   <string name="setting_piper_engines">Stimmsysteme</string>
   <string name="setting_piper_engines_message">Stimmen eines ausgeschalteten Systems verschwinden aus der Download-Liste. Vorhandene Stimmen sprechen weiter.\n\nPiper hat die meisten Sprachen. tiny-voca und Paradee sind schnell und klar. Kitten und Pocket klingen ausdrucksvoller, starten aber langsamer. Kokoro ist für langes Lesen, etwa Bücher: natürlich, aber ein großer Download und langsamer beim Start. Kale hat Studiostimmen mit Charakter, etwa Nachrichtensprecher und einen Filmtrailer-Erzähler. SYSPIN und Rasa sind für indische Sprachen und brauchen ein schnelles Telefon.</string>
+  <string name="setting_piper_short_lists">Kurze Stimmenlisten</string>
+  <string name="setting_piper_short_lists_summary">Zeigt zuerst die fünf besten Stimmen einer Sprache. Die übrigen stehen hinter einer Schaltfläche.</string>
   <string name="piper_engine_all_off">Alle Stimmen gehören zu Systemen, die du ausgeschaltet hast</string>
   <string name="piper_engine_hidden_summary">Aus Systemen, die du ausgeschaltet hast</string>
   <plurals name="piper_engine_hidden">
