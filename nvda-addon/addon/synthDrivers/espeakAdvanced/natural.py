@@ -688,6 +688,7 @@ class Voice:
 	split = False  # its model is in two halves, so a long chunk can be decoded in pieces
 	takes_end_mark = False  # render() adds the mark a chunk's reading closes with
 	session = None
+	unpacks_below = 0  # bytes: smaller models get their INT8 weights unpacked once, not on every run
 	_opener = Session
 	_stamp = None
 	_NON_SPEECH_KEYS = ("^", "$", "<sp>", "_", " ", ",", ".", "?", "!", ";", ":", "—", "…", '"', "“", "”", "(", ")",
@@ -736,8 +737,15 @@ class Voice:
 		"""Open the voice's models and whatever else its render() needs."""
 		self.session = self.open(self.files("model.onnx"), threads)
 
-	def open(self, path, threads, fold=False):
-		return self._opener(self.nv, path, threads, optimized_copy(path), fold)
+	def open(self, path, threads):
+		if not self.unpacks_below or os.path.getsize(path) >= self.unpacks_below:
+			return self._opener(self.nv, path, threads, optimized_copy(path), False)
+		# Straight from the model, with no saved copy: ONNX Runtime folds weights only in a
+		# model of its original format, and a folded copy took 67 MB of disk to save 0.1 s.
+		for old in glob.glob(glob.escape(path) + ".*.ort"):
+			with contextlib.suppress(OSError):
+				os.remove(old)
+		return self._opener(self.nv, path, threads, None, True)
 
 	def _warmup_token(self):
 		ids = self.config.ids
@@ -1156,16 +1164,9 @@ class KittenVoice(Voice):
 	"""Kitten, and Kokoro and Kale exported to the same inputs."""
 
 	max_model_speed = 1.25
+	unpacks_below = float("inf")
 	DIM = 256
 	styles = None
-
-	def open(self, path, threads, fold=False):
-		# Straight from the model, with no saved copy: ONNX Runtime folds weights only in a
-		# model of its original format, and a folded copy took 67 MB of disk to save 0.1 s.
-		for old in glob.glob(glob.escape(path) + ".*.ort"):
-			with contextlib.suppress(OSError):
-				os.remove(old)
-		return self._opener(self.nv, path, threads, None, True)
 
 	def target_speed(self, speed):
 		return slow_above_normal(speed)
@@ -1220,8 +1221,7 @@ class KittenVoice(Voice):
 
 
 class ParadeeVoice(KittenVoice):
-	def open(self, path, threads, fold=False):
-		return Voice.open(self, path, threads, fold)
+	unpacks_below = 0
 
 	def chunks(self, text):
 		if self.config.tones:
@@ -1427,6 +1427,8 @@ def read_ids(sounds, c, end_mark="."):
 
 
 class TinyVocaVoice(Voice):
+	# A sentence 62 -> 48 ms for 15 MB of memory; not Indic and Vanya, which would take 80-120 MB
+	unpacks_below = 12_000_000
 	uses_style = True
 	max_model_speed = 1.25
 	takes_end_mark = True

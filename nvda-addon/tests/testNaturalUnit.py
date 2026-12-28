@@ -1937,9 +1937,24 @@ class AuditFixTests(unittest.TestCase):
 
 		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "voice_reader": None, "espeak_voice": "en-us"})()
 		session = type("S", (), {"close": lambda self: None})
-		# As Engine.voice builds every voice: opener by name.
-		V(None, config, lambda name: name, 1, opener=lambda *a: session())
-		self.assertEqual([["ab", "a"]], rendered)
+		opened = []
+
+		def opener(nv, path, threads, optimized, fold):
+			opened.append((optimized is None, fold))
+			return session()
+
+		with tempfile.TemporaryDirectory() as td:
+			path = os.path.join(td, "model.onnx")
+			for size in (10, V.unpacks_below):
+				with open(path, "wb") as f:
+					f.truncate(size)
+				open(path + ".1.32.0.ort", "w").close()
+				# As Engine.voice builds every voice: opener by name.
+				V(None, config, lambda name: os.path.join(td, name), 1, opener=opener)
+				self.assertEqual(size > 10, os.path.exists(path + ".1.32.0.ort"))
+		self.assertEqual([["ab", "a"]] * 2, rendered)
+		# A small model is unpacked once and needs no saved copy; a big one runs packed from its copy
+		self.assertEqual([(True, True), (False, False)], opened)
 
 	def test_remove_all_drops_imported_registrations(self):
 		with tempfile.TemporaryDirectory() as td:

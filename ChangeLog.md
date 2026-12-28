@@ -16,6 +16,8 @@ The espeak-ng project is a fork of the espeak project.
    *  Five more small English voices: Ada, Assistant F, Promo M, and a woman and a man for News. Assistant F is one of the clearest voices we have tested.
    *  Two new voices for Kazakh, a woman and a man. They are clearer than the one before, start much sooner and are a small download.
    *  Two small, quick voices for German, a woman and a man.
+   *  The English voices Tiny Voca F2 and M2 are a third of their size: 6 MB in place of 20. They sound the same.
+   *  In the NVDA add-on most Tiny Voca voices start up to a fifth sooner.
    *  "Speaking style" now works for Tiny Voca voices too. Steady makes their melody calmer and Lively makes it livelier. Chinese, Korean and Vietnamese voices stay as they are.
    *  Your present voice stays. The new ones are in the list of natural voices.
    *  With the new Korean and Chinese voices, numbers, dates and times are read the way people say them.

@@ -3202,9 +3202,9 @@
     "source": "n4ze3m/tiny-voca (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "fast-v1/tiny-voca.onnx": {
-        "size_bytes": 19747398,
-        "md5_digest": "58a1ba0fd8e6f92b9a674e6cab9531bb"
+      "community-v2/tiny-voca-f2-m2.onnx": {
+        "size_bytes": 6352609,
+        "md5_digest": "44a6f0fd1e7c35f3aadb550689e468cc"
       },
       "tinyvoca-v1/en_US-tiny_voca_f2-medium.onnx.json": {
         "size_bytes": 2308,
@@ -3229,9 +3229,9 @@
     "source": "n4ze3m/tiny-voca (trained on Qwen3-TTS speech)",
     "license": "Apache-2.0",
     "files": {
-      "fast-v1/tiny-voca.onnx": {
-        "size_bytes": 19747398,
-        "md5_digest": "58a1ba0fd8e6f92b9a674e6cab9531bb"
+      "community-v2/tiny-voca-f2-m2.onnx": {
+        "size_bytes": 6352609,
+        "md5_digest": "44a6f0fd1e7c35f3aadb550689e468cc"
       },
       "tinyvoca-v1/en_US-tiny_voca_m2-medium.onnx.json": {
         "size_bytes": 2308,

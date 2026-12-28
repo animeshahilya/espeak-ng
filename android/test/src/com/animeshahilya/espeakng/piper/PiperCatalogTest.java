@@ -151,8 +151,9 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.modelPath.matches("community-v1/(tiny-ava-fa|vocina-it|tiny-voca-ja|tiny-voca-vi(-quynh-anh)?)\\.onnx"));
                     assertEquals(v.key, "community-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("community-v2/")) {
-                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-(id|de|kk)|glas-bg|ada-en)\\.onnx"));
-                    assertEquals(v.key, "community-v2/" + v.key + ".onnx.json", v.configPath);
+                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-(id|de|kk|f2-m2)|glas-bg|ada-en)\\.onnx"));
+                    // F2 and M2 keep their configs in their first release
+                    assertEquals(v.key, (v.modelPath.contains("f2-m2") ? "tinyvoca-v1/" : "community-v2/") + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);

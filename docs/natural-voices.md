@@ -1033,6 +1033,10 @@ deleted to free space.
   `hangulPinyin.c`, checked against the maker's on 8,634 texts (2 differ on purpose: Latin words go through eSpeak's
   English, and "+" is said). `short_pause.py` is not for this model: with its first or last token cut, short texts went
   from 1.5 to 9% errors. Danish gowombat/tiny-voca-da: 22.4 against Talesyntese 21.6, not added.
+  **F2 and M2 stored small** (2026-12-28, `community-v2/tiny-voca-f2-m2.onnx`): the first tiny-voca file was the only
+  one left in full float; INT8 weights make it 6.4 MB, not 19.7. Character errors over 178 texts F2 4.0 -> 3.9, M2 3.8 ->
+  4.0; log-mel distance to the full file 2.63 dB, two runs of the full file 2.52. Separately trained tiny-voca files share
+  only about 1 MB of fixed tables, so they cannot be merged into one per language without new training.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`
