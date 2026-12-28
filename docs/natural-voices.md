@@ -1024,6 +1024,15 @@ deleted to free space.
   Story M and Promo F of that model scored 5.1 and 6.7 and were taken out by the user's ear: too loud, over the top.
   Our playback had them level with the others; the model itself makes them its two loudest voices (peaks above full
   scale, the maker's file too), so it is how they speak, not their volume.
+  **German and Kazakh tiny-voca** (2026-12-28, in `community-v2`): marselnenaj/tiny-voca-de v0.2 (Apache-2.0), its
+  emotions left at neutral (the graph's `style` input is fixed), its inaudible AI-made mark kept (the maker's check
+  finds it in the shipped file, 14 of 14 clips), and Smit-TV/tiny-voca-kazakh (CC BY 4.0). Character errors through the
+  app's path: de M 10.2, F 12.2 (Mia 9.8, Paul 10.4, Lukas 11.2, Anna 13.1; three corpora), kk F 8.8, M 12.8 (ISSAI
+  17.2; one corpus of 49 texts). PC, a sentence: 44-78 ms, Kitten 320, ISSAI 550. Not run on a phone yet.
+  Kazakh was trained on spelling, not on IPA, and eSpeak's IPA does not tell its soft consonants: reader "kazakh" in
+  `hangulPinyin.c`, checked against the maker's on 8,634 texts (2 differ on purpose: Latin words go through eSpeak's
+  English, and "+" is said). `short_pause.py` is not for this model: with its first or last token cut, short texts went
+  from 1.5 to 9% errors. Danish gowombat/tiny-voca-da: 22.4 against Talesyntese 21.6, not added.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`

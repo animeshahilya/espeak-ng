@@ -127,8 +127,9 @@ public class TinyVocaTest {
     }
 
     /**
-     * Korean and Chinese (community-v2) come from hangulPinyin.c as symbol + letter, not as IPA.
-     * The Chinese ids are the pocket-voices front end's own (tokensFromPhones) for 你好，花儿。
+     * Korean, Chinese and Kazakh (community-v2) come from hangulPinyin.c as symbol + letter, not as IPA.
+     * The Chinese ids are the pocket-voices front end's own (tokensFromPhones) for 你好，花儿。,
+     * the Kazakh ones its maker's (phonemize) for Сәлем, қалайсың?
      */
     @Test
     public void readersOfTheAppsOwnGiveTheVoicesIds() throws Exception {
@@ -144,6 +145,10 @@ public class TinyVocaTest {
         assertEquals("hangul", ko.reader(new java.io.File("voice")));
         assertArrayEquals(new long[] {196609, 12, 65572, 131101, 13, 65569, 196611, 13, 65572, 131102, 24, 65569, 196613, 196610},
                 TinyVoca.ids("tAaBlCkAiB kAaBp̚Cs͈AiB", ko, null));
+        final PiperVoiceConfig kk = config("kk_KZ-tiny_voca_f-medium", "tiny_voca_kk_f.onnx.json");
+        assertEquals("kazakh", kk.reader(new java.io.File("voice")));
+        assertArrayEquals(new long[] {1, 34, 59, 49, 65591, 45, 5, 25, 53, 48, 53, 52, 33, 65594, 39, 7, 2},
+                TinyVoca.ids("sʲAɐAlʲAeBmʲA, kAaAlAaAjAsAɨBɕA?", kk, null));
         // A reader this version does not have is refused before the download
         assertTrue(!PiperVoiceConfig.parse("zh_CN-x-medium", resource("tiny_voca_zh_f.onnx.json")
                 .replace("\"pinyin\"", "\"later\"")).isSupported());

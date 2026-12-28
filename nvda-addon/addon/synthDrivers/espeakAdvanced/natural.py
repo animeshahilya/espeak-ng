@@ -313,7 +313,7 @@ class Config:
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
 		self.tones = tv.get("tones")  # tone languages (TinyTonal.java)
-		self.voice_reader = tv.get("reader")  # Korean "hangul", Chinese "pinyin": hangulPinyin.c in place of eSpeak's IPA
+		self.voice_reader = tv.get("reader")  # Korean "hangul", Chinese "pinyin", "kazakh": hangulPinyin.c in place of eSpeak's IPA
 		self.pitch_offset = float(tv.get("pitch_offset", 0.0))  # Tiny Vanya's per-token pitch
 		self.dictionary = "japanese.dic" if "japanese.dic" in (tv.get("files") or {}) else None  # reads kanji (japanese.c)
 		self.indic = tv.get("indic")  # RL10x Indic model's front end (TinyIndic.java)
@@ -1397,8 +1397,9 @@ def tiny_tonal_ids(ipa, c, keys, end_mark="."):
 
 
 def read_ids(sounds, c, end_mark="."):
-	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place."""
-	tokens, extra = [c.ids["^"][0]], [3]
+	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place, in Kazakh the stress."""
+	none = 0 if c.voice_reader == "kazakh" else 3
+	tokens, extra = [c.ids["^"][0]], [none]
 	after_sound = False
 	for word in sounds.split():
 		start = 0
@@ -1409,7 +1410,7 @@ def read_ids(sounds, c, end_mark="."):
 			if got:
 				if start == 0 and after_sound:
 					tokens.append(c.ids["<sp>"][0])
-					extra.append(3)
+					extra.append(none)
 				tokens.append(got[0])
 				extra.append(ord(ch) - ord("A"))
 				after_sound = True
@@ -1417,12 +1418,12 @@ def read_ids(sounds, c, end_mark="."):
 		mark = c.ids.get(word[start:start + 1])
 		if mark and after_sound:
 			tokens.append(mark[0])
-			extra.append(3)
+			extra.append(none)
 			after_sound = False
 	if after_sound or len(tokens) == 1:
 		tokens.append((c.ids.get(end_mark) or c.ids["."])[0])
-		extra.append(3)
-	return tokens + [c.ids["$"][0]], extra + [3]
+		extra.append(none)
+	return tokens + [c.ids["$"][0]], extra + [none]
 
 
 class TinyVocaVoice(Voice):
@@ -1459,7 +1460,7 @@ class TinyVocaVoice(Voice):
 	def chunks(self, text):
 		if self.config.tones:
 			text = tiny_tonal_text(text)
-		# A sound of the Korean and Chinese readers takes twice the room of one of IPA
+		# A sound of the readers of our own takes twice the room of one of IPA
 		room = 2 if self.config.voice_reader else 1
 		return phoneme_chunks(self.nv, self.reader, text, first=60 * room, later=220 * room, cap=400 * room)
 

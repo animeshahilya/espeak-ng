@@ -133,7 +133,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
-- Small, quick tiny-voca voices, most of them under 10 MB, for English, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
+- Small, quick tiny-voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
 

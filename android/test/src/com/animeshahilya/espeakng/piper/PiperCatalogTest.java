@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(244, voices.size()); // 229 + Kale, Ada and four English styles
+        assertEquals(248, voices.size()); // 229 + Kale, Ada, four English styles, German and Kazakh
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -151,7 +151,7 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.modelPath.matches("community-v1/(tiny-ava-fa|vocina-it|tiny-voca-ja|tiny-voca-vi(-quynh-anh)?)\\.onnx"));
                     assertEquals(v.key, "community-v1/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("community-v2/")) {
-                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-id|glas-bg|ada-en)\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-(id|de|kk)|glas-bg|ada-en)\\.onnx"));
                     assertEquals(v.key, "community-v2/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
@@ -342,7 +342,7 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(66, (int) counts.get("tiny_voca"));
+        assertEquals(70, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));

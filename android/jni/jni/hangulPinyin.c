@@ -18,7 +18,10 @@
  * Chinese: eSpeak reads the characters (its changes of tone included) and its
  * phoneme names, not its IPA, are turned into initials and finals.
  *
- * Foreign words in both: eSpeak's English in the nearest sounds of the voice.
+ * Kazakh: from the letters, as the voices were trained (Tiny Voca Kazakh by
+ * Smit-TV, Apache-2.0); eSpeak's IPA does not tell its soft consonants.
+ *
+ * Foreign words in all: eSpeak's English in the nearest sounds of the voice.
  */
 
 #include <stdint.h>
@@ -1177,6 +1180,252 @@ static void read_korean(korean_t *k, const uint32_t *c, int n) {
   end_word(k);
 }
 
+/* ---- Kazakh ---- */
+
+/* The letters of a word that sound, in small letters; 0 for the rest. */
+static wchar_t kazakh_letter(uint32_t x) {
+  if (x >= 0x410 && x <= 0x42F) x += 0x20;
+  else if (x == 0x401 || x == 0x406) x += 0x50;
+  else if (x >= 0x492 && x <= 0x4E9 && x % 2 == 0) x++;
+  return x < 0x4EA && x > 0x400 && wcschr(L"аәбвгғдеёжзийкқлмнңоөпрстуұүфхһцчшщъыіьэюя", (wchar_t)x) != NULL ? (wchar_t)x : 0;
+}
+
+/* The voices write Kazakh with the sounds of Russian: before a front vowel a consonant is soft, and what only
+ * Kazakh has takes a sound it does not need (ә ɐ, ө ə, ң ɕ, ғ ɡ, қ k). */
+static const struct {
+  wchar_t letter;
+  const char *hard, *soft;
+} KAZAKH_CONSONANTS[] = {
+  {L'б', "b", "bʲ"}, {L'п', "p", "pʲ"}, {L'т', "t", "tʲ"}, {L'д', "d", "dʲ"}, {L'ф', "f", "fʲ"}, {L'в', "v", "vʲ"},
+  {L'с', "s", "sʲ"}, {L'з', "z", "zʲ"}, {L'х', "x", "xʲ"}, {L'һ', "x", "xʲ"}, {L'м', "m", "mʲ"}, {L'н', "n", "nʲ"},
+  {L'л', "l", "lʲ"}, {L'р', "r", "rʲ"}, {L'к', "k", "kʲ"}, {L'г', "ɡ", "ɡʲ"}, {L'қ', "k", "k"}, {L'ғ', "ɡ", "ɡ"},
+  {L'ң', "ɕ", "ɕ"}, {L'ж', "ʐ", "ʐ"}, {L'ш', "ʂ", "ʂ"}, {L'щ', "ʂ", "ʂ"}, {L'ц', "ts", "ts"}, {L'ч', "tɕ", "tɕ"},
+  {L'й', "j", "j"},
+};
+static const struct {
+  wchar_t letter;
+  const char *sound;
+} KAZAKH_VOWELS[] = {
+  {L'а', "a"}, {L'ә', "ɐ"}, {L'е', "e"}, {L'э', "e"}, {L'і', "i"}, {L'ы', "ɨ"}, {L'о', "o"}, {L'ө', "ə"}, {L'ұ', "u"},
+  {L'ү', "u"}, {L'у', "u"}, {L'ю', "u"}, {L'я', "a"}, {L'ё', "o"},
+};
+#define KAZAKH_BACK L"аоұыяё"
+#define KAZAKH_FRONT L"әеөүіэ"
+
+typedef struct {
+  const char *hard, *soft;
+  int front; /* of a vowel; -1 for a consonant */
+} sound_t;
+
+/* One word in small letters, by the voices' own rules */
+static void kazakh_word(out_t *o, const wchar_t *w, int n) {
+  sound_t s[MAX_WORD * 2];
+  int count = 0, back = 0, front = 0, i_only = 0, last = -1;
+  for (int i = 0; i < n; i++) {
+    back |= wcschr(KAZAKH_BACK, w[i]) != NULL;
+    front |= wcschr(KAZAKH_FRONT, w[i]) != NULL;
+    if (w[i] == L'и') i_only |= 1;
+    if (wcschr(L"қғу", w[i]) != NULL) i_only |= 2;
+  }
+  front = back ? 0 : front || i_only == 1;
+  for (int i = 0; i < n; i++) {
+    static const sound_t J = {"j", "j", -1};
+    const wchar_t c = w[i], next = i + 1 < n ? w[i + 1] : 0;
+    const int after_vowel = i > 0 && wcschr(KAZAKH_BACK KAZAKH_FRONT L"иую", w[i - 1]) != NULL;
+    if (c == L'и') {
+      if (after_vowel) {
+        s[count++] = J;
+      } else if (next && wcschr(KAZAKH_BACK KAZAKH_FRONT L"иуюьъ", next) == NULL) {
+        s[count++] = (sound_t){"i", "i", 1};
+      } else {
+        s[count++] = front ? (sound_t){"i", "i", 1} : (sound_t){"ɨ", "ɨ", 0};
+        s[count++] = J;
+      }
+      continue;
+    }
+    for (size_t v = 0; v < sizeof(KAZAKH_VOWELS) / sizeof(*KAZAKH_VOWELS); v++) {
+      if (KAZAKH_VOWELS[v].letter != c) continue;
+      if (wcschr(L"юяё", c) != NULL || (c == L'е' && (i == 0 || after_vowel || w[i - 1] == L'ь' || w[i - 1] == L'ъ'))) s[count++] = J;
+      s[count++] = (sound_t){KAZAKH_VOWELS[v].sound, NULL, c == L'у' || c == L'ю' ? front : wcschr(KAZAKH_FRONT, c) != NULL};
+    }
+    for (size_t v = 0; v < sizeof(KAZAKH_CONSONANTS) / sizeof(*KAZAKH_CONSONANTS); v++) {
+      if (KAZAKH_CONSONANTS[v].letter == c) s[count++] = (sound_t){KAZAKH_CONSONANTS[v].hard, KAZAKH_CONSONANTS[v].soft, -1};
+    }
+  }
+  for (int i = 0; i < count; i++) if (s[i].front >= 0) last = i;
+  for (int i = 0; i < count; i++) {
+    if (s[i].front >= 0) {
+      put_sound(o, s[i].hard, 0, i == last); /* the last vowel has the stress */
+      continue;
+    }
+    if (*s[i].hard == 'j' && i > 0 && *s[i - 1].hard == 'j') continue;
+    int soft = -1;
+    for (int k = i + 1; k < count && soft < 0; k++) soft = s[k].front;
+    for (int k = i - 1; k >= 0 && soft < 0; k--) soft = s[k].front;
+    put_sound(o, (soft < 0 ? front : soft) ? s[i].soft : s[i].hard, 0, 0);
+  }
+}
+
+/* Words in small Kazakh letters */
+static void kazakh(korean_t *k, const wchar_t *text) {
+  while (*text) {
+    int n = 0;
+    while (text[n] && text[n] != L' ' && n < MAX_WORD) n++;
+    if (n > 0) {
+      put_gap(&k->o);
+      kazakh_word(&k->o, text, n);
+    }
+    text += n;
+    while (*text == L' ') text++;
+  }
+}
+
+/* What eSpeak says of English words, or in Kazakh of signs, spelled as Kazakh would */
+static void kazakh_foreign(korean_t *k, const char *voice, const char *text) {
+  static const struct {
+    const char *ipa;
+    const wchar_t *english, *kazakh;
+  } SPELLED[] = {
+    {"tʃ", L"ч", L"ч"}, {"dʒ", L"дж", L"дж"}, {"aɪ", L"ай", L"ай"}, {"eɪ", L"эй", L"эй"}, {"ɔɪ", L"ой", L"ой"},
+    {"ɑ", L"а", L"а"}, {"ʌ", L"а", L"а"}, {"a", L"а", L"а"}, {"ɐ", L"а", L"а"}, {"æ", L"ә", L"ә"}, {"ɛ", L"э", L"э"},
+    {"e", L"э", L"э"}, {"ɔ", L"о", L"о"}, {"ɒ", L"о", L"о"}, {"o", L"о", L"о"}, {"ɵ", L"ө", L"ө"}, {"ɜ", L"ө", L"ө"},
+    {"i", L"і", L"і"}, {"ɪ", L"і", L"і"}, {"ᵻ", L"і", L"і"}, {"u", L"ұ", L"ұ"}, {"ʊ", L"ұ", L"ұ"}, {"ə", L"ы", L"ы"},
+    {"ɚ", L"ыр", L"ыр"}, {"θ", L"с", L"с"}, {"ð", L"з", L"з"}, {"ʃ", L"ш", L"ш"}, {"ʒ", L"ж", L"ж"}, {"ŋ", L"ң", L"ң"},
+    {"ɡ", L"г", L"г"}, {"h", L"һ", L"һ"}, {"j", L"й", L"й"}, {"w", L"в", L"у"}, {"ɹ", L"р", L"р"}, {"ɾ", L"т", L"р"},
+    {"r", L"р", L"р"}, {"l", L"л", L"л"}, {"ɫ", L"л", L"л"}, {"b", L"б", L"б"}, {"p", L"п", L"п"}, {"t", L"т", L"т"},
+    {"d", L"д", L"д"}, {"k", L"к", L"к"}, {"f", L"ф", L"ф"}, {"v", L"в", L"в"}, {"s", L"с", L"с"}, {"z", L"з", L"з"},
+    {"m", L"м", L"м"}, {"n", L"н", L"н"}, {"x", L"х", L"х"}, {"q", L"қ", L"қ"}, {"ʀ", L"ғ", L"ғ"}, {" ", L" ", L" "},
+  };
+  const int english = strcmp(voice, "kk") != 0;
+  char *records = piper_phonemize(voice, text, 0, 0), *p, *end;
+  for (char *r = records, *next; r != NULL && (next = next_record(r, &p, &end)) != NULL; r = next) {
+    wchar_t word[MAX_WORD + 4];
+    int n = 0;
+    while (p < end) {
+      const wchar_t *said = NULL;
+      size_t taken = 1; /* stress and length marks go by */
+      for (size_t i = 0; said == NULL && i < sizeof(SPELLED) / sizeof(*SPELLED); i++) {
+        const size_t length = strlen(SPELLED[i].ipa);
+        if (length > (size_t)(end - p) || memcmp(p, SPELLED[i].ipa, length) != 0) continue;
+        said = english ? SPELLED[i].english : SPELLED[i].kazakh;
+        taken = length;
+      }
+      p += taken;
+      if (n >= MAX_WORD || (said != NULL && *said == L' ')) {
+        word[n] = 0;
+        kazakh(k, word);
+        n = 0;
+      }
+      for (; said != NULL && *said && *said != L' '; said++) word[n++] = *said;
+    }
+    word[n] = 0;
+    kazakh(k, word);
+  }
+  free(records);
+}
+
+static const wchar_t *const KAZAKH_ONES[] = {L"нөл", L"бір", L"екі", L"үш", L"төрт", L"бес", L"алты", L"жеті", L"сегіз", L"тоғыз"};
+
+/* A run of digits: a number, or one by one what is none (007, a telephone number) */
+static void kazakh_number(korean_t *k, const char *d, int n, int phone) {
+  static const wchar_t *const TENS_[] = {L"", L"он", L"жиырма", L"отыз", L"қырық", L"елу", L"алпыс", L"жетпіс", L"сексен", L"тоқсан"};
+  static const wchar_t *const GROUPS[] = {L"", L"мың", L"миллион", L"миллиард", L"триллион"};
+  if (n > (phone ? 9 : 15) || n == 1 || *d == '0') {
+    for (int i = 0; i < n; i++) kazakh(k, KAZAKH_ONES[d[i] - '0']);
+    return;
+  }
+  for (int i = 0; i < n;) { /* a group of three at a time */
+    const int group = (n - i - 1) / 3;
+    int value = 0;
+    do value = value * 10 + d[i++] - '0'; while ((n - i) % 3 != 0);
+    if (value == 0) continue;
+    if (value >= 100) kazakh(k, KAZAKH_ONES[value / 100]), kazakh(k, L"жүз");
+    kazakh(k, TENS_[value / 10 % 10]);
+    if (value % 10) kazakh(k, KAZAKH_ONES[value % 10]);
+    kazakh(k, GROUPS[group]);
+  }
+}
+
+static const wchar_t *kazakh_sign(uint32_t x) {
+  static const struct {
+    uint32_t sign;
+    const wchar_t *said;
+  } SAID[] = {
+    {'%', L"пайыз"}, {'+', L"плюс"}, {'=', L"тең"}, {'&', L"және"}, {0xB0, L"градус"}, {0x2116, L"нөмір"}, {'$', L"доллар"},
+    {0x20AC, L"еуро"}, {0x20B8, L"теңге"}, {0x20BD, L"рубль"}, {0xA3, L"фунт"},
+  };
+  for (size_t i = 0; i < sizeof(SAID) / sizeof(*SAID); i++) if (SAID[i].sign == x) return SAID[i].said;
+  return NULL;
+}
+
+/* A letter by itself (moving by character) by its name; NULL where that is its sound */
+static const wchar_t *kazakh_name(wchar_t letter) {
+  static const struct {
+    wchar_t letter;
+    const wchar_t *name;
+  } NAMES[] = {
+    {L'б', L"бэ"}, {L'в', L"вэ"}, {L'г', L"гэ"}, {L'ғ', L"ғы"}, {L'д', L"дэ"}, {L'ж', L"жэ"}, {L'з', L"зэ"}, {L'й', L"қысқа и"},
+    {L'к', L"кә"}, {L'қ', L"қы"}, {L'л', L"эл"}, {L'м', L"эм"}, {L'н', L"эн"}, {L'ң', L"ың"}, {L'п', L"пэ"}, {L'р', L"эр"},
+    {L'с', L"эс"}, {L'т', L"тэ"}, {L'ф', L"эф"}, {L'х', L"ха"}, {L'һ', L"һа"}, {L'ц', L"цэ"}, {L'ч', L"че"}, {L'ш', L"ша"},
+    {L'щ', L"ща"}, {L'ъ', L"айыру белгісі"}, {L'ь', L"жіңішкелік белгісі"},
+  };
+  for (size_t i = 0; i < sizeof(NAMES) / sizeof(*NAMES); i++) if (NAMES[i].letter == letter) return NAMES[i].name;
+  return NULL;
+}
+
+/* Text without marks */
+static void read_kazakh(korean_t *k, const uint32_t *c, int n) {
+  while (n > 0 && is_space(*c)) c++, n--;
+  while (n > 0 && is_space(c[n - 1])) n--;
+  if (n == 1 && kazakh_letter(*c) && kazakh_name(kazakh_letter(*c)) != NULL) {
+    kazakh(k, kazakh_name(kazakh_letter(*c)));
+    return;
+  }
+  const wchar_t *money = NULL; /* a sign before its number is said after it */
+  for (int i = 0; i < n;) {
+    const uint32_t x = c[i], next = i + 1 < n ? c[i + 1] : 0;
+    char text[256];
+    int length = 0;
+    if (kazakh_letter(x)) {
+      wchar_t word[MAX_WORD + 1];
+      while (i < n && length < MAX_WORD && kazakh_letter(c[i])) word[length++] = kazakh_letter(c[i++]);
+      word[length] = 0;
+      kazakh(k, word);
+    } else if (is_digit(x)) {
+      const int phone = i > 0 && c[i - 1] == '+';
+      while (i < n && is_digit(c[i]) && length < 250) text[length++] = (char)c[i++];
+      const int groups = length <= 3; /* 1 234 567 */
+      while (groups && length <= 252 && i + 3 < n && (c[i] == ' ' || c[i] == 0xA0 || c[i] == 0x202F) && is_digit(c[i + 1])
+          && is_digit(c[i + 2]) && is_digit(c[i + 3]) && !(i + 4 < n && is_digit(c[i + 4]))) {
+        for (int g = 1; g <= 3; g++) text[length++] = (char)c[i + g];
+        i += 4;
+      }
+      kazakh_number(k, text, length, phone);
+      if (money != NULL) kazakh(k, money);
+      money = NULL;
+    } else if (is_latin(x)) {
+      for (; i < n && length < 240 && (is_latin(c[i]) || ((c[i] == '\'' || c[i] == 0x2019 || c[i] == ' ') && i + 1 < n
+          && is_latin(c[i + 1]))); i++) length += to_utf8(c[i] == 0x2019 ? '\'' : c[i], text + length);
+      text[length] = '\0';
+      kazakh_foreign(k, "en-us", text);
+    } else if (kazakh_sign(x) != NULL) {
+      if (is_digit(next) && wcschr(L"$\x20AC\x20B8\x20BD\xA3", (wchar_t)x) != NULL && !(i > 0 && is_digit(c[i - 1]))) money = kazakh_sign(x);
+      else kazakh(k, kazakh_sign(x));
+      i++;
+    } else if (x == '-' && is_digit(next) && (i == 0 || is_space(c[i - 1]))) {
+      kazakh(k, L"минус");
+      i++;
+    } else if (is_space(x)) {
+      i++;
+    } else { /* the rest as eSpeak names it, which leaves out quotes and brackets */
+      for (; i < n && length < 240 && !is_space(c[i]) && !kazakh_letter(c[i]) && !is_digit(c[i]) && !is_latin(c[i])
+          && kazakh_sign(c[i]) == NULL; i++) length += to_utf8(c[i], text + length);
+      text[length] = '\0';
+      kazakh_foreign(k, "kk", text);
+    }
+  }
+}
+
 /* The mark a character ends its clause with: 0 none */
 static char mark_of(const uint32_t *c, int n, int i) {
   const uint32_t next = i + 1 < n ? c[i + 1] : ' ';
@@ -1194,7 +1443,7 @@ static char mark_of(const uint32_t *c, int n, int i) {
   return 0;
 }
 
-char *korean_phonemize(const char *text) {
+static char *read_clauses(const char *text, void (*read)(korean_t *, const uint32_t *, int)) {
   const size_t bytes = strlen(text);
   if (bytes > 1 << 24) return NULL;
   uint32_t *c = malloc((bytes + 1) * sizeof(*c));
@@ -1231,7 +1480,7 @@ char *korean_phonemize(const char *text) {
     }
     k.o.len = 0;
     k.after_l = 0;
-    read_korean(&k, c + from, i - from);
+    read(&k, c + from, i - from);
     if (k.o.len > 0 && !k.o.failed) {
       char head[48];
       const int stops = end == n || mark == '.' || mark == '?' || mark == '!';
@@ -1253,3 +1502,6 @@ char *korean_phonemize(const char *text) {
   free(place);
   return finish(&out);
 }
+
+char *korean_phonemize(const char *text) { return read_clauses(text, read_korean); }
+char *kazakh_phonemize(const char *text) { return read_clauses(text, read_kazakh); }

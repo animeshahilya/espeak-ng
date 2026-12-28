@@ -1261,6 +1261,7 @@ char *natural_phonemize(const char *reader, const char *text_utf8, int tie)
   const int is_path = reader[0] == '/' || reader[0] == '\\' || (reader[0] != 0 && reader[1] == ':');
   if (strcmp(reader, READER_KOREAN) == 0) return korean_phonemize(text_utf8);
   if (strcmp(reader, READER_CHINESE) == 0) return chinese_phonemize(text_utf8);
+  if (strcmp(reader, READER_KAZAKH) == 0) return kazakh_phonemize(text_utf8);
   if (!is_path) return piper_phonemize(reader, text_utf8, 1, tie);
   void *japanese = japanese_open(reader);
   char *records = japanese != NULL ? japanese_phonemize(japanese, text_utf8) : NULL;

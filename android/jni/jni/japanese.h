@@ -36,7 +36,7 @@ char *japanese_kana(const char *dictionary, const char *text_utf8);
 
 /* piper_phonemize, or for an absolute path in place of an eSpeak voice the
  * dictionary there, open for this call only (mapped, not read: ~0.1 ms), or
- * for READER_KOREAN and READER_CHINESE what hangulPinyin.h says. */
+ * for READER_KOREAN, READER_CHINESE and READER_KAZAKH what hangulPinyin.h says. */
 char *natural_phonemize(const char *reader, const char *text_utf8, int tie);
 
 #endif

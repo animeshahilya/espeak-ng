@@ -186,13 +186,15 @@ class ConfigAndStoreTests(unittest.TestCase):
 		self.assertAlmostEqual(-0.173, natural.Config("ru_RU-tiny_vanya_f-medium", os.path.join(res, "tiny_vanya_f.onnx.json")).pitch_offset, places=6)
 
 	def test_own_readers_ids_match_android(self):
-		"""Korean and Chinese from hangulPinyin.c: TinyVocaTest's cases."""
+		"""Korean, Chinese and Kazakh from hangulPinyin.c: TinyVocaTest's cases."""
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
 		for key, name, reader, sounds, packed in (
 			("zh_CN-tiny_voca_f-medium", "tiny_voca_zh_f.onnx.json", "pinyin", "nAiJxAaʊN, xAwFaFɻC.",
 				[196609, 17, 589865, 21, 852017, 196612, 21, 327732, 327714, 131105, 196613, 196610]),
 			("ko_KR-tiny_voca_m-medium", "tiny_voca_ko_m.onnx.json", "hangul", "tAaBlCkAiB kAaBp̚Cs͈AiB",
 				[196609, 12, 65572, 131101, 13, 65569, 196611, 13, 65572, 131102, 24, 65569, 196613, 196610]),
+			("kk_KZ-tiny_voca_f-medium", "tiny_voca_kk_f.onnx.json", "kazakh", "sʲAɐAlʲAeBmʲA, kAaAlAaAjAsAɨBɕA?",
+				[1, 34, 59, 49, 65591, 45, 5, 25, 53, 48, 53, 52, 33, 65594, 39, 7, 2]),
 		):
 			config = natural.Config(key, os.path.join(res, name))
 			self.assertEqual(reader, config.voice_reader)
@@ -241,7 +243,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(67, len(store.languages))
-			self.assertEqual(263, len(store.voices))
+			self.assertEqual(267, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -278,7 +280,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 66, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 70, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))

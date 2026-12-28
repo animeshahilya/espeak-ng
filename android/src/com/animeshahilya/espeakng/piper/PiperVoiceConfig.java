@@ -192,11 +192,13 @@ public final class PiperVoiceConfig {
     final Map<Character, Integer> tinyVocaTones;
     /**
      * Voices whose sounds the app works out itself instead of taking eSpeak's IPA ("reader" in the
-     * "tiny_voca" block): Korean "hangul" and Chinese "pinyin" (jni hangulPinyin.c, read by
+     * "tiny_voca" block): Korean "hangul", Chinese "pinyin" and Kazakh (jni hangulPinyin.c, read by
      * {@link TinyTonal#readIds}). Null for others.
      */
     final String tinyVocaReader;
-    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin");
+    /** Not a tone language: what goes with a sound is its stress. */
+    static final String KAZAKH = "kazakh";
+    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin", KAZAKH);
     /**
      * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
      * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.

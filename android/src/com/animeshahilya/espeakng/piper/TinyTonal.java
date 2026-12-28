@@ -154,16 +154,16 @@ final class TinyTonal {
                 }
             }
         }
-        return finish(out, map, afterSound);
+        return finish(out, map, afterSound, none);
     }
 
     /**
      * As {@link #ids}, from what hangulPinyin.c read: each sound a symbol and a capital letter,
-     * which counts tone * 4 + place from A ("nAiJxAaʊN." is ni3hao3, said ni2hao3).
+     * which counts tone * 4 + place from A ("nAiJxAaʊN." is ni3hao3, said ni2hao3), or in Kazakh the stress.
      */
     static long[] readIds(String sounds, PiperVoiceConfig config, List<Integer> wordStarts) {
         final Map<String, int[]> map = config.phonemeIdMap;
-        final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
+        final long none = (long) (PiperVoiceConfig.KAZAKH.equals(config.tinyVocaReader) ? 0 : NONE) << TinyVoca.STRESS_SHIFT;
         final List<Long> out = new ArrayList<>();
         out.add(map.get(PiperVoiceConfig.BOS)[0] | none);
         boolean afterSound = false;
@@ -195,12 +195,11 @@ final class TinyTonal {
                 afterSound = false;
             }
         }
-        return finish(out, map, afterSound);
+        return finish(out, map, afterSound, none);
     }
 
     /** Ends with a full stop, unless a mark is there already, and the end sign. */
-    private static long[] finish(List<Long> out, Map<String, int[]> map, boolean afterSound) {
-        final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
+    private static long[] finish(List<Long> out, Map<String, int[]> map, boolean afterSound, long none) {
         if (afterSound || out.size() == 1) {
             out.add(map.get(".")[0] | none);
         }
