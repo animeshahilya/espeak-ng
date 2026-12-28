@@ -559,6 +559,12 @@ class NaturalVoicesPanel(SettingsPanel):
 		)))
 		self.updateVoices.SetValue(_driver.naturalOption("updateVoices"))
 		self.updateVoices.Bind(wx.EVT_CHECKBOX, self._onUpdateVoices)
+		self.quick = group.addItem(wx.CheckBox(box, label=_(
+			# Translators: a checkbox in the natural voices panel. Tiny Voca and Tiny Vanya are voice names.
+			"Make &big Tiny Voca and Tiny Vanya voices start sooner (takes about 100 MB more memory each)",
+		)))
+		self.quick.SetValue(_driver.naturalOption("quickBigVoices"))
+		self.quick.Bind(wx.EVT_CHECKBOX, self._onQuick)
 		buttons = guiHelper.ButtonHelper(wx.HORIZONTAL)
 		# Translators: a button in the natural voices panel to import local voice files.
 		self.importBtn = buttons.addButton(box, label=_("I&mport voices..."))
@@ -748,6 +754,10 @@ class NaturalVoicesPanel(SettingsPanel):
 	@_needsDriver
 	def _onUpdateVoices(self, event):
 		_driver.setUpdateVoices(self.updateVoices.GetValue())
+
+	@_needsDriver
+	def _onQuick(self, event):
+		_driver.setNaturalOption("quickBigVoices", self.quick.GetValue())
 
 	@_needsDriver
 	def _onGlobalSpeed(self, event):

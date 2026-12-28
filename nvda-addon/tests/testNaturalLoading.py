@@ -377,7 +377,8 @@ class DriverTests(unittest.TestCase):
 		self.driver = d = object.__new__(self.mod.SynthDriver)
 		d._naturalModule, d._store = natural, naturalStore.Store(folder.name)
 		d._language, d._failed, d._configs, d._assigned, d._generation = "en", {}, {}, {}, 0
-		d._natural = types.SimpleNamespace(KEEP=4, nv=mock.Mock(), stop=lambda: None)
+		d._natural = types.SimpleNamespace(KEEP=4, nv=mock.Mock(), stop=lambda: None,
+			unpack_large=lambda on: None)
 
 	def settings(self, data):
 		with open(self.driver._settingsPath(), "w", encoding="utf-8") as f:
@@ -394,6 +395,33 @@ class DriverTests(unittest.TestCase):
 				(d._style, d._naturalSpeed, d._switchingSensitivity, d._assigned, d._voiceSpeed), bad)
 			self.assertTrue(d._updateVoices)
 		self.assertFalse(self.settings({"updateVoices": False})._updateVoices)
+
+	def test_big_voices_are_unpacked_where_memory_allows_unless_chosen(self):
+		for chosen, big, on in ((None, True, True), (None, False, False), ("x", False, False), (True, False, True), (False, True, False)):
+			with mock.patch.object(natural, "plenty_of_memory", lambda big=big: big):
+				self.assertIs(on, self.settings({"quickBigVoices": chosen})._quickBigVoices, (chosen, big))
+		self.assertIsInstance(natural.plenty_of_memory(), bool)
+
+	def test_the_choice_loads_big_tiny_voca_voices_anew(self):
+		folder = tempfile.TemporaryDirectory()
+		self.addCleanup(folder.cleanup)
+		self.addCleanup(setattr, natural.TinyVocaVoice, "unpacks_below", natural.TinyVocaVoice.SMALL)
+		engine, loads = object.__new__(natural.Engine), []
+		engine.lock, engine.voices = threading.RLock(), {}
+		engine.load = lambda key, again=False: loads.append((key, again))
+		for key, size, kind in (("big", natural.TinyVocaVoice.SMALL, natural.TinyVocaVoice), ("small", 9, natural.TinyVocaVoice),
+				("piper", natural.TinyVocaVoice.SMALL, natural.PiperVoice)):
+			path = os.path.join(folder.name, key)
+			with open(path, "wb") as f:
+				f.truncate(size)
+			engine.voices[key] = voice = object.__new__(kind)
+			voice.session, voice.files = None, lambda name, path=path: path
+		engine.unpack_large(False)  # as it is
+		self.assertEqual([], loads)
+		engine.unpack_large(True)
+		engine.unpack_large(True)
+		self.assertEqual([("big", True)], loads)
+		self.assertEqual(float("inf"), natural.TinyVocaVoice.unpacks_below)
 
 	def test_the_voice_of_nvdas_own_language_loads_first(self):
 		loads = []

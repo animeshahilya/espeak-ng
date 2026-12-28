@@ -41,7 +41,9 @@ done, cancel), not yet inside a real NVDA.
   A Kitten voice takes 0.5 s to load because its folded copy is not kept on disk (67 MB).
   Tiny-voca under 12 MB is unpacked at load too since 2026-12-28 (`Voice.unpacks_below`): its INT8 weights were
   unpacked on every run. PC, a word / a sentence: F2 19 / 62 -> 16 / 48 ms, Assistant M 21 / 66 -> 18 / 52, German
-  15 / 46 -> 13.5 / 45, for 15 MB more memory and a load of 0.3 s, not 0.15. On the phone it brought nothing
+  15 / 46 -> 13.5 / 45, for 15 MB more memory and a load of 0.3 s, not 0.15. The big ones too, from 8 GB of memory
+  up or by choice (`quickBigVoices`, `Engine.unpack_large`): Hindi 62 / 199 -> 42 / 141 (+80 MB, once for all nine
+  languages), Tiny Vanya 76 / 236 -> 58 / 180 (+100 MB). On the phone it brought nothing
   (natural-voices.md), so the app runs them packed.
 
 - "The neural voices never work" (a user, 2026-12-25). ONNX Runtime is linked to

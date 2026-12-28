@@ -651,3 +651,8 @@ msgstr "{count} और आवाज़ें दिखाएँ (&H)"
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid "S&how more voices"
 msgstr "और आवाज़ें दिखाएँ (&H)"
+
+#. Translators: a checkbox in the natural voices panel. Tiny Voca and Tiny Vanya are voice names.
+#: addon/synthDrivers/espeakAdvanced/naturalPanel.py
+msgid "Make &big Tiny Voca and Tiny Vanya voices start sooner (takes about 100 MB more memory each)"
+msgstr "बड़ी Tiny Voca और Tiny Vanya आवाज़ें जल्दी शुरू करें (हर एक लगभग 100 MB ज़्यादा मेमोरी लेती है) (&B)"

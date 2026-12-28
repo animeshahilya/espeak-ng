@@ -1427,8 +1427,10 @@ def read_ids(sounds, c, end_mark="."):
 
 
 class TinyVocaVoice(Voice):
-	# A sentence 62 -> 48 ms for 15 MB of memory; not Indic and Vanya, which would take 80-120 MB
-	unpacks_below = 12_000_000
+	# A sentence 62 -> 48 ms for 15 MB of memory. Indic (218 -> 159) and Vanya (221 -> 175)
+	# take 80-95 MB for it: a setting (Engine.unpack_large).
+	SMALL = 12_000_000
+	unpacks_below = SMALL
 	uses_style = True
 	max_model_speed = 1.25
 	takes_end_mark = True
@@ -1740,6 +1742,12 @@ class PocketVoice(Voice):
 
 KINDS = {"espeak": PiperVoice, "text": PiperVoice, "lithuanian": PiperVoice, "kitten": KittenVoice,
 	"paradee": ParadeeVoice, "tiny_voca": TinyVocaVoice, "pocket": PocketVoice}
+
+
+def plenty_of_memory():
+	"""Whether this computer has 8 GB or more (Windows reports a little less)."""
+	kilobytes = ctypes.c_ulonglong()
+	return bool(ctypes.windll.kernel32.GetPhysicallyInstalledSystemMemory(byref(kilobytes))) and kilobytes.value >= 7_500_000
 
 
 def optimized_copy(model):
@@ -2159,6 +2167,18 @@ class Engine:
 			return False
 		voice.close()
 		return True
+
+	def unpack_large(self, on):
+		"""Whether tiny-voca models of any size run unpacked; the loaded ones are loaded anew."""
+		limit = float("inf") if on else TinyVocaVoice.SMALL
+		if TinyVocaVoice.unpacks_below == limit:
+			return
+		TinyVocaVoice.unpacks_below = limit
+		with self.lock:
+			keys = [k for k, v in self.voices.items() if isinstance(v, TinyVocaVoice)
+				and os.path.getsize(v.files("model.onnx")) >= TinyVocaVoice.SMALL]
+		for key in keys:
+			self.load(key, again=True)
 
 	def unload(self, key=None, terminating=False):
 		"""Close a voice (every one when None). False when it is still open: speaking, or loading.

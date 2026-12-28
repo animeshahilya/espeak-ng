@@ -613,6 +613,9 @@ class SynthDriver(_driver.SynthDriver):
 			if k in self._store.voices and isinstance(v, int) and not isinstance(v, bool) and v >= 0}
 		self._naturalOnly = data.get("naturalOnly") is True
 		self._updateVoices = data.get("updateVoices") is not False
+		quick = data.get("quickBigVoices")
+		self._quickBigVoices = quick if isinstance(quick, bool) else self._naturalModule.plenty_of_memory()
+		self._natural.unpack_large(self._quickBigVoices)
 		hidden = data.get("hiddenEngines")
 		self._hiddenEngines = [e for e in hidden if isinstance(e, str)] if isinstance(hidden, list) else []
 		self._shortLists = data.get("shortLists") is not False
@@ -661,6 +664,7 @@ class SynthDriver(_driver.SynthDriver):
 					"shortLists": self._shortLists,
 					"naturalOnly": self._naturalOnly,
 					"updateVoices": self._updateVoices,
+					"quickBigVoices": self._quickBigVoices,
 				}, f, indent="\t")
 			os.replace(tmp, self._settingsPath())
 
@@ -682,6 +686,8 @@ class SynthDriver(_driver.SynthDriver):
 					table.pop(key, None)
 				else:
 					table[key] = value
+			if name == "quickBigVoices":
+				self._natural.unpack_large(value)
 			if name == "scriptLanguages":
 				# Applying reloads switch translators under _SPEAK_LOCK;
 				# cancel first so the wait is at most one chunk render.
