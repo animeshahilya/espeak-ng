@@ -1043,6 +1043,14 @@ deleted to free space.
   one left in full float; INT8 weights make it 6.4 MB, not 19.7. Character errors over 178 texts F2 4.0 -> 3.9, M2 3.8 ->
   4.0; log-mel distance to the full file 2.63 dB, two runs of the full file 2.52. Separately trained tiny-voca files share
   only about 1 MB of fixed tables, so they cannot be merged into one per language without new training.
+  **Tables stored once** (2026-12-28, `builders/small_tinyvoca.py`): the Fourier tables of the two source-filter heads are
+  one another turned over or times a power of two, so the file keeps one and the runtime makes the others while it loads:
+  bit for bit the same audio (noise seeded), 0.4 MB less for F2/M2 (now 5.9 MB), Ada, Uzbek and Kazakh. Published models
+  stay as they are: not worth a new download. Portugal's (`community-v2/tiny-voca-pt.onnx`) also had its per-voice weights
+  still in fp16: INT8 with a scale per voice and channel, 15.2 -> 10.4 MB, 44-53 dB from the old audio; character errors
+  over four runs with the same noise 5.8 -> 5.5; PC 18 / 71 -> 16 / 57 ms (word / sentence: under 12 MB the add-on
+  unpacks it). To compare two files, set the `seed` of RandomNormalLike in both: the runtime seeds it by place in the graph.
+  `builders/check_release.py ESPEAK_NG` (voices repo) tells whether every file the lists name is online or waits in work/.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`
