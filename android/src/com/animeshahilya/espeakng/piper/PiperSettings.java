@@ -427,6 +427,8 @@ public final class PiperSettings {
             }
         }
 
+        // Still empty when the page was built, so hidden as an empty category while advanced options are off.
+        languages.setVisible(PiperVoiceStore.isEnabled(prefs));
         applyNaturalOnly(context, screen, prefs);
         final Preference manage = screen.findPreference(KEY_MANAGE);
         if (manage != null) {

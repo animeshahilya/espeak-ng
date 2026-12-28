@@ -337,6 +337,19 @@ public class SettingsTalkBackTest {
     }
 
     /** Android ended the app behind an open dialog: coming back must not crash. */
+    /** Filled after the page is built, it was hidden as an empty category in 2.20 and before. */
+    @Test
+    public void voiceForEachLanguageShowsWithoutAdvancedOptions() {
+        TtsSettingsActivity.getPrefs().edit().putBoolean("show_advanced", false)
+                .putBoolean("piper_enabled", true).commit();
+        final Instrumentation.ActivityMonitor remade =
+                mInstrumentation.addMonitor(TtsSettingsActivity.class.getName(), null, false);
+        mInstrumentation.runOnMainSync(mActivity::recreate);
+        mActivity = mInstrumentation.waitForMonitorWithTimeout(remade, TIMEOUT_MS);
+        click(await(withText(R.string.screen_natural_voices_title)));
+        await(withText(R.string.category_piper_languages));
+    }
+
     @Test
     public void openDialogSurvivesTheActivityBeingRemade() {
         click(await(withText(R.string.screen_numbers_title)));

@@ -21,6 +21,7 @@ The espeak-ng project is a fork of the espeak project.
    *  In the NVDA add-on most Tiny Voca voices start up to a fifth sooner. The big ones, for nine Indian languages and Russian, start about a quarter sooner on computers with 8 GB of memory or more. A checkbox under "Manage voices" turns that on or off.
    *  Languages with many voices, such as English, show their five best voices first. A button shows the rest. "Short voice lists" turns this off.
    *  "Speaking style" now works for Tiny Voca voices too. Steady makes their melody calmer and Lively makes it livelier. Chinese, Korean and Vietnamese voices stay as they are.
+   *  "Voice for each language", where you choose which voice reads a language, was missing from the Natural voices page unless advanced options were on. It is back.
    *  Your voices are now listed by language name, with your phone's language first, as in the download list.
    *  Languages that start with an accented letter, such as Árabe in Spanish, are no longer at the end of the lists.
    *  Only voices of 20 MB or more still advise Wi-Fi.
