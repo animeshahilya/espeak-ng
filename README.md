@@ -117,13 +117,13 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 
 **Choosing voices**
 
-- **Download natural voices:** browse voices by language, play a recorded sample, and download. One voice per language is marked **recommended**: the clearest one in our tests that runs well on your phone. Voices that may be slow on your phone say so.
+- **Download natural voices:** browse voices by language, play a recorded sample, and download. One voice per language is marked **recommended**: the clearest one in our tests that runs well on your phone. Voices that may be slow on your phone say so. Languages with many voices show their five best first, and a button shows the rest.
 - **Voice for each language:** pick eSpeak or one of the language's natural voices. The first voice you download for a language is chosen for it.
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Voice engines:** turn off the kinds of voices you do not want, for a shorter download list. Voices you already have keep speaking.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample. **Delete unused voices** removes every voice that no language or preset uses.
 - **Import natural voices:** add Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee or Pocket TTS voices you downloaded elsewhere, several at once, from files or shared from another app.
-- **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
+- **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, a speaking style: Steady, Natural or Lively, and **Fuller voice sound** (on by default), which balances the tone of each voice.
 - **Natural voices only (eSpeak off):** an advanced option for people who never want to hear eSpeak. It then reads only languages that have no natural voice, or steps in if a natural voice fails.
 
 **The voices**
@@ -133,7 +133,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
-- Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
+- Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Uzbek, Arabic, Urdu, Swahili, Indonesian, Vietnamese, Chinese, Korean and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
 

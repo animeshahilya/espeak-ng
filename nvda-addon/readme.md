@@ -33,7 +33,7 @@ Voice settings has a **Better pronunciation** checkbox, off by default. When it 
 
 ## Natural voices (64-bit NVDA)
 
-eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 237 voices in 67 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
+eSpeak NG Advanced can read the languages you choose with natural voices: offline, human-sounding voices, the same ones the Android app offers. There are 267 voices in 67 languages, including Central Kurdish, Hindi, Urdu, Bengali, Tamil, Kannada and the other Indian languages. eSpeak NG Advanced reads every other language as before. Natural voices belong to this add-on only; NVDA's built-in eSpeak NG is not changed.
 
 1. Choose eSpeak NG Advanced as your synthesizer, open NVDA settings and go to **Natural voices (eSpeak NG Advanced)**. The page is always in the list; while another synthesizer is in use, it tells you how to switch.
 2. Pick a language and a voice. The first voice listed reads that language best, and each voice shows its download size. Press **Listen** to hear it first.
@@ -49,6 +49,7 @@ The first voice you download for a language is used for it, and natural voices t
 
 * **Natural voices speed**: one speed for all natural voices that have none of their own, compared with eSpeak NG at the same rate.
 * **Speaking style**: Steady (even and clear, fewer glitches), Natural (as the voice was made) or Lively (more varied tone and rhythm). It changes Piper and Tiny Voca voices.
+* **Fuller voice sound**: on by default. It balances the tone of each voice and brings out its soft sounds. Turn it off to hear the voices as they were made.
 * **Keep single letters on eSpeak**: on by default. Turn it off to have letters read by the natural voice.
 * **Natural voices only**: turns eSpeak off; it then reads only languages with no natural voice, or steps in if a natural voice fails.
 * **Switch natural voices for words in other languages**: on by default. Turn it off to keep other languages' words with eSpeak NG Advanced.
@@ -57,11 +58,12 @@ The first voice you download for a language is used for it, and natural voices t
 **Manage voices** is about the voices on your computer:
 
 * **Update downloaded voices automatically**: on by default. With it off, a voice with a newer version says "update available" in the list, and the **Update** button downloads it.
+* **Make big Tiny Voca and Tiny Vanya voices start sooner**: takes about 100 MB more memory for each of them.
 * **Import voices**: see below.
 * **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking.
 * **Delete all voices**.
 
-**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2, Paradee and Pocket TTS, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked. A Pocket TTS voice is the .safetensors file its "export-voice" command makes, for its small English model.
+**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee and Pocket TTS, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked. A Pocket TTS voice is the .safetensors file its "export-voice" command makes, for its small English model.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 

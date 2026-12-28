@@ -7,7 +7,7 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased
+### 2.21 (Android and NVDA add-on)
 
 *  **Natural voices**:
    *  New and clearer voices for Chinese, Korean, Indonesian and Uzbek, a woman and a man each. They are small and quick to download.

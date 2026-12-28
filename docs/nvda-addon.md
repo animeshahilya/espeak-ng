@@ -129,7 +129,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   above); `naturalCache.py`: the phrase cache. `natural` re-exports both.
 - `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
   `android/assets/piper`: kept_voices order plus English tiny-voca,
-  preserving `extra_files` and generating `sample_url`; 231 voices in 67 languages;
+  preserving `extra_files` and generating `sample_url`; 267 voices in 67 languages;
   gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
   content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
   ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
@@ -208,7 +208,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - Not ported: word timing, number words for letter voices (digits go to
   eSpeak), Lithuanian.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
-  counts (`231` voices / `67` languages), `extra_files` byte sizes, download
+  counts (`267` voices / `67` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
   13 languages in `dictsource/better/` since 2026-12-23 (Russian is only a word list, `ru-yo.bin`: е typed for ё, `RestoreYo` in dictionary.c) - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).

@@ -271,7 +271,7 @@ public final class SettingsDialogs {
             final String natural = BuildConfig.NATURAL_VOICES ? context.getString(R.string.whats_new_natural) : "";
             final AlertDialog dialog = new MaterialAlertDialogBuilder(context)
                     .setTitle(R.string.whats_new_title)
-                    .setMessage(context.getString(R.string.whats_new_body) + (natural.isEmpty() ? "" : "\n" + natural))
+                    .setMessage((natural.isEmpty() ? "" : natural + "\n") + context.getString(R.string.whats_new_body))
                     .setPositiveButton(android.R.string.ok, null)
                     .create();
             dialog.setOnDismissListener(d ->
