@@ -96,10 +96,11 @@ def run(command):
 	user32 = ctypes.WinDLL("user32", use_last_error=True)
 	kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 	user32.CreateDesktopW.restype = wintypes.HANDLE
-	desktop = user32.CreateDesktopW("espeakAdvancedTest", None, None, 0, 0x10000000, None)  # GENERIC_ALL
+	name = f"espeakAdvancedTest{os.getpid()}"  # its own, so that two tests can run at once
+	desktop = user32.CreateDesktopW(name, None, None, 0, 0x10000000, None)  # GENERIC_ALL
 	if not desktop:
 		raise ctypes.WinError(ctypes.get_last_error())
-	start = STARTUPINFO(desktop="winsta0\\espeakAdvancedTest")
+	start = STARTUPINFO(desktop="winsta0\\" + name)
 	start.cb = ctypes.sizeof(start)
 	info = PROCESS_INFORMATION()
 	if not kernel32.CreateProcessW(None, ctypes.create_unicode_buffer(command), None, None, False, 0, None, None,
@@ -127,7 +128,8 @@ def main():
 	server = http.server.ThreadingHTTPServer(
 		("127.0.0.1", 0), functools.partial(SharedFiles, directory=os.path.join(store, "shared")))
 	threading.Thread(target=server.serve_forever, daemon=True).start()
-	with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+	# A name like many people's user folder: no part may take a path for the system's code page.
+	with tempfile.TemporaryDirectory(prefix="Jos\u00e9 \u0416 \u0924\u093e\u0930\u093e ", ignore_cleanup_errors=True) as folder:
 		make_config(folder, store, addon, server.server_port, args.language, args.first_use)
 		log = os.path.join(folder, "nvda.log")
 		# Not nvda.exe: Windows starts a program with UI access only on the user's own desktop.

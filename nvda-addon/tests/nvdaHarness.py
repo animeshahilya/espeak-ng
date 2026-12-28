@@ -101,6 +101,26 @@ def checkSpeech(driver, spoken):
 		check(name, r["done"] and r["first"] and bool(spoken) == (natural and NATURAL), r)
 	if not NATURAL:
 		return
+	# NVDA itself waits for the end of what is speaking: a setting that cut it off would leave NVDA silent.
+	long = "The quick brown fox jumps over the lazy dog, and then it sleeps in the sun. " * 6
+	for name, change in (
+		("better pronunciation", lambda on: setattr(driver, "betterPronunciation", on)),
+		("smoother sound", lambda on: setattr(driver, "smoothHarmonics", on)),
+		("a script's language", lambda on: driver.setNaturalOption("scriptLanguages", "mr" if on else None, "hi")),
+		("natural voices", lambda on: setattr(driver, "naturalVoices", not on)),
+	):
+		onMain(speech.speak, [long])
+		time.sleep(0.2)
+		took = timed(change, True)
+		r = say("Hello again")
+		took = max(took, timed(change, False))
+		check(f"NVDA goes on speaking after a change of {name}", r["done"] and r["first"] and took < 100, (r, f"{took} ms"))
+	time.sleep(1)
+	check("languages a natural voice reads are supported", driver.languageIsSupported("it_IT") and driver.languageIsSupported("fr")
+		and not driver.languageIsSupported("zh_CN"))
+	onMain(driver._assigned.update, {"zh": AMY})  # any voice: only who reads it is asked
+	check("Chinese too, once a natural voice reads it", driver.languageIsSupported("zh_CN") and driver.languageIsSupported("zh"))
+	onMain(driver._assigned.pop, "zh")
 	driver.naturalVoices = False
 	spoken.clear()
 	r = say("Plain eSpeak speaks")
@@ -206,6 +226,8 @@ def checkPage(driver, panel, panelModule):
 	controls = [w for w in children(panel) if w.AcceptsFocus() and not isinstance(w, wx.StaticBox)]
 	spoken = [onMain(heard, control) for control in controls]
 	check("every control has a name", all(words for _group, words in spoken), "".join("\n\t%s: %s" % s for s in spoken))
+	names = panel.language.GetItems()
+	check("every language has a name of its own", len(names) == len(set(names)), [n for n in names if names.count(n) > 1])
 	letters = [label[label.index("&") + 1].lower() for label in (w.GetLabel() for w in children(panel)) if "&" in label]
 	letters += ["c", "a"]  # NVDA's own on this window: Categories, Apply
 	check("shortcut letters", len(letters) == len(set(letters)), sorted(letters))
@@ -357,7 +379,7 @@ def checkSettings(driver):
 
 
 def checkFailureIsSaid(driver):
-	"""NVDA says once that a voice does not work, and why."""
+	"""NVDA says once that a voice does not work, and what to do."""
 	said, message = [], ui.message
 	ui.message = lambda text, *a, **k: said.append(text)
 	log.error = lambda *a, **k: None  # runInNvda.py counts errors in the log
@@ -369,7 +391,27 @@ def checkFailureIsSaid(driver):
 		ui.message = message
 		del log.error
 		driver._failed.pop(ITALIAN, None)
-	check("a voice that fails is said once", len(said) == 1 and "no such file" in said[0], said)
+	check("a voice that fails is said once, in plain words", len(said) == 1 and "no such file" not in said[0], said)
+
+
+def checkNoSoundDevice(driver):
+	"""Headphones unplugged in the middle: speech is back with the next ones, in the same voice."""
+	real = driver._player.real
+
+	def gone(*args, **kwargs):
+		raise OSError("no sound device")
+
+	for name, language in (("a natural voice", "it"), ("eSpeak", "fr")):
+		real.feed = real.idle = real.stop = gone
+		try:
+			onMain(speech.speak, [LangChangeCommand(language), "Uno due tre", LangChangeCommand(None), "Nobody hears this."])
+			time.sleep(1.5)
+			onMain(speech.speak, ["Nor this."])
+			time.sleep(1)
+		finally:
+			del real.feed, real.idle, real.stop
+		r = say("Now it is heard again")
+		check(f"speech goes on after a lost sound device, {name}", r["done"] and r["first"] and not driver._failed, r)
 
 
 def checkPageWithoutDriver(panelModule):
@@ -477,12 +519,15 @@ def run():
 		if NATURAL:
 			checkPanelAndUpdate(driver, panelModule)
 			checkFailureIsSaid(driver)
+			checkNoSoundDevice(driver)
 		checkEveryLanguage(driver)
 		checkSwitches(panelModule)
 		checkPageWithoutDriver(panelModule)
 		if NATURAL:
 			onMain(synthDriverHandler.setSynth, "espeakAdvanced")
 			checkDeletes(panelModule)
+		onMain(speech.speak, ["NVDA ends in the middle of this, and its exit code tells how. " * 9])
+		time.sleep(0.3)
 		check("finished", True)
 	except Exception:
 		check("the test itself", False, traceback.format_exc())

@@ -23,9 +23,21 @@
 #include "espeak-ng/espeak_ng.h"
 #include "translate.h"
 
+#ifdef _WIN32
+#include <stdio.h>
+#endif
+
 #ifdef __cplusplus
 extern "C"
 {
+#endif
+
+#ifdef _WIN32
+// Paths are UTF-8, as the caller gives them: Windows' own fopen() reads them in the
+// system's code page, and found nothing below a user folder such as one with an accent in it.
+wchar_t *WidePath(const char *path); // free() it; NULL if it is not UTF-8
+FILE *OpenUtf8Path(const char *path, const char *mode);
+#define fopen OpenUtf8Path
 #endif
 
 extern ESPEAK_NG_API int GetFileLength(const char *filename);

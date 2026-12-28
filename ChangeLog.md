@@ -35,6 +35,21 @@ The espeak-ng project is a fork of the espeak project.
    *  The app could freeze when you left a voice sample that was still playing or loading. It no longer does.
    *  On phones with little memory, the rest of a text could stay silent when another voice loaded at that moment. It is read now.
    *  A natural voice whose file got damaged gets itself working again. Before, eSpeak kept reading in its place until you deleted the voice.
+*  **NVDA add-on**:
+   *  The add-on did not start when the Windows user name had accented or non-English letters, such as José or Алекс. NVDA used another synthesizer instead. It works now.
+   *  When headphones were unplugged or a remote session ended while NVDA was speaking, NVDA could stay silent until you pressed a key, or say that your voice does not work. It now goes on with the next words.
+   *  A natural voice could refuse to start when the disk was full. It now speaks.
+   *  NVDA could stay silent until you pressed a key when a setting changed while it was speaking, for example when a configuration profile switched on. It no longer does.
+   *  NVDA said "Chinese (not supported)" before text that your natural voice then read. It no longer says that for any language a natural voice reads.
+   *  When a download, a sample or an import fails, NVDA says why in plain words, and what you can do. These messages are in Hindi too.
+   *  The voice list says the country where a language has voices from several, such as "Basel, Switzerland" for German. Better sounding versions say "enhanced".
+   *  You can hear how far a download is: NVDA beeps for it as for any progress bar.
+   *  When the sample of a voice takes a moment to arrive, NVDA says so.
+   *  After you delete a voice, you stay at that place in the list. It used to go back to the first voice.
+   *  "Delete all voices" could say that the voices were still in use when you had voices for several languages. It now deletes them.
+   *  The two Kurdish languages have names of their own. Both were called Central Kurdish.
+   *  Languages that start with an accented letter are no longer at the end of the list.
+   *  Shortcut letters of our settings on NVDA's Speech page no longer clash with NVDA's own.
 *  **Chinese**:
    *  Words with 儿 at the end, such as 这儿 and 一点儿, and words such as 穷, 兄 and 熊 are read. They came out as English letters before.
    *  切换, 重启, 重置, 换行 and other words of menus are said right.

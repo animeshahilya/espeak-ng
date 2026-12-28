@@ -31,6 +31,7 @@
 #include <espeak-ng/speak_lib.h>
 #include <espeak-ng/encoding.h>
 
+#include "common.h"
 #include "langopts.h"
 #include "mnemonics.h"                // for MNEM_TAB
 #include "translate.h"                // for Translator

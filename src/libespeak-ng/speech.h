@@ -57,9 +57,8 @@ extern "C"
 #define PLATFORM_WINDOWS 1
 #define PATHSEP '\\'
 #define NO_VARIADIC_MACROS
-#include <stdlib.h>    // defines _MAX_PATH (260, includes NUL)
 #ifndef N_PATH_BUF
-#  define N_PATH_BUF  _MAX_PATH
+#  define N_PATH_BUF  1024 // bytes of UTF-8: up to three for each of a path's 260 characters
 #endif
 
 #else

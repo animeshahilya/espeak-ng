@@ -1308,12 +1308,16 @@ static void GetVoices(const char *path, int len_path_voices, int is_language_fil
 	char fname[N_PATH_BUF];
 
 #if PLATFORM_WINDOWS
-	WIN32_FIND_DATAA FindFileData;
+	WIN32_FIND_DATAW FindFileData;
 	HANDLE hFind = INVALID_HANDLE_VALUE;
+	char name[sizeof(FindFileData.cFileName)*2];
 
-	#undef UNICODE // we need FindFirstFileA() which takes an 8-bit c-string
-	sprintf(fname, "%s\\*", path);
-	hFind = FindFirstFileA(fname, &FindFileData);
+	snprintf(fname, sizeof(fname), "%s\\*", path);
+	wchar_t *wide = WidePath(fname); // the path is UTF-8 (common.h)
+	if (wide == NULL)
+		return;
+	hFind = FindFirstFileW(wide, &FindFileData);
+	free(wide);
 	if (hFind == INVALID_HANDLE_VALUE)
 		return;
 
@@ -1323,13 +1327,14 @@ static void GetVoices(const char *path, int len_path_voices, int is_language_fil
 			break; // voices list is full
 		}
 
-		if (FindFileData.cFileName[0] != '.') {
-			sprintf(fname, "%s%c%s", path, PATHSEP, FindFileData.cFileName);
+		if (FindFileData.cFileName[0] != '.' &&
+		    WideCharToMultiByte(CP_UTF8, 0, FindFileData.cFileName, -1, name, sizeof(name), NULL, NULL) > 0) {
+			snprintf(fname, sizeof(fname), "%s%c%s", path, PATHSEP, name);
 			if (AddToVoicesList(fname, len_path_voices, is_language_file) != 0) {
 				continue;
 			}
 		}
-	} while (FindNextFileA(hFind, &FindFileData) != 0);
+	} while (FindNextFileW(hFind, &FindFileData) != 0);
 	FindClose(hFind);
 #else
 	DIR *dir;

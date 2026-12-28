@@ -129,6 +129,7 @@ static void *nv_open_impl(const wchar_t *model, int threads, const wchar_t *opti
 {
 	OrtSessionOptions *o = NULL;
 	OrtSession *session = NULL;
+	wchar_t part[1024] = L"";
 	if (ort == NULL) {
 		snprintf(err, (size_t)errlen, "ONNX Runtime is not loaded");
 		return NULL;
@@ -151,14 +152,26 @@ static void *nv_open_impl(const wchar_t *model, int threads, const wchar_t *opti
 	if (fold_qdq) TRY(ort->AddSessionConfigEntry(o, "session.disable_quant_qdq", "1"));
 	if (optimized != NULL) {
 		TRY(ort->AddSessionConfigEntry(o, "session.save_model_format", "ORT"));
-		TRY(ort->SetOptimizedModelFilePath(o, optimized));
+		/* Written under another name first: NVDA or Windows can end in the middle of it. */
+		if (_snwprintf_s(part, 1024, _TRUNCATE, L"%s.part", optimized) < 0) part[0] = 0;
+		TRY(ort->SetOptimizedModelFilePath(o, part[0] ? part : optimized));
 	}
-	TRY(ort->CreateSession(env, model, o, &session));
+	OrtStatus *opened = ort->CreateSession(env, model, o, &session);
+	if (opened != NULL && part[0]) { /* a full disk: the voice speaks all the same */
+		ort->ReleaseStatus(opened);
+		ort->ReleaseSessionOptions(o);
+		DeleteFileW(part);
+		return nv_open_impl(model, threads, NULL, fold_qdq, err, errlen);
+	}
+	TRY(opened);
+	if (part[0] && !MoveFileExW(part, optimized, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		DeleteFileW(part); /* made again at the next load */
 done:
 	ort->ReleaseSessionOptions(o);
 	return session;
 fail:
 	if (o) ort->ReleaseSessionOptions(o);
+	if (part[0]) DeleteFileW(part);
 	return NULL;
 }
 

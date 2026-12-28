@@ -1869,7 +1869,8 @@ class _Utterance:
 		else:
 			audio = self._render(chunk, mark)
 		if following and not self.stopped() and not self.engine.cache.has(self._key(*following[:2])):
-			self.pending = self.engine._executor().submit(self._prefetch, *following[:2])
+			with contextlib.suppress(RuntimeError):  # switched off this moment: rendered when its turn comes
+				self.pending = self.engine._executor().submit(self._prefetch, *following[:2])
 		if audio is not None:
 			self._say_audio(audio)
 
@@ -2201,6 +2202,14 @@ class Engine:
 		if terminating:
 			self.cache.close()
 		return closed
+
+	def unload_and_wait(self, key=None, seconds=10):
+		"""unload(), and wait until it is closed, so that its files can go. Not on NVDA's main or speech thread."""
+		deadline = time.monotonic() + seconds
+		while not self.unload(key) or self._retired:
+			if time.monotonic() > deadline:
+				raise PermissionError(f"{key or 'a voice'} is still in use")
+			time.sleep(0.05)
 
 	def revive(self):
 		"""Natural voices are switched on again after unload(terminating=True)."""

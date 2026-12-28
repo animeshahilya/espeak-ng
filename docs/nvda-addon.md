@@ -171,12 +171,30 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - Robustness: a natural text entry carries eSpeak's SSML for it, made on
   NVDA's thread at plan time (the fallback when the voice fails; `_ssml`
   swaps `_engine.speak`, so never call it on the speech thread); the
-  fallback holds eSpeak's done; a failed voice rests 60 s. The
-  "Better pronunciation" setter cancels speech, then takes `_SPEAK_LOCK`
-  (held by `_speakPlan`) before `setParameter`, because changing bit 1
-  reloads dictionaries under the speech thread otherwise. Lone characters
+  fallback holds eSpeak's done; a failed voice rests 60 s. A setting
+  never cancels speech (2026-12-28): NVDA waits for the end of what it asked for, and
+  stayed silent until the next key. NVDA's `_execWhenDone` applies it between two
+  utterances, on the speech thread, which reloading the dictionaries needs too. Lone characters
   (`_isLoneCharacter`: an Indic syllable with vowel signs/virama counts as
   one) stay with eSpeak.
+- Stability round (2026-12-28), all of it found in a real NVDA:
+  - Paths are UTF-8 in the engine (`fopen` in `common.h` is `OpenUtf8Path` on Windows,
+    `GetFileLength`, `GetVoices`; `N_PATH_BUF` 1024 there). The C library read them in the
+    system's code page, so below `C:\Users\José` the synthesizer did not load at all.
+    `runInNvda.py` now always uses such a folder.
+  - No sound device: NVDA's player raises `OSError` from feed, idle, stop and pause, and
+    forgets the indexes of what it could not play. `_Player` lets speech go on unheard and
+    reports those indexes at the end (`_due`), or NVDA waits for them for ever.
+    Feed natural audio through `_Player.play`, never `_player.real`.
+  - The optimized copy of a model is written as `.part`, then renamed; when it cannot be
+    written, the model is opened without one. Settings that cannot be saved still apply.
+  - Deleting voices closes them on the worker thread (`Engine.unload_and_wait`), as one
+    may be loading or speaking at that moment; the choices come back if it fails.
+  - Checked, no fault found: settings opened and closed 58 times on changing pages,
+    91 synthesizer changes while speaking or loading, NVDA ending while a voice loads,
+    speaks or plays a sample, 75 s of random keys (879 steps). Handles, threads and memory
+    stay level. Changing the synthesizer in mid-speech without a key press can leave NVDA
+    waiting, with its own eSpeak too.
 - NVDA's built-in eSpeak NG is untouched: private module copies (not in
   sys.modules), own DLL/data/player/settings; the scratch harness asserts
   NVDA's `_espeak`/`espeak` modules are identical before, during and after.

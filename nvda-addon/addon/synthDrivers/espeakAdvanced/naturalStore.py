@@ -120,7 +120,7 @@ def _resolve(host, port):
 	if not addresses and not got_any.is_set():
 		# Both lookups are still stuck (broken DNS): fail here rather than
 		# re-asking synchronously with no timeout, which no cancel can stop.
-		raise OSError(f"DNS lookup timed out for {host}")
+		raise TimeoutError(f"DNS lookup timed out for {host}")
 	if not addresses:
 		addresses = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)  # raises the real error
 	with _dns_lock:
@@ -829,27 +829,23 @@ class Store:
 		path = info.get("path", "")
 		if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", path) or ".." in path:
 			raise ValueError(f"its config names an unknown file: {path}")
-		try:
-			return self._fetch(self.RELEASES + path, info["md5_digest"], info.get("size_bytes", 0), None, None)
-		except OSError as e:
-			raise ValueError(f"could not download the files this voice speaks with ({e}). "
-				"Check your internet connection and try again") from e
+		return self._fetch(self.RELEASES + path, info["md5_digest"], info.get("size_bytes", 0), None, None)
 
 	def _store_import(self, found):
 		onnx_src, cfg, by_name = found.model, found.config, found.files
 		kind = cfg.get("phoneme_type", "espeak")
 		if kind not in SUPPORTED_KINDS:
-			raise ValueError(f"Unsupported phoneme_type: {kind}")
+			raise naturalImport.Problem("unsupported", f"phoneme_type {kind}")
 		if kind in ("espeak", "text", "lithuanian", "tiny_voca", "paradee") \
 				and not isinstance(cfg.get("phoneme_id_map"), dict):
-			raise ValueError("the config has no phoneme_id_map; it is not a Piper-style voice config")
+			raise naturalImport.Problem("unsupported", "no phoneme_id_map")
 		if kind == "pocket" and not isinstance(cfg.get("pocket"), dict):
-			raise ValueError("the config has no pocket block; it is not a Pocket voice config")
+			raise naturalImport.Problem("unsupported", "no pocket block")
 		if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
-			raise ValueError("the config has no kitten block; it is not a Kitten voice config")
+			raise naturalImport.Problem("unsupported", "no kitten block")
 		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja" \
 				and "japanese.dic" not in naturalImport.companions(cfg):
-			raise ValueError("Japanese voices need a reading dictionary; use the ones in the Download voices list")
+			raise naturalImport.Problem("missing_file", file="japanese.dic")
 		stem = os.path.basename(onnx_src or "voice.onnx")[:-5]
 		lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
 		raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")
@@ -880,7 +876,7 @@ class Store:
 				for comp, info in config_companions.items():
 					if comp not in links:
 						if not info.get("path"):
-							raise ValueError(f"the voice needs {comp} beside its model file")
+							raise naturalImport.Problem("missing_file", file=comp)
 						links[comp] = self._fetch_published(info)
 				names = {n: os.path.basename(p) for n, p in links.items()}
 				again = self._same_import(names, cfg)

@@ -14,6 +14,7 @@ release to the next; only the engine and its pronunciation data differ.
 NVDA's built-in eSpeak NG keeps working and is not touched.
 """
 
+import contextlib
 import ctypes
 import importlib.util
 import json
@@ -119,11 +120,8 @@ _SETTINGS_LOCK = threading.RLock()
 # (Ctrl on the speech thread, settings setters on the wx thread). Without a
 # lock two concurrent cancels can lose an increment.
 _GEN_LOCK = threading.Lock()
-# Held for a whole _speakPlan (the engine's speech thread) and by the
-# betterPronunciation setter, whose setParameter reloads the engine's
-# dictionaries: without it the settings thread can free a dictionary the
-# speech thread is inside (use-after-free). The setter cancels first, so
-# acquiring it waits at most one chunk render.
+# Held for a whole _speakPlan (the engine's speech thread), by what may not
+# happen under one: taking the driver off the engine, and new script languages.
 _SPEAK_LOCK = threading.Lock()
 # Speaking styles: multipliers of a voice's noise_scale and noise_w (Android's piper_style).
 STYLES = {"steady": (0.5, 0.5), "natural": (1.0, 1.0), "lively": (1.3, 1.25)}
@@ -154,23 +152,38 @@ def _isLoneCharacter(text):
 	return letters <= 1
 
 
+@contextlib.contextmanager
+def _noDevice():
+	try:
+		yield
+	except OSError:
+		log.debugWarning("eSpeak NG Advanced: no sound device", exc_info=True)
+
+
 class _Player:
 	"""NVDA's player for the engine copy, able to hold back "done speaking" and filter eSpeak audio.
 
 	When a sequence mixes eSpeak and natural voices, eSpeak's callback ends
 	each of its parts with player.idle() and an index of None, which NVDA takes
 	as the end of speech; while held, those wait for the last part.
+
+	NVDA's player raises when Windows has no sound device, or loses it (headphones
+	unplugged, a remote session ending). Then speech goes on unheard: an error would be
+	taken for a fault of the natural voice. NVDA's player also loses the indexes of what it
+	could not play, and NVDA waits for each of them, silent even once there is a device
+	again: they are reported at the end of the speech.
 	"""
 
-	def __init__(self, player, nv=None):
+	def __init__(self, player):
 		self.real = player
-		self.nv = nv
+		self.nv = None  # the engine with the enhancer, once there is one
 		self.hold = False
 		self.bypass_optimizer = False
 		self._profile = 0
 		self._ao = None  # the open enhancer, and (rate, profile) it was opened for
 		self._ao_opened = None
 		self._pending_ao = None
+		self._due = []  # onDone functions of what has not been heard yet
 
 	def _ensure_ao(self, wpm, single_char):
 		rate = self.real.samplesPerSec
@@ -210,7 +223,20 @@ class _Player:
 			arr = (ctypes.c_short * n).from_buffer_copy(ctypes.string_at(data, 2 * n))
 			self.nv.nv_audio_opt_process(self._ao, arr, n)
 			data, size = bytes(arr), None
-		return self.real.feed(data, size=size, onDone=onDone)
+		self.play(data, size=size, onDone=onDone)
+
+	def play(self, data, size=None, onDone=None):
+		"""Past the enhancer, which is for eSpeak alone."""
+		done = None
+		if onDone:
+			def done():
+				due = self._due  # stop() puts a new list there, on NVDA's main thread
+				if done in due:
+					due.remove(done)
+					onDone()
+			self._due.append(done)
+		with _noDevice():
+			self.real.feed(data, size=size, onDone=done)
 
 	def idle(self):
 		if not self.hold:
@@ -218,8 +244,24 @@ class _Player:
 				tail = (ctypes.c_short * 64)()
 				n = self.nv.nv_audio_opt_finish(self._ao, tail, 64)
 				if n > 0:
-					self.real.feed(bytes(memoryview(tail).cast("B")[: 2 * n]))
-			self.real.idle()
+					self.play(bytes(memoryview(tail).cast("B")[: 2 * n]))
+			with _noDevice():
+				self.real.idle()
+			for done in list(self._due):
+				done()
+
+	def stop(self):
+		self._due = []
+		with _noDevice():
+			self.real.stop()
+
+	def pause(self, switch):
+		with _noDevice():
+			self.real.pause(switch)
+
+	def close(self):
+		with _noDevice():
+			self.real.close()
 
 	def __getattr__(self, name):
 		return getattr(self.real, name)
@@ -384,11 +426,12 @@ class SynthDriver(_driver.SynthDriver):
 	description = "eSpeak NG Advanced"
 
 	supportedSettings = _driver.SynthDriver.supportedSettings + (
-		# The order they are listed in: pauses, words, sound.
+		# The order they are listed in: pauses, words, sound. Shortcut letters only where
+		# one is free: NVDA's own controls on that page leave F, J, K, Q, W and Y.
 		NumericDriverSetting(
 			"pauseScale",
 			# Translators: how long pauses are, in percent, in NVDA's voice settings.
-			_("Pause &length (%)"),
+			_("Pause length (%)"),
 			minVal=50,
 			maxVal=100,
 			normalStep=5,
@@ -399,7 +442,7 @@ class SynthDriver(_driver.SynthDriver):
 		BooleanDriverSetting(
 			"phrasePauses",
 			# Translators: insert short pauses before phrase starters in long unpunctuated English/Hindi text.
-			_("Pause before &phrases"),
+			_("Pause be&fore phrases"),
 			defaultVal=False,
 		),
 		BooleanDriverSetting(
@@ -407,13 +450,13 @@ class SynthDriver(_driver.SynthDriver):
 			# Translators: a checkbox in NVDA's voice settings for eSpeak NG Advanced.
 			# On, languages such as Dutch, Swedish, Polish and Russian use newer word
 			# fixes from eSpeak NG contributors; off reads exactly as NVDA's eSpeak NG.
-			_("&Better pronunciation"),
+			_("Better pronunciation"),
 			defaultVal=False,
 		),
 		BooleanDriverSetting(
 			"hinglish",
 			# Translators: read Romanized Hindi typed in Latin letters with Hindi pronunciation.
-			_("Read &Hinglish (Hindi typed in English letters)"),
+			_("Read Hinglish (Hindi t&yped in English letters)"),
 			defaultVal=False,
 		),
 		# In the natural voices' part of the engine, as the dictionary is theirs.
@@ -427,7 +470,7 @@ class SynthDriver(_driver.SynthDriver):
 		BooleanDriverSetting(
 			"smoothHarmonics",
 			# Translators: a checkbox in NVDA's voice settings: a softer, less buzzy eSpeak voice.
-			_("Smoother sou&nd"),
+			_("Smoother sound"),
 			availableInSettingsRing=True,
 			defaultVal=False,
 		),
@@ -435,7 +478,7 @@ class SynthDriver(_driver.SynthDriver):
 		*([DriverSetting(
 			"audioOptimizer",
 			# Translators: audio conditioning profile for eSpeak voices.
-			_("Sound &enhancement"),
+			_("Sound enhancement"),
 			availableInSettingsRing=True,
 			defaultVal="off",
 		)] if NATURAL else []),
@@ -477,6 +520,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._configs = {}  # voice key -> whether it reads letters
 		self._assigned = {}
 		super().__init__()
+		self._player = _engine.player = _Player(_engine.player)
 		if NATURAL:
 			try:
 				self._startNatural()
@@ -497,7 +541,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._natural = natural.Engine(_engine.espeakDLL, self._store, keep_phrases=self._mayWrite)
 		# Before the engine copy is touched: a fault up to here leaves plain eSpeak NG.
 		self._loadNaturalSettings()
-		self._player = _engine.player = _Player(_engine.player, self._natural.nv)
+		self._player.nv = self._natural.nv
 		self._onIndex = _engine.onIndexReached
 		_engine.onIndexReached = self._heldIndex
 		self._espeakSpeak = _engine._speak
@@ -524,8 +568,6 @@ class SynthDriver(_driver.SynthDriver):
 			if _engine.onIndexReached == self._heldIndex:
 				_engine.onIndexReached = self._onIndex
 			player._close_ao()
-			if _engine.player is player:
-				_engine.player = player.real
 			player.hold = False
 
 	def _currentGeneration(self):
@@ -555,12 +597,12 @@ class SynthDriver(_driver.SynthDriver):
 					naturalPanel.unregister()
 				except Exception:
 					log.error("eSpeak NG Advanced: panel unregister failed", exc_info=True)
-				self._restoreEngine()
 		finally:
 			try:
 				super().terminate()
 			finally:
 				if self._natural is not None:
+					self._restoreEngine()  # after: it ends through _Player too
 					self._natural.unload(terminating=True)
 
 	# Natural voice settings, beside the voices: on or off, and
@@ -643,30 +685,42 @@ class SynthDriver(_driver.SynthDriver):
 		if not self._mayWrite:
 			return
 		with _SETTINGS_LOCK:
-			os.makedirs(self._store.root, exist_ok=True)
-			tmp = self._settingsPath() + ".tmp"
-			with open(tmp, "w", encoding="utf-8") as f:
-				json.dump({
-					"enabled": self._naturalVoices,
-					"assigned": self._assigned,
-					"style": self._style,
-					"switchLanguages": self._switchLanguages,
-					"naturalSpeed": self._naturalSpeed,
-					"espeakForCharacters": self._espeakForCharacters,
-					"fullerSound": self._fullerSound,
-					"switchingSensitivity": self._switchingSensitivity,
-					"detectLatin": self._detectLatin,
-					"scriptLanguages": self._scriptLanguages,
-					"whenMixed": self._whenMixed,
-					"voiceSpeed": self._voiceSpeed,
-					"speaker": self._speaker,
-					"hiddenEngines": self._hiddenEngines,
-					"shortLists": self._shortLists,
-					"naturalOnly": self._naturalOnly,
-					"updateVoices": self._updateVoices,
-					"quickBigVoices": self._quickBigVoices,
-				}, f, indent="\t")
-			os.replace(tmp, self._settingsPath())
+			self._writeNaturalSettings({
+				"enabled": self._naturalVoices,
+				"assigned": self._assigned,
+				"style": self._style,
+				"switchLanguages": self._switchLanguages,
+				"naturalSpeed": self._naturalSpeed,
+				"espeakForCharacters": self._espeakForCharacters,
+				"fullerSound": self._fullerSound,
+				"switchingSensitivity": self._switchingSensitivity,
+				"detectLatin": self._detectLatin,
+				"scriptLanguages": self._scriptLanguages,
+				"whenMixed": self._whenMixed,
+				"voiceSpeed": self._voiceSpeed,
+				"speaker": self._speaker,
+				"hiddenEngines": self._hiddenEngines,
+				"shortLists": self._shortLists,
+				"naturalOnly": self._naturalOnly,
+				"updateVoices": self._updateVoices,
+				"quickBigVoices": self._quickBigVoices,
+			})
+
+	def _writeNaturalSettings(self, settings):
+		tmp = self._settingsPath() + ".tmp"
+		for attempt in range(5):
+			try:
+				os.makedirs(self._store.root, exist_ok=True)
+				with open(tmp, "w", encoding="utf-8") as f:
+					json.dump(settings, f, indent="\t")
+				os.replace(tmp, self._settingsPath())
+				return
+			except OSError:  # a backup or an antivirus has it open for a moment, or the disk is full
+				if attempt == 4:
+					# The choice holds until NVDA ends, and is saved with the next one.
+					log.error("eSpeak NG Advanced: the natural voice settings were not saved", exc_info=True)
+				else:
+					time.sleep(0.02)
 
 	def naturalOption(self, name):
 		"""style, switchLanguages, hiddenEngines (list), voiceSpeed (dict) or speaker (dict): the panel's choices."""
@@ -689,10 +743,7 @@ class SynthDriver(_driver.SynthDriver):
 			if name == "quickBigVoices":
 				self._natural.unpack_large(value)
 			if name == "scriptLanguages":
-				# Applying reloads switch translators under _SPEAK_LOCK;
-				# cancel first so the wait is at most one chunk render.
-				self.cancel()
-				self._applyScriptLanguages()
+				_engine._execWhenDone(self._applyScriptLanguages)
 			self._saveNaturalSettings()
 
 	def assign(self, language, key):
@@ -705,6 +756,14 @@ class SynthDriver(_driver.SynthDriver):
 				self._assigned.pop(language, None)
 			self._saveNaturalSettings()
 		self.preload()
+
+	def unassign(self, languages):
+		"""eSpeak reads these languages: their voices are being deleted. Loads nothing, or the
+		voices next in line would load just then, and could not be deleted with the rest."""
+		with _SETTINGS_LOCK:
+			for language in languages:
+				self._assigned.pop(language, None)
+			self._saveNaturalSettings()
 
 	def assigned(self):
 		return dict(self._assigned)
@@ -731,9 +790,10 @@ class SynthDriver(_driver.SynthDriver):
 
 			# Not wx.CallAfter: a voice may fail before NVDA has its wx.App.
 			queueHandler.queueFunction(queueHandler.eventQueue, ui.message, _(
-				# Translators: said when a natural voice does not work. {voice}: its name, {error}: the reason.
-				"The natural voice {voice} does not work, so eSpeak NG reads instead: {error}",
-			).format(voice=_voiceName(key), error=error))
+				# Translators: said when a natural voice does not work. {voice}: its name.
+				"The natural voice {voice} does not work, so eSpeak NG reads instead. "
+				"If this happens again, delete the voice and download it again.",
+			).format(voice=_voiceName(key)))
 		self._failed[key] = time.monotonic()
 
 	def voiceChanged(self, key, wait=False):
@@ -763,10 +823,11 @@ class SynthDriver(_driver.SynthDriver):
 			self._natural.revive()
 			self.preload()
 		elif self._natural is not None:
-			# Cancel first, so unload never closes voices under a render.
-			self.cancel()
-			with _SPEAK_LOCK:
-				self._natural.unload(terminating=True)
+			_engine._execWhenDone(self._unloadIfOff)
+
+	def _unloadIfOff(self):
+		if not self._naturalVoices:  # else they were switched on again meanwhile
+			self._natural.unload(terminating=True)
 
 	def _keyUsable(self, key):
 		"""An installed voice not resting after a load failure, or None."""
@@ -779,6 +840,10 @@ class SynthDriver(_driver.SynthDriver):
 	def _voiceFor(self, language):
 		"""The installed natural voice chosen for a language, or None."""
 		return self._keyUsable(self._assigned.get(self._naturalModule.family(language)))
+
+	def languageIsSupported(self, lang):
+		"""NVDA says "not supported" before text in other languages: not for one a natural voice reads."""
+		return super().languageIsSupported(lang) or (self._naturalVoices and self._voiceFor(lang) is not None)
 
 	def naturalOnlyAllowed(self):
 		"""Whether a natural voice, not eSpeak, reads the synthesizer's own language."""
@@ -971,6 +1036,7 @@ class SynthDriver(_driver.SynthDriver):
 		def stopped():
 			return self._generationChanged(generation)
 
+		failed = False  # the last part, whose end is the end of speech
 		try:
 			for i, part in enumerate(plan.parts):
 				if stopped():
@@ -987,6 +1053,7 @@ class SynthDriver(_driver.SynthDriver):
 					# One bad part must not swallow the rest of the utterance
 					# or the done signal: fall back to each entry's SSML.
 					log.error("eSpeak NG Advanced: a speech part failed; eSpeak reads instead", exc_info=True)
+					failed = last
 					if isinstance(part, list):
 						for entry in part[1]:
 							if entry[0] == "text" and entry[1].strip() and not stopped():
@@ -994,7 +1061,7 @@ class SynthDriver(_driver.SynthDriver):
 									self._espeakReads(entry[2])
 								except Exception:
 									log.error("eSpeak NG Advanced: fallback speech failed", exc_info=True)
-			if not stopped() and plan.parts and not isinstance(plan.parts[-1], str):
+			if not stopped() and plan.parts and (failed or not isinstance(plan.parts[-1], str)):
 				player.hold = False
 				# Through the wrapper, so the optimizer's fade tail flushes.
 				player.idle()
@@ -1016,7 +1083,7 @@ class SynthDriver(_driver.SynthDriver):
 		pitchFactor = 2 ** ((pitch - 40) / 100) if pitch < 40 else 2 ** ((pitch - 50) / 100) if pitch > 50 else 1.0
 		volume = max(0, self.volume) / 100
 		voiceSpeed = speed * (self._voiceSpeed.get(key) or self._naturalSpeed) / 100
-		player = self._player.real
+		player = self._player
 		outRate = player.samplesPerSec
 		failed = False
 		for idx, (kind, value, *rest) in enumerate(entries):
@@ -1024,12 +1091,12 @@ class SynthDriver(_driver.SynthDriver):
 				return
 			if kind == "index":
 				try:
-					player.feed(b"", onDone=lambda index=value: self._onIndex(index))
+					player.play(b"", onDone=lambda index=value: self._onIndex(index))
 				except Exception:
 					log.error("eSpeak NG Advanced: index callback failed", exc_info=True)
 			elif kind == "break":
 				try:
-					player.feed(bytes(2 * int(outRate * value / 1000)))
+					player.play(bytes(2 * int(outRate * value / 1000)))
 				except Exception:
 					log.error("eSpeak NG Advanced: break feed failed", exc_info=True)
 			elif value.strip():
@@ -1039,7 +1106,7 @@ class SynthDriver(_driver.SynthDriver):
 					self._player.bypass_optimizer = True
 					try:
 						self._natural.speak(key, value, outRate, max(0.25, voiceSpeed * rateBy),
-							max(0.25, min(4.0, pitchFactor * pitchBy)), max(0.0, volume * volumeBy), player.feed, stopped,
+							max(0.25, min(4.0, pitchFactor * pitchBy)), max(0.0, volume * volumeBy), player.play, stopped,
 							STYLES[self._style], self._speaker.get(key), continuation=more, pause_scale=self._pauseScale, wait=wait,
 							fuller=self._fullerSound)
 						continue
@@ -1056,6 +1123,8 @@ class SynthDriver(_driver.SynthDriver):
 						self._noteFailure(key, e)
 					finally:
 						self._player.bypass_optimizer = False
+				if stopped():
+					return
 				self._espeakReads(ssml)
 				_engine.isSpeaking = True
 
@@ -1096,9 +1165,16 @@ class SynthDriver(_driver.SynthDriver):
 	def cancel(self):
 		with _GEN_LOCK:
 			self._generation += 1
-		super().cancel()
-		if self._natural is not None:
-			self._natural.stop()
+		try:
+			super().cancel()
+		finally:
+			if self._natural is not None:
+				self._natural.stop()
+
+	# A setting never cancels speech by itself: NVDA would go on waiting for the end of
+	# what was cut off, and say nothing until the next key. NVDA's own _execWhenDone (its
+	# setParameter uses it too) applies it between two utterances, on the speech thread:
+	# also what the engine needs, as it reloads its dictionaries for some of them.
 
 	def _applyEspeakOptions(self):
 		opts = (_SMOOTH_HARMONICS if self._smoothHarmonics else 0) | (
@@ -1113,13 +1189,7 @@ class SynthDriver(_driver.SynthDriver):
 		if bool(value) == self._betterPronunciation:
 			return
 		self._betterPronunciation = bool(value)
-		# The engine reloads the loaded dictionaries when this bit changes:
-		# never with the speech thread inside a lookup (use-after-free).
-		# Cancel first so the lock wait is bounded by one chunk render,
-		# as Android's setValue does under its synthesis lock.
-		self.cancel()
-		with _SPEAK_LOCK:
-			self._applyEspeakOptions()
+		self._applyEspeakOptions()
 
 	def _get_smoothHarmonics(self) -> bool:
 		return self._smoothHarmonics
@@ -1128,9 +1198,7 @@ class SynthDriver(_driver.SynthDriver):
 		if bool(value) == self._smoothHarmonics:
 			return
 		self._smoothHarmonics = bool(value)
-		self.cancel()
-		with _SPEAK_LOCK:
-			self._applyEspeakOptions()
+		self._applyEspeakOptions()
 
 	def _get_pauseScale(self) -> int:
 		return self._pauseScale
@@ -1140,9 +1208,6 @@ class SynthDriver(_driver.SynthDriver):
 		if val == self._pauseScale:
 			return
 		self._pauseScale = val
-		# No _SPEAK_LOCK: the native setter only writes one int
-		# (option_pause_scale); nothing is freed or reloaded, so taking the
-		# lock here would only freeze this thread for a whole utterance.
 		_engine.setParameter(_ESPEAK_PAUSE_SCALE, val, 0)
 
 	def _get_audioOptimizer(self) -> str:

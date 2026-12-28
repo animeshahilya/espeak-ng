@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import threading
+import types
 import unittest
 import zipfile
 from unittest import mock
@@ -557,7 +558,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		addonHandler = types.ModuleType("addonHandler")
 		addonHandler.initTranslation = lambda: None
 		logHandler = types.ModuleType("logHandler")
-		logHandler.log = types.SimpleNamespace(error=lambda *a, **k: None, warning=lambda *a, **k: None, info=lambda *a, **k: None)
+		logHandler.log = types.SimpleNamespace(debugWarning=lambda *a, **k: None, error=lambda *a, **k: None, warning=lambda *a, **k: None, info=lambda *a, **k: None)
 		driverSetting = types.ModuleType("autoSettingsUtils.driverSetting")
 		driverSetting.BooleanDriverSetting = lambda *a, **k: object()
 		driverSetting.DriverSetting = lambda *a, **k: object()
@@ -583,7 +584,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			DictLoader({
 				"espeakRATE": 1, "espeakOPTIONS": 8, "isSpeaking": False,
 				"getParameter": lambda p, c=1: 175, "setParameter": lambda p, v, r=0: None,
-				"speak": lambda s: None,
+				"speak": lambda s: None, "_execWhenDone": lambda f, *a, **k: f(*a, **k),
 			}),
 			origin="<fake_engine>",
 		)
@@ -691,7 +692,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._failed = {}
 		drv.pitch = 50
 		drv.volume = 100
-		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False)
+		drv._player = types.SimpleNamespace(samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False)
 		calls = []
 		drv._natural = types.SimpleNamespace(speak=lambda key, val, outRate, spd, pit, vol, *a, **k: calls.append((key, val, spd, pit, vol)))
 		drv._onIndex = lambda i: None
@@ -786,6 +787,151 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			for k, v in re.findall(r'put\("(\w+)", "([^"]+)"\)', block)}
 		words.update({w.lower(): w for w in re.findall(r'"([A-Z0-9]+)"', block)})
 		self.assertEqual(words, np_mod._NAME_WORDS)
+
+	def test_a_setting_never_cancels_speech(self):
+		"""NVDA would wait for the end of what was cut off, silent until the next key (2026-12-28)."""
+		import types
+		mod, _cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		later, unloaded = [], []
+		mod._engine.setParameter = lambda p, v, r=0: None
+		mod._engine._execWhenDone = lambda f, *a, **k: later.append(f)
+		drv.cancel = lambda: self.fail("speech was cancelled")
+		drv._saveNaturalSettings = drv.preload = lambda: None
+		drv._natural = types.SimpleNamespace(unload=lambda terminating: unloaded.append(1), revive=lambda: None)
+		for change in (drv._set_betterPronunciation, drv._set_smoothHarmonics, drv._set_naturalVoices):
+			change(True)
+			change(False)
+		drv.setNaturalOption("scriptLanguages", "mr", "hi")
+		self.assertEqual(2, len(later))  # with the engine's own queue, after what is speaking
+		later[0]()
+		self.assertEqual([1], unloaded)
+		drv._set_naturalVoices(True)
+		later[0]()  # on again before it ran
+		self.assertEqual([1], unloaded)
+
+	def test_without_a_sound_device_speech_still_ends(self):
+		mod, _cmds, _ = self._load_package_modules()
+
+		class NoDevice:
+			samplesPerSec = 22050
+
+			def fail(self, *args, **kwargs):
+				raise OSError("no device")
+
+			feed = idle = stop = pause = close = fail
+
+		player = mod._Player(NoDevice())
+		player.feed(b"\0\0")
+		reached = []
+		player.play(b"", onDone=lambda: reached.append(1))
+		player.play(b"", onDone=lambda: reached.append(2))
+		self.assertEqual([], reached)
+		player.idle()
+		self.assertEqual([1, 2], reached)  # NVDA waits for each index
+		player.play(b"", onDone=lambda: reached.append(3))
+		player.stop()
+		player.idle()
+		self.assertEqual([1, 2], reached)
+		player.pause(True)
+		player.close()
+
+	def test_an_index_heard_in_time_is_reported_once(self):
+		mod, _cmds, _ = self._load_package_modules()
+		heard = []
+		player = mod._Player(types.SimpleNamespace(
+			samplesPerSec=22050, idle=lambda: None, feed=lambda data, size=None, onDone=None: heard.append(onDone)))
+		reached = []
+		player.play(b"", onDone=lambda: reached.append(1))
+		heard[0]()
+		player.idle()
+		self.assertEqual([1], reached)
+
+	def test_settings_that_cannot_be_saved_still_apply(self):
+		mod, _cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		with tempfile.TemporaryDirectory() as folder:
+			drv._store = types.SimpleNamespace(root=folder)
+			os.mkdir(os.path.join(folder, "settings.json"))  # so it cannot be replaced
+			drv._writeNaturalSettings({"enabled": True})
+			os.rmdir(os.path.join(folder, "settings.json"))
+			drv._writeNaturalSettings({"enabled": True})
+			with open(os.path.join(folder, "settings.json")) as f:
+				self.assertEqual({"enabled": True}, json.load(f))
+
+	def test_deleting_voices_loads_no_others(self):
+		mod, _cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._assigned = {"en": "a", "fr": "b", "de": "c"}
+		drv._saveNaturalSettings = lambda: None
+		drv.preload = lambda: self.fail("a voice was loaded")
+		drv.unassign(["en", "de", "xx"])
+		self.assertEqual({"fr": "b"}, drv.assigned())
+
+	def test_failures_are_said_in_plain_words(self):
+		import errno, http.client, urllib.error
+		_, _, np_mod = self._load_package_modules(with_panel=True)
+		said = lambda e: np_mod._reason(e, "otherwise")
+		internet = np_mod._checkInternet()
+		for e in (urllib.error.URLError(OSError(11001, "getaddrinfo failed")), TimeoutError("DNS lookup timed out"),
+				urllib.error.HTTPError("https://x", 404, "Not Found", {}, None), ConnectionResetError(), http.client.IncompleteRead(b"")):
+			self.assertEqual(internet, said(e), repr(e))
+		self.assertIn("space", said(OSError(errno.ENOSPC, "No space left on device")))
+		self.assertIn("Windows", said(PermissionError(13, "Permission denied")))
+		wrapped = IOError("the runtime is damaged")
+		wrapped.__cause__ = PermissionError(13, "Permission denied")
+		self.assertIn("Windows", said(wrapped))
+		for e in (ValueError("truncated header"), IOError("checksum differs"), FileNotFoundError(2, "x")):
+			self.assertEqual("otherwise", said(e))
+		# Every reason an import gives has its words, with every name filled in.
+		folder = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers", "espeakAdvanced")
+		source = ""
+		for name in ("naturalImport.py", "naturalStore.py"):
+			with open(os.path.join(folder, name), encoding="utf-8") as f:
+				source += f.read()
+		self.assertLessEqual(set(re.findall(r'Problem\("(\w+)"', source)), set(np_mod._IMPORT_PROBLEMS))
+		self.assertEqual([], [code for code in np_mod._IMPORT_PROBLEMS if f'"{code}"' not in source])
+		for code in np_mod._IMPORT_PROBLEMS:
+			self.assertNotIn("{", said(np_mod.naturalImport.Problem(code, file="a.onnx", kind="Matcha", model="b6369a24")))
+
+	def test_import_says_what_is_missing(self):
+		import naturalImport
+		with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as root:
+			store = naturalStore.Store(root)
+
+			def code(*files):
+				paths = []
+				for name, text in files:
+					paths.append(os.path.join(td, name))
+					with open(paths[-1], "w", encoding="utf-8") as f:
+						f.write(text)
+				with self.assertRaises(naturalImport.Problem) as raised:
+					store.import_voice(paths)
+				return raised.exception.code
+
+			config = json.dumps({"phoneme_id_map": {"_": [0]}, "phoneme_type": "espeak"})
+			self.assertEqual("no_model", code(("notes.txt", "hello")))
+			self.assertEqual("no_model", code(("vocab.json", "{}")))
+			self.assertEqual("only_config", code(("a.onnx.json", config)))
+			self.assertEqual("several", code(("a.onnx", "a"), ("b.onnx", "b"), ("c.json", config), ("d.json", config)))
+			self.assertEqual("unsupported", code(("a.onnx", "a"), ("a.onnx.json", config.replace("espeak", "other"))))
+
+	def test_names_of_languages_countries_and_speakers(self):
+		import types
+		_, _, np_mod = self._load_package_modules(with_panel=True)
+		names = {"ar": "\u00c1rabe", "cs": "Checo", "zh": "chino", "af": "afrik\u00e1ans", "uk": "Ucraniano"}
+		self.assertEqual(["af", "ar", "cs", "zh", "uk"], np_mod._byName(names, names.get))
+		with open(naturalStore.CATALOG, encoding="utf-8") as f:
+			catalog = json.load(f)
+		np_mod._driver = types.SimpleNamespace(_store=types.SimpleNamespace(voices=catalog["voices"]))
+		told = {code: {k.split("-")[0] for k in np_mod._countries(keys)} for code, keys in catalog["languages"].items()}
+		self.assertEqual({"de_CH"}, told["de"])
+		self.assertEqual({"en_GB", "en_IN"}, told["en"])
+		self.assertEqual({"nl_BE"}, told["nl"])
+		self.assertEqual(set(), told["hi"] | told["ja"])
+		self.assertTrue(all(np_mod._countries(catalog["languages"]["de"]).values()))
+		for name, said in (("M", "Man"), ("f", "Woman"), ("p239", "P239"), ("3", None), ("a" * 128, None), (None, None), ("anna_maria", "Anna Maria")):
+			self.assertEqual(said, np_mod._speakerName(name, 3))
 
 	def test_voice_target_speed_and_engine_sonic_ratio(self):
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
@@ -918,7 +1064,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._failed = {}
 		drv.pitch = 50
 		drv.volume = 100
-		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
+		drv._player = types.SimpleNamespace(samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
 		drv._onIndex = lambda i: None
 
 		plan1 = drv._plan([cmds.CharacterModeCommand(True), cmds.LangChangeCommand("fr"), "ab"])
@@ -981,7 +1127,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._failed = {}
 		drv.pitch = 50
 		drv.volume = 100
-		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
+		drv._player = types.SimpleNamespace(samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050), hold=False)
 		drv._onIndex = lambda i: None
 
 		merged_plan = drv._plan(["Hello", " ", "world"])
@@ -1217,7 +1363,7 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._failed = {}
 		drv.pitch = 50
 		drv.volume = 100
-		drv._player = type("P", (), {"real": type("R", (), {"samplesPerSec": 22050, "feed": lambda *a, **k: None})(), "hold": False})()
+		drv._player = type("P", (), {"samplesPerSec": 22050, "play": lambda *a, **k: None, "real": type("R", (), {"samplesPerSec": 22050, "feed": lambda *a, **k: None})(), "hold": False})()
 		drv._onIndex = lambda i: None
 		seen_cont = []
 		drv._natural = type("Nat", (), {
@@ -1415,7 +1561,7 @@ class ParityFeaturesTests(unittest.TestCase):
 			self.assertTrue(st.path("en_US-anna-imported", "decoder.onnx"))
 			with mock.patch.object(st, "_fetch", side_effect=OSError("offline")):
 				_done, failed = st.import_voices(picked[:1] and [picked[0]])
-			self.assertIn("internet", str(failed[0][1]))
+			self.assertIsInstance(failed[0][1], OSError)  # the page says to check the internet
 
 	def test_pocket_reads_digits_of_every_script(self):
 		self.assertEqual("Room 12, 34 and 56.", natural.ascii_digits("Room १२, ٣٤ and ۵۶."))
@@ -1464,7 +1610,7 @@ class ParityFeaturesTests(unittest.TestCase):
 		drv._failed = {}
 		drv.pitch = 50
 		drv.volume = 100
-		drv._player = types.SimpleNamespace(real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False, bypass_optimizer=False)
+		drv._player = types.SimpleNamespace(samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False, bypass_optimizer=False)
 		plan = drv._plan(["मेरे पास 25 सेब हैं"])
 		self.assertEqual(1, len(plan.parts))
 		self.assertIsInstance(plan.parts[0], list)
@@ -1505,7 +1651,8 @@ class ParityFeaturesTests(unittest.TestCase):
 			nv = natural._bind(ctypes.cdll.LoadLibrary(dll_path))
 			fed = []
 			real_p = type("R", (), {"samplesPerSec": 22050, "feed": staticmethod(lambda d, *a, **k: fed.append(d)), "idle": staticmethod(lambda: None)})()
-			pl = mod._Player(real_p, nv)
+			pl = mod._Player(real_p)
+			pl.nv = nv
 			pl.prepare_utterance(2, 175, False)
 			pl.apply_pending()  # the engine thread applies it before feeding
 			raw_pcm = (ctypes.c_short * 256)(*[12000] * 256)
@@ -2009,7 +2156,7 @@ class AuditFixTests(unittest.TestCase):
 		drv.pitch = 50
 		drv.volume = 100
 		drv._player = types.SimpleNamespace(
-			real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None, idle=lambda: None),
+			samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None, idle=lambda: None),
 			hold=False, bypass_optimizer=False)
 		drv._onIndex = lambda i: None
 		return mod, cmds, drv

@@ -35,6 +35,14 @@ _INFERENCE = {"noise_scale": 0.667, "length_scale": 1.0, "noise_w": 0.8}
 _TINY_VOCA = {"tokens", "stress", "voice", "speed", "pitch_shift", "pitch_range"}
 
 
+class Problem(ValueError):
+	"""Why files hold no voice for this add-on: the settings page has words for each code, as the app does."""
+
+	def __init__(self, code, detail="", **names):
+		super().__init__(f"{code} {detail or names or ''}".strip())
+		self.code, self.names = code, names
+
+
 class LanguageNeeded(ValueError):
 	"""The files do not say which language the voice speaks: ask, and import again with it."""
 
@@ -57,7 +65,7 @@ def unpack(paths, folder):
 		if base.startswith(".") or not (base.lower().endswith(_KEPT) or base.lower() == "tokens.txt"):
 			return  # espeak-ng-data, scripts, model cards
 		if base.lower() in seen:
-			raise ValueError(f"the archive contains {base} twice; import the files separately")
+			raise Problem("several", f"{base} twice")
 		seen.add(base.lower())
 		if len(seen) > MAX_FILES or size > MAX_FILE or total + size > MAX_TOTAL:
 			raise ValueError("the archive is too large to be a voice")
@@ -91,7 +99,7 @@ def unpack(paths, folder):
 		else:
 			base = os.path.basename(path).lower()
 			if base in seen:
-				raise ValueError(f"two files named {os.path.basename(path)} were selected; import them separately")
+				raise Problem("several", f"{base} twice")
 			seen.add(base)
 			out.append(path)
 	return out
@@ -322,10 +330,10 @@ def respell(voice, symbols, maps):
 def _tiny_voca(model, names, jsons, inputs, chosen, languages):
 	extra = set(inputs) - _TINY_VOCA - {"pitch_offset"}
 	if extra:
-		raise ValueError(f"this tiny-voca voice needs more than its makers' usual inputs ({', '.join(sorted(extra))})")
+		raise Problem("unsupported", f"inputs {sorted(extra)}")
 	symbols = next((s for s in map(tiny_voca_symbols, jsons) if s), None)
 	if symbols is None:
-		raise ValueError(f"{os.path.basename(model)} needs its settings file (.json) with the voice's symbols. Pick both files together.")
+		raise Problem("no_config", file=os.path.basename(model))
 
 	def said(*fields):
 		for d in jsons:
@@ -374,9 +382,9 @@ def read_styles(path):
 				rows = shape[0]
 				out.append((info.filename[:-4], data[start:]))
 	except (zipfile.BadZipFile, ValueError, KeyError, IndexError, SyntaxError) as e:
-		raise ValueError(f"{os.path.basename(path)} is not a Kitten voices file: {e}") from e
+		raise Problem("unsupported", f"{os.path.basename(path)}: {e}") from e
 	if not out:
-		raise ValueError(f"{os.path.basename(path)} holds no voices")
+		raise Problem("unsupported", f"no voices in {os.path.basename(path)}")
 	return out, rows
 
 
@@ -396,10 +404,9 @@ def _misaki_ids(jsons, maps, end):
 
 def _kitten(model, names, jsons, packs, outputs, chosen, languages, folder):
 	if "durations" not in outputs:
-		raise ValueError("this is an older Kitten TTS voice; only Kitten TTS 2 voices work")
+		raise Problem("other_kind", kind="Kitten TTS 0.x")
 	if len(packs) != 1:
-		raise ValueError("a Kitten voice needs its voices file (voices_….npz) beside the model" if not packs
-			else "pick only one voices file (voices_….npz)")
+		raise Problem("several" if packs else "kitten_voices")
 	family, region, slug = _language([os.path.basename(packs[0]), *names], [], chosen, languages)
 	maps = _maps()
 	styles, rows = read_styles(packs[0])
@@ -455,8 +462,7 @@ def pocket_state(data, pocket):
 
 	One ".../layers.N.self_attn/cache" table per layer [2, 1, positions, heads, size], of
 	which "offset" positions are filled, as the app's VoiceImport.pocketState."""
-	refused = ValueError("this is not a voice for the Pocket model used here. "
-		f"Export it with Pocket TTS for the model {pocket['model']}")
+	refused = Problem("pocket_other", model=pocket["model"])
 	try:
 		length, = struct.unpack_from("<Q", data)
 		head = json.loads(data[8:8 + length])
@@ -515,9 +521,9 @@ def _pocket(path, folder):
 
 def _tokens(model, names, path, meta, chosen, languages):
 	if meta.get("model_type", "vits") != "vits":
-		raise ValueError(f"{meta['model_type']} voices are not supported")
+		raise Problem("other_kind", kind=meta["model_type"])
 	if not meta.get("sample_rate", "").isdigit():
-		raise ValueError("the model does not say its sample rate, as sherpa-onnx's voices do")
+		raise Problem("unsupported", "no sample_rate")
 	ids = {}
 	with open(path, encoding="utf-8") as f:
 		for line in f.read().split("\n"):
@@ -529,7 +535,7 @@ def _tokens(model, names, path, meta, chosen, languages):
 	if meta.get("comment") == "piper" or meta.get("has_espeak") == "1":
 		voice = meta.get("voice", "")
 		if not voice or not {"_", "^", "$"} <= set(ids):
-			raise ValueError("its tokens.txt is not a Piper voice's")
+			raise Problem("unsupported", "tokens.txt is not a Piper voice's")
 		config.update(phoneme_type="espeak", espeak={"voice": voice})
 		declared.append(voice.split("-")[0])
 	elif meta.get("frontend") == "characters" and meta.get("add_blank") == "1":
@@ -538,7 +544,7 @@ def _tokens(model, names, path, meta, chosen, languages):
 		ids.update({"_": blank, "^": blank, "$": blank})
 		config["phoneme_type"] = "text"
 	else:
-		raise ValueError("this kind of voice is not supported")
+		raise Problem("unsupported", f"frontend {meta.get('frontend')}")
 	config["phoneme_id_map"] = ids
 	config["num_speakers"] = max(1, int(meta.get("n_speakers") or 1))
 	family, region, slug = _language(names, declared, chosen, languages)
@@ -594,7 +600,7 @@ def voices(paths, folder):
 	names = [os.path.basename(p).lower() for p in loose]
 	for name in names:
 		if names.count(name) > 1:
-			raise ValueError(f"two files named {name} were selected; import them separately")
+			raise Problem("several", f"{name} twice")
 	if loose or not out:
 		separate(loose, picked)
 	return out
@@ -643,14 +649,14 @@ def find(paths, picked, folder, languages, chosen=None):
 			except (ValueError, OSError):
 				pass
 	if not models:
-		raise ValueError("no voice model (.onnx file) in what you picked")
+		raise Problem("only_config" if any(_is_config(d) or tiny_voca_symbols(d) for d in jsons.values()) else "no_model")
 	own = [m for m in models if _is_config(jsons.get(by_name.get(os.path.basename(m).lower() + ".json")))]
 	if len(own) > 1:
-		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
+		raise Problem("several")
 	model = own[0] if own else max(models, key=os.path.getsize)
 	configs = [by_name[os.path.basename(model).lower() + ".json"]] if own else [p for p, d in jsons.items() if _is_config(d)]
 	if len(configs) > 1:
-		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
+		raise Problem("several")
 	if configs:
 		key = None
 		if not own:  # one model of many voices ("pocket-flow.onnx"): the config's name is the voice's
@@ -663,7 +669,7 @@ def find(paths, picked, folder, languages, chosen=None):
 	kitten = {"input_ids", "style", "speed"} == set(inputs)
 	paradee = {"input_ids", "speed"} == set(inputs) - {"voice"}
 	if len(models) > 1 and (kitten or paradee or _TINY_VOCA <= set(inputs)):
-		raise ValueError("these files hold more than one voice, and it is not clear which belong together; import them one voice at a time")
+		raise Problem("several")
 	if kitten:
 		return _kitten(model, names, list(jsons.values()), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)
 	if paradee:
@@ -671,8 +677,7 @@ def find(paths, picked, folder, languages, chosen=None):
 	if _TINY_VOCA <= set(inputs):
 		return _tiny_voca(model, names, jsons.values(), inputs, chosen, languages)
 	if not ({"input", "input_lengths", "scales"} <= set(inputs) or {"x", "x_length", "noise_scale"} <= set(inputs)):
-		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices are")
+		raise Problem("unsupported", f"inputs {inputs}")
 	if "tokens.txt" not in by_name:
-		name = os.path.basename(model)
-		raise ValueError(f"{name} needs its settings file, {name}.json (or tokens.txt). Pick both files together.")
+		raise Problem("no_config", file=os.path.basename(model))
 	return _tokens(model, names, by_name["tokens.txt"], meta, chosen, languages)

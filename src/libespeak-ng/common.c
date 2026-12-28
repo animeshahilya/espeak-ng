@@ -38,16 +38,49 @@
 #include "common.h"
 #include "translate.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#undef fopen
+
+wchar_t *WidePath(const char *path)
+{
+	const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+	wchar_t *wide = length > 0 ? malloc(length * sizeof(wchar_t)) : NULL;
+	if (wide != NULL)
+		MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, length);
+	return wide;
+}
+
+FILE *OpenUtf8Path(const char *path, const char *mode)
+{
+	wchar_t *wide = WidePath(path), *wide_mode = WidePath(mode);
+	FILE *f = wide != NULL && wide_mode != NULL ? _wfopen(wide, wide_mode) : fopen(path, mode);
+	free(wide);
+	free(wide_mode);
+	return f;
+}
+#endif
+
 #if defined(__GNUC__) && __GNUC__ >= 4
 #pragma GCC visibility push(default)
 #endif
 
 int GetFileLength(const char *filename)
 {
+#ifdef _WIN32
+	struct _stat statbuf;
+	wchar_t *wide = WidePath(filename);
+	const int failed = wide != NULL ? _wstat(wide, &statbuf) : _stat(filename, &statbuf);
+	free(wide);
+
+	if (failed)
+		return -errno;
+#else
 	struct stat statbuf;
 
 	if (stat(filename, &statbuf) != 0)
 		return -errno;
+#endif
 
 	if (S_ISDIR(statbuf.st_mode))
 		return -EISDIR;

@@ -144,6 +144,19 @@ class LoadingTests(unittest.TestCase):
 		self.assertEqual(1, self.opened[0].closed)
 		self.assertFalse(self.engine.speaking())
 
+	def test_deleting_waits_for_a_voice_that_loads(self):
+		slow = self.start_slow()
+		threading.Timer(0.2, self.gate.set).start()
+		self.engine.unload_and_wait()
+		self.assertIsInstance(slow.voice.exception(1), natural.NotLoaded)
+		self.assertEqual([1], [v.closed for v in self.opened])
+
+	def test_deleting_gives_up_on_a_voice_that_never_closes(self):
+		self.start_slow()
+		with self.assertRaises(PermissionError):
+			self.engine.unload_and_wait(seconds=0.1)
+		self.gate.set()
+
 	def test_reload_keeps_the_old_voice_until_the_new_one_is_ready(self):
 		self.assertIsNone(self.engine.reload("slow"))  # not loaded: nothing to do
 		self.gate.set()
@@ -442,7 +455,7 @@ class DriverTests(unittest.TestCase):
 
 		d._natural.speak = speak
 		d._player = types.SimpleNamespace(
-			real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False, bypass_optimizer=False)
+			samplesPerSec=22050, play=lambda *a, **k: None, real=types.SimpleNamespace(samplesPerSec=22050, feed=lambda *a, **k: None), hold=False, bypass_optimizer=False)
 		d._espeakSpeak, d._onIndex = read.append, lambda i: None
 		d._voiceSpeed, d._speaker, d._style = {}, {}, "natural"
 		mods = (1.0, 1.0, 1.0)
