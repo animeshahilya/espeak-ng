@@ -614,22 +614,22 @@ public final class PiperEngine {
     }
 
     /**
-     * Models a run is playing, with how many runs: never evicted, as closing
-     * one ends the run's later pieces and chunks - the rest of the text went
-     * silent when a voice loading in the background (startup preload) pushed
-     * out the one speaking. Guarded by mLoaded.
+     * Models with a run prepared or playing, with how many runs: never evicted,
+     * as closing one ends the run's later pieces and chunks - the rest of the
+     * text went silent when a voice loading in the background (startup preload)
+     * pushed out the one speaking. Guarded by mLoaded.
      */
-    private final Map<PiperModel, Integer> mPlaying = new java.util.IdentityHashMap<>();
+    private final Map<PiperModel, Integer> mInUse = new java.util.IdentityHashMap<>();
 
-    private void playing(PiperModel model, boolean start) {
+    private void inUse(PiperModel model, boolean start) {
         synchronized (mLoaded) {
-            mPlaying.merge(model, start ? 1 : -1, (a, b) -> a + b == 0 ? null : a + b);
+            mInUse.merge(model, start ? 1 : -1, (a, b) -> a + b == 0 ? null : a + b);
         }
     }
 
-    /** True when a playing run uses the model or its shared session; caller holds mLoaded. */
-    private boolean isPlaying(PiperModel model) {
-        for (PiperModel p : mPlaying.keySet()) {
+    /** True when a run uses the model or its shared session; caller holds mLoaded. */
+    private boolean isInUse(PiperModel model) {
+        for (PiperModel p : mInUse.keySet()) {
             if (p == model || p.sharesSessionWith(model)) {
                 return true;
             }
@@ -696,7 +696,7 @@ public final class PiperEngine {
                 final Map.Entry<String, PiperModel> eldest = it.next();
                 // One sharing the new voice's session frees nothing.
                 if (!eldest.getKey().equals(key) && !eldest.getValue().sharesSessionWith(model)
-                        && !isPlaying(eldest.getValue())) {
+                        && !isInUse(eldest.getValue())) {
                     evicted.add(eldest.getValue());
                     it.remove();
                 }
@@ -765,7 +765,7 @@ public final class PiperEngine {
             final Iterator<Map.Entry<String, PiperModel>> it = mLoaded.entrySet().iterator();
             while (it.hasNext()) {
                 final PiperModel m = it.next().getValue();
-                if (all || (m != newest && !m.sharesSessionWith(newest) && !isPlaying(m))) {
+                if (all || (m != newest && !m.sharesSessionWith(newest) && !isInUse(m))) {
                     evicted.add(m);
                     it.remove();
                 }
@@ -922,6 +922,7 @@ public final class PiperEngine {
 
         final PiperModel.RunHandle handle = new PiperModel.RunHandle();
         mAhead.add(handle);
+        inUse(model, true);
         try {
             // Everything but delivery happens on the renderer: model run, level,
             // trim, pitch/speed stretch and PCM bytes. Measured: libsonic alone
@@ -935,6 +936,7 @@ public final class PiperEngine {
         } catch (Throwable t) {
             mAhead.remove(handle);
             handle.close();
+            inUse(model, false);
             throw t;
         }
     }
@@ -982,6 +984,7 @@ public final class PiperEngine {
         }
         mAhead.remove(p.pass.handle);
         p.pass.handle.close();
+        inUse(p.model, false);
     }
 
     /**
@@ -1001,7 +1004,6 @@ public final class PiperEngine {
         final PiperModel.RunHandle handle = pass.handle;
         mCurrentRun = handle;
         mAhead.remove(handle);
-        playing(model, true);
         // A stop() that came before mCurrentRun was set found nothing to
         // cancel; the caller's flag still says so (it is set before stop()).
         if (out.stopped()) {
@@ -1090,7 +1092,7 @@ public final class PiperEngine {
                 mCurrentRun = null;
             }
             handle.close();
-            playing(model, false);
+            inUse(model, false);
         }
         if (!announced && lastRendered != null) {
             lastRendered.run(); // nothing said, stopped or failed: the caller still moves on

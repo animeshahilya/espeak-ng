@@ -271,7 +271,7 @@ public final class PiperSettings {
             public void onPause(@NonNull LifecycleOwner owner) {
                 handler.removeCallbacks(poll);
                 sPoll = null;
-                releasePlayer(SAMPLE);
+                stopSample();
                 try {
                     context.unregisterReceiver(changed);
                 } catch (IllegalArgumentException ignored) {
@@ -625,7 +625,7 @@ public final class PiperSettings {
     /** The catalog the Download page loaded; null until then. */
     private static List<PiperCatalog.CatalogVoice> sCatalog;
     /** The recorded sample playing, so leaving or a second sample stops it. */
-    private static final MediaPlayer[] SAMPLE = {null};
+    private static MediaPlayer sSample;
 
     /** A page shown again (Back from the page below it): rebuild what changed. */
     public static void onShown(PreferenceScreen screen) {
@@ -673,7 +673,7 @@ public final class PiperSettings {
     }
 
     private static void open(SettingsFragment f, PreferenceScreen screen, String openerKey) {
-        releasePlayer(SAMPLE);
+        stopSample();
         onShown(screen);
         f.pushScreen(screen, openerKey);
     }
@@ -1007,7 +1007,7 @@ public final class PiperSettings {
         if (v.sampleUrl() != null) {
             s.addPreference(row(context, null, context.getString(R.string.piper_play_sample),
                     context.getString(R.string.piper_play_sample_summary),
-                    () -> playSample(context, v, SAMPLE)));
+                    () -> playSample(context, v)));
         }
     }
 
@@ -1133,57 +1133,62 @@ public final class PiperSettings {
                 null, () -> confirmDelete(f, prefs, voice)));
     }
 
-    /** Streams the voice's recorded sample. Tapping again while playing stops playback. */
-    private static void playSample(Context context, PiperCatalog.CatalogVoice v, MediaPlayer[] player) {
-        if (player[0] != null) {
-            try {
-                if (player[0].isPlaying()) {
-                    releasePlayer(player);
-                    return;
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "Could not stop the sample", e);
-            }
-            releasePlayer(player);
+    private static boolean isSamplePlaying() {
+        try {
+            return sSample != null && sSample.isPlaying();
+        } catch (IllegalStateException e) {
+            return false; // it just failed: its error listener has not run yet
         }
+    }
+
+    /** Streams the voice's recorded sample. Tapping again while playing stops playback. */
+    private static void playSample(Context context, PiperCatalog.CatalogVoice v) {
+        final boolean playing = isSamplePlaying();
+        stopSample();
         final String url = v.sampleUrl();
-        if (url == null) {
+        if (playing || url == null) {
             return;
         }
         // It streams, so there is a wait to explain.
         toast(context.getApplicationContext(), context.getString(R.string.piper_test_loading, v.displayName()));
+        final MediaPlayer mp = new MediaPlayer();
+        sSample = mp;
         try {
-            final MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build());
             mp.setDataSource(url);
             mp.setOnPreparedListener(MediaPlayer::start);
-            mp.setOnCompletionListener(m -> releasePlayer(player));
+            mp.setOnCompletionListener(m -> stopSample());
             mp.setOnErrorListener((m, what, extra) -> {
-                releasePlayer(player);
+                stopSample();
                 Toast.makeText(context, R.string.piper_sample_failed, Toast.LENGTH_SHORT).show();
                 return true;
             });
             mp.prepareAsync();
-            player[0] = mp;
         } catch (Exception e) {
             Log.w(TAG, "Sample playback failed", e);
-            releasePlayer(player);
+            stopSample();
             Toast.makeText(context, R.string.piper_sample_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private static void releasePlayer(MediaPlayer[] player) {
-        if (player[0] != null) {
-            try {
-                player[0].release();
-            } catch (Exception ignored) {
-                // Already released.
-            }
-            player[0] = null;
+    /**
+     * Ends the sample. Its player is released on another thread: release() waits for the
+     * connection it streams over, and a slow one froze the screen (reported from a phone).
+     */
+    private static void stopSample() {
+        final MediaPlayer mp = sSample;
+        if (mp == null) {
+            return;
         }
+        sSample = null;
+        // Nothing it still has to say may reach the next sample.
+        mp.setOnPreparedListener(null);
+        mp.setOnCompletionListener(null);
+        mp.setOnErrorListener(null);
+        EspeakApp.runAsync(mp::release);
     }
 
     /** @param then run on the main thread once the download is under way (or installed) */

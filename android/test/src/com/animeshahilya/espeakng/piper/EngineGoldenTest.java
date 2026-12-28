@@ -533,6 +533,37 @@ public class EngineGoldenTest {
         assertTrue(second.sharesSessionWith(first));
     }
 
+    /** A phone that keeps one voice: another one loading does not take away the piece prepared to speak next. */
+    @Test
+    public void aPreparedPieceKeepsItsVoice() throws Exception {
+        final PiperEngine engine = new PiperEngine();
+        engine.setMaxLoaded(1);
+        final PiperVoiceConfig config = fixture("en_US-pocket_alba-medium", "pocket_alba.onnx.json");
+        final PiperModel first = engine.loadNow("a", pocketFiles(), config);
+        final int[] bytes = {0};
+        final PiperEngine.Output out = new PiperEngine.Output() {
+            @Override
+            public void word(int position, int length, int frame) {
+            }
+
+            @Override
+            public boolean audio(byte[] pcm) {
+                bytes[0] += pcm.length;
+                return true;
+            }
+        };
+        final PiperEngine.Prepared next = engine.prepare(first, LONG, PHONEMIZER, null, new PiperEngine.Params());
+        engine.loadNow("b", pocketFiles(), config);
+        final int frames = engine.play(next, out, null);
+        assertTrue(frames > 0);
+        assertEquals(2 * frames, bytes[0]);
+        assertEquals(frames, engine.synthesize(first, LONG, PHONEMIZER, null, new PiperEngine.Params(), out));
+        // Spoken or dropped, it no longer holds its place.
+        engine.discard(engine.prepare(first, LONG, PHONEMIZER, null, new PiperEngine.Params()));
+        engine.loadNow("c", pocketFiles(), config);
+        assertTrue(first.isClosed());
+    }
+
     /** The Pocket runtime over small graphs: a flow that counts its steps and a decoder that carries its state. */
     private PiperModel pocket() throws Exception {
         return PiperModel.load(pocketFiles(), fixture("en_US-pocket_alba-medium", "pocket_alba.onnx.json"), 1);

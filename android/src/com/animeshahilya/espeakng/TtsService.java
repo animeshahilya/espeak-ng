@@ -492,12 +492,14 @@ public class TtsService extends TextToSpeechService {
         @Override
         public void onReceive(Context context, Intent intent) {
             PiperVoiceStore.invalidate();
-            // An updated voice: its new files load on next use (no-op for a new one).
             final String changed = intent.getStringExtra(PiperDownloads.EXTRA_KEY);
-            if (changed != null) {
-                mPiper.unload(changed);
-            }
-            preloadCurrentNaturalVoice();
+            EspeakApp.runAsync(() -> { // unloading waits for a sentence the voice is still making
+                // An updated voice: its new files load on next use (no-op for a new one).
+                if (changed != null) {
+                    mPiper.unload(changed);
+                }
+                preloadCurrentNaturalVoice();
+            });
         }
     };
 
@@ -633,13 +635,14 @@ public class TtsService extends TextToSpeechService {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         // eSpeak has nothing to give back; the natural voices do.
+        // Off the main thread: unloading waits for a sentence still being made.
         if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
-            mPiper.trim(true);
+            EspeakApp.runAsync(() -> mPiper.trim(true));
         } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
                 && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             // UI_HIDDEN only says the settings screen closed: it unloaded every
             // voice but one, and eSpeak read the other languages after it.
-            mPiper.trim(false);
+            EspeakApp.runAsync(() -> mPiper.trim(false));
         }
     }
 
