@@ -1,9 +1,9 @@
 {
-  "versionCode": 45,
-  "versionName": "2.20",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.20/espeak-ng-2.20.apk",
-  "sha256": "522857030dc37a00ab3b3eb17e298f6b25afd7767c712c671b4cfdd2718e93d7",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.20/espeak-ng-2.20.apk",
-  "snapdragonSha256": "522857030dc37a00ab3b3eb17e298f6b25afd7767c712c671b4cfdd2718e93d7",
-  "notes": "The whole app in seven more languages, Tajik, six Kokoro voices for long reading in English, numbers read better in many languages, Japanese kanji, Pocket TTS voice import, and steadier voices in text with several languages."
+  "versionCode": 46,
+  "versionName": "2.21",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.21/espeak-ng-2.21.apk",
+  "sha256": "2a90d0b2ddb9a90adbd83267292fd2c992c8c438d5a211211c52a8b1715a870d",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.21/espeak-ng-2.21.apk",
+  "snapdragonSha256": "2a90d0b2ddb9a90adbd83267292fd2c992c8c438d5a211211c52a8b1715a870d",
+  "notes": "New, clearer voices for Chinese, Korean, Indonesian, Uzbek, Bulgarian, German and Kazakh, fifteen more for English, Fuller voice sound, half the storage for natural voices, and fixes for freezes right after an update."
 }
