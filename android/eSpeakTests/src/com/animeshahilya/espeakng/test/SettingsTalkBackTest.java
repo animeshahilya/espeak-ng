@@ -22,6 +22,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.animeshahilya.espeakng.BuildConfig;
 import com.animeshahilya.espeakng.R;
 import com.animeshahilya.espeakng.TtsSettingsActivity;
 import com.animeshahilya.espeakng.text.UserDictionary;
@@ -30,6 +31,7 @@ import com.animeshahilya.espeakng.ui.SettingsFragment;
 import com.animeshahilya.espeakng.ui.UserDictionaryScreen;
 
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -336,10 +338,10 @@ public class SettingsTalkBackTest {
         assertEquals("android.widget.CheckBox", box.getClassName().toString());
     }
 
-    /** Android ended the app behind an open dialog: coming back must not crash. */
     /** Filled after the page is built, it was hidden as an empty category in 2.20 and before. */
     @Test
     public void voiceForEachLanguageShowsWithoutAdvancedOptions() {
+        Assume.assumeTrue("eSpeak-only build", BuildConfig.NATURAL_VOICES); // CI's emulator
         TtsSettingsActivity.getPrefs().edit().putBoolean("show_advanced", false)
                 .putBoolean("piper_enabled", true).commit();
         final Instrumentation.ActivityMonitor remade =
@@ -350,6 +352,7 @@ public class SettingsTalkBackTest {
         await(withText(R.string.category_piper_languages));
     }
 
+    /** Android ended the app behind an open dialog: coming back must not crash. */
     @Test
     public void openDialogSurvivesTheActivityBeingRemade() {
         click(await(withText(R.string.screen_numbers_title)));
