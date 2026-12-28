@@ -241,7 +241,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(67, len(store.languages))
-			self.assertEqual(265, len(store.voices))
+			self.assertEqual(263, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -278,7 +278,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 68, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 66, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))

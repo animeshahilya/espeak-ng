@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(246, voices.size()); // 229 + Kale, Ada and six English styles
+        assertEquals(244, voices.size()); // 229 + Kale, Ada and four English styles
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -342,7 +342,7 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(68, (int) counts.get("tiny_voca"));
+        assertEquals(66, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));

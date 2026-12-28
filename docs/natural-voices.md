@@ -1012,12 +1012,15 @@ deleted to free space.
   First sound of a word / a sentence (PC, add-on engine): Kale 26/96 ms, Kitten Vincent 61/231, Kokoro Heart 118/363.
   Not measured on a phone yet.
   **Ada and the English tiny-voca styles** (2026-12-28, in `community-v2`): abishek-aiml/ada-tts-english-4.5m, warm
-  mood only, and six more voices of oddadmix/tiny-voca-english over the model that `fast-v1` already hosts.
+  mood only, and four more voices of oddadmix/tiny-voca-english over the model that `fast-v1` already hosts.
   Character errors through the app's path, mean of two rounds (scratch/voice-eval/studio-en-2026-12-28): Assistant M
-  4.2, Assistant F 4.6, Kale Earl 4.7, Promo M 4.8, Frankie and Story M 5.1, Magnus 5.2, Darlene 5.3, Owen and Toby
-  5.4, Ada and Story F 5.6, Kokoro Heart 5.8, Kitten Vincent 5.9, Simone 6.0, News F 6.3, News M 6.5, Promo F 6.7,
+  4.2, Assistant F 4.6, Kale Earl 4.7, Promo M 4.8, Frankie 5.1, Magnus 5.2, Darlene 5.3, Owen and Toby
+  5.4, Ada and Story F 5.6, Kokoro Heart 5.8, Kitten Vincent 5.9, Simone 6.0, News F 6.3, News M 6.5,
   Kitten Max 7.7; Kenzie, Amy and Jack had one round (8.6-9.1, Max 9.2 there). Assistant F won round one alone, so
   Assistant M stays the recommended voice. The kept list has this order.
+  Story M and Promo F of that model scored 5.1 and 6.7 and were taken out by the user's ear: too loud, over the top.
+  Our playback had them level with the others; the model itself makes them its two loudest voices (peaks above full
+  scale, the maker's file too), so it is how they speak, not their volume.
   **kitten-v2** (2026-11-30): the same Nano models for English (10 voices),
   German, Portuguese (pt-BR) and Italian (4 each), keys
   `<code>-kitten_<voice>-medium`, `build_kitten.py ... kitten-v2 en de pt it`

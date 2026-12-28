@@ -6616,60 +6616,6 @@
       }
     }
   },
-  "en_US-tiny_voca_story_m-medium": {
-    "key": "en_US-tiny_voca_story_m-medium",
-    "name": "tiny_voca_story_m",
-    "language": {
-      "code": "en_US",
-      "family": "en",
-      "region": "US",
-      "name_native": "English",
-      "name_english": "English",
-      "country_english": "United States"
-    },
-    "quality": "medium",
-    "num_speakers": 1,
-    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
-    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
-    "license": "Apache-2.0",
-    "files": {
-      "fast-v1/tiny-voca-en.onnx": {
-        "size_bytes": 6353507,
-        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
-      },
-      "community-v2/en_US-tiny_voca_story_m-medium.onnx.json": {
-        "size_bytes": 2370,
-        "md5_digest": "d8c671b37be0e5cd1eba941a91c84e6b"
-      }
-    }
-  },
-  "en_US-tiny_voca_promo_f-medium": {
-    "key": "en_US-tiny_voca_promo_f-medium",
-    "name": "tiny_voca_promo_f",
-    "language": {
-      "code": "en_US",
-      "family": "en",
-      "region": "US",
-      "name_native": "English",
-      "name_english": "English",
-      "country_english": "United States"
-    },
-    "quality": "medium",
-    "num_speakers": 1,
-    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
-    "source": "oddadmix/tiny-voca-english (trained on synthetic speech)",
-    "license": "Apache-2.0",
-    "files": {
-      "fast-v1/tiny-voca-en.onnx": {
-        "size_bytes": 6353507,
-        "md5_digest": "521603a59ae4a61dcb1a3f28b44a6c58"
-      },
-      "community-v2/en_US-tiny_voca_promo_f-medium.onnx.json": {
-        "size_bytes": 2370,
-        "md5_digest": "a6b501f0e789d454ae5f4741ebbb2e77"
-      }
-    }
-  },
   "en_US-tiny_voca_promo_m-medium": {
     "key": "en_US-tiny_voca_promo_m-medium",
     "name": "tiny_voca_promo_m",
