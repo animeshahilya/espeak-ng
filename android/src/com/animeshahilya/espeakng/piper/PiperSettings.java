@@ -49,9 +49,11 @@ import androidx.preference.PreferenceScreen;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.ByteArrayOutputStream;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -334,7 +336,7 @@ public final class PiperSettings {
             // Install/delete/download paths invalidate themselves, and the
             // voices-changed broadcast above invalidates before refreshing.
             final List<PiperVoiceStore.Installed> installed =
-                    PiperVoiceStore.list(storage(app));
+                    installedByName(app);
             final long bytes = PiperVoiceStore.diskBytes(storage(app));
             new Handler(Looper.getMainLooper()).post(() -> {
                 applyRefresh(context, screen, prefs, installed, bytes);
@@ -499,6 +501,24 @@ public final class PiperSettings {
             return known != null ? known : family;
         }
         return name;
+    }
+
+    /**
+     * Language codes as a list shows them: the phone's own language first, the rest by name. A
+     * Collator, as plain character order puts "Árabe" and "Éwé" after Z.
+     */
+    static Comparator<String> languageOrder() {
+        final String own = PiperVoiceStore.languageKey(Locale.getDefault());
+        return Comparator.comparing((String code) -> !PiperVoiceStore.languageKey(code).equals(own))
+                .thenComparing(PiperSettings::languageName, Collator.getInstance());
+    }
+
+    /** The downloaded voices, by language and then by name. */
+    private static List<PiperVoiceStore.Installed> installedByName(Context context) {
+        final List<PiperVoiceStore.Installed> out = new ArrayList<>(PiperVoiceStore.list(storage(context)));
+        out.sort(Comparator.comparing((PiperVoiceStore.Installed v) -> v.config.languageFamily, languageOrder())
+                .thenComparing(v -> voiceLabel(context, v.config), Collator.getInstance()));
+        return out;
     }
 
     /** "Enhanced", "Light" or "Imported"; null for the ordinary quality nearly every voice has. */
@@ -784,15 +804,7 @@ public final class PiperSettings {
         final Map<String, List<PiperCatalog.CatalogVoice>> byLanguage =
                 groupBy(sCatalog, PiperCatalog.CatalogVoice::languageKey);
         final List<String> keys = new ArrayList<>(byLanguage.keySet());
-        final String system = PiperVoiceStore.languageKey(Locale.getDefault());
-        Collections.sort(keys, (a, b) -> {
-            // The phone's own language first, the rest by name.
-            if (a.equals(system) != b.equals(system)) {
-                return a.equals(system) ? -1 : 1;
-            }
-            return languageName(byLanguage.get(a).get(0).family)
-                    .compareToIgnoreCase(languageName(byLanguage.get(b).get(0).family));
-        });
+        keys.sort(Comparator.comparing(key -> byLanguage.get(key).get(0).family, languageOrder()));
         screen.removeAll();
         for (String key : keys) {
             final List<PiperCatalog.CatalogVoice> voices = byLanguage.get(key);
@@ -867,9 +879,8 @@ public final class PiperSettings {
                     final Map<String, List<PiperCatalog.CatalogVoice>> byRegion =
                             groupBy(rest, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
-                    Collections.sort(regions, (a, b) -> a.equals(home) != b.equals(home)
-                            ? (a.equals(home) ? -1 : 1)
-                            : regionName(byRegion.get(a).get(0)).compareToIgnoreCase(regionName(byRegion.get(b).get(0))));
+                    regions.sort(Comparator.comparing((String r) -> !r.equals(home))
+                            .thenComparing(r -> regionName(byRegion.get(r).get(0)), Collator.getInstance()));
                     final boolean grouped = regions.size() > 1;
                     for (String region : regions) {
                         final List<PiperCatalog.CatalogVoice> list = byRegion.get(region);
@@ -1033,12 +1044,18 @@ public final class PiperSettings {
         }), v.key);
     }
 
-    /** Language, country, quality and size; who made a community voice and its license. */
+    /** From this size a voice's page advises Wi-Fi; many voices are only a few MB. */
+    private static final long WIFI_BYTES = 20_000_000;
+
+    /** Quality and size; who made a community voice and its license. */
     private static String aboutText(Context context, PiperCatalog.CatalogVoice v) {
-        String text = context.getString(R.string.piper_voice_about,
-                catalogLabel(context, v, downloadBytes(context, v)));
+        final long bytes = downloadBytes(context, v);
+        String text = catalogLabel(context, v, bytes);
+        if (bytes >= WIFI_BYTES) {
+            text += "\n" + context.getString(R.string.piper_voice_wifi);
+        }
         if (v.numSpeakers > 1) {
-            text += " " + context.getResources().getQuantityString(
+            text += "\n" + context.getResources().getQuantityString(
                     R.plurals.piper_speakers_sentence, v.numSpeakers, v.numSpeakers);
         }
         if (v.source != null) {
@@ -1061,7 +1078,7 @@ public final class PiperSettings {
         final Context context = f.requireContext();
         open(f, newPage(f, context.getString(R.string.piper_manage_title), s -> {
             s.removeAll();
-            final List<PiperVoiceStore.Installed> installed = PiperVoiceStore.list(storage(context));
+            final List<PiperVoiceStore.Installed> installed = installedByName(context);
             if (installed.isEmpty()) {
                 s.addPreference(row(context, null, context.getString(R.string.piper_manage_empty),
                         context.getString(R.string.setting_piper_download),
@@ -1090,7 +1107,7 @@ public final class PiperSettings {
         final Context context = f.requireContext();
         final Context app = context.getApplicationContext();
         final List<PiperVoiceStore.Installed> unused =
-                PiperVoiceStore.unused(PiperVoiceStore.list(storage(context)), prefs);
+                PiperVoiceStore.unused(installedByName(context), prefs);
         final StringBuilder names = new StringBuilder();
         for (PiperVoiceStore.Installed v : unused) {
             names.append('\n').append(joined(voiceLabel(context, v.config), languageName(v.config.languageFamily)));

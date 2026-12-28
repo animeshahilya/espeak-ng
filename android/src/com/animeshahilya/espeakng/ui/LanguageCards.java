@@ -184,10 +184,7 @@ public final class LanguageCards {
             }
         }
         final List<Map.Entry<String, String>> entries = new ArrayList<>(byCode.entrySet());
-        entries.sort((a, b) -> {
-            final int byName = a.getValue().compareToIgnoreCase(b.getValue());
-            return byName != 0 ? byName : a.getKey().compareTo(b.getKey());
-        });
+        entries.sort(Map.Entry.comparingByValue(java.text.Collator.getInstance())); // stable: then by code
         final Map<String, String> all = new LinkedHashMap<>();
         for (Map.Entry<String, String> e : entries) {
             all.put(e.getKey(), e.getValue());

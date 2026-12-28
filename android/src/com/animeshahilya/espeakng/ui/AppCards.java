@@ -191,7 +191,9 @@ public final class AppCards {
     private static void fill(Context context, PreferenceCategory category, SettingsFragment f,
                              SharedPreferences prefs) {
         category.removeAll();
-        final Map<String, String> apps = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        final Map<String, String> apps = new TreeMap<>(java.util.Comparator
+                .<String, String>comparing(s -> s, java.text.Collator.getInstance())
+                .thenComparing(java.util.Comparator.naturalOrder()));
         final PackageManager pm = context.getPackageManager();
         for (String name : prefs.getStringSet(PREF_SEEN, Collections.emptySet())) {
             try {

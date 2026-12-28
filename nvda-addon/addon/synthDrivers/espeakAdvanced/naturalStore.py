@@ -355,7 +355,7 @@ def _abandoned(path):
 
 # The kinds of natural voice, as the app's PiperCatalog.ENGINES.
 ENGINES = {
-	"piper": "Piper", "tiny_voca": "tiny-voca", "kitten": "Kitten", "kokoro": "Kokoro",
+	"piper": "Piper", "tiny_voca": "Tiny Voca", "kitten": "Kitten", "kokoro": "Kokoro",
 	"kale": "Kale", "paradee": "Paradee", "pocket": "Pocket", "letters": "SYSPIN and Rasa",
 }
 

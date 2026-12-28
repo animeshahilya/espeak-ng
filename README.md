@@ -122,7 +122,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Voice engines:** turn off the kinds of voices you do not want, for a shorter download list. Voices you already have keep speaking.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample. **Delete unused voices** removes every voice that no language or preset uses.
-- **Import natural voices:** add Piper, sherpa-onnx, MMS, tiny-voca, Kitten TTS 2, Paradee or Pocket TTS voices you downloaded elsewhere, several at once, from files or shared from another app.
+- **Import natural voices:** add Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee or Pocket TTS voices you downloaded elsewhere, several at once, from files or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, and a speaking style: Steady, Natural or Lively.
 - **Natural voices only (eSpeak off):** an advanced option for people who never want to hear eSpeak. It then reads only languages that have no natural voice, or steps in if a natural voice fails.
 
@@ -133,7 +133,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
-- Small, quick tiny-voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
+- Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Arabic, Urdu, Swahili, Vietnamese and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
 

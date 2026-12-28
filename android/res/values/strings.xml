@@ -241,7 +241,7 @@
   <string name="dict_mode_substring">Substring</string>
   <string name="dict_category_main">Main</string>
   <string name="dict_category_root">Root</string>
-  <string name="dict_category_abbrev">Abbrev</string>
+  <string name="dict_category_abbrev">Abbreviation</string>
   <string name="dict_category_character">Character</string>
   <string name="dict_a11y_rule">%1$s replaced with %2$s. %3$s, %4$s</string>
   <string name="dict_a11y_rule_lang">%1$s, language %2$s</string>
@@ -426,7 +426,7 @@
     <item quantity="other">eSpeak NG User Dictionary (%1$d rules)</item>
   </plurals>
   <string name="dict_share_failed">Could not share the dictionary.</string>
-  <string name="no_file_picker">This device has no file picker, so files can not be opened or saved here.</string>
+  <string name="no_file_picker">This device has no file picker, so files cannot be opened or saved here.</string>
   <string name="log_share_failed">Could not share the log from this device.</string>
   <string name="category_voice">Voice</string>
   <string name="category_app">More</string>
@@ -564,7 +564,7 @@
   <string name="piper_speed_125">Faster than eSpeak</string>
   <string name="piper_speed_150">Much faster than eSpeak</string>
   <string name="setting_piper_engines">Voice engines</string>
-  <string name="setting_piper_engines_message">Voices of an engine you turn off leave the download list. Voices you already have keep speaking.\n\nPiper has the most languages. tiny-voca and Paradee are quick and clear. Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, such as books: natural, but a big download and slower to start. Kale has studio voices with character, such as newsreaders and a film trailer narrator. SYSPIN and Rasa are for Indian languages and need a fast phone.</string>
+  <string name="setting_piper_engines_message">Voices of an engine you turn off leave the download list. Voices you already have keep speaking.\n\nPiper has the most languages. Tiny Voca and Paradee are quick and clear. Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, such as books: natural, but a big download and slower to start. Kale has studio voices with character, such as newsreaders and a film trailer narrator. SYSPIN and Rasa are for Indian languages and need a fast phone.</string>
   <string name="setting_piper_short_lists">Short voice lists</string>
   <string name="setting_piper_short_lists_summary">Shows the five best voices of a language first. The rest are under a button.</string>
   <string name="piper_engine_all_off">All its voices are from engines you turned off</string>
@@ -583,7 +583,7 @@
   </plurals>
   <string name="piper_quality_imported">Imported</string>
   <string name="setting_piper_import">Import natural voices</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 or Pocket TTS files. You can pick several voices at once.</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2 or Pocket TTS files. You can pick several voices at once.</string>
   <string name="piper_import_started">Importing…</string>
   <string name="piper_import_done">%1$s imported for %2$s</string>
   <string name="piper_import_done_several">%1$d voices imported:</string>
@@ -594,7 +594,7 @@
   <string name="piper_import_only_config">This is only the voice\'s settings file. Pick its .onnx file together with it.</string>
   <string name="piper_import_unreadable">This app was not allowed to read the file. Pick it in Natural voices, Import natural voices.</string>
   <string name="piper_import_several">These files hold more than one voice, and the app cannot tell which files belong together. Import them one voice at a time.</string>
-  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices can.</string>
+  <string name="piper_import_other_kind">%1$s voices can\'t be used in this app. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices can.</string>
   <string name="piper_import_kitten_voices">A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together.</string>
   <string name="piper_import_missing_file">The voice needs %1$s beside its model. Pick both files together.</string>
   <string name="piper_import_pocket_other">This is not a voice for the Pocket model this app uses. Export it with Pocket TTS for the model %1$s.</string>
@@ -606,7 +606,7 @@
   <string name="piper_import_open_settings">Open settings</string>
   <string name="piper_import_turn_on">Turn on Natural voices to hear it.</string>
   <string name="piper_import_share_label">Import as natural voice</string>
-  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices are.</string>
+  <string name="piper_import_unsupported">This kind of voice is not supported. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices are.</string>
   <string name="piper_import_language">Which language does this voice speak?</string>
   <string name="piper_import_failed">Could not import the voice. The file may be damaged, incomplete or too large.</string>
   <string name="piper_import_result_title">Import natural voices</string>
@@ -641,7 +641,7 @@
   <string name="piper_play_sample">Play sample</string>
   <string name="piper_sample_failed">Could not play the sample</string>
   <string name="piper_download_started">Downloading %1$s. You can leave this screen; you will hear when it is ready.</string>
-  <string name="piper_download_installed">%1$s is ready — it shared the model already on this phone, so nothing was downloaded.</string>
+  <string name="piper_download_installed">%1$s is ready. It uses files already on this phone, so nothing was downloaded.</string>
   <string name="piper_download_start_failed">Could not start the download. Check your internet connection and try again.</string>
   <string name="piper_download_unsupported">This voice can\'t be used with this app.</string>
   <string name="piper_download_title">Natural voice, %1$s</string>
@@ -667,7 +667,7 @@
   <string name="piper_speaker_named">Speaker %1$d (%2$s)</string>
   <string name="setting_piper_style">Speaking style</string>
   <string name="setting_fuller_sound">Fuller voice sound</string>
-  <string name="setting_fuller_sound_summary">Balances the tone of each natural voice and brings out its soft sounds. Off: the sound the voice was made with</string>
+  <string name="setting_fuller_sound_summary">Balances the tone of each natural voice and brings out its soft sounds. Off: the sound the voice was made with.</string>
   <string name="piper_style_steady">Steady: even and clear, fewer glitches</string>
   <string name="piper_style_natural">Natural: as the voice was made</string>
   <string name="piper_style_lively">Lively: more varied tone and rhythm</string>
@@ -681,7 +681,7 @@
   <string name="piper_refresh_summary">Get the newest list of voices</string>
   <string name="piper_download_waiting">Waiting to download</string>
   <string name="piper_download_percent">Downloading, %1$d%%</string>
-  <string name="piper_voice_about">%1$s. Best downloaded on Wi-Fi.</string>
+  <string name="piper_voice_wifi">Best downloaded on Wi-Fi.</string>
   <string name="piper_voice_source">Made by %1$s, license %2$s. Not from Piper\'s main voice collection.</string>
   <string name="piper_download_row">Download (%1$s)</string>
   <string name="piper_download_row_summary">Uses the internet only for this download. Speech stays offline.</string>

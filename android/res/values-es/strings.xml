@@ -462,7 +462,7 @@
   <string name="piper_speed_125">Más rápida que eSpeak</string>
   <string name="piper_speed_150">Mucho más rápida que eSpeak</string>
   <string name="setting_piper_engines">Motores de voz</string>
-  <string name="setting_piper_engines_message">Las voces de un motor desactivado desaparecen de la lista de descargas. Las que ya tienes siguen funcionando.\n\nPiper tiene más idiomas. tiny-voca y Paradee son rápidos y claros. Kitten y Pocket suenan más expresivos, pero tardan más en empezar. Kokoro es para lecturas largas, como libros: suena natural, pero es una descarga grande y tarda más en empezar. Kale tiene voces de estudio con carácter, como presentadores de noticias y un narrador de tráileres de cine. SYSPIN y Rasa son para idiomas de la India y necesitan un teléfono rápido.</string>
+  <string name="setting_piper_engines_message">Las voces de un motor desactivado desaparecen de la lista de descargas. Las que ya tienes siguen funcionando.\n\nPiper tiene más idiomas. Tiny Voca y Paradee son rápidos y claros. Kitten y Pocket suenan más expresivos, pero tardan más en empezar. Kokoro es para lecturas largas, como libros: suena natural, pero es una descarga grande y tarda más en empezar. Kale tiene voces de estudio con carácter, como presentadores de noticias y un narrador de tráileres de cine. SYSPIN y Rasa son para idiomas de la India y necesitan un teléfono rápido.</string>
   <string name="setting_piper_short_lists">Listas de voces cortas</string>
   <string name="setting_piper_short_lists_summary">Muestra primero las cinco mejores voces de un idioma. Las demás están tras un botón.</string>
   <string name="piper_engine_all_off">Todas sus voces son de motores que has desactivado</string>
@@ -482,7 +482,7 @@
   </plurals>
   <string name="piper_quality_imported">Importada</string>
   <string name="setting_piper_import">Importar voces naturales</string>
-  <string name="setting_piper_import_summary">Archivos de Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 o Pocket TTS. Puedes elegir varias voces a la vez.</string>
+  <string name="setting_piper_import_summary">Archivos de Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2 o Pocket TTS. Puedes elegir varias voces a la vez.</string>
   <string name="piper_import_started">Importando…</string>
   <string name="piper_import_done">%1$s importada para %2$s</string>
   <string name="piper_import_done_several">%1$d voces importadas:</string>
@@ -493,7 +493,7 @@
   <string name="piper_import_only_config">Esto es solo el archivo de configuración de la voz. Elígelo junto con su archivo .onnx.</string>
   <string name="piper_import_unreadable">La aplicación no tiene permiso para leer el archivo. Elígelo en Voces naturales, Importar voces naturales.</string>
   <string name="piper_import_several">Estos archivos contienen más de una voz y la aplicación no sabe cuáles van juntos. Importa las voces de una en una.</string>
-  <string name="piper_import_other_kind">Las voces de %1$s no se pueden usar en esta aplicación. Sí se pueden usar las de Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
+  <string name="piper_import_other_kind">Las voces de %1$s no se pueden usar en esta aplicación. Sí se pueden usar las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
   <string name="piper_import_kitten_voices">Una voz de Kitten necesita su archivo de voces (el nombre empieza por voices_ y termina en .npz). Elige los dos archivos juntos.</string>
   <string name="piper_import_missing_file">La voz necesita %1$s junto a su modelo. Elige los dos archivos a la vez.</string>
   <string name="piper_import_pocket_other">Esta voz no es para el modelo de Pocket que usa esta aplicación. Expórtala con Pocket TTS para el modelo %1$s.</string>
@@ -505,7 +505,7 @@
   <string name="piper_import_open_settings">Abrir ajustes</string>
   <string name="piper_import_turn_on">Activa las voces naturales para escucharla.</string>
   <string name="piper_import_share_label">Importar como voz natural</string>
-  <string name="piper_import_unsupported">Este tipo de voz no es compatible. Sí lo son las de Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
+  <string name="piper_import_unsupported">Este tipo de voz no es compatible. Sí lo son las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
   <string name="piper_import_language">¿Qué idioma habla esta voz?</string>
   <string name="piper_import_failed">No se pudo importar la voz. El archivo puede estar dañado, incompleto o ser demasiado grande.</string>
   <string name="piper_import_result_title">Importar voces naturales</string>
@@ -568,7 +568,7 @@
   <string name="piper_speaker_named">Hablante %1$d (%2$s)</string>
   <string name="setting_piper_style">Estilo de habla</string>
   <string name="setting_fuller_sound">Sonido de voz más pleno</string>
-  <string name="setting_fuller_sound_summary">Equilibra el tono de cada voz natural y realza sus sonidos suaves. Desactivado: el sonido original de la voz</string>
+  <string name="setting_fuller_sound_summary">Equilibra el tono de cada voz natural y realza sus sonidos suaves. Desactivado: el sonido original de la voz.</string>
   <string name="piper_style_steady">Estable: uniforme y claro, con menos fallos</string>
   <string name="piper_style_natural">Natural: como se creó la voz</string>
   <string name="piper_style_lively">Animado: con más variedad de tono y ritmo</string>
@@ -582,7 +582,7 @@
   <string name="piper_refresh_summary">Obtener la lista de voces más reciente</string>
   <string name="piper_download_waiting">En espera para descargar</string>
   <string name="piper_download_percent">Descargando, %1$d%%</string>
-  <string name="piper_voice_about">%1$s. Mejor descargar con wifi.</string>
+  <string name="piper_voice_wifi">Mejor descargar con wifi.</string>
   <string name="piper_voice_source">Creada por %1$s, licencia %2$s. No es de la colección principal de voces de Piper.</string>
   <string name="piper_download_row">Descargar (%1$s)</string>
   <string name="piper_download_row_summary">Internet solo se usa para esta descarga. La voz funciona sin conexión.</string>

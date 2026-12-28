@@ -198,7 +198,7 @@
   <!-- PiperCatalog.ENGINES -->
   <string-array name="piper_engine_entries" translatable="false">
     <item>Piper</item>
-    <item>tiny-voca</item>
+    <item>Tiny Voca</item>
     <item>Kitten</item>
     <item>Kokoro</item>
     <item>Kale</item>

@@ -363,7 +363,7 @@ class _EnginesDialog(wx.Dialog):
 		text = helper.addItem(wx.StaticText(self, label=_(
 			# Translators: help in the voice engines dialog. The names are voice engines.
 			"Voices of an engine you turn off leave the voice list. Voices you already have keep "
-			"speaking. Piper has the most languages. tiny-voca and Paradee are quick and clear. "
+			"speaking. Piper has the most languages. Tiny Voca and Paradee are quick and clear. "
 			"Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, "
 			"such as books: natural, but a big download and slower to start. Kale has studio voices "
 			"with character, such as newsreaders and a film trailer narrator. SYSPIN and Rasa are for "

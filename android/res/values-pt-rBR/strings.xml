@@ -462,7 +462,7 @@
   <string name="piper_speed_125">Mais rápida que o eSpeak</string>
   <string name="piper_speed_150">Muito mais rápida que o eSpeak</string>
   <string name="setting_piper_engines">Mecanismos de voz</string>
-  <string name="setting_piper_engines_message">As vozes de um mecanismo desativado saem da lista de downloads. As que você já tem continuam falando.\n\nO Piper tem mais idiomas. tiny-voca e Paradee são rápidos e claros. Kitten e Pocket soam mais expressivos, mas demoram mais para começar. O Kokoro é para leituras longas, como livros: soa natural, mas o download é grande e ele demora mais para começar. O Kale tem vozes de estúdio com personalidade, como apresentadores de notícias e um narrador de trailers de cinema. SYSPIN e Rasa são para idiomas da Índia e precisam de um telefone rápido.</string>
+  <string name="setting_piper_engines_message">As vozes de um mecanismo desativado saem da lista de downloads. As que você já tem continuam falando.\n\nO Piper tem mais idiomas. Tiny Voca e Paradee são rápidos e claros. Kitten e Pocket soam mais expressivos, mas demoram mais para começar. O Kokoro é para leituras longas, como livros: soa natural, mas o download é grande e ele demora mais para começar. O Kale tem vozes de estúdio com personalidade, como apresentadores de notícias e um narrador de trailers de cinema. SYSPIN e Rasa são para idiomas da Índia e precisam de um telefone rápido.</string>
   <string name="setting_piper_short_lists">Listas de vozes curtas</string>
   <string name="setting_piper_short_lists_summary">Mostra primeiro as cinco melhores vozes de um idioma. As outras ficam atrás de um botão.</string>
   <string name="piper_engine_all_off">Todas as vozes dele são de mecanismos que você desativou</string>
@@ -482,7 +482,7 @@
   </plurals>
   <string name="piper_quality_imported">Importada</string>
   <string name="setting_piper_import">Importar vozes naturais</string>
-  <string name="setting_piper_import_summary">Arquivos do Piper, sherpa-onnx, MMS, tiny-voca, Paradee, Kitten TTS 2 ou Pocket TTS. Você pode escolher várias vozes de uma vez.</string>
+  <string name="setting_piper_import_summary">Arquivos do Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2 ou Pocket TTS. Você pode escolher várias vozes de uma vez.</string>
   <string name="piper_import_started">Importando…</string>
   <string name="piper_import_done">%1$s importada para %2$s</string>
   <string name="piper_import_done_several">%1$d vozes importadas:</string>
@@ -493,7 +493,7 @@
   <string name="piper_import_only_config">Este é só o arquivo de configuração da voz. Escolha-o junto com o arquivo .onnx.</string>
   <string name="piper_import_unreadable">O app não teve permissão para ler o arquivo. Escolha-o em Vozes naturais, Importar vozes naturais.</string>
   <string name="piper_import_several">Estes arquivos contêm mais de uma voz, e o app não sabe quais ficam juntos. Importe uma voz por vez.</string>
-  <string name="piper_import_other_kind">Vozes do %1$s não podem ser usadas neste app. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 e Pocket TTS podem.</string>
+  <string name="piper_import_other_kind">Vozes do %1$s não podem ser usadas neste app. Vozes do Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 e Pocket TTS podem.</string>
   <string name="piper_import_kitten_voices">Uma voz do Kitten precisa do arquivo de vozes (o nome começa com voices_ e termina com .npz). Escolha os dois arquivos juntos.</string>
   <string name="piper_import_missing_file">A voz precisa de %1$s junto do modelo. Escolha os dois arquivos ao mesmo tempo.</string>
   <string name="piper_import_pocket_other">Esta voz não é para o modelo do Pocket que este app usa. Exporte-a com o Pocket TTS para o modelo %1$s.</string>
@@ -505,7 +505,7 @@
   <string name="piper_import_open_settings">Abrir configurações</string>
   <string name="piper_import_turn_on">Ative as vozes naturais para ouvi-la.</string>
   <string name="piper_import_share_label">Importar como voz natural</string>
-  <string name="piper_import_unsupported">Este tipo de voz não é compatível. Vozes do Piper, Coqui VITS, MMS, tiny-voca, Paradee, Kitten TTS 2 e Pocket TTS são.</string>
+  <string name="piper_import_unsupported">Este tipo de voz não é compatível. Vozes do Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 e Pocket TTS são.</string>
   <string name="piper_import_language">Que idioma esta voz fala?</string>
   <string name="piper_import_failed">Não foi possível importar a voz. O arquivo pode estar danificado, incompleto ou ser grande demais.</string>
   <string name="piper_import_result_title">Importar vozes naturais</string>
@@ -568,7 +568,7 @@
   <string name="piper_speaker_named">Falante %1$d (%2$s)</string>
   <string name="setting_piper_style">Estilo de fala</string>
   <string name="setting_fuller_sound">Som de voz mais encorpado</string>
-  <string name="setting_fuller_sound_summary">Equilibra o tom de cada voz natural e realça os sons suaves. Desativado: o som original da voz</string>
+  <string name="setting_fuller_sound_summary">Equilibra o tom de cada voz natural e realça os sons suaves. Desativado: o som original da voz.</string>
   <string name="piper_style_steady">Estável: uniforme e claro, com menos falhas</string>
   <string name="piper_style_natural">Natural: como a voz foi criada</string>
   <string name="piper_style_lively">Animado: com mais variação de tom e ritmo</string>
@@ -582,7 +582,7 @@
   <string name="piper_refresh_summary">Obter a lista de vozes mais recente</string>
   <string name="piper_download_waiting">Aguardando para baixar</string>
   <string name="piper_download_percent">Baixando, %1$d%%</string>
-  <string name="piper_voice_about">%1$s. Melhor baixar pelo Wi-Fi.</string>
+  <string name="piper_voice_wifi">Melhor baixar pelo Wi-Fi.</string>
   <string name="piper_voice_source">Criada por %1$s, licença %2$s. Não é da coleção principal de vozes do Piper.</string>
   <string name="piper_download_row">Baixar (%1$s)</string>
   <string name="piper_download_row_summary">A internet só é usada para este download. A fala continua off-line.</string>

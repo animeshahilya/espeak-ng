@@ -62,7 +62,6 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -645,11 +644,8 @@ public final class UserDictionaryScreen {
             }
             final List<Map.Entry<String, String>> languages = new ArrayList<>(
                     LanguageCards.languageNames(voices).entrySet());
-            Collections.sort(languages, (a, b) -> {
-                final boolean aMine = mine.contains(a.getKey());
-                return aMine != mine.contains(b.getKey()) ? (aMine ? -1 : 1)
-                        : a.getValue().compareToIgnoreCase(b.getValue());
-            });
+            // Stable: each part stays sorted by name.
+            languages.sort(java.util.Comparator.comparing(e -> !mine.contains(e.getKey())));
             final String[] labels = new String[languages.size() + 1];
             labels[0] = context.getString(R.string.dict_read_in_usual);
             int selected = 0;

@@ -671,7 +671,7 @@ def find(paths, picked, folder, languages, chosen=None):
 	if _TINY_VOCA <= set(inputs):
 		return _tiny_voca(model, names, jsons.values(), inputs, chosen, languages)
 	if not ({"input", "input_lengths", "scales"} <= set(inputs) or {"x", "x_length", "noise_scale"} <= set(inputs)):
-		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, tiny-voca, Paradee, Kitten TTS 2 and Pocket TTS voices are")
+		raise ValueError("this kind of voice is not supported; Piper, Coqui, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices are")
 	if "tokens.txt" not in by_name:
 		name = os.path.basename(model)
 		raise ValueError(f"{name} needs its settings file, {name}.json (or tokens.txt). Pick both files together.")
