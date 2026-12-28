@@ -169,6 +169,10 @@ public class SeekBarPreference extends PersistingDialogPreference
             return;
         }
         final Parameter parameter = mParameters.get(0);
+        // The row says both texts (below); TalkBack 17 stopped at each of them again.
+        for (int text : new int[] {android.R.id.title, android.R.id.summary}) {
+            holder.findViewById(text).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
         ViewCompat.setStateDescription(row, format(parameter));
         ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_SCROLL_FORWARD, null,
                 (view, args) -> step(view, parameter, 1));

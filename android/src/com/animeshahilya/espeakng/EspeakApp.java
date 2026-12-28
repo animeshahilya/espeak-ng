@@ -82,6 +82,8 @@ public class EspeakApp extends Application {
      */
     private static final PiperEngine.Listener PIPER_LOG = new PiperEngine.Listener() {
         private static final String TAG = "PiperVoices";
+        /** Voices looked at for a lost model in this process: once each, or one that never loads would download again and again. */
+        private final java.util.Set<String> mRestored = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
         @Override
         public void onLoaded(String key, long millis) {
@@ -92,6 +94,15 @@ public class EspeakApp extends Application {
         public void onLoadFailed(String key, Throwable error) {
             Log.e(TAG, "Natural voice " + key + " failed to load; using eSpeak", error);
             com.animeshahilya.espeakng.util.ProblemReporter.error(error);
+            // Its damaged file is gone after the second try. The next start of the
+            // service would fetch a new one, but a screen reader keeps it running for days.
+            final com.animeshahilya.espeakng.piper.PiperVoiceStore.Installed voice =
+                    com.animeshahilya.espeakng.piper.PiperVoiceStore.find(storageContext, key);
+            if (voice != null && com.animeshahilya.espeakng.piper.PiperDownloads.isModelLost(storageContext, voice)
+                    && mRestored.add(key)) {
+                runAsync(() -> com.animeshahilya.espeakng.piper.PiperDownloads.restoreMissing(
+                        storageContext.getApplicationContext(), storageContext));
+            }
         }
 
         @Override

@@ -528,7 +528,7 @@
   <string name="piper_download_installed">%1$s ist bereit: Sie nutzt das Modell, das schon auf diesem Telefon ist, deshalb wurde nichts heruntergeladen.</string>
   <string name="piper_download_start_failed">Der Download konnte nicht gestartet werden. Prüfe deine Internetverbindung und versuche es erneut.</string>
   <string name="piper_download_unsupported">Diese Stimme kann mit dieser App nicht verwendet werden.</string>
-  <string name="piper_download_title">Natürliche Stimme: %1$s</string>
+  <string name="piper_download_title">Natürliche Stimme, %1$s</string>
   <string name="piper_download_done">Natürliche Stimme ist bereit</string>
   <string name="piper_download_failed">Der Download der natürlichen Stimme ist fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.</string>
   <string name="piper_voice_ready_assigned">%1$s ist bereit und spricht jetzt %2$s</string>

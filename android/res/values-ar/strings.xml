@@ -604,7 +604,7 @@
   <string name="piper_download_installed">%1$s جاهز: يستخدم النموذج الموجود أصلًا على هذا الهاتف، فلم يتم تنزيل أي شيء.</string>
   <string name="piper_download_start_failed">تعذر بدء التنزيل. تحقق من اتصال الإنترنت ثم أعد المحاولة.</string>
   <string name="piper_download_unsupported">لا يمكن استخدام هذا الصوت مع هذا التطبيق.</string>
-  <string name="piper_download_title">صوت طبيعي: %1$s</string>
+  <string name="piper_download_title">صوت طبيعي، %1$s</string>
   <string name="piper_download_done">الصوت الطبيعي جاهز</string>
   <string name="piper_download_failed">فشل تنزيل الصوت الطبيعي. تحقق من اتصال الإنترنت ثم أعد المحاولة.</string>
   <string name="piper_voice_ready_assigned">%1$s جاهز، ويتكلم الآن اللغة: %2$s</string>

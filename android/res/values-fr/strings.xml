@@ -547,7 +547,7 @@
   <string name="piper_download_installed">%1$s est prête : elle utilise le modèle déjà présent sur ce téléphone, rien n\'a été téléchargé.</string>
   <string name="piper_download_start_failed">Impossible de démarrer le téléchargement. Vérifiez la connexion Internet et réessayez.</string>
   <string name="piper_download_unsupported">Cette voix ne peut pas être utilisée avec cette application.</string>
-  <string name="piper_download_title">Voix naturelle : %1$s</string>
+  <string name="piper_download_title">Voix naturelle, %1$s</string>
   <string name="piper_download_done">La voix naturelle est prête</string>
   <string name="piper_download_failed">Le téléchargement de la voix naturelle a échoué. Vérifiez la connexion Internet et réessayez.</string>
   <string name="piper_voice_ready_assigned">%1$s est prête et parle maintenant %2$s</string>

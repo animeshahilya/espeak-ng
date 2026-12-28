@@ -35,6 +35,11 @@ The espeak-ng project is a fork of the espeak project.
    *  Words with 儿 at the end, such as 这儿 and 一点儿, and words such as 穷, 兄 and 熊 are read. They came out as English letters before.
    *  切换, 重启, 重置, 换行 and other words of menus are said right.
    *  Natural voices say 50% as 百分之五十 and ¥99 as 九十九元.
+*  **TalkBack**:
+   *  When you close a dialog in the settings, TalkBack goes back to the row that opened it. It used to start again at the top of the screen.
+   *  Speech rate, Pitch and the other sliders of the first page are one swipe each. They took three, and said their name and value again.
+   *  When a voice has finished downloading, TalkBack goes to "Test voice", and says once that the voice is ready.
+   *  After you delete a voice, TalkBack stays at that place in the list. It used to go back to the first voice.
 *  **After an update**:
    *  Sometimes the app froze for half a minute, without speech, right after an update. It no longer does.
 *  **32-bit phones (beta)**:

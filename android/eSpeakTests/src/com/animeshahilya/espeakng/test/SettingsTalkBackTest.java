@@ -8,6 +8,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
@@ -224,6 +225,7 @@ public class SettingsTalkBackTest {
                 && title.contentEquals(n.getContentDescription());
         AccessibilityNodeInfo row = await(slider);
         assertEquals("android.widget.SeekBar", row.getClassName().toString());
+        assertNull("the row's own texts are stops too", find(row, n -> n.getText() != null && n.isImportantForAccessibility()));
         final String before = stateOf(row);
         final String stored = TtsSettingsActivity.getPrefs().getString("espeak_pitch", null);
         assertNotNull(before);
@@ -240,6 +242,33 @@ public class SettingsTalkBackTest {
         assertNotEquals(stored, TtsSettingsActivity.getPrefs().getString("espeak_pitch", null));
         click(after);
         await(withText(R.string.resetToDefault)); // a double tap still opens the dialog
+    }
+
+    @Test
+    public void focusComesBackToTheRowThatOpenedADialog() {
+        final String title = mContext.getString(R.string.setting_default_pitch);
+        final Predicate<AccessibilityNodeInfo> slider = n -> n.getContentDescription() != null
+                && title.contentEquals(n.getContentDescription());
+        // Without it Android takes no accessibility focus.
+        final AccessibilityServiceInfo info = mUi.getServiceInfo();
+        info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        mUi.setServiceInfo(info);
+        SystemClock.sleep(500);
+        final AccessibilityNodeInfo row = await(slider);
+        assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS));
+        click(row);
+        final AccessibilityNodeInfo reset = await(withText(R.string.resetToDefault));
+        SystemClock.sleep(500); // as long as TalkBack takes
+        assertTrue(reset.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS));
+        assertTrue(mUi.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK));
+        AccessibilityNodeInfo focus = null;
+        for (int i = 0; i < 50 && (focus == null || !slider.test(focus)); i++) {
+            SystemClock.sleep(100);
+            focus = mUi.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+        }
+        assertTrue("focus is on " + focus, focus != null && slider.test(focus));
+        info.flags &= ~AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        mUi.setServiceInfo(info);
     }
 
     @Test

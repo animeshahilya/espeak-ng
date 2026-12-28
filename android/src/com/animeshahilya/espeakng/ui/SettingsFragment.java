@@ -121,12 +121,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private static final class Frame {
         final PreferenceScreen screen;
         final String openerKey;
-        final int scrollPosition;
+        final int openerPosition;
 
-        Frame(PreferenceScreen screen, String openerKey, int scrollPosition) {
+        Frame(PreferenceScreen screen, String openerKey, int openerPosition) {
             this.screen = screen;
             this.openerKey = openerKey;
-            this.scrollPosition = scrollPosition;
+            this.openerPosition = openerPosition;
         }
     }
 
@@ -148,26 +148,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     /** Search target waiting for the advanced-options rebuild to finish. */
     private String mPendingSearchTarget;
 
-    private int currentScrollPosition() {
-        final View root = getView();
-        final View list = root != null
-                ? root.findViewById(androidx.preference.R.id.recycler_view) : null;
-        if (list instanceof androidx.recyclerview.widget.RecyclerView) {
-            final androidx.recyclerview.widget.RecyclerView.LayoutManager lm =
-                    ((androidx.recyclerview.widget.RecyclerView) list).getLayoutManager();
-            if (lm instanceof androidx.recyclerview.widget.LinearLayoutManager) {
-                final int pos = ((androidx.recyclerview.widget.LinearLayoutManager) lm)
-                        .findFirstVisibleItemPosition();
-                return Math.max(0, pos);
-            }
-        }
-        return 0;
+    /** Where the row that opens a page is in the list; 0 when it is not in it. */
+    private int positionOf(String openerKey) {
+        final androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter =
+                getView() != null && openerKey != null ? getListView().getAdapter() : null;
+        return adapter instanceof androidx.preference.PreferenceGroupAdapter ? Math.max(0,
+                ((androidx.preference.PreferenceGroupAdapter) adapter).getPreferenceAdapterPosition(openerKey)) : 0;
     }
 
     private void pushCurrent(String openerKey) {
         final PreferenceScreen current = getPreferenceScreen();
         if (current != null) {
-            mScreenStack.push(new Frame(current, openerKey, currentScrollPosition()));
+            mScreenStack.push(new Frame(current, openerKey, positionOf(openerKey)));
         }
     }
 
@@ -250,10 +242,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             final Frame returning = frame;
             view.post(() -> {
                 if (!scrollToKey(returning.openerKey)) {
-                    // The opener row is gone (a rebuilt page): land where
-                    // the parent was scrolled, not at its top (which
-                    // focusFirstRow would force).
-                    focusRowAt(returning.scrollPosition);
+                    // The opener row is gone (its voice was deleted): land on
+                    // the one that took its place, not at the top of the list.
+                    focusRowAt(returning.openerPosition);
                 }
             });
         } else {
@@ -275,8 +266,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         final androidx.recyclerview.widget.RecyclerView recycler =
                 (androidx.recyclerview.widget.RecyclerView) list;
-        recycler.scrollToPosition(position);
-        focusWhenLaidOut(recycler, position, this::focusFirstRow);
+        final int row = recycler.getAdapter() == null ? position
+                : Math.max(0, Math.min(position, recycler.getAdapter().getItemCount() - 1));
+        recycler.scrollToPosition(row);
+        focusWhenLaidOut(recycler, row, this::focusFirstRow);
     }
 
     /** Moves accessibility focus to a row the list was just scrolled to: it may take a few frames to be there. */
@@ -399,25 +392,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (!(adapter instanceof androidx.preference.PreferenceGroupAdapter)) {
             return false;
         }
-        final androidx.preference.PreferenceGroupAdapter group =
-                (androidx.preference.PreferenceGroupAdapter) adapter;
-        int position = -1;
-        for (int i = 0; i < group.getItemCount(); i++) {
-            try {
-                Preference item = group.getItem(i);
-                if (item != null && key.equals(item.getKey())) {
-                    position = i;
-                    break;
-                }
-            } catch (Exception ignored) {
-                break;
-            }
-        }
-        if (position < 0) {
+        final int target = ((androidx.preference.PreferenceGroupAdapter) adapter).getPreferenceAdapterPosition(key);
+        if (target < 0) {
             return false;
         }
         mLastRowKey = key;
-        final int target = position;
         if (recycler.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager) {
             ((androidx.recyclerview.widget.LinearLayoutManager) recycler.getLayoutManager())
                     .scrollToPositionWithOffset(target, 0);
@@ -426,6 +405,54 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
         focusWhenLaidOut(recycler, target, () -> { }); // not there: focus stays put
         return true;
+    }
+
+    /** The row TalkBack was on when a dialog, or anything else, came over this window. */
+    private Preference mRowLeft;
+
+    /**
+     * Puts TalkBack back on the row it was on when a dialog closes. By itself
+     * it started again at the first row on the screen: its own memory of the
+     * place goes by the page's title, and is lost once that title changes.
+     */
+    private void keepRow(boolean hasWindowFocus) {
+        final androidx.recyclerview.widget.RecyclerView recycler = getView() != null ? getListView() : null;
+        if (recycler == null
+                || !(recycler.getAdapter() instanceof androidx.preference.PreferenceGroupAdapter)) {
+            return;
+        }
+        if (!hasWindowFocus) {
+            // Still set: one dialog gave way to the next before TalkBack was put back.
+            if (mRowLeft == null) {
+                mRowLeft = rowInFocus();
+            }
+        } else if (mRowLeft != null) {
+            recycler.post(() -> {
+                if (mRowLeft == null || !recycler.hasWindowFocus()) {
+                    return;
+                }
+                // Not there any more when the dialog had the page rebuilt: that sets its own focus.
+                final int position = ((androidx.preference.PreferenceGroupAdapter) recycler.getAdapter())
+                        .getPreferenceAdapterPosition(mRowLeft);
+                mRowLeft = null;
+                if (position >= 0) {
+                    focusWhenLaidOut(recycler, position, () -> { });
+                }
+            });
+        }
+    }
+
+    /** The row TalkBack is on, or null. */
+    public Preference rowInFocus() {
+        final androidx.recyclerview.widget.RecyclerView recycler = getListView();
+        for (int i = 0; i < recycler.getChildCount(); i++) {
+            final View row = recycler.getChildAt(i);
+            final int position = recycler.getChildAdapterPosition(row);
+            if (row.isAccessibilityFocused() && position >= 0) {
+                return ((androidx.preference.PreferenceGroupAdapter) recycler.getAdapter()).getItem(position);
+            }
+        }
+        return null;
     }
 
     /** Remembers a row as the last focused one (for recreate-restore). */
@@ -441,9 +468,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
      * page on dismiss). Falls back to the first row when the row is gone.
      */
     public void refocusKey(String key) {
-        if (key == null || !scrollToKey(key)) {
-            focusFirstRow();
+        final View root = getView();
+        if (root == null) {
+            return;
         }
+        // The list takes over a rebuilt page's rows in a posted step of its
+        // own: before it, a row that was just added is not there to be found.
+        final PreferenceScreen page = getPreferenceScreen();
+        root.post(() -> {
+            if (getPreferenceScreen() == page && (key == null || !scrollToKey(key))) {
+                focusFirstRow();
+            }
+        });
     }
 
     // Settings search: rows are tagged with this prefix so a tap can be
@@ -967,6 +1003,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         setDivider(null);
+        // Rows change at once: TalkBack focus set on a row that was still fading
+        // in was thrown back to a row nearby, or off the screen.
+        getListView().setItemAnimator(null);
+        view.getViewTreeObserver().addOnWindowFocusChangeListener(this::keepRow);
         if (view instanceof ViewGroup) {
             mAnnouncer = SettingsDialogs.hiddenLiveRegion(requireContext());
             ((ViewGroup) view).addView(mAnnouncer);

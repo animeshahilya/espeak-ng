@@ -45,9 +45,11 @@ public class PiperDownloadReceiver extends BroadcastReceiver {
                 if (result == PiperDownloads.Result.NOT_OURS) {
                     return;
                 }
-                final int message = result == PiperDownloads.Result.INSTALLED
-                        ? R.string.piper_download_done : R.string.piper_download_failed;
-                PiperSettings.toast(app, app.getString(message));
+                final boolean installed = result == PiperDownloads.Result.INSTALLED;
+                if (!installed || !PiperSettings.isShowing()) {
+                    PiperSettings.toast(app, app.getString(installed
+                            ? R.string.piper_download_done : R.string.piper_download_failed));
+                }
             } finally {
                 pending.finish();
             }

@@ -53,6 +53,9 @@ public class VoiceStressDeviceTest {
             "id", new String[] {"tombol", "pukul 15.45", "26 Desember 2026", "Rp1.500.000", "dll.", "Wi-Fi tersambung"},
             "uz", new String[] {"tugma", "soat 15:45", "26-dekabr 2026-yil", "oʻzbekcha", "o'zbekcha", "gʻalaba", "Wi-Fi ulandi", "Ўзбекча"},
             "bg", new String[] {"бутон", "15:45 часа", "26 декември 2026 г.", "20 лв.", "ъ", "Wi-Fi е свързан"},
+            "de", new String[] {"Schaltfläche", "15:45 Uhr", "26. Dezember 2026", "1.500,50 €", "z. B.", "Wi-Fi verbunden", "Ü"},
+            "kk", new String[] {"түйме", "сағат 15:45", "2026 жылғы 26 желтоқсан", "1500 теңге", "ң", "Wi-Fi қосылды"},
+            "pt", new String[] {"botão", "15:45", "26 de dezembro de 2026", "1.500,50 €", "Wi-Fi ligado", "ã"},
             "en", new String[] {"button", "3:45 PM", "December 26, 2026", "OK"},
             "hi", new String[] {"बटन", "3:45 बजे", "26 दिसंबर 2026", "₹500", "ठीक है"});
 

@@ -566,7 +566,7 @@
   <string name="piper_download_installed">Голос %1$s готов: он использует модель, которая уже есть на телефоне, поэтому ничего не загружалось.</string>
   <string name="piper_download_start_failed">Не удалось начать загрузку. Проверьте подключение к интернету и повторите попытку.</string>
   <string name="piper_download_unsupported">Этот голос нельзя использовать в этом приложении.</string>
-  <string name="piper_download_title">Естественный голос: %1$s</string>
+  <string name="piper_download_title">Естественный голос, %1$s</string>
   <string name="piper_download_done">Естественный голос готов</string>
   <string name="piper_download_failed">Не удалось загрузить естественный голос. Проверьте подключение к интернету и повторите попытку.</string>
   <string name="piper_voice_ready_assigned">Голос %1$s готов, теперь он читает язык: %2$s</string>

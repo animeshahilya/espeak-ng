@@ -996,10 +996,23 @@ public final class PiperDownloads {
     }
 
     /**
+     * Whether an installed voice has nothing left to load. One installed from
+     * the shared store's optimized copy (a second Rasa voice) has nothing of
+     * its own until it loads; reinstalling it wiped its folder at every start,
+     * under a load (Galaxy S25: Kannada Chetan read by eSpeak).
+     */
+    public static boolean isModelLost(Context storageContext, PiperVoiceStore.Installed v) {
+        final String md5 = ModelFiles.sourceMd5(v.dir);
+        return !ModelFiles.hasModel(v.dir)
+                && (md5 == null || !ModelFiles.hasSharedOptimized(PiperVoiceStore.sharedDir(storageContext), md5));
+    }
+
+    /**
      * Downloads again any installed voice left with nothing to load: its
      * model is deleted once optimized (ModelFiles.dropOriginal), so an
      * optimized copy that an ONNX Runtime update could not use leaves
-     * nothing behind. Called at service start; loads the catalog only when
+     * nothing behind. Called at service start and when a voice failed to
+     * load and has lost its model; loads the catalog only when
      * such a voice exists. Blocking: call off the main and speech threads.
      *
      * @return keys whose download started
@@ -1008,15 +1021,8 @@ public final class PiperDownloads {
         final List<String> started = new ArrayList<>();
         final List<PiperVoiceStore.Installed> missing = new ArrayList<>();
         final List<String> pending = pendingKeys(storageContext);
-        final File shared = PiperVoiceStore.sharedDir(storageContext);
         for (PiperVoiceStore.Installed v : PiperVoiceStore.list(storageContext)) {
-            // A voice installed from the shared store's optimized copy (a second
-            // Rasa voice) has nothing of its own until it loads; reinstalling it
-            // wiped its folder at every start, under a load (Galaxy S25: Kannada
-            // Chetan read by eSpeak).
-            final String md5 = ModelFiles.sourceMd5(v.dir);
-            if (!ModelFiles.hasModel(v.dir) && !pending.contains(v.key)
-                    && (md5 == null || !ModelFiles.hasSharedOptimized(shared, md5))) {
+            if (!pending.contains(v.key) && isModelLost(storageContext, v)) {
                 missing.add(v);
             }
         }

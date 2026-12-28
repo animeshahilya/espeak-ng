@@ -79,7 +79,12 @@ public final class PiperSettings {
     private static final long PROGRESS_POLL_MS = 1500;
     private static final Handler POLL_HANDLER = new Handler(Looper.getMainLooper());
     /** The visible screen's progress poll; null while the screen is paused. */
-    private static Runnable sPoll;
+    private static volatile Runnable sPoll;
+
+    /** The settings are on screen: they say themselves which voice became ready. */
+    public static boolean isShowing() {
+        return sPoll != null;
+    }
     /**
      * Download progress by voice key, read by the poll off the main thread:
      * a DownloadManager query is a binder call that reads the provider's
@@ -233,7 +238,14 @@ public final class PiperSettings {
                 PiperVoiceStore.invalidate();
                 refresh(context, screen, prefs, () -> {
                     if (fragment != null && fragment.isAdded()) {
-                        onShown(fragment.getPreferenceScreen()); // the page showing, if it is one of ours
+                        final PreferenceScreen shown = fragment.getPreferenceScreen(); // the page showing
+                        final Preference row = !PAGES.containsKey(shown) || !(fragment instanceof SettingsFragment)
+                                ? null : ((SettingsFragment) fragment).rowInFocus();
+                        onShown(shown);
+                        if (row != null) {
+                            refocusIfShown((SettingsFragment) fragment, shown,
+                                    KEY_PROGRESS.equals(row.getKey()) ? "piper_row_test" : row.getKey());
+                        }
                     }
                 });
                 final String key = intent.getStringExtra(PiperDownloads.EXTRA_KEY);

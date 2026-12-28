@@ -885,6 +885,9 @@ deleted to free space.
   Galaxy S25 Ultra (Android 17, 2026-12-26), first sound of a word / a sentence: Amy 32/62 ms, Thorsten 58/119, Chetan
   78/181, tiny-voca 23/67, Kitten 48/170, Paradee 25/81, Pocket 35/46. Seven languages in turn: 158 ms. Four threads are
   15-25% slower there than six; seven and eight are no faster.
+  Same phone, 2026-12-28, 450 wpm: the seven as before or a little faster; the 36 new voices 11-27 ms a word, 45-119 a
+  sentence. Unpacking tiny-voca's int8 weights at load, which speeds up the add-on, gains 5-10% at best there, loses
+  15% on the Indic one and loads five times slower: the app keeps them packed.
   **Japanese, 2026-12-23** (same release): gachimoto/tiny-voca-ja, `tiny-voca-ja.onnx` (6.3 MB
   INT8), voices `ja_JP-tiny_voca_f/m`. eSpeak reads no kanji, so `android/jni/jni/japanese.c`
   (app and add-on) reads with `japanese.dic` (13.8 MB, 698,547 words), a companion file of the

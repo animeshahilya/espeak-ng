@@ -529,7 +529,7 @@
   <string name="piper_download_installed">%1$s तैयार है। इसका मॉडल पहले से इस फ़ोन पर था, इसलिए कुछ डाउनलोड नहीं हुआ।</string>
   <string name="piper_download_start_failed">डाउनलोड शुरू नहीं हो सका। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
   <string name="piper_download_unsupported">यह आवाज़ इस ऐप के साथ काम नहीं करती।</string>
-  <string name="piper_download_title">नेचुरल आवाज़: %1$s</string>
+  <string name="piper_download_title">नेचुरल आवाज़, %1$s</string>
   <string name="piper_download_done">नेचुरल आवाज़ तैयार है</string>
   <string name="piper_download_failed">नेचुरल आवाज़ डाउनलोड नहीं हो सकी। इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।</string>
   <string name="piper_voice_ready_assigned">%1$s तैयार है और अब %2$s बोलती है</string>

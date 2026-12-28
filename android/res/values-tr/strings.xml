@@ -528,7 +528,7 @@
   <string name="piper_download_installed">%1$s hazır: Bu telefonda zaten bulunan modeli kullandığı için hiçbir şey indirilmedi.</string>
   <string name="piper_download_start_failed">İndirme başlatılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.</string>
   <string name="piper_download_unsupported">Bu ses bu uygulamayla kullanılamaz.</string>
-  <string name="piper_download_title">Doğal ses: %1$s</string>
+  <string name="piper_download_title">Doğal ses, %1$s</string>
   <string name="piper_download_done">Doğal ses hazır</string>
   <string name="piper_download_failed">Doğal ses indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.</string>
   <string name="piper_voice_ready_assigned">%1$s hazır. Artık şu dili konuşuyor: %2$s</string>
