@@ -418,7 +418,8 @@ def checkDeletes(panelModule):
 				return
 
 	try:
-		onMain(lambda: (panel._refresh(), panel.voices.SetSelection(panel.keys.index(AMY)), panel._update()))
+		# The page starts on NVDA's own language.
+		onMain(lambda: (panel.language.SetSelection(panel.languages.index("en")), panel._refresh(), panel.voices.SetSelection(panel.keys.index(AMY)), panel._update()))
 		press(panel._onDelete)
 		check("a voice is deleted", not store.is_installed(AMY) and store.is_installed(ITALIAN)
 			and AMY not in driver.assigned().values()
