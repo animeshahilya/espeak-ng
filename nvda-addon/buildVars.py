@@ -23,20 +23,14 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.5.0",
+	addon_version="1.5.1",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""The add-on did not start when the Windows user name had accented or non-English letters. It works now.
-NVDA could stay silent until you pressed a key when headphones were unplugged, a remote session ended or a setting changed while it was speaking. It now goes on.
-A natural voice could refuse to start when the disk was full. It now speaks.
-New natural voices for Chinese, Korean, Indonesian, Uzbek, Bulgarian, German and Kazakh, and fifteen more for English.
-New "Fuller voice sound": it balances the tone of each natural voice. It is on; turn it off to hear the voices as before.
-"Speaking style" works for Tiny Voca voices too, and most of them start sooner.
-Languages with many voices show their five best first. A button shows the rest.
-When a download, a sample or an import fails, NVDA says why and what you can do.
-NVDA beeps for the progress of a download, and no longer says "not supported" for a language that a natural voice reads.
-"Delete all voices" now also works while a voice is in use.
-Shortcut letters on NVDA's Speech page no longer clash with NVDA's own."""),
+	addon_changelog=_("""Natural voices could start to spell everything letter by letter, which sounded like gibberish, after eSpeak was interrupted while it spelled a long text. They now always read words as words.
+Natural voices sometimes left out text between < and >, such as an email address. They now always read it.
+Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.
+Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.
+Voices that share one model file, imported together, are now all kept. Before, only the last one stayed."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support
