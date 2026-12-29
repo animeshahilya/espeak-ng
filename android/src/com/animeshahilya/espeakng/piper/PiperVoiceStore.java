@@ -17,6 +17,7 @@ import android.content.SharedPreferences;
 import android.util.Log;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -202,6 +203,21 @@ public final class PiperVoiceStore {
             }
         }
         return n;
+    }
+
+    /** Seconds of speech a voice on this model made in a second here ({@link PiperEngine#SPEED_FILE}); 0 if none was timed. */
+    static double measuredSpeed(Context storageContext, String modelMd5) {
+        for (Installed v : list(storageContext)) {
+            final File f = new File(v.dir, PiperEngine.SPEED_FILE);
+            if (modelMd5 != null && f.isFile() && modelMd5.equalsIgnoreCase(ModelFiles.sourceMd5(v.dir))) {
+                try {
+                    return Double.parseDouble(FileUtils.readText(f).trim());
+                } catch (IOException | NumberFormatException ignored) {
+                    // As if it was not timed.
+                }
+            }
+        }
+        return 0;
     }
 
     /** {@code f}'s length unless a link to the same file was counted already. */

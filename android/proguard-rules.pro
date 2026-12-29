@@ -39,6 +39,14 @@
     java.nio.ByteBuffer[] mapped;
 }
 
+# Phonon's and Pocket's engine (tools/phonon/src) calls Frames.frame by name, with no Java call site R8
+# can tie to it. Every implementation is a lambda: the rule names the interface, which holds for
+# all of them, merged or not (renamed, every request aborted: Galaxy S25, 2026-10-24).
+-keep interface com.animeshahilya.espeakng.piper.PiperModel$Frames { boolean frame(float[]); }
+-keepclassmembers class * implements com.animeshahilya.espeakng.piper.PiperModel$Frames {
+    boolean frame(float[]);
+}
+
 # Problem reports (util/ProblemReporter) name the class and method that failed; renamed, one bug
 # would get a new name, and a new issue, in every release. Names only: unused code still goes and
 # the rest is still optimized.

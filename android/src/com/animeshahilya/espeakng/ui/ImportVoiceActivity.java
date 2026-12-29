@@ -74,13 +74,13 @@ public class ImportVoiceActivity extends AppCompatActivity {
         PickedFiles.importNaturalVoice(this, uris, null, this::done, this::finish);
     }
 
-    private void done(String message, boolean imported) {
+    private void done(String message, List<String> voices) {
         final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.piper_import_result_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (d, w) -> finish())
                 .setOnCancelListener(d -> finish());
-        if (imported) {
+        if (!voices.isEmpty()) {
             builder.setNeutralButton(R.string.piper_import_open_settings, (d, w) -> {
                 startActivity(new Intent(this, TtsSettingsActivity.class));
                 finish();

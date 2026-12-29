@@ -179,16 +179,22 @@ public final class PickedFiles {
         // A dialog, not a Toast: the outcome (often a specific refusal) must
         // be re-readable by ear, like the share-entry path's result dialog.
         importNaturalVoice(activity, uris, null,
-                (message, imported) -> SettingsDialogs.show(new MaterialAlertDialogBuilder(activity)
-                        .setTitle(R.string.piper_import_result_title)
-                        .setMessage(message)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .create()), null);
+                (message, voices) -> {
+                    final MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(activity)
+                            .setTitle(R.string.piper_import_result_title)
+                            .setMessage(message)
+                            .setPositiveButton(android.R.string.ok, null);
+                    if (!voices.isEmpty()) { // to hear it, or choose it for its language
+                        dialog.setNeutralButton(voices.size() == 1 ? R.string.piper_import_open_voice
+                                : R.string.piper_manage_title, (d, w) -> PiperSettings.openImported(activity, voices));
+                    }
+                    SettingsDialogs.show(dialog.create());
+                }, null);
     }
 
-    /** How a natural-voice import ended: the message for the user, and whether a voice was installed. */
+    /** How a natural-voice import ended: the message for the user, and the keys of the voices installed. */
     public interface ImportResult {
-        void done(String message, boolean imported);
+        void done(String message, java.util.List<String> voices);
     }
 
     /**
@@ -207,13 +213,15 @@ public final class PickedFiles {
         for (Uri uri : uris) {
             names.add(getFileNameFromUri(activity, uri));
         }
-        final boolean[] imported = new boolean[1];
+        final java.util.List<String> imported = new java.util.ArrayList<>();
         runInBackground(() -> {
             try {
                 final VoiceImport.Result r = VoiceImport.install(app, storage, uris, names, language);
-                imported[0] = !r.voices.isEmpty();
+                for (PiperVoiceStore.Installed v : r.voices) {
+                    imported.add(v.key);
+                }
                 String done = importedText(activity, r);
-                if (!imported[0]) {
+                if (imported.isEmpty()) {
                     return done;
                 }
                 // Imported while natural voices are off, it would stay silent with no hint why.
@@ -232,7 +240,7 @@ public final class PickedFiles {
                 askLanguage(activity, chosen -> importNaturalVoice(activity, uris, chosen, result, cancelled),
                         cancelled);
             } else {
-                result.done(message, imported[0]);
+                result.done(message, imported);
             }
         });
     }
@@ -249,8 +257,14 @@ public final class PickedFiles {
             final String language = PiperSettings.languageName(v.config.languageFamily);
             if (r.voices.size() > 1) {
                 out.append('\n').append(v.config.displayName()).append(", ").append(language);
+                if (v.config.kind.maker() != null) {
+                    out.append(", ").append(v.config.kind.maker());
+                }
             } else {
                 out.append(context.getString(R.string.piper_import_done, v.config.displayName(), language)).append('.');
+                if (v.config.kind.maker() != null) {
+                    out.append(' ').append(context.getString(R.string.piper_import_kind, v.config.kind.maker()));
+                }
                 if (v.config.numSpeakers > 1) {
                     out.append(' ').append(context.getString(R.string.piper_import_speakers_note, v.config.numSpeakers));
                 }
@@ -259,7 +273,8 @@ public final class PickedFiles {
         if (!r.failed.isEmpty()) {
             out.append(out.length() > 0 ? "\n\n" : "").append(context.getString(R.string.piper_import_not_done));
             for (String[] f : r.failed) {
-                out.append('\n').append(f[0]).append(": ").append(f[1]);
+                // Several reasons name the file themselves: not twice.
+                out.append('\n').append(f[1].contains(f[0]) ? f[1] : f[0] + ": " + f[1]);
             }
         }
         if (tinyVoca) {

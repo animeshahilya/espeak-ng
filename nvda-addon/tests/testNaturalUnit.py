@@ -244,7 +244,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(67, len(store.languages))
-			self.assertEqual(267, len(store.voices))
+			self.assertEqual(270, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -289,7 +289,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 70, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 73, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -1387,6 +1387,8 @@ class ParityFeaturesTests(unittest.TestCase):
 			nv = json.load(f)
 		for key in ("en_US-emma_f2-medium", "en_US-emma_m2-medium", "ru_RU-emma-medium", "en_US-pocket_alba-medium", "en_US-pocket_george-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
 			self.assertIn(key, nv["voices"])
+		# The app's Pocket files are for an engine the add-on does not have.
+		self.assertFalse([p for v in nv["voices"].values() for p in v["files"] if p.endswith(".gguf")])
 		missing = (set(extra) | set(pocket)) - set(nv["voices"])
 		self.assertEqual({"ur_PK-aegis_female-medium", "ur_PK-fasih-medium"}, missing)
 
@@ -1894,6 +1896,25 @@ class AuditFixTests(unittest.TestCase):
 			self.assertEqual({"a-x", "b-x"}, {key for key, cfg in done})  # the same files again: no "a-x_2"
 			self.assertEqual(3, len(store.installed()))
 			self.assertEqual({"lonely.onnx", "bad.zip"}, {name for name, error in failed})
+
+	def test_voices_of_one_model_import_side_by_side(self):
+		"""One model with a config for each of its voices: none takes another's place; the same one again does."""
+		with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as root:
+			paths = []
+			for speaker, name in enumerate(("a-x", "b-x", "c-x")):
+				config = json.dumps({"phoneme_id_map": {"_": [0], "^": [1], "$": [2], "a": [3]}, "phoneme_type": "espeak",
+					"espeak": {"voice": "vi"}, "audio": {"sample_rate": 22050}, "default_speaker_id": speaker,
+					"language": {"code": "vi_VN", "family": "vi"}})
+				for suffix, text in ((".onnx", "one model"), (".onnx.json", config)):
+					paths.append(os.path.join(d, name + suffix))
+					with open(paths[-1], "w", encoding="utf-8") as f:
+						f.write(text)
+			store = naturalStore.Store(root)
+			for _ in range(2):
+				done, failed = store.import_voices(paths)
+				self.assertEqual([], failed)
+				self.assertEqual({"a-x", "b-x", "c-x"}, {key for key, cfg in done})
+				self.assertEqual(3, len(store.installed()))
 
 	def test_imports_other_makers_files(self):
 		import io, struct, tarfile, zipfile

@@ -51,6 +51,15 @@ public class PocketTest {
     }
 
     @Test
+    public void aModelForTheNativeEngineReadsTheSameText() throws Exception {
+        final JSONObject meta = new JSONObject(resource("pocket_meta.json"));
+        meta.remove("stream_decoder"); // pocket-v3 has no decoder of its own beside the model
+        meta.put("engine", new JSONObject());
+        final String text = "It costs $5, she said.";
+        assertArrayEquals(pocket().ids(text), Pocket.forText(meta.toString(), resource("pocket_tokenizer.json")).ids(text));
+    }
+
+    @Test
     public void emptyTextHasNoIds() throws Exception {
         assertEquals(0, pocket().ids("   ").length);
         assertEquals(0, pocket().ids("...").length);

@@ -225,6 +225,10 @@ android {
             java.srcDirs = ['src']
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
+            // libphonon.so (tools/phonon/build.sh), arm64 only as the natural voices are.
+            if (naturalVoices) {
+                jniLibs.srcDirs = ['libs/phonon']
+            }
         }
         test {
             java.srcDirs = ['test/src']

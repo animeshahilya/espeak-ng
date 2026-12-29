@@ -274,12 +274,12 @@ public final class PiperDownloads {
 
     /**
      * Voices of the engines removed with the Snapdragon build (2026-12-01):
-     * Gradium Phonon (NPU only) and Supertone Supertonic (a beta that needed the
-     * NPU to keep up). Their folders hold a config no runtime reads any more,
+     * Gradium Phonon (NPU only; today's CPU voices of it end in "-q8") and Supertone Supertonic
+     * (a beta that needed the NPU to keep up). Their folders hold a config no runtime reads any more,
      * which {@link PiperVoiceStore#list} already skips.
      */
     static boolean isRetiredKey(String key) {
-        return key.contains("-phonon_") || key.contains("-supertonic_");
+        return (key.contains("-phonon_") && key.endsWith("-medium")) || key.contains("-supertonic_");
     }
 
     /**
@@ -382,7 +382,7 @@ public final class PiperDownloads {
     }
 
     /**
-     * Starts downloading a voice. Blocking for the config fetch (a few KB);
+     * Starts downloading a voice. Blocking for the config fetch (a few KB, unless bundled);
      * the model itself downloads in the background.
      *
      * <p>When the model bytes are already on disk in the shared store (a
@@ -395,7 +395,8 @@ public final class PiperDownloads {
      */
     public static long start(Context appContext, Context storageContext, PiperCatalog.CatalogVoice voice)
             throws IOException, JSONException, UnsupportedVoiceException {
-        final byte[] configBytes = fetch(voice.baseUrl + voice.configPath, 1024 * 1024);
+        final byte[] configBytes = voice.config != null ? voice.config
+                : fetch(voice.baseUrl + voice.configPath, 1024 * 1024);
         if (voice.configMd5 != null && !voice.configMd5.equalsIgnoreCase(md5(configBytes))) {
             throw new IOException("Config checksum mismatch for " + voice.key);
         }
@@ -658,7 +659,7 @@ public final class PiperDownloads {
 
     /**
      * Gives installed voices the extra files they use: the Arabic vowel-mark
-     * model ({@link Tashkeel}) and companion files (Pocket, Kitten).
+     * model ({@link Tashkeel}) and companion files (Pocket, Phonon, Kitten).
      * Cheap when all are present. Blocking; off the main thread.
      */
     public static void fetchVoiceExtras(Context appContext, Context storageContext) {
@@ -674,7 +675,15 @@ public final class PiperDownloads {
     private static final Object EXTRAS_LOCK = new Object();
 
     /**
-     * A file of our voice releases in the shared store, downloaded unless it is
+     * Where a voice's companion file is: one of our voice releases, or Phonon's from its makers.
+     */
+    static String sharedUrl(String path) {
+        return (path.startsWith(PiperCatalog.PHONON_PREFIX) ? PiperCatalog.HUGGING_FACE
+                : PiperCatalog.RESPIN_SYSPIN_RELEASES) + path;
+    }
+
+    /**
+     * A companion file ({@link #sharedUrl}) in the shared store, downloaded unless it is
      * there with the right MD5. Blocking.
      */
     public static File fetchShared(Context storageContext, String path, String md5, long size, String ext)
@@ -691,7 +700,7 @@ public final class PiperDownloads {
             final File tmp = new File(sharedDir, md5 + ext + ".tmp");
             try {
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    fetchTo(PiperCatalog.RESPIN_SYSPIN_RELEASES + path, 64L * 1024 * 1024, out);
+                    fetchTo(sharedUrl(path), 64L * 1024 * 1024, out);
                     out.getFD().sync(); // hashed once and then trusted: a power cut must not lose it
                 }
                 if (!md5.equalsIgnoreCase(md5(tmp))) {
@@ -759,7 +768,8 @@ public final class PiperDownloads {
                     }
                     if (!PiperCatalog.isMd5(md5) || !PiperCatalog.isSafePath(path)
                             || !(path.startsWith(PiperCatalog.POCKET_RELEASE_PREFIX) || path.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)
-                            || path.startsWith(PiperCatalog.COMMUNITY_RELEASE_PREFIX))
+                            || path.startsWith(PiperCatalog.COMMUNITY_RELEASE_PREFIX)
+                            || path.startsWith(PiperCatalog.PHONON_PREFIX))
                             || !PiperCatalog.isSafeKey(e.getKey()) || e.getKey().indexOf('.') < 0) {
                         throw new IOException("Bad companion file entry " + e.getKey());
                     }

@@ -1,0 +1,1677 @@
+{
+ "en_US-phonon_hadley-q8": {
+  "key": "en_US-phonon_hadley-q8",
+  "name": "phonon_hadley",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Calm and kind woman, very clear",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_hadley\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/bXwrkHhURL1VFJdG.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"e19c87e06a0aed46e4480cdb210f9965\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "e19c87e06a0aed46e4480cdb210f9965"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/5_hadley_bXwrkHhURL1VFJdG/support_04.ogg"
+ },
+ "en_US-phonon_harper-q8": {
+  "key": "en_US-phonon_harper-q8",
+  "name": "phonon_harper",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Modern, confident and friendly woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_harper\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/4SZHfMpw-p46Ywgs.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"5108b88653b3aa570853511f27059731\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "5108b88653b3aa570853511f27059731"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/4_harper_4SZHfMpw-p46Ywgs/support_04.ogg"
+ },
+ "en_US-phonon_zoey-q8": {
+  "key": "en_US-phonon_zoey-q8",
+  "name": "phonon_zoey",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Playful, upbeat woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_zoey\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/NbpkqMVS3CJeq2j8.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"721944561343ae7cee0e2090dcd0fe52\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "721944561343ae7cee0e2090dcd0fe52"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/1_zoey_NbpkqMVS3CJeq2j8/support_04.ogg"
+ },
+ "en_US-phonon_juniper-q8": {
+  "key": "en_US-phonon_juniper-q8",
+  "name": "phonon_juniper",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Cheerful young woman with a full sound",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_juniper\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/NIWIOv5vTi5eRMj8.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"14ac41002e6a2c45c17f3ceeee03a949\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "14ac41002e6a2c45c17f3ceeee03a949"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/2_juniper_NIWIOv5vTi5eRMj8/support_04.ogg"
+ },
+ "en_US-phonon_everly-q8": {
+  "key": "en_US-phonon_everly-q8",
+  "name": "phonon_everly",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Soft, relaxed woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_everly\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/vjFyp2BcCyTlUmYb.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"d180fc2d4e997cf5b7c5dd1b8332c69a\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "d180fc2d4e997cf5b7c5dd1b8332c69a"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/3_everly_vjFyp2BcCyTlUmYb/support_04.ogg"
+ },
+ "en_US-phonon_delia-q8": {
+  "key": "en_US-phonon_delia-q8",
+  "name": "phonon_delia",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Low, steady woman, to the point",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_delia\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/nGzMHMPAWGaJFHOo.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"8b64f371baafe39e4252e751fba90224\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "8b64f371baafe39e4252e751fba90224"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/female/6_delia_nGzMHMPAWGaJFHOo/support_04.ogg"
+ },
+ "en_US-phonon_marlowe-q8": {
+  "key": "en_US-phonon_marlowe-q8",
+  "name": "phonon_marlowe",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_marlowe\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/Bla6SbVMczYnOhfK.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"fdaae8af5197cbded0c48cd4b2c12ad2\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "fdaae8af5197cbded0c48cd4b2c12ad2"
+   }
+  }
+ },
+ "en_US-phonon_brooklyn-q8": {
+  "key": "en_US-phonon_brooklyn-q8",
+  "name": "phonon_brooklyn",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_brooklyn\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/D6COLz20Hw7uh3UK.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"47d414cb2746229302caa6518639582b\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "47d414cb2746229302caa6518639582b"
+   }
+  }
+ },
+ "en_US-phonon_trevor-q8": {
+  "key": "en_US-phonon_trevor-q8",
+  "name": "phonon_trevor",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Lively man, medium-low and clear",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_trevor\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/0zLApsZfVLLNaEGl.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"de06fd407851fe62157f9c7c40e6ea6c\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "de06fd407851fe62157f9c7c40e6ea6c"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/3_trevor_0zLApsZfVLLNaEGl/support_04.ogg"
+ },
+ "en_US-phonon_preston-q8": {
+  "key": "en_US-phonon_preston-q8",
+  "name": "phonon_preston",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Focused, steady man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_preston\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/qIxlZ7Ei8KvWlyQH.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"249ea1198169469bdde35343abba49d1\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "249ea1198169469bdde35343abba49d1"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/5_preston_qIxlZ7Ei8KvWlyQH/support_04.ogg"
+ },
+ "en_US-phonon_easton-q8": {
+  "key": "en_US-phonon_easton-q8",
+  "name": "phonon_easton",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Punchy young man, close to the microphone",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_easton\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/LMDIYE0Oa377Qh6Z.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"ec3cbf39d3f052290c8cf29422f57a17\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "ec3cbf39d3f052290c8cf29422f57a17"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/1_easton_LMDIYE0Oa377Qh6Z/support_04.ogg"
+ },
+ "en_US-phonon_micah-q8": {
+  "key": "en_US-phonon_micah-q8",
+  "name": "phonon_micah",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Bright young man, full of energy",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_micah\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/40QrMVgAxFiUnP9f.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"e4d3976cbc8bc1a8cfe019be635af525\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "e4d3976cbc8bc1a8cfe019be635af525"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/2_micah_40QrMVgAxFiUnP9f/support_04.ogg"
+ },
+ "en_US-phonon_russell-q8": {
+  "key": "en_US-phonon_russell-q8",
+  "name": "phonon_russell",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Energetic coach",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_russell\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/_6Aslh2DxfmnRLmP.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"6beed338a6c234c6b148aa50e976e2f4\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "6beed338a6c234c6b148aa50e976e2f4"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/4_russell__6Aslh2DxfmnRLmP/support_04.ogg"
+ },
+ "en_US-phonon_miles-q8": {
+  "key": "en_US-phonon_miles-q8",
+  "name": "phonon_miles",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Resonant young man with a wide range",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_miles\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/d9XCyhjo4JhkHF1d.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"5e6912dd7263db1e543a2a7300fab3f3\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "5e6912dd7263db1e543a2a7300fab3f3"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-us/male/6_miles_d9XCyhjo4JhkHF1d/support_04.ogg"
+ },
+ "en_US-phonon_sterling-q8": {
+  "key": "en_US-phonon_sterling-q8",
+  "name": "phonon_sterling",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_sterling\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_US\",\"family\":\"en\",\"region\":\"US\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United States\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/6MFfc37kq0sBjBjy.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"eb92e723fc182491bdd0595a2ba458b6\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "eb92e723fc182491bdd0595a2ba458b6"
+   }
+  }
+ },
+ "en_GB-phonon_maeve-q8": {
+  "key": "en_GB-phonon_maeve-q8",
+  "name": "phonon_maeve",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Quick, attentive woman with a smile",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_maeve\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/6PWnV0Nq4wu7RVBT.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"84bcac6044d9c024b734c8329119f50e\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "84bcac6044d9c024b734c8329119f50e"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/1_maeve_6PWnV0Nq4wu7RVBT/support_04.ogg"
+ },
+ "en_GB-phonon_freya-q8": {
+  "key": "en_GB-phonon_freya-q8",
+  "name": "phonon_freya",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Young, glossy and fast",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_freya\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/GgfEkEJtxZR7gnpy.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"c96f45077370694cc6d1e610cfe46e13\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "c96f45077370694cc6d1e610cfe46e13"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/2_freya_GgfEkEJtxZR7gnpy/support_04.ogg"
+ },
+ "en_GB-phonon_pippa-q8": {
+  "key": "en_GB-phonon_pippa-q8",
+  "name": "phonon_pippa",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Confident, upbeat woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_pippa\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/uem82D50GRv2Dwma.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"fd068e3fa8add9a9371ddd6cca384cb1\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "fd068e3fa8add9a9371ddd6cca384cb1"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/3_pippa_uem82D50GRv2Dwma/support_04.ogg"
+ },
+ "en_GB-phonon_elodie_rose-q8": {
+  "key": "en_GB-phonon_elodie_rose-q8",
+  "name": "phonon_elodie_rose",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Young woman, crisp and eager",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_elodie_rose\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/y9bQqIDnyxwqK01t.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"7e3ca7f6c6029ef82f0874d22e8155c7\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "7e3ca7f6c6029ef82f0874d22e8155c7"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/4_elodie_rose_y9bQqIDnyxwqK01t/support_04.ogg"
+ },
+ "en_GB-phonon_imogen-q8": {
+  "key": "en_GB-phonon_imogen-q8",
+  "name": "phonon_imogen",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Bubbly, friendly woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_imogen\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/gDT1nz7Ie36ZhL-C.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"dcdb8e4f6f999209f7b13f74576f3125\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "dcdb8e4f6f999209f7b13f74576f3125"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/5_imogen_gDT1nz7Ie36ZhL-C/support_04.ogg"
+ },
+ "en_GB-phonon_lottie-q8": {
+  "key": "en_GB-phonon_lottie-q8",
+  "name": "phonon_lottie",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Bright, crisp young woman with a wide range",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_lottie\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/m9MxpY6IUGXtWp76.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"c3c91f12d3387c5a9fdaf881a5b5ad0f\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "c3c91f12d3387c5a9fdaf881a5b5ad0f"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/6_lottie_m9MxpY6IUGXtWp76/support_04.ogg"
+ },
+ "en_GB-phonon_bryony-q8": {
+  "key": "en_GB-phonon_bryony-q8",
+  "name": "phonon_bryony",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Rich, relaxed woman, close to the microphone",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_bryony\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/gfP44RlHwr2kEwk7.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"1e86b65a4bf2b019558f7e650180b28e\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "1e86b65a4bf2b019558f7e650180b28e"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/female/7_bryony_gfP44RlHwr2kEwk7/support_04.ogg"
+ },
+ "en_GB-phonon_tilly-q8": {
+  "key": "en_GB-phonon_tilly-q8",
+  "name": "phonon_tilly",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Woman",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_tilly\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/4rdlkbxRv4m3UQTW.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"65a75a52cb999c6cbc74363889da4b70\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "65a75a52cb999c6cbc74363889da4b70"
+   }
+  }
+ },
+ "en_GB-phonon_alfie-q8": {
+  "key": "en_GB-phonon_alfie-q8",
+  "name": "phonon_alfie",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Punchy, crisp young man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_alfie\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/X6NceqF285Gr04gb.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"75be43dd688a2075dfe4ca39b7df26ea\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "75be43dd688a2075dfe4ca39b7df26ea"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/1_alfie_X6NceqF285Gr04gb/support_04.ogg"
+ },
+ "en_GB-phonon_hugh-q8": {
+  "key": "en_GB-phonon_hugh-q8",
+  "name": "phonon_hugh",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Soft, airy and sincere man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_hugh\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/YyKcxPG7iIgS3jsK.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"c2503889a107edc2183529b41149a84a\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "c2503889a107edc2183529b41149a84a"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/2_hugh_YyKcxPG7iIgS3jsK/support_04.ogg"
+ },
+ "en_GB-phonon_edwin-q8": {
+  "key": "en_GB-phonon_edwin-q8",
+  "name": "phonon_edwin",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Firm, tidy and efficient man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_edwin\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/zUCxzrOrugTSis03.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"1ee57fcd82b8019cdab9e2d63f8cd031\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "1ee57fcd82b8019cdab9e2d63f8cd031"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/3_edwin_zUCxzrOrugTSis03/support_04.ogg"
+ },
+ "en_GB-phonon_spencer-q8": {
+  "key": "en_GB-phonon_spencer-q8",
+  "name": "phonon_spencer",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Light, slow and patient man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_spencer\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/JOW0vchyswkQUMDS.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"2594a3bb0c40c2f568b14650884c568e\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "2594a3bb0c40c2f568b14650884c568e"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/4_spencer_JOW0vchyswkQUMDS/support_04.ogg"
+ },
+ "en_GB-phonon_toby-q8": {
+  "key": "en_GB-phonon_toby-q8",
+  "name": "phonon_toby",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Attentive, friendly man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_toby\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/dME3IWyZBvmh1n1q.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"ed5d238b9d169d9979b5ac66e6ff7251\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "ed5d238b9d169d9979b5ac66e6ff7251"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/5_toby_dME3IWyZBvmh1n1q/support_04.ogg"
+ },
+ "en_GB-phonon_teddy-q8": {
+  "key": "en_GB-phonon_teddy-q8",
+  "name": "phonon_teddy",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Quick, firm young man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_teddy\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/Zn7g6NxLqXlJb7Qi.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"59383fa0df31c38dfbbccc76555b6d62\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "59383fa0df31c38dfbbccc76555b6d62"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/en-gb/male/6_teddy_Zn7g6NxLqXlJb7Qi/support_04.ogg"
+ },
+ "en_GB-phonon_reuben-q8": {
+  "key": "en_GB-phonon_reuben-q8",
+  "name": "phonon_reuben",
+  "language": {
+   "code": "en_GB",
+   "family": "en",
+   "region": "GB",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United Kingdom"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Man",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_reuben\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en_GB\",\"family\":\"en\",\"region\":\"GB\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"United Kingdom\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/CF0NgaMwHMMrHZn0.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"5eb0fc664a4c08da68f56b041073cf21\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "5eb0fc664a4c08da68f56b041073cf21"
+   }
+  }
+ },
+ "en-phonon_captain_silas_blackwater-q8": {
+  "key": "en-phonon_captain_silas_blackwater-q8",
+  "name": "phonon_captain_silas_blackwater",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Old pirate, deep and gravelly",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_captain_silas_blackwater\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/xPDpsV3F592srkjA.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"bbaf760e1872e02329b4ff527661ba64\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "bbaf760e1872e02329b4ff527661ba64"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/captain_silas_blackwater_xPDpsV3F592srkjA/line_1.ogg"
+ },
+ "en-phonon_morwenna_of_the_deep-q8": {
+  "key": "en-phonon_morwenna_of_the_deep-q8",
+  "name": "phonon_morwenna_of_the_deep",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Sea woman, low, husky and slow",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_morwenna_of_the_deep\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/nOykTmcH9ydsGGIc.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"f7579a47f4c7bbac815015f91ea4b05b\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "f7579a47f4c7bbac815015f91ea4b05b"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/morwenna_of_the_deep_nOykTmcH9ydsGGIc/line_1.ogg"
+ },
+ "en-phonon_old_mortlake-q8": {
+  "key": "en-phonon_old_mortlake-q8",
+  "name": "phonon_old_mortlake",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Elderly gravedigger, raspy",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_old_mortlake\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/lX3LavMNdlIbgEHH.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"bdb67b22e5b87cfdce7872a82d70fb67\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "bdb67b22e5b87cfdce7872a82d70fb67"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/old_mortlake_lX3LavMNdlIbgEHH/line_1.ogg"
+ },
+ "en-phonon_azgorath-q8": {
+  "key": "en-phonon_azgorath-q8",
+  "name": "phonon_azgorath",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Ancient demon, extremely deep",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_azgorath\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/dGyGDKo2osj7h3s7.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"ca2a72644514f489cdc5df1ea3cd0d01\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "ca2a72644514f489cdc5df1ea3cd0d01"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/azgorath_dGyGDKo2osj7h3s7/line_1.ogg"
+ },
+ "en-phonon_fennick_the_young_elf-q8": {
+  "key": "en-phonon_fennick_the_young_elf-q8",
+  "name": "phonon_fennick_the_young_elf",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Curious elf boy",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_fennick_the_young_elf\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/cXoIXJ2llS8S0WOW.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"44a545f89462ff2da75a4f61b0a6b870\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "44a545f89462ff2da75a4f61b0a6b870"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/fennick_the_young_elf_cXoIXJ2llS8S0WOW/line_1.ogg"
+ },
+ "en-phonon_the_thing_under_the_stairs-q8": {
+  "key": "en-phonon_the_thing_under_the_stairs-q8",
+  "name": "phonon_the_thing_under_the_stairs",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Quiet, growling monster",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_the_thing_under_the_stairs\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/GXaSqMEmOg12OIYb.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"a5ab10f125e11981659865d9d3b30820\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "a5ab10f125e11981659865d9d3b30820"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/the_thing_under_the_stairs_GXaSqMEmOg12OIYb/line_1.ogg"
+ },
+ "en-phonon_vyrmathrax_the_ancient-q8": {
+  "key": "en-phonon_vyrmathrax_the_ancient-q8",
+  "name": "phonon_vyrmathrax_the_ancient",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Old dragon, very low and slow",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_vyrmathrax_the_ancient\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/xO8xQo3BrB8FuI6J.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"3b09e5a8680f7f5c9269859d50f8879c\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "3b09e5a8680f7f5c9269859d50f8879c"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/vyrmathrax_the_ancient_xO8xQo3BrB8FuI6J/line_1.ogg"
+ },
+ "en-phonon_grub_the_ogre-q8": {
+  "key": "en-phonon_grub_the_ogre-q8",
+  "name": "phonon_grub_the_ogre",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Gruff, good-natured ogre",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_grub_the_ogre\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/cYtsRSxV5q9IMehn.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"5ccbe4679ba717d906694e8fd1783ea6\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "5ccbe4679ba717d906694e8fd1783ea6"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/grub_the_ogre_cYtsRSxV5q9IMehn/line_1.ogg"
+ },
+ "en-phonon_master_aldric-q8": {
+  "key": "en-phonon_master_aldric-q8",
+  "name": "phonon_master_aldric",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Wise old wizard, warm",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_master_aldric\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/gSgG5Tor0GPEnqzC.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"1b7ef347e69b30f49fc1dc7639967417\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "1b7ef347e69b30f49fc1dc7639967417"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/master_aldric_gSgG5Tor0GPEnqzC/line_1.ogg"
+ },
+ "en-phonon_the_snow_queen-q8": {
+  "key": "en-phonon_the_snow_queen-q8",
+  "name": "phonon_the_snow_queen",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Cool, elegant queen",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_the_snow_queen\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/NIWoEurJHMJjyUTe.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"f4524736995d284d9971a8583a9d4056\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "f4524736995d284d9971a8583a9d4056"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/the_snow_queen_NIWoEurJHMJjyUTe/line_1.ogg"
+ },
+ "en-phonon_sir_bramwell-q8": {
+  "key": "en-phonon_sir_bramwell-q8",
+  "name": "phonon_sir_bramwell",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Pompous knight, booming",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_sir_bramwell\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/y2eiKxtQo2B67deU.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"534a2922bce2c9cb6ee5465ac05a8a57\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "534a2922bce2c9cb6ee5465ac05a8a57"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/sir_bramwell_y2eiKxtQo2B67deU/line_1.ogg"
+ },
+ "en-phonon_fairy_godmother-q8": {
+  "key": "en-phonon_fairy_godmother-q8",
+  "name": "phonon_fairy_godmother",
+  "language": {
+   "code": "en",
+   "family": "en",
+   "region": "",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "Characters"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://huggingface.co/",
+  "source": "Gradium",
+  "license": "Apache-2.0",
+  "description": "Warm older woman, soothing",
+  "config": "{\"phoneme_type\":\"phonon\",\"dataset\":\"phonon_fairy_godmother\",\"audio\":{\"sample_rate\":24000,\"quality\":\"medium\"},\"language\":{\"code\":\"en\",\"family\":\"en\",\"region\":\"\",\"name_native\":\"English\",\"name_english\":\"English\",\"country_english\":\"Characters\"},\"phonon\":{\"files\":{\"phonon.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/config.json\",\"size_bytes\":4634,\"md5_digest\":\"6f5e3ce8d9b2f7233605b4c94af5cda1\"},\"tokenizer.json\":{\"path\":\"gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/tokenizer.json\",\"size_bytes\":277967,\"md5_digest\":\"5f40a7619edaa2493c1875437fa4e8c2\"},\"voice.bin\":{\"path\":\"gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/voices/QXNr0SvkukLB4wPq.safetensors\",\"size_bytes\":256136,\"md5_digest\":\"f78ac0aea884239a4df3eba58aab4191\"}}}}",
+  "files": {
+   "gradium/phonon-31m-en/resolve/92741c5b07d085ff840e26fea8ce43110b87852f/model.q8.gguf": {
+    "size_bytes": 64512352,
+    "md5_digest": "1062c4fd085d59b4bc1fcd46ddb2c3d4"
+   }
+  },
+  "extra_files": {
+   "phonon.json": {
+    "size_bytes": 4634,
+    "md5_digest": "6f5e3ce8d9b2f7233605b4c94af5cda1"
+   },
+   "tokenizer.json": {
+    "size_bytes": 277967,
+    "md5_digest": "5f40a7619edaa2493c1875437fa4e8c2"
+   },
+   "voice.bin": {
+    "size_bytes": 256136,
+    "md5_digest": "f78ac0aea884239a4df3eba58aab4191"
+   }
+  },
+  "sample": "gradium/phonon-voices/resolve/6eb682034a8b7ddf8b0cc14664975b93f1bcb403/samples/31m/en/characters/fairy_godmother_QXNr0SvkukLB4wPq/line_1.ogg"
+ }
+}

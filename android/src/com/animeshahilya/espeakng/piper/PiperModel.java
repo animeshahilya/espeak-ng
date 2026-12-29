@@ -82,8 +82,8 @@ public final class PiperModel implements Closeable {
     /** A Kitten voice's style pack (its companion style.bin), opened at first use. */
     private volatile Kitten.Style kittenStyle;
     private boolean closed;
-    /** A Pocket voice's starting state (each voice of the shared runtime has its own); null otherwise. */
-    volatile Pocket.Voice pocketVoice;
+    /** A text-in voice's own part of the shared runtime; null otherwise. */
+    private volatile TextRuntime.Speaker speaker;
 
     /**
      * Group of ONNX Runtime sessions and memory-mapped buffers.
@@ -91,7 +91,7 @@ public final class PiperModel implements Closeable {
      * ONNX model file (e.g. multi-speaker AI4Bharat Rasa voices).
      */
     static final class SessionGroup {
-        /** The encoder (the whole model for voices that don't split); null for Pocket. */
+        /** The encoder (the whole model for voices that don't split); null with a {@link #runtime}. */
         final OrtSession session;
         final OrtSession decoder;
         final ByteBuffer mapped;
@@ -105,11 +105,11 @@ public final class PiperModel implements Closeable {
         private int refCount = 1;
         private boolean closed;
         volatile double decodeSpeed;
-        /** Pocket TTS voices: one runtime per model file, a voice state per voice. */
-        final Pocket pocket;
+        /** Text-in voices: one runtime per model file, a {@link TextRuntime.Speaker} per voice. */
+        final TextRuntime runtime;
 
-        SessionGroup(Pocket pocket) {
-            this.pocket = pocket;
+        SessionGroup(TextRuntime runtime) {
+            this.runtime = runtime;
             this.session = null;
             this.mapped = null;
             this.decoder = null;
@@ -122,7 +122,7 @@ public final class PiperModel implements Closeable {
 
         SessionGroup(OrtSession session, ByteBuffer mapped, OrtSession decoder,
                      ByteBuffer mappedDecoder) {
-            this.pocket = null;
+            this.runtime = null;
             this.session = session;
             this.mapped = mapped;
             this.decoder = decoder;
@@ -155,8 +155,8 @@ public final class PiperModel implements Closeable {
             try {
                 closeQuietly(session);
                 closeQuietly(decoder);
-                if (pocket != null) {
-                    pocket.close();
+                if (runtime != null) {
+                    runtime.close();
                 }
             } finally {
                 lock.writeLock().unlock();
@@ -233,10 +233,10 @@ public final class PiperModel implements Closeable {
      * @param voiceFile the new voice's own model.onnx: a Pocket voice's state is read beside it
      */
     PiperModel withConfig(PiperVoiceConfig newConfig, File voiceFile) {
-        Pocket.Voice newVoice = null;
-        if (group.pocket != null) {
+        TextRuntime.Speaker newSpeaker = null;
+        if (group.runtime != null) {
             try {
-                newVoice = Pocket.Voice.load(voiceFile.getParentFile(), group.pocket);
+                newSpeaker = group.runtime.speaker(voiceFile.getParentFile());
             } catch (IOException e) {
                 return null; // its voice state is missing: loaded on its own, which reports why
             }
@@ -252,13 +252,13 @@ public final class PiperModel implements Closeable {
         // switched-to Kitten voice speak with the first voice's style - the
         // "cannot switch Kitten voices" report - until that voice was deleted.
         final PiperModel m = new PiperModel(newConfig, voiceFile, group);
-        m.pocketVoice = newVoice;
+        m.speaker = newSpeaker;
         return m;
     }
 
-    /** A chunk's ids ({@link VoiceKind#ids}); Pocket's are {frames after its end, tokens...} ({@link Pocket#ids}). */
+    /** A chunk's ids ({@link VoiceKind#ids}), or a text-in voice's ({@link TextRuntime#ids}). */
     long[] ids(String ipa, List<String> missing, List<Integer> wordStarts) {
-        return group.pocket != null ? group.pocket.ids(ipa) : config.kind.ids(ipa, config, missing, wordStarts);
+        return group.runtime != null ? group.runtime.ids(ipa) : config.kind.ids(ipa, config, missing, wordStarts);
     }
 
     /** Whether the model has an input of this name. */
@@ -278,7 +278,7 @@ public final class PiperModel implements Closeable {
 
     /** True for models whose output depends on the speaking style ({@link Manner#noise}). */
     boolean usesStyle() {
-        return group.pocket == null && group.inputs.usesStyle();
+        return group.runtime == null && group.inputs.usesStyle();
     }
 
     /** True when {@link #encode}/{@link #decode} can render a chunk in pieces. */
@@ -299,15 +299,15 @@ public final class PiperModel implements Closeable {
      */
     static PiperModel load(File onnx, PiperVoiceConfig config, int threads)
             throws OrtException {
-        if (config.kind == VoiceKind.POCKET) {
-            final Pocket runtime = Pocket.load(onnx, threads);
+        if (config.kind.runtime != null) {
+            final TextRuntime runtime = config.kind.runtime.load(onnx, threads);
             final PiperModel model = new PiperModel(config, onnx, new SessionGroup(runtime));
             try {
-                model.pocketVoice = Pocket.Voice.load(onnx.getParentFile(), runtime);
+                model.speaker = runtime.speaker(onnx.getParentFile());
                 model.warmUp();
             } catch (IOException e) {
                 model.close();
-                throw new OrtException("No Pocket voice for " + onnx.getParent() + ": " + e);
+                throw new OrtException("No voice files for " + onnx.getParent() + ": " + e);
             } catch (OrtException | RuntimeException e) {
                 model.close();
                 throw e;
@@ -491,7 +491,7 @@ public final class PiperModel implements Closeable {
 
     /** A few phonemes through the model: first-run setup off the speech path, and a real test. */
     private void warmUp() throws OrtException {
-        if (group.pocket != null) {
+        if (group.runtime != null) {
             infer(ids("Hi.", null, null), Manner.normal(config), null);
             return;
         }
@@ -678,8 +678,8 @@ public final class PiperModel implements Closeable {
      * @return null when the model was closed or the run cancelled
      */
     Output infer(long[] ids, Manner how, RunHandle handle) throws OrtException {
-        if (group.pocket != null) {
-            final float[] audio = pocket(ids, handle, null);
+        if (group.runtime != null) {
+            final float[] audio = speak(ids, handle, null);
             return audio == null ? null : new Output(audio, null);
         }
         if (group.decoder != null) {
@@ -708,27 +708,24 @@ public final class PiperModel implements Closeable {
     }
 
     /**
-     * A Pocket chunk as {@link #infer}, its audio handed to {@code frames} as
-     * each prefix decode finishes ({@link Pocket#synthesize}).
+     * A text-in voice's chunk as {@link #infer}, its audio handed to {@code frames}
+     * while it is made.
      *
      * @return true when the whole chunk was made, false when stopped
      */
     boolean streamFrames(long[] ids, RunHandle handle, Frames frames) throws OrtException {
-        return pocket(ids, handle, frames) != null && !cancelled(handle);
+        return speak(ids, handle, frames) != null && !cancelled(handle);
     }
 
-    /** True for voices that hand audio out while they make it (Pocket): {@link #streamFrames}. */
+    /** True for voices that hand audio out while they make it: {@link #streamFrames}. */
     boolean streamsFrames() {
-        return group.pocket != null;
+        return group.runtime != null;
     }
 
-    /**
-     * A Pocket chunk: noise seeded by the chunk (the same chunk reads the same
-     * way each time, which the phrase cache relies on); rate and pitch are libsonic's.
-     */
-    private float[] pocket(long[] ids, RunHandle handle, Frames frames) throws OrtException {
-        return run(handle, (in, options) -> pocketVoice == null ? null : group.pocket.synthesize(ids,
-                pocketVoice, Arrays.hashCode(ids), options, () -> cancelled(handle), frames));
+    /** A chunk through the voice's own runtime; rate and pitch are libsonic's. */
+    private float[] speak(long[] ids, RunHandle handle, Frames frames) throws OrtException {
+        return run(handle, (in, options) -> speaker == null ? null
+                : speaker.synthesize(ids, options, () -> cancelled(handle), frames));
     }
 
     /**

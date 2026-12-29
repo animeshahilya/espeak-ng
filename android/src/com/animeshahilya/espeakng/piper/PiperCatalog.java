@@ -76,6 +76,11 @@ public final class PiperCatalog {
         public String configPath;
         public long configSize;
         public String configMd5;
+        /** The config itself, where the bundled list holds it; else fetched from configPath. */
+        public byte[] config;
+        /** What the voice sounds like, in English; null for most. */
+        public String description;
+        private String sample;
         /** Where modelPath/configPath live: REPO_BASE, or a bundled extra's pinned repo. */
         public String baseUrl = REPO_BASE;
         /** Community voices only: who made it and its license, shown before download. */
@@ -134,6 +139,9 @@ public final class PiperCatalog {
         }
 
         public String sampleUrl() {
+            if (config != null) {
+                return sample == null ? null : baseUrl + sample; // its makers' own recording
+            }
             if (baseUrl != null && baseUrl.startsWith("https://huggingface.co/rhasspy/piper-voices/")) {
                 final int slash = modelPath.lastIndexOf('/');
                 final int spk = PiperVoiceConfig.defaultSpeakerFor(key);
@@ -182,6 +190,13 @@ public final class PiperCatalog {
                 c.baseUrl = v.optString("base_url", REPO_BASE);
                 c.source = v.optString("source", null);
                 c.license = v.optString("license", null);
+                c.description = v.optString("description", null);
+                c.sample = v.optString("sample", null);
+                final String config = v.optString("config", null);
+                if (config != null) {
+                    c.config = config.getBytes(StandardCharsets.UTF_8);
+                    c.configMd5 = PiperDownloads.md5(c.config);
+                }
                 if (!(c.baseUrl.startsWith("https://huggingface.co/")
                         || c.baseUrl.equals(RESPIN_SYSPIN_RELEASES)) || !c.baseUrl.endsWith("/")) {
                     continue;
@@ -209,7 +224,7 @@ public final class PiperCatalog {
                 if (f == null) {
                     continue;
                 }
-                if (path.endsWith(".onnx")) {
+                if (path.endsWith(".onnx") || path.endsWith(".gguf")) {
                     c.modelPath = path;
                     c.modelSize = f.optLong("size_bytes", 0);
                     c.modelMd5 = f.optString("md5_digest", null);
@@ -231,8 +246,8 @@ public final class PiperCatalog {
                     }
                 }
             }
-            if (c.modelPath == null || c.configPath == null || c.family.isEmpty()
-                    || !isSafeKey(c.key) || !isSafePath(c.modelPath) || !isSafePath(c.configPath)
+            if (c.modelPath == null || (c.config == null && !isSafePath(c.configPath)) || c.family.isEmpty()
+                    || !isSafeKey(c.key) || !isSafePath(c.modelPath) || (c.sample != null && !isSafePath(c.sample))
                     || !isMd5(c.modelMd5) || !isMd5(c.configMd5)) {
                 continue;
             }
@@ -352,7 +367,7 @@ public final class PiperCatalog {
     /** "piper_engine_" + one of {@link #ENGINES}: whether its voices are offered for download (default on). */
     public static final String PREF_ENGINE = "piper_engine_";
     /** The kinds of natural voice, as {@link #engine} names them; res/values/arrays.xml lists the same. */
-    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "kale", "paradee", "pocket", "letters"};
+    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "kale", "paradee", "pocket", "phonon", "letters"};
 
     /** Which of {@link #ENGINES} a voice belongs to: the voice names say it, SYSPIN and Rasa models are vits-*. */
     static String engine(CatalogVoice v) {
@@ -364,12 +379,17 @@ public final class PiperCatalog {
                 : name.startsWith("kale_") ? "kale"
                 : name.startsWith("paradee_") || name.startsWith("glas_") ? "paradee"
                 : name.startsWith("pocket_") ? "pocket"
+                : name.startsWith("phonon_") ? "phonon"
                 : isLetterVoice(v) ? "letters" : "piper";
     }
 
-    /** Kokoro: sounds best over a whole book, but starts later than the quick voices. */
+    /**
+     * Kokoro sounds best over a whole book, but starts later than the quick voices; Phonon starts
+     * as soon, but gets twice as many letters wrong (5 in 100, Assistant M 2; Whisper, 2026-12-29).
+     */
     static boolean isForLongReading(CatalogVoice v) {
-        return "kokoro".equals(engine(v));
+        final String engine = engine(v);
+        return "kokoro".equals(engine) || "phonon".equals(engine);
     }
 
     /**
@@ -431,7 +451,7 @@ public final class PiperCatalog {
     /**
      * Whether a voice may fall behind speech on this phone, so the list says
      * so instead of hiding it: SYSPIN/Rasa letter voices (decoders 7-15x
-     * heavier than Piper's) and Kokoro on a phone below flagship speed. Heavy Enhanced
+     * heavier than Piper's), Kokoro and Phonon on a phone below flagship speed. Heavy Enhanced
      * voices have their own label (PiperDevice.enhancedFit). Pure for JVM tests.
      */
     public static boolean mayBeSlow(CatalogVoice v, boolean fastCpu) {
@@ -456,6 +476,13 @@ public final class PiperCatalog {
         } catch (IOException | JSONException e) {
             Log.w(TAG, "Pocket voices unavailable", e);
         }
+        if (Phonon.isAvailable()) {
+            try {
+                out.addAll(parseCatalog(readAsset(context, PHONON_CATALOG_ASSET), true));
+            } catch (IOException | JSONException e) {
+                Log.w(TAG, "Phonon voices unavailable", e);
+            }
+        }
         return out;
     }
 
@@ -466,6 +493,14 @@ public final class PiperCatalog {
      */
     public static final String POCKET_CATALOG_ASSET = "piper/pocket_voices.json";
     static final String POCKET_RELEASE_PREFIX = "pocket-v";
+    /**
+     * Gradium Phonon 31M (tools/phonon/catalog.py): model, voices and recordings straight from
+     * their makers' repositories, each pinned to a commit.
+     */
+    public static final String PHONON_CATALOG_ASSET = "piper/phonon_voices.json";
+    /** Its files' paths start with this, on {@link #HUGGING_FACE}. */
+    static final String PHONON_PREFIX = "gradium/";
+    static final String HUGGING_FACE = "https://huggingface.co/";
 
     static String readAsset(Context context, String name) throws IOException {
         try (InputStream in = context.getAssets().open(name)) {

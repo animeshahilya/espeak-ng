@@ -555,7 +555,7 @@ public final class PiperSettings {
                 qualityLabel(context, v.quality),
                 PiperCatalog.isForLongReading(v) ? context.getString(R.string.piper_quality_long_reading) : null,
                 Formatter.formatShortFileSize(context, bytes),
-                enhancedSlow || (!recommended && mayBeSlow(v))
+                enhancedSlow || (!recommended && mayBeSlow(context, v))
                         ? context.getString(R.string.piper_quality_may_pause) : null);
     }
 
@@ -564,7 +564,13 @@ public final class PiperSettings {
                 v.modelSize) == PiperDevice.Fit.SLOW;
     }
 
-    private static boolean mayBeSlow(PiperCatalog.CatalogVoice v) {
+    /** Judged by the phone's class, until a voice on the same model has been timed here. */
+    private static boolean mayBeSlow(Context context, PiperCatalog.CatalogVoice v) {
+        final double measured = PiperCatalog.isForLongReading(v)
+                ? PiperVoiceStore.measuredSpeed(storage(context), v.modelMd5) : 0;
+        if (measured > 0) {
+            return measured < PiperEngine.KEEPS_UP;
+        }
         final boolean fastCpu = PiperDevice.performanceClass() >= android.os.Build.VERSION_CODES.TIRAMISU;
         return PiperCatalog.mayBeSlow(v, fastCpu);
     }
@@ -591,7 +597,7 @@ public final class PiperSettings {
     }
 
     private static boolean slowHere(Context context, PiperCatalog.CatalogVoice v) {
-        return (PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(v);
+        return (PiperCatalog.isEnhanced(v.quality) && enhancedSlow(context, v)) || mayBeSlow(context, v);
     }
 
     /**
@@ -882,7 +888,7 @@ public final class PiperSettings {
                             groupBy(rest, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
                     regions.sort(Comparator.comparing((String r) -> !r.equals(home))
-                            .thenComparing(r -> regionName(byRegion.get(r).get(0)), Collator.getInstance()));
+                            .thenComparing(r -> regionName(context, byRegion.get(r).get(0)), Collator.getInstance()));
                     final boolean grouped = regions.size() > 1;
                     for (String region : regions) {
                         final List<PiperCatalog.CatalogVoice> list = byRegion.get(region);
@@ -890,7 +896,7 @@ public final class PiperSettings {
                         if (grouped) {
                             final PreferenceCategory heading =
                                     new com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory(context);
-                            heading.setTitle(regionName(list.get(0)));
+                            heading.setTitle(regionName(context, list.get(0)));
                             heading.setIconSpaceReserved(false);
                             s.addPreference(heading);
                             group = heading;
@@ -926,8 +932,11 @@ public final class PiperSettings {
                 }), openerKey);
     }
 
-    /** "India" in the phone's language, from the voice's region code. */
-    private static String regionName(PiperCatalog.CatalogVoice v) {
+    /** "India" in the phone's language, from the voice's region code; "Characters" for those of no country. */
+    private static String regionName(Context context, PiperCatalog.CatalogVoice v) {
+        if (v.region.isEmpty()) {
+            return context.getString(R.string.piper_characters);
+        }
         final String name = countryName(v.region);
         return name == null || name.equals(v.region) ? v.country : name;
     }
@@ -977,7 +986,7 @@ public final class PiperSettings {
     private static String voiceSummary(Context context, PiperCatalog.CatalogVoice v, boolean country) {
         final Context storage = storage(context);
         final PiperVoiceStore.Installed installed = PiperVoiceStore.find(storage, v.key);
-        String s = joined(country && tellsMore(v.family, v.region) ? regionName(v) : null,
+        String s = joined(v.description, country && tellsMore(v.family, v.region) ? regionName(context, v) : null,
                 catalogLabel(context, v, installed != null ? installed.sizeBytes() : downloadBytes(context, v)));
         if (v.numSpeakers > 1) {
             s += ", " + context.getResources().getQuantityString(
@@ -1013,7 +1022,7 @@ public final class PiperSettings {
                 return;
             }
             s.addPreference(row(context, null, joined(languageName(v.family),
-                    tellsMore(v.family, v.region) ? regionName(v) : null), aboutText(context, v), null));
+                    tellsMore(v.family, v.region) ? regionName(context, v) : null), aboutText(context, v), null));
             addSampleRow(context, s, v);
             if (PiperDownloads.pendingKeys(storage).contains(v.key)) {
                 s.addPreference(row(context, KEY_PROGRESS, progressText(context, v.key),
@@ -1052,7 +1061,7 @@ public final class PiperSettings {
     /** Quality and size; who made a community voice and its license. */
     private static String aboutText(Context context, PiperCatalog.CatalogVoice v) {
         final long bytes = downloadBytes(context, v);
-        String text = catalogLabel(context, v, bytes);
+        String text = joined(v.description, catalogLabel(context, v, bytes));
         if (bytes >= WIFI_BYTES) {
             text += "\n" + context.getString(R.string.piper_voice_wifi);
         }
@@ -1139,8 +1148,29 @@ public final class PiperSettings {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
+    /** The page of a voice just imported, or Downloaded voices for several; Back returns to the import row. */
+    public static void openImported(android.app.Activity activity, List<String> keys) {
+        final androidx.fragment.app.Fragment current = activity instanceof androidx.fragment.app.FragmentActivity
+                ? ((androidx.fragment.app.FragmentActivity) activity).getSupportFragmentManager()
+                        .findFragmentById(android.R.id.content) : null;
+        if (!(current instanceof SettingsFragment) || !current.isAdded()) {
+            return;
+        }
+        final SettingsFragment f = (SettingsFragment) current;
+        final SharedPreferences prefs = EspeakApp.prefs(storage(activity));
+        if (keys.size() == 1) {
+            openInstalled(f, prefs, keys.get(0), KEY_IMPORT);
+        } else {
+            openManage(f, prefs);
+        }
+    }
+
+    private static void openInstalled(final SettingsFragment f, final SharedPreferences prefs, final String key) {
+        openInstalled(f, prefs, key, key);
+    }
+
     private static void openInstalled(final SettingsFragment f,
-                                      final SharedPreferences prefs, final String key) {
+                                      final SharedPreferences prefs, final String key, final String openerKey) {
         final Context context = f.requireContext();
         final PiperVoiceStore.Installed voice = PiperVoiceStore.find(storage(context), key);
         if (voice == null) {
@@ -1152,7 +1182,7 @@ public final class PiperSettings {
             if (now != null) {
                 addInstalledRows(f, s, prefs, now);
             }
-        }, null), key);
+        }, null), openerKey);
     }
 
     /** "Speaks Hindi" or "Not speaking any language" for an installed voice. */

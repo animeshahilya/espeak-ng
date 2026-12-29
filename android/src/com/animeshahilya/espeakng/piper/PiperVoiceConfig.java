@@ -207,9 +207,9 @@ public final class PiperVoiceConfig {
     /** The RL10x Indic model's front end ("indic" in the "tiny_voca" block), else null ({@link TinyIndic}). */
     final TinyIndic.Frontend tinyIndic;
     /**
-     * Pocket and Kitten: the files that go beside model.onnx, by name in
+     * Pocket, Phonon and Kitten: the files that go beside model.onnx, by name in
      * the voice folder ("decoder.onnx", "tokenizer.json"...), each {path,
-     * size, md5} on the release the catalog points at. Fetched into the
+     * size, md5} ({@link PiperDownloads#sharedUrl}). Fetched into the
      * shared store by PiperDownloads.fetchVoiceExtras.
      */
     public final Map<String, String[]> companionFiles;
@@ -301,6 +301,7 @@ public final class PiperVoiceConfig {
             case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);
             case PARADEE -> has(PAD) && espeakVoice != null;
             case POCKET -> pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
+            case PHONON -> Phonon.isAvailable() && companionFiles.keySet().containsAll(Phonon.FILES);
             case UNKNOWN -> false;
         };
     }
@@ -520,6 +521,10 @@ public final class PiperVoiceConfig {
         if (pocket != null) {
             b.pocketVoice = pocket.optString("voice", null);
             putFiles(b, pocket.optJSONObject("files"));
+        }
+        final JSONObject phonon = root.optJSONObject("phonon");
+        if (phonon != null) {
+            putFiles(b, phonon.optJSONObject("files"));
         }
         final JSONObject kitten = root.optJSONObject("kitten");
         if (kitten != null) {

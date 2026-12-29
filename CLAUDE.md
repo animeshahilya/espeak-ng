@@ -176,8 +176,8 @@ only to keep native memory alive needs such a rule; check the release dex
 tests hide this: it takes a garbage collection. A release APK repro: Natural
 voices -> Downloaded voices -> Test voice, a few times.
 
-Methods native code calls by name need the same care. Phonon's runner calls
-`Phonon.Stop.stopped()` and `Phonon.Frames.frame(float[])`; both are lambdas,
+Methods native code calls by name need the same care. Phonon's engine calls
+`PiperModel.Frames.frame(float[])`. Its first runner called two such lambdas,
 which R8 merged into one class and renamed, so every Phonon request in a
 release build aborted the process ("no non-static method Lnp;.stopped()Z",
 Galaxy S25, 2026-10-24, until the crash guard suspended the voice).

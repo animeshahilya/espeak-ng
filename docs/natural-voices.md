@@ -784,6 +784,13 @@ deleted to free space.
   Ruslan in kept_voices (nothing replaced). `build_tinyvoca.check_ops` now
   keys ops by the model's opset, as the 2026-12-01 reduced-build list is
   written (since-version keys flagged every tiny-voca model falsely).
+  **Kartoffel** (German, 2026-12-29, keys `de_DE-tiny_voca_m2`/`f2`/`m3-medium`, release `community-v3`):
+  SebastianBodza/Kartoffel-TinyVoca-Piko (CC BY 4.0, 74 voices, synthetic training speech), its own
+  network, so `build_kartoffel.py` exports the maker's program as one graph with tiny-voca's inputs (same noise in: 68-104 dB
+  of the maker's; INT8, 2.3 MB for three voices). In the graph: 4 frames of silence at each end, a 20 ms fade in over the
+  first frame's click, the maker's 10 ms fade out. Neutral style only. Wrong characters in 100, app's engine, 12 lists, one
+  run: m12 (M2) 6.6, f02 (F2) 7.5, s10 (M3) 6.5, m16 7.5, f16 8.6, Kitten Mia 10.0; INT8 as good as full size (7.5/7.4,
+  7.5/7.7). S25: first sound 30-60 ms, a sentence 60-100, 15-50 times real time.
   **Community tiny-voca** (2026-12-08, release `tinyvc-v1`, one shared model per
   language `tiny-voca-<family>.onnx`, a config per voice; sherpa-onnx-respin-syspin
   `build_tinyvc.py`, build_tinyvoca's rewrites plus GreaterOrEqual -> Not(Less), 48 runs
@@ -1121,6 +1128,48 @@ deleted to free space.
   spans shared in proportion, only the last piece ends the sentence) and
   close a chunk before a clause would pass it. S25: a 200-word run-on
   sentence, 33 s of audio, Parakeet 198/200 words (1.2%).
+- **Phonon 31M on the CPU** (2026-12-29, `"phoneme_type": "phonon"`, keys
+  `*-phonon_*-q8`; Gradium, Apache-2.0). The NPU version of 2026-10 is gone
+  (above); its keys ended in `-medium`, which is how the one-time cleanup still
+  tells them from today's. Gradium's own Rust engine (`ptts` 0.10.2) behind a
+  small JNI library: source and build script in `android/tools/phonon`, the built
+  `libphonon.so` (7.4 MB) in `android/libs/phonon`, natural-voice builds only. No
+  target-cpu: the engine looks for dot product instructions at run time, so one
+  library serves every arm64 phone.
+  - Text goes in unchanged (`Phonon.ids` are its code points, for the phrase
+    cache); the engine makes the tokens and reads numbers. `TextRuntime` is what
+    Pocket and Phonon share, and `VoiceKind` names the loader.
+  - `quantize_mimi` + `inline_decode` (S25 Ultra, one core: a word 112 -> 42 ms,
+    190 -> 143 MB; 33 dB signal to noise, clarity unchanged). Two threads: more
+    gave no sooner first sound. Seed 0, so a text sounds the same every time.
+  - Clarity (49 texts, Whisper, wrong characters in 100): Hadley 5.3, Trevor 4.9,
+    Tiny Voca Assistant M 2.4. So it is offered for long reading, not ranked.
+  - The model and voices come straight from Gradium's Hugging Face repositories,
+    pinned to commits and MD5s (`tools/phonon/catalog.py` writes the list); the
+    voice configs are inside the list, so nothing of ours is hosted.
+  - "May pause on this phone": the phone's class decides until a Phonon voice was
+    timed here (`stream.speed` in its folder, from the sentence said at load);
+    then under 3 times real time says so.
+  - Import takes a voice file on its own (`speaker_wavs`, 512 channels, encoder
+    `ba7a5a45@300`): `VoiceImport.prepareState` gives it the catalog's model. A voice
+    of another encoder is refused, as the engine would not load it.
+  - Not in the NVDA add-on.
+- **Pocket in Phonon's engine** (2026-12-29, release `pocket-v3`; voices on
+  phones move to it by the daily update, checked on the S25).
+  Pocket and Phonon are the same architecture, so `tools/phonon/src/pocket.rs` runs Pocket too.
+  An "engine" entry in pocket.json chooses it; without one ONNX Runtime runs the model, so
+  voices already on phones keep working.
+  - The model is one 24.6 MB `.gguf` (Kyutai's weights, packed by `tools/phonon/examples/pack_pocket.rs`):
+    text model in 8 bits, audio decoder at full precision (in 8 bits it was no faster on the
+    S25 and read worse, 6.6 against 5.6 wrong characters in 100). Voice states and tokenizer
+    are pocket-v2's.
+  - At full precision it gives Kyutai's own audio (43 to 66 dB below the speech, same
+    lengths). Clarity over 3 voices, 4 takes each: ONNX 5.9, engine 5.6.
+  - S25 Ultra, debug build: first sound of a sentence 36-42 -> 13-22 ms, long text 9 -> 17-27
+    times real time. Memory 302 -> about 338 MB; purging the allocator and a smaller cache
+    did not lower it.
+  - `build_pocket_engine.py ../espeak-ng` writes the app's list. The NVDA add-on has no such engine,
+    so it keeps the ONNX files below, listed in its own `nvda-addon/pocket_voices.json`.
 - **Pocket TTS 18M** (2026-12-01, `"phoneme_type": "pocket"`, keys
   `en_US-pocket_<voice>-medium`, release `pocket-v2`):
   Kyutai's English 18M (english_18m_refl_2026-10, CC BY 4.0; 21 voices, 13 CC BY, 6
@@ -1597,6 +1646,10 @@ deleted to free space.
   app has no engine for them. Pixel 11 Pro: Pocket (three ways), Kitten, Paradee,
   tiny-voca Indic and Japanese, Google, Natasha and Vekol import and speak
   (`VoiceImportDeviceTest`).
+  **By content, not name** (2026-12-29): `nameByContent` gives a file picked on its own
+  the ending its first bytes call for (safetensors, ONNX, JSON; an .npz by its first
+  entry) and refuses recordings, PyTorch files and RAR, 7-Zip or XZ archives by name; one
+  refused file no longer stops the rest. "Open voice" is `PiperSettings.openImported`.
   Pocket reads ASCII digits only, so `Pocket.asciiDigits` runs before the text is cut.
 - Not on Wear (`PiperSettings.KEY_SCREEN` is dropped there).
 - **Lite build** (`./gradlew assembleRelease -Plite` -> `espeak-lite-release.apk`,

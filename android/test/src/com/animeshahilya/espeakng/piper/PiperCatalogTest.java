@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(248, voices.size()); // 229 + Kale, Ada, four English styles, German and Kazakh
+        assertEquals(251, voices.size()); // 229 + Kale, Ada, four English styles, German (twice) and Kazakh
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -154,6 +154,10 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.modelPath.matches("community-v2/(pocket-voices-(zh|ko)|nano-uzbek|tiny-voca-(id|de|kk|f2-m2|pt)|glas-bg|ada-en)\\.onnx"));
                     // A smaller file of voices released before: their configs stay where they were
                     assertEquals(v.key, (v.modelPath.contains("f2-m2") ? "tinyvoca-v1/" : v.modelPath.endsWith("-pt.onnx") ? "tinyvc-v2/" : "community-v2/") + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v3/")) {
+                    // German: one model for its three voices
+                    assertEquals(v.key, "community-v3/kartoffel-piko-de.onnx", v.modelPath);
+                    assertEquals(v.key, "community-v3/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
@@ -186,7 +190,7 @@ public class PiperCatalogTest {
                 assertTrue(v.key, v.baseUrl.matches("https://huggingface\\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/"));
             }
             assertEquals(v.key, 32, v.modelMd5.length());
-            assertTrue(v.key, v.modelSize > 4_000_000L);
+            assertTrue(v.key, v.modelSize > 2_000_000L);
             assertTrue(v.key, v.license != null && v.source != null);
         }
     }
@@ -294,8 +298,9 @@ public class PiperCatalogTest {
         // Hindi: Kitten Nano Ananya (S25 3.7% CER, PC 3.5%) over Rohan (8.6%).
         assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
         // Kitten Nano kitten-v2 graded first (PC, 2026-11-30): en Vincent 2.5% vs HFC 6.2%,
-        // de Lukas 9.6% vs Thorsten 14.2%, pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
-        assertEquals("de_DE-kitten_lukas-medium", keptAsset().get("de").iterator().next());
+        // pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
+        // Kartoffel (2026-12-29): 6.6% vs Kitten Mia 10.0
+        assertEquals("de_DE-tiny_voca_m2-medium", keptAsset().get("de").iterator().next());
         assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
         assertTrue(keptAsset().get("it").contains("it_IT-kitten_davide-medium"));
         assertEquals("it_IT-tiny_voca_f-medium", keptAsset().get("it").iterator().next());
@@ -362,7 +367,8 @@ public class PiperCatalogTest {
     public void everyVoiceHasItsEngine() throws Exception {
         final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
         final List<PiperCatalog.CatalogVoice> voices = new java.util.ArrayList<>();
-        for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.POCKET_CATALOG_ASSET}) {
+        for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.POCKET_CATALOG_ASSET,
+                PiperCatalog.PHONON_CATALOG_ASSET}) {
             voices.addAll(PiperCatalog.parseCatalog(new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("assets", asset)), "UTF-8"), true));
         }
@@ -370,12 +376,57 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(70, (int) counts.get("tiny_voca"));
+        assertEquals(73, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));
         assertEquals(10, (int) counts.get("kale"));
-        assertEquals(6, voices.stream().filter(PiperCatalog::isForLongReading).count());
+        assertEquals(42, (int) counts.get("phonon"));
+        assertEquals(6 + 42, voices.stream().filter(PiperCatalog::isForLongReading).count());
+    }
+
+    /** Phonon's voices come from their makers: every address pinned to a commit, one model for all. */
+    @Test
+    public void phononVoicesInstallFromTheirMakers() throws Exception {
+        final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(new String(
+                java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("assets",
+                        PiperCatalog.PHONON_CATALOG_ASSET)), "UTF-8"), true);
+        final java.util.Set<String> models = new java.util.HashSet<>();
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        final java.util.Set<String> speakers = new java.util.HashSet<>();
+        final String pinned = "https://huggingface\\.co/gradium/[a-z0-9-]+/resolve/[0-9a-f]{40}/.+";
+        for (PiperCatalog.CatalogVoice v : voices) {
+            models.add(v.modelMd5);
+            names.add(v.displayName());
+            assertTrue(v.key, (v.baseUrl + v.modelPath).matches(pinned));
+            assertTrue(v.key, v.sampleUrl() == null || v.sampleUrl().matches(pinned));
+            assertFalse(v.key, v.description.isEmpty());
+            assertFalse(v.key, PiperDownloads.isRetiredKey(v.key));
+            final PiperVoiceConfig c = PiperVoiceConfig.parse(v.key, new String(v.config, "UTF-8"));
+            assertEquals(VoiceKind.PHONON, c.kind);
+            assertEquals(v.displayName(), c.displayName());
+            assertTrue(v.key, c.companionFiles.keySet().containsAll(Phonon.FILES));
+            for (java.util.Map.Entry<String, String[]> f : c.companionFiles.entrySet()) {
+                assertTrue(v.key, PiperDownloads.sharedUrl(f.getValue()[0]).matches(pinned));
+                assertTrue(v.key, PiperCatalog.isSafePath(f.getValue()[0]));
+                assertEquals(v.key, v.extraFiles.get(f.getKey())[1], f.getValue()[2]);
+            }
+            speakers.add(c.companionFiles.get(Phonon.VOICE)[2]);
+        }
+        assertEquals(42, voices.size());
+        assertEquals(1, models.size());
+        assertEquals(42, names.size());
+        assertEquals(42, speakers.size());
+        assertTrue(names.contains("Phonon The Thing Under The Stairs"));
+    }
+
+    /** What reaches Phonon's engine is the text itself, whatever the script; marks alone say nothing. */
+    @Test
+    public void phononIdsAreTheText() {
+        final Phonon p = Phonon.forText();
+        assertEquals("Café, 3 \uD83D\uDE00 ok?", Phonon.text(p.ids(" Café, 3 \uD83D\uDE00 ok? ")));
+        assertTrue(VoiceKind.PHONON.hasSpeech(p.ids("A"), null));
+        assertFalse(VoiceKind.PHONON.hasSpeech(p.ids("...!"), null));
     }
 
     /** The update that removed QNN: which voice folders and NPU files go. */

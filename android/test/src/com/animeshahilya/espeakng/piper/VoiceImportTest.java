@@ -256,19 +256,22 @@ public class VoiceImportTest {
         final File one = new File(voices, "hi_IN-amy-imported");
         assertTrue(one.mkdirs());
         write(new File(one, PiperVoiceStore.MODEL_FILE), "weights");
+        final org.json.JSONObject first = new org.json.JSONObject().put("default_speaker_id", 0);
         final File same = staged("same", PiperVoiceStore.MODEL_FILE, "weights");
-        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same));
-        assertNull(VoiceImport.sameVoice(voices, "en_US", same)); // one model, another language
+        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same, first));
+        assertNull(VoiceImport.sameVoice(voices, "en_US", same, first)); // one model, another language
         assertNull(VoiceImport.sameVoice(voices, "hi_IN",
-                staged("other", PiperVoiceStore.MODEL_FILE, "weightz"))); // same length, other voice
+                staged("other", PiperVoiceStore.MODEL_FILE, "weightz"), first)); // same length, other voice
         assertNull(VoiceImport.sameVoice(voices, "hi_IN", // one Kitten model, another voice
-                staged("kitten", PiperVoiceStore.MODEL_FILE, "weights", Kitten.STYLE, "s")));
-        assertNull(VoiceImport.sameVoice(new File(voices, "none"), "hi_IN", same));
+                staged("kitten", PiperVoiceStore.MODEL_FILE, "weights", Kitten.STYLE, "s"), first));
+        assertNull(VoiceImport.sameVoice(voices, "hi_IN", same, // one model of several voices, the third
+                new org.json.JSONObject().put("default_speaker_id", 2)));
+        assertNull(VoiceImport.sameVoice(new File(voices, "none"), "hi_IN", same, first));
         // Later only the record of the model is left (its optimized copy speaks).
         write(new File(one, PiperVoiceStore.SOURCE_FILE),
                 PiperDownloads.md5(new File(one, PiperVoiceStore.MODEL_FILE)) + "\nconfig");
         assertTrue(new File(one, PiperVoiceStore.MODEL_FILE).delete());
-        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same));
+        assertEquals("hi_IN-amy-imported", VoiceImport.sameVoice(voices, "hi_IN", same, first));
     }
 
     private static void write(File f, String text) throws Exception {
@@ -682,6 +685,90 @@ public class VoiceImportTest {
             }
         }
         assertEquals(0x7c00, Pocket.floatToHalf(70000f));
+    }
+
+    private static String called(String name, byte[] head) throws Exception {
+        return VoiceImport.nameByContent(name, java.util.Arrays.copyOf(head, 263), Math.min(263, head.length));
+    }
+
+    @Test
+    public void filesAreKnownByTheirContent() throws Exception {
+        final byte[] onnx = {8, 8, 0x12, 7, 'p', 'y', 't', 'o', 'r', 'c', 'h'};
+        assertEquals("document.onnx", called("document", onnx));
+        assertEquals("amy.onnx", called("amy.onnx", onnx));
+        assertEquals("Linda.safetensors", called("Linda.safetensors.txt", phononVoice(512, "", 0)));
+        assertEquals("1000012.safetensors", called("1000012", phononVoice(512, "", 0)));
+        assertEquals("voice.json", called("voice.json", "{\"a\":1}".getBytes(StandardCharsets.UTF_8)));
+        assertEquals("notes.txt", called("notes.txt", "a line".getBytes(StandardCharsets.UTF_8)));
+        final Object[][] refused = {{"RIFF....WAVE", com.animeshahilya.espeakng.R.string.piper_import_recording},
+                {"\0\0\0 ftypM4A ", com.animeshahilya.espeakng.R.string.piper_import_recording},
+                {"Rar!....", com.animeshahilya.espeakng.R.string.piper_import_archive},
+                {"\u0080\2.......", com.animeshahilya.espeakng.R.string.piper_import_training_file}};
+        for (Object[] r : refused) {
+            try {
+                called("x", ((String) r[0]).getBytes(StandardCharsets.ISO_8859_1));
+                fail(r[0] + " was taken");
+            } catch (VoiceImport.ImportException e) {
+                assertEquals(r[1], e.messageRes);
+            }
+        }
+    }
+
+    @Test
+    public void unpackTakesCapitalsAndNamelessKittenVoices() throws Exception {
+        final File staging = tmp.newFolder("staging");
+        final byte[] onnx = {8, 8, 0x12, 7, 'p', 'y', 't', 'o', 'r', 'c', 'h'};
+        VoiceImport.unpack(new ByteArrayInputStream(onnx), "AMY.ONNX", staging, new long[] {1 << 20});
+        VoiceImport.unpack(new ByteArrayInputStream(zipOf("max.npy")), "voices", staging, new long[] {1 << 20});
+        assertTrue(new File(staging, "AMY.onnx").isFile());
+        assertTrue(new File(staging, "voices.npz").isFile());
+        try {
+            VoiceImport.unpack(new ByteArrayInputStream(zipOf("archive/data.pkl")), "amy.pth", staging, new long[] {1 << 20});
+            fail("a training file was taken");
+        } catch (VoiceImport.ImportException e) {
+            assertEquals(com.animeshahilya.espeakng.R.string.piper_import_training_file, e.messageRes);
+        }
+    }
+
+    /** A Phonon voice as Gradium publishes them, {@code channels} by 125, cut short by {@code missing} bytes. */
+    private static byte[] phononVoice(int channels, String encoder, int missing) {
+        final int bytes = 4 * channels * 125;
+        final byte[] head = ("{\"speaker_wavs\":{\"dtype\":\"F32\",\"shape\":[1," + channels + ",125],\"data_offsets\":[0,"
+                + bytes + "]},\"__metadata__\":{" + encoder + "}}").getBytes(StandardCharsets.UTF_8);
+        return java.nio.ByteBuffer.allocate(8 + head.length + bytes - missing).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                .putLong(head.length).put(head).array();
+    }
+
+    @Test
+    public void phononVoicesAreToldApartAndChecked() throws Exception {
+        final String ours = "\"sig\":\"ba7a5a45\",\"epoch\":\"300\"";
+        assertTrue(VoiceImport.isPhononVoice(phononVoice(512, ours, 0)));
+        assertTrue(VoiceImport.isPhononVoice(phononVoice(512, "", 0))); // older ones do not say
+        assertFalse(VoiceImport.isPhononVoice(pocketExport(8, 8, 5, 3)));
+        assertFalse(VoiceImport.isPhononVoice(new byte[3]));
+        for (byte[] file : new byte[][] {phononVoice(256, ours, 0), phononVoice(512, ours, 4),
+                phononVoice(512, "\"sig\":\"0e03182e\",\"epoch\":\"200\"", 0),
+                phononVoice(512, "\"model_ext\":\"0e03182e@200\"", 0)}) {
+            try {
+                VoiceImport.isPhononVoice(file);
+                fail("taken for a voice of this model");
+            } catch (VoiceImport.ImportException e) {
+                assertEquals(com.animeshahilya.espeakng.R.string.piper_import_phonon_other, e.messageRes);
+            }
+        }
+    }
+
+    @Test
+    public void phononVoiceGetsTheCatalogsModel() throws Exception {
+        final JSONObject catalog = new JSONObject(new String(java.nio.file.Files.readAllBytes(
+                new File("assets/piper/phonon_voices.json").toPath()), StandardCharsets.UTF_8));
+        final File voice = tmp.newFile("voice.bin");
+        java.nio.file.Files.write(voice.toPath(), phononVoice(512, "", 0));
+        final PiperVoiceConfig config = PiperVoiceConfig.parse("en_US-linda-imported", VoiceImport.configFromPhonon(
+                catalog.getJSONObject(catalog.keys().next()), "linda", voice).toString());
+        assertTrue(config.kind == VoiceKind.PHONON);
+        assertEquals("Linda", config.displayName());
+        assertTrue(config.companionFiles.keySet().containsAll(Phonon.FILES));
     }
 
     @Test

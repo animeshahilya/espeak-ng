@@ -9,10 +9,13 @@
 
 package com.animeshahilya.espeakng.piper;
 
+import java.io.File;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import ai.onnxruntime.OrtException;
 
 /**
  * The kinds of natural voice, and all that differs between them from text to
@@ -20,7 +23,7 @@ import java.util.Set;
  *
  * <p>To add an engine: a row here, its case in {@link PiperVoiceConfig#isSupported}
  * (the compiler asks for it), and one in {@link ModelInputs} if its model takes
- * inputs no other does. EngineGoldenTest runs every kind end to end. The NVDA
+ * inputs no other does; one that reads text itself brings a {@link TextRuntime} instead. EngineGoldenTest runs every kind end to end. The NVDA
  * add-on's table is KINDS in natural.py.
  */
 public enum VoiceKind {
@@ -44,7 +47,9 @@ public enum VoiceKind {
     PARADEE("paradee", Kitten.MAX_SPEED, VoiceKind.POSITIONS, TinyIndic::pace,
             (ipa, config, missing, starts) -> Kitten.ids(ipa, config, starts)),
     /** Kyutai Pocket TTS: text in, its own runtime and tokens ({@link Pocket}). */
-    POCKET("pocket", Pocket.MAX_SPEED, 0, s -> s, null),
+    POCKET("pocket", Pocket::load),
+    /** Gradium Phonon: text in, its own native engine ({@link Phonon}). */
+    PHONON("phonon", Phonon::load),
     /** Phonemizers this app does not have (pinyin, OpenJTalk...): refused before the model is downloaded. */
     UNKNOWN("", PiperEngine.MAX_MODEL_SPEED, 0, s -> s, VoiceKind::piperIds);
 
@@ -63,6 +68,10 @@ public enum VoiceKind {
         long[] of(String ipa, PiperVoiceConfig config, List<String> missing, List<Integer> wordStarts);
     }
 
+    interface Loader {
+        TextRuntime load(File model, int threads) throws OrtException;
+    }
+
     /** "phoneme_type" in the voice's config. */
     final String phonemeType;
     /** The fastest the model itself is asked to speak; libsonic does the rest. */
@@ -71,6 +80,18 @@ public enum VoiceKind {
     final int maxChunkPhonemes;
     private final Pace pace;
     private final Ids ids;
+    /** Opens the kind's own runtime, for kinds that read text themselves; null for the others. */
+    final Loader runtime;
+
+    /** Text in, no rate input: libsonic does rate and pitch. */
+    VoiceKind(String phonemeType, Loader runtime) {
+        this.phonemeType = phonemeType;
+        this.maxSpeed = 1f;
+        this.maxChunkPhonemes = 0;
+        this.pace = s -> s;
+        this.ids = null;
+        this.runtime = runtime;
+    }
 
     VoiceKind(String phonemeType, float maxSpeed, int maxChunkPhonemes, Pace pace, Ids ids) {
         this.phonemeType = phonemeType;
@@ -78,6 +99,7 @@ public enum VoiceKind {
         this.maxChunkPhonemes = maxChunkPhonemes;
         this.pace = pace;
         this.ids = ids;
+        this.runtime = null;
     }
 
     static VoiceKind of(String phonemeType, boolean indic) {
@@ -89,14 +111,27 @@ public enum VoiceKind {
         return UNKNOWN;
     }
 
+    /** What people call this kind ("Phonon"), for a voice whose name does not say; null when there is no one name. */
+    public String maker() {
+        return switch (this) {
+            case PIPER, LITHUANIAN -> "Piper";
+            case TINY_VOCA, TINY_INDIC -> "Tiny Voca";
+            case KITTEN -> "Kitten";
+            case PARADEE -> "Paradee";
+            case POCKET -> "Pocket";
+            case PHONON -> "Phonon";
+            case TEXT, UNKNOWN -> null;
+        };
+    }
+
     /** Phonemes come from eSpeak NG. */
     public boolean usesEspeak() {
-        return this != TEXT && this != POCKET && this != UNKNOWN;
+        return this != TEXT && !readsText() && this != UNKNOWN;
     }
 
     /** Whole sentences in, numbers and all; the voice's own runtime reads them. */
     public boolean readsText() {
-        return this == POCKET;
+        return runtime != null;
     }
 
     /**
@@ -118,13 +153,13 @@ public enum VoiceKind {
         return pace.of(asked);
     }
 
-    /** The part of {@code speed} the model does itself. Pocket has no rate input. */
+    /** The part of {@code speed} the model does itself: none for kinds that read text. */
     float modelSpeed(float speed) {
-        return this == POCKET ? 1f : Math.max(PiperEngine.MIN_MODEL_SPEED, Math.min(maxSpeed, speed));
+        return readsText() ? 1f : Math.max(PiperEngine.MIN_MODEL_SPEED, Math.min(maxSpeed, speed));
     }
 
     /**
-     * A chunk's IPA (or letters) as the model's ids. Pocket's come from its
+     * A chunk's IPA (or letters) as the model's ids. A text-in kind's come from its
      * loaded runtime: {@link PiperModel#ids}.
      *
      * @param missing    receives phonemes the voice does not have
@@ -163,8 +198,8 @@ public enum VoiceKind {
 
     /** Whether a chunk's ids say anything; a run over marks alone makes noise. */
     boolean hasSpeech(long[] ids, PiperVoiceConfig config) {
-        if (this == POCKET) {
-            return ids.length > 1; // {frames after its end, tokens...}
+        if (readsText()) {
+            return ids.length > 0; // TextRuntime.ids found something to say
         }
         final boolean packed = this == TINY_VOCA || this == TINY_INDIC;
         for (long id : ids) {

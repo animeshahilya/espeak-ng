@@ -95,10 +95,10 @@ public class SentenceChunksTest {
         final List<PiperCatalog.CatalogVoice> all = PiperCatalog.parseCatalog(json, true);
         assertEquals(21, all.size());
         final PiperCatalog.CatalogVoice v = all.get(0);
-        assertEquals(Pocket.FILES.size(), v.extraFiles.size());
+        assertEquals(new java.util.HashSet<>(Pocket.FILES), v.extraFiles.keySet());
         final long first = v.downloadBytes(new java.util.HashMap<>());
-        // Flow model, decoder, tokenizer, metadata and the voice state: about 22 MB.
-        assertTrue(first + " bytes", first > 20_000_000L && first < 25_000_000L);
+        // Model, tokenizer, metadata and the voice state: about 27 MB.
+        assertTrue(first + " bytes", first > 25_000_000L && first < 28_000_000L);
         final java.util.Map<String, Long> shared = new java.util.HashMap<>();
         shared.put(v.modelMd5 + ".onnx", v.modelSize);
         for (java.util.Map.Entry<String, String[]> e : v.extraFiles.entrySet()) {

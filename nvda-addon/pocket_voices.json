@@ -1,0 +1,947 @@
+{
+ "en_US-pocket_alba-medium": {
+  "key": "en_US-pocket_alba-medium",
+  "name": "pocket_alba",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (Alba MacKenna)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_alba-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "ec13383d1087568d0cdfdfb4648b1caf"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2080768,
+    "md5_digest": "8097fdec9d7deef8970bc28d5efda907"
+   }
+  }
+ },
+ "en_US-pocket_anna-medium": {
+  "key": "en_US-pocket_anna-medium",
+  "name": "pocket_anna",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_anna-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "15087e1fd6d7bc703f9531414361d853"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2539520,
+    "md5_digest": "888034679a3f53d2b980dfef398f5118"
+   }
+  }
+ },
+ "en_US-pocket_azelma-medium": {
+  "key": "en_US-pocket_azelma-medium",
+  "name": "pocket_azelma",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_azelma-medium.onnx.json": {
+    "size_bytes": 1170,
+    "md5_digest": "6880456b973e00c9e816681016fd8725"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2392064,
+    "md5_digest": "5d44fc38637f329736922d19aa9bcc3d"
+   }
+  }
+ },
+ "en_US-pocket_bill_boerst-medium": {
+  "key": "en_US-pocket_bill_boerst-medium",
+  "name": "pocket_bill_boerst",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_bill_boerst-medium.onnx.json": {
+    "size_bytes": 1185,
+    "md5_digest": "57c3b6465790f382632d25bbac9e0a31"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2179072,
+    "md5_digest": "bc409848f2f2e3ceeed78f28790aa180"
+   }
+  }
+ },
+ "en_US-pocket_caro_davy-medium": {
+  "key": "en_US-pocket_caro_davy-medium",
+  "name": "pocket_caro_davy",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_caro_davy-medium.onnx.json": {
+    "size_bytes": 1179,
+    "md5_digest": "48efc33de4b69d41832a7e3e9f1c944e"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 1687552,
+    "md5_digest": "d5073179a5427aa341da3203a2a4f52e"
+   }
+  }
+ },
+ "en_US-pocket_charles-medium": {
+  "key": "en_US-pocket_charles-medium",
+  "name": "pocket_charles",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_charles-medium.onnx.json": {
+    "size_bytes": 1173,
+    "md5_digest": "6929e410f96c64476be4758c99598e05"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2064384,
+    "md5_digest": "9ab03300b7f725e956ac87c0a37976eb"
+   }
+  }
+ },
+ "en_US-pocket_cosette-medium": {
+  "key": "en_US-pocket_cosette-medium",
+  "name": "pocket_cosette",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY-NC 4.0 (Expresso)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_cosette-medium.onnx.json": {
+    "size_bytes": 1173,
+    "md5_digest": "3e3f70653077e5834b48db8da7488dc8"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2080768,
+    "md5_digest": "758afe2d34af82ad025d008a9d571d33"
+   }
+  }
+ },
+ "en_US-pocket_eponine-medium": {
+  "key": "en_US-pocket_eponine-medium",
+  "name": "pocket_eponine",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_eponine-medium.onnx.json": {
+    "size_bytes": 1173,
+    "md5_digest": "68f31d7e829078db73ff92186ebc9da6"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2310144,
+    "md5_digest": "740b9e5465a8802704235431202263fa"
+   }
+  }
+ },
+ "en_US-pocket_eve-medium": {
+  "key": "en_US-pocket_eve-medium",
+  "name": "pocket_eve",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_eve-medium.onnx.json": {
+    "size_bytes": 1161,
+    "md5_digest": "22f70d3d6aab7f6c037bb75ad426cb47"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2048000,
+    "md5_digest": "fed8e8d08df29846e59211f1ec5522a3"
+   }
+  }
+ },
+ "en_US-pocket_fantine-medium": {
+  "key": "en_US-pocket_fantine-medium",
+  "name": "pocket_fantine",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_fantine-medium.onnx.json": {
+    "size_bytes": 1173,
+    "md5_digest": "f2cc5ef246ee385bb603199d802f0988"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2146304,
+    "md5_digest": "75f516e7cdb3e08b0a4d413975a5a3da"
+   }
+  }
+ },
+ "en_US-pocket_george-medium": {
+  "key": "en_US-pocket_george-medium",
+  "name": "pocket_george",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_george-medium.onnx.json": {
+    "size_bytes": 1170,
+    "md5_digest": "ac4284e320dd7c44f6f8f930ce276b43"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 1966080,
+    "md5_digest": "f89bff9110400524dd53d5f18069588a"
+   }
+  }
+ },
+ "en_US-pocket_jane-medium": {
+  "key": "en_US-pocket_jane-medium",
+  "name": "pocket_jane",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_jane-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "59be488ecdb929d0b977b99e3df4c8ad"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2441216,
+    "md5_digest": "cc79e797b155234b668686e89e66ad50"
+   }
+  }
+ },
+ "en_US-pocket_javert-medium": {
+  "key": "en_US-pocket_javert-medium",
+  "name": "pocket_javert",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Unmute voice donations)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_javert-medium.onnx.json": {
+    "size_bytes": 1170,
+    "md5_digest": "50a58b65c8a47471faf3c4860ba88af0"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2048000,
+    "md5_digest": "2c97e538f334220c9e6a57b7a2e493c2"
+   }
+  }
+ },
+ "en_US-pocket_jean-medium": {
+  "key": "en_US-pocket_jean-medium",
+  "name": "pocket_jean",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY-NC 4.0 (EARS)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_jean-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "be1b8eb6366c5f71f9a9ab60aa008924"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2031616,
+    "md5_digest": "b4519414a0264e63749df02549e63018"
+   }
+  }
+ },
+ "en_US-pocket_marius-medium": {
+  "key": "en_US-pocket_marius-medium",
+  "name": "pocket_marius",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Unmute voice donations)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_marius-medium.onnx.json": {
+    "size_bytes": 1170,
+    "md5_digest": "80d6ec310261dee1a8323c2c4f47f162"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2080768,
+    "md5_digest": "90466f191efa2b8d8fc2b3a41a2c289b"
+   }
+  }
+ },
+ "en_US-pocket_mary-medium": {
+  "key": "en_US-pocket_mary-medium",
+  "name": "pocket_mary",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_mary-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "a30aedf9a526e8ed5ee00004779ed674"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 1982464,
+    "md5_digest": "df020b2723457d7401e8845f20dd19c8"
+   }
+  }
+ },
+ "en_US-pocket_michael-medium": {
+  "key": "en_US-pocket_michael-medium",
+  "name": "pocket_michael",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_michael-medium.onnx.json": {
+    "size_bytes": 1173,
+    "md5_digest": "987f87eb86553ff7704d4c93fd3d866f"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2375680,
+    "md5_digest": "5a440be5280d11e386dda6df676e1808"
+   }
+  }
+ },
+ "en_US-pocket_paul-medium": {
+  "key": "en_US-pocket_paul-medium",
+  "name": "pocket_paul",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_paul-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "21a1896be597edb9d6c9aaa3a7cdc3bf"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2277376,
+    "md5_digest": "dd4b34734a48c3f1a84b79325e13cbce"
+   }
+  }
+ },
+ "en_US-pocket_peter_yearsley-medium": {
+  "key": "en_US-pocket_peter_yearsley-medium",
+  "name": "pocket_peter_yearsley",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_peter_yearsley-medium.onnx.json": {
+    "size_bytes": 1194,
+    "md5_digest": "e26a0651cded9be613bd81f4cb9cdac6"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 1212416,
+    "md5_digest": "ef1721a9afde591de29d6a0b0936aa01"
+   }
+  }
+ },
+ "en_US-pocket_stuart_bell-medium": {
+  "key": "en_US-pocket_stuart_bell-medium",
+  "name": "pocket_stuart_bell",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_stuart_bell-medium.onnx.json": {
+    "size_bytes": 1185,
+    "md5_digest": "09b797c7c6ad3684754d59ea5ed85fd7"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 1687552,
+    "md5_digest": "87c0a8185b39ae5dcc5f8ead04cdd9ac"
+   }
+  }
+ },
+ "en_US-pocket_vera-medium": {
+  "key": "en_US-pocket_vera-medium",
+  "name": "pocket_vera",
+  "language": {
+   "code": "en_US",
+   "family": "en",
+   "region": "US",
+   "name_native": "English",
+   "name_english": "English",
+   "country_english": "United States"
+  },
+  "quality": "medium",
+  "num_speakers": 1,
+  "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+  "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
+  "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
+  "files": {
+   "fast-v1/pocket-flow.int8.onnx": {
+    "size_bytes": 15986978,
+    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   },
+   "pocket-v2/en_US-pocket_vera-medium.onnx.json": {
+    "size_bytes": 1164,
+    "md5_digest": "587468f6258d19df3ab3b6956bad6e4d"
+   }
+  },
+  "extra_files": {
+   "decoder.onnx": {
+    "size_bytes": 3602065,
+    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
+   },
+   "tokenizer.json": {
+    "size_bytes": 102239,
+    "md5_digest": "b095df9882b143de02df045452ffd973"
+   },
+   "pocket.json": {
+    "size_bytes": 1079,
+    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+   },
+   "voice.bin": {
+    "size_bytes": 2228224,
+    "md5_digest": "56f21e51ba40b05fadf92bf73984cdfb"
+   }
+  }
+ }
+}

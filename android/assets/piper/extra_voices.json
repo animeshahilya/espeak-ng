@@ -7107,5 +7107,86 @@
         "md5_digest": "6064f6cd0f619e26d3a614a32e8fd5d5"
       }
     }
+  },
+  "de_DE-tiny_voca_m2-medium": {
+    "key": "de_DE-tiny_voca_m2-medium",
+    "name": "tiny_voca_m2",
+    "language": {
+      "code": "de_DE",
+      "family": "de",
+      "region": "DE",
+      "name_native": "Deutsch",
+      "name_english": "German",
+      "country_english": "Germany"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "SebastianBodza/Kartoffel-TinyVoca-Piko (trained on synthetic speech)",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v3/kartoffel-piko-de.onnx": {
+        "size_bytes": 2334243,
+        "md5_digest": "95774591d0681523fc77bbe91d9843e4"
+      },
+      "community-v3/de_DE-tiny_voca_m2-medium.onnx.json": {
+        "size_bytes": 2685,
+        "md5_digest": "f83bed0d3b01a2ec4240fbee99206e38"
+      }
+    }
+  },
+  "de_DE-tiny_voca_f2-medium": {
+    "key": "de_DE-tiny_voca_f2-medium",
+    "name": "tiny_voca_f2",
+    "language": {
+      "code": "de_DE",
+      "family": "de",
+      "region": "DE",
+      "name_native": "Deutsch",
+      "name_english": "German",
+      "country_english": "Germany"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "SebastianBodza/Kartoffel-TinyVoca-Piko (trained on synthetic speech)",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v3/kartoffel-piko-de.onnx": {
+        "size_bytes": 2334243,
+        "md5_digest": "95774591d0681523fc77bbe91d9843e4"
+      },
+      "community-v3/de_DE-tiny_voca_f2-medium.onnx.json": {
+        "size_bytes": 2685,
+        "md5_digest": "05f31e36ef138215cd1c8b0a33e7d6d0"
+      }
+    }
+  },
+  "de_DE-tiny_voca_m3-medium": {
+    "key": "de_DE-tiny_voca_m3-medium",
+    "name": "tiny_voca_m3",
+    "language": {
+      "code": "de_DE",
+      "family": "de",
+      "region": "DE",
+      "name_native": "Deutsch",
+      "name_english": "German",
+      "country_english": "Germany"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "SebastianBodza/Kartoffel-TinyVoca-Piko (trained on synthetic speech)",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v3/kartoffel-piko-de.onnx": {
+        "size_bytes": 2334243,
+        "md5_digest": "95774591d0681523fc77bbe91d9843e4"
+      },
+      "community-v3/de_DE-tiny_voca_m3-medium.onnx.json": {
+        "size_bytes": 2685,
+        "md5_digest": "8c84f43d63107f4389be8a1c30534c74"
+      }
+    }
   }
 }

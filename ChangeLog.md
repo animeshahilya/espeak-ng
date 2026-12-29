@@ -7,6 +7,17 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased (Android and NVDA add-on)
+
+*  **Natural voices**:
+   *  42 Phonon voices for English, good for long reading: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. The list says what each one sounds like. They share one download of about 65 MB, and "Voice engines" can turn them off. In the Android app only for now.
+   *  Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.
+   *  Pocket voices start sentences sooner and read long texts about twice as fast. Voices you already have update by themselves, a download of about 25 MB. In the Android app only.
+   *  "Import natural voices" also takes Phonon voices (.safetensors files). It knows a voice by what is in the file, whatever its name, and says what kind of voice it is.
+   *  After an import, "Open voice" takes you straight to the voice, to hear it or choose it.
+   *  Sound recordings, training files and RAR or 7-Zip files are now refused with the reason. They no longer stop the other files you picked.
+   *  Voices that share one model file, imported together, are now all kept. Before, only the last one stayed.
+
 ### 2.21 (Android and NVDA add-on)
 
 *  **Natural voices**:

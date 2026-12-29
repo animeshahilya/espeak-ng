@@ -462,7 +462,8 @@
   <string name="piper_speed_125">Más rápida que eSpeak</string>
   <string name="piper_speed_150">Mucho más rápida que eSpeak</string>
   <string name="setting_piper_engines">Motores de voz</string>
-  <string name="setting_piper_engines_message">Las voces de un motor desactivado desaparecen de la lista de descargas. Las que ya tienes siguen funcionando.\n\nPiper tiene más idiomas. Tiny Voca y Paradee son rápidos y claros. Kitten y Pocket suenan más expresivos, pero tardan más en empezar. Kokoro es para lecturas largas, como libros: suena natural, pero es una descarga grande y tarda más en empezar. Kale tiene voces de estudio con carácter, como presentadores de noticias y un narrador de tráileres de cine. SYSPIN y Rasa son para idiomas de la India y necesitan un teléfono rápido.</string>
+  <string name="setting_piper_engines_message">Las voces de un motor desactivado desaparecen de la lista de descargas. Las que ya tienes siguen funcionando.\n\nPiper tiene más idiomas. Tiny Voca y Paradee son rápidos y claros. Kitten y Pocket suenan más expresivos, pero tardan más en empezar. Kokoro es para lecturas largas, como libros: suena natural, pero es una descarga grande y tarda más en empezar. Kale tiene voces de estudio con carácter, como presentadores de noticias y un narrador de tráileres de cine. Phonon también es para lecturas largas: muchas voces comparten una sola descarga, y tiene personajes de cuentos, como un pirata y un dragón. SYSPIN y Rasa son para idiomas de la India y necesitan un teléfono rápido.</string>
+  <string name="piper_characters">Personajes</string>
   <string name="setting_piper_short_lists">Listas de voces cortas</string>
   <string name="setting_piper_short_lists_summary">Muestra primero las cinco mejores voces de un idioma. Las demás están tras un botón.</string>
   <string name="piper_engine_all_off">Todas sus voces son de motores que has desactivado</string>
@@ -482,7 +483,7 @@
   </plurals>
   <string name="piper_quality_imported">Importada</string>
   <string name="setting_piper_import">Importar voces naturales</string>
-  <string name="setting_piper_import_summary">Archivos de Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2 o Pocket TTS. Puedes elegir varias voces a la vez.</string>
+  <string name="setting_piper_import_summary">Archivos de Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS o Phonon. Puedes elegir varias voces a la vez.</string>
   <string name="piper_import_started">Importando…</string>
   <string name="piper_import_done">%1$s importada para %2$s</string>
   <string name="piper_import_done_several">%1$d voces importadas:</string>
@@ -493,11 +494,17 @@
   <string name="piper_import_only_config">Esto es solo el archivo de configuración de la voz. Elígelo junto con su archivo .onnx.</string>
   <string name="piper_import_unreadable">La aplicación no tiene permiso para leer el archivo. Elígelo en Voces naturales, Importar voces naturales.</string>
   <string name="piper_import_several">Estos archivos contienen más de una voz y la aplicación no sabe cuáles van juntos. Importa las voces de una en una.</string>
-  <string name="piper_import_other_kind">Las voces de %1$s no se pueden usar en esta aplicación. Sí se pueden usar las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
+  <string name="piper_import_other_kind">Las voces de %1$s no se pueden usar en esta aplicación. Sí se pueden usar las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS y Phonon.</string>
   <string name="piper_import_kitten_voices">Una voz de Kitten necesita su archivo de voces (el nombre empieza por voices_ y termina en .npz). Elige los dos archivos juntos.</string>
   <string name="piper_import_missing_file">La voz necesita %1$s junto a su modelo. Elige los dos archivos a la vez.</string>
   <string name="piper_import_pocket_other">Esta voz no es para el modelo de Pocket que usa esta aplicación. Expórtala con Pocket TTS para el modelo %1$s.</string>
-  <string name="piper_import_pocket_download">No se pudo descargar el modelo de Pocket con el que habla esta voz (unos 20 MB). Comprueba tu conexión a Internet e inténtalo de nuevo.</string>
+  <string name="piper_import_phonon_other">Esta voz no es para el modelo de Phonon que usa esta aplicación.</string>
+  <string name="piper_import_kind">Es una voz de %1$s.</string>
+  <string name="piper_import_open_voice">Abrir voz</string>
+  <string name="piper_import_training_file">%1$s es un archivo de entrenamiento, no una voz terminada. Busca la misma voz como archivo .onnx.</string>
+  <string name="piper_import_recording">%1$s es una grabación de sonido, no una voz.</string>
+  <string name="piper_import_archive">Esta aplicación no puede abrir %1$s. Descomprímelo con un gestor de archivos y elige los archivos que contiene.</string>
+  <string name="piper_import_model_download">No se pudo descargar el modelo de %1$s con el que habla esta voz (unos %2$d MB). Comprueba tu conexión a Internet e inténtalo de nuevo.</string>
   <string name="piper_import_tiny_voca_note">Las voces de este tipo pueden decir mal algunas palabras, porque cada creador escribe los sonidos de forma distinta.</string>
   <string name="piper_import_speakers_note">Tiene %1$d voces. Elige una en «Hablante», en los ajustes de esta voz.</string>
   <string name="piper_import_title">¿Importar una voz natural?</string>
@@ -505,7 +512,7 @@
   <string name="piper_import_open_settings">Abrir ajustes</string>
   <string name="piper_import_turn_on">Activa las voces naturales para escucharla.</string>
   <string name="piper_import_share_label">Importar como voz natural</string>
-  <string name="piper_import_unsupported">Este tipo de voz no es compatible. Sí lo son las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 y Pocket TTS.</string>
+  <string name="piper_import_unsupported">Este tipo de voz no es compatible. Sí lo son las de Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS y Phonon.</string>
   <string name="piper_import_language">¿Qué idioma habla esta voz?</string>
   <string name="piper_import_failed">No se pudo importar la voz. El archivo puede estar dañado, incompleto o ser demasiado grande.</string>
   <string name="piper_import_result_title">Importar voces naturales</string>

@@ -17,6 +17,7 @@ import com.animeshahilya.espeakng.util.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -249,7 +250,7 @@ public final class PiperEngine {
 
     /** Renders the chunk after the one being delivered (see class comment). */
     private final ExecutorService mRenderer = audioThread("piper-render");
-    /** Makes Pocket chunks played while they are made ({@code Pass.renderStream}). */
+    /** Makes text-in voices' chunks played while they are made ({@code Pass.renderStream}). */
     final ExecutorService mStreamer = audioThread("piper-stream");
     private final Set<String> mMissingLogged = ConcurrentHashMap.newKeySet();
     /** Voices kept loaded (least recently used evicted); set per device (PiperDevice). */
@@ -539,6 +540,10 @@ public final class PiperEngine {
 
     /** A voice's usual level ({@link #mVoiceLevel}) as last saved, in its folder: an update replaces both. */
     static final String LEVEL_FILE = "stream.level";
+    /** Beside it, for a streaming voice: seconds of speech it made in a second on this phone. */
+    static final String SPEED_FILE = "stream.speed";
+    /** Slower than this, it falls behind a listener who reads at twice the voice's own pace. */
+    static final double KEEPS_UP = 3;
     /** Saved again when the level has moved this far (speech power, 1 dB). */
     private static final double LEVEL_MOVED = 1.26;
     private final Map<String, Double> mSavedLevel = new ConcurrentHashMap<>();
@@ -546,7 +551,7 @@ public final class PiperEngine {
     /**
      * Recalls a loaded voice's level, so the first chunk after Android restarts the
      * service already plays in short pieces ({@code Pass.cuts}) or streams. A streaming
-     * voice (Pocket) without one says a sentence to measure it (Pixel 11 Pro: 293 ms).
+     * voice ({@link TextRuntime}) without one says a sentence to measure it (Pixel 11 Pro: 293 ms).
      */
     PiperModel knowLevel(PiperModel model) {
         final String key = model.config.key;
@@ -565,11 +570,17 @@ public final class PiperEngine {
         }
         if (model.streamsFrames()) {
             try {
+                final long t0 = System.nanoTime();
                 final PiperModel.Output o = model.infer(model.ids("Hello, this is a test.", null, null),
                         PiperModel.Manner.normal(model.config), null);
                 if (o != null) {
                     noteLevel(model, o.audio());
+                    final double seconds = o.audio().length / (double) model.config.sampleRate;
+                    FileUtils.write(new File(model.file.getParentFile(), SPEED_FILE), String.valueOf(
+                            seconds * 1e9 / Math.max(1, System.nanoTime() - t0)).getBytes(StandardCharsets.UTF_8));
                 }
+            } catch (IOException e) {
+                android.util.Log.w("PiperEngine", "Speed of " + key + " not kept", e);
             } catch (OrtException e) {
                 // Its first chunk then renders whole, which also learns the level.
             }
@@ -1495,11 +1506,11 @@ public final class PiperEngine {
         }
 
         /**
-         * A Pocket chunk played while it is made: its audio arrives on
+         * A text-in voice's chunk played while it is made: its audio arrives on
          * {@link #mStreamer} and go out in growing pieces at the voice's usual
          * level, each ending where the speech so far ends, so a pause waits
          * for the speech after it and only the last piece is trimmed of the
-         * chunk's trailing silence. Pocket gives no durations: a piece's
+         * chunk's trailing silence. There are no durations: a piece's
          * words are the ones its audio reaches at the voice's pace so far.
          */
         private Rendered renderStream(Job job, double level, double passage,

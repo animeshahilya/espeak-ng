@@ -99,3 +99,6 @@ espeak-ng-data/phontab
 
 # Python bytecode from the tools/ scripts
 __pycache__/
+
+# Phonon engine build (tools/phonon/build.sh):
+android/tools/phonon/target/

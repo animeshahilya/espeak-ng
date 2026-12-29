@@ -450,7 +450,8 @@
   <string name="piper_speed_125">eSpeak से तेज़</string>
   <string name="piper_speed_150">eSpeak से बहुत तेज़</string>
   <string name="setting_piper_engines">आवाज़ के इंजन</string>
-  <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। Tiny Voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। Kale में स्टूडियो जैसी ख़ास अंदाज़ वाली आवाज़ें हैं, जैसे समाचार वाचक और फ़िल्म ट्रेलर का वाचक। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
+  <string name="setting_piper_engines_message">जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें डाउनलोड सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती रहेंगी।\n\nPiper में सबसे ज़्यादा भाषाएँ हैं। Tiny Voca और Paradee तेज़ और साफ़ हैं। Kitten और Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होते हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। Kale में स्टूडियो जैसी ख़ास अंदाज़ वाली आवाज़ें हैं, जैसे समाचार वाचक और फ़िल्म ट्रेलर का वाचक। Phonon भी लंबे पाठ के लिए है: कई आवाज़ें एक ही डाउनलोड से चलती हैं, और इसमें समुद्री डाकू और ड्रैगन जैसे कहानी के पात्र हैं। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं और इन्हें तेज़ फ़ोन चाहिए।</string>
+  <string name="piper_characters">पात्र</string>
   <string name="setting_piper_short_lists">आवाज़ों की छोटी सूची</string>
   <string name="setting_piper_short_lists_summary">पहले किसी भाषा की पाँच सबसे अच्छी आवाज़ें दिखती हैं। बाकी एक बटन के नीचे रहती हैं।</string>
   <string name="piper_engine_all_off">इसकी सभी आवाज़ें आपके बंद किए इंजनों की हैं</string>
@@ -468,7 +469,7 @@
   </plurals>
   <string name="piper_quality_imported">इंपोर्ट की हुई</string>
   <string name="setting_piper_import">नेचुरल आवाज़ें इंपोर्ट करें</string>
-  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2 या Pocket TTS की फ़ाइलें। आप एक साथ कई आवाज़ें चुन सकते हैं।</string>
+  <string name="setting_piper_import_summary">Piper, sherpa-onnx, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS या Phonon की फ़ाइलें। आप एक साथ कई आवाज़ें चुन सकते हैं।</string>
   <string name="piper_import_started">इंपोर्ट हो रहा है…</string>
   <string name="piper_import_done">%1$s, %2$s के लिए इंपोर्ट हो गई</string>
   <string name="piper_import_done_several">%1$d आवाज़ें इंपोर्ट हुईं:</string>
@@ -479,11 +480,17 @@
   <string name="piper_import_only_config">यह केवल आवाज़ की सेटिंग फ़ाइल है। इसके साथ इसकी .onnx फ़ाइल भी चुनें।</string>
   <string name="piper_import_unreadable">इस ऐप को यह फ़ाइल पढ़ने की अनुमति नहीं मिली। इसे “नेचुरल आवाज़ें” में “नेचुरल आवाज़ें इंपोर्ट करें” से चुनें।</string>
   <string name="piper_import_several">इन फ़ाइलों में एक से ज़्यादा आवाज़ें हैं, और ऐप यह नहीं जान सकता कि कौन-सी फ़ाइलें साथ की हैं। एक बार में एक आवाज़ इंपोर्ट करें।</string>
-  <string name="piper_import_other_kind">%1$s आवाज़ें इस ऐप में काम नहीं करतीं। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
+  <string name="piper_import_other_kind">%1$s आवाज़ें इस ऐप में काम नहीं करतीं। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS और Phonon की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_kitten_voices">Kitten आवाज़ के साथ उसकी आवाज़ों वाली फ़ाइल चाहिए (नाम voices_ से शुरू और .npz पर ख़त्म होता है)। दोनों फ़ाइलें एक साथ चुनें।</string>
   <string name="piper_import_missing_file">इस आवाज़ को अपने मॉडल के साथ %1$s भी चाहिए। दोनों फ़ाइलें एक साथ चुनें।</string>
   <string name="piper_import_pocket_other">यह आवाज़ इस ऐप के Pocket मॉडल के लिए नहीं है। इसे Pocket TTS से %1$s मॉडल के लिए एक्सपोर्ट करें।</string>
-  <string name="piper_import_pocket_download">जिस Pocket मॉडल से यह आवाज़ बोलती है (करीब 20 MB), वह डाउनलोड नहीं हुआ। इंटरनेट कनेक्शन देखें और फिर कोशिश करें।</string>
+  <string name="piper_import_phonon_other">यह आवाज़ इस ऐप के Phonon मॉडल के लिए नहीं है।</string>
+  <string name="piper_import_kind">यह %1$s की आवाज़ है।</string>
+  <string name="piper_import_open_voice">आवाज़ खोलें</string>
+  <string name="piper_import_training_file">%1$s ट्रेनिंग की फ़ाइल है, तैयार आवाज़ नहीं। यही आवाज़ .onnx फ़ाइल के रूप में ढूँढें।</string>
+  <string name="piper_import_recording">%1$s एक रिकॉर्डिंग है, आवाज़ की फ़ाइल नहीं।</string>
+  <string name="piper_import_archive">यह ऐप %1$s नहीं खोल सकता। इसे फ़ाइल मैनेजर से अनपैक करें और अंदर की फ़ाइलें चुनें।</string>
+  <string name="piper_import_model_download">जिस %1$s मॉडल से यह आवाज़ बोलती है (करीब %2$d MB), वह डाउनलोड नहीं हुआ। इंटरनेट कनेक्शन देखें और फिर कोशिश करें।</string>
   <string name="piper_import_tiny_voca_note">इस तरह की आवाज़ें कुछ शब्द ग़लत बोल सकती हैं, क्योंकि हर बनाने वाला ध्वनियाँ अलग तरह से लिखता है।</string>
   <string name="piper_import_speakers_note">इसमें %1$d आवाज़ें हैं। इस आवाज़ की सेटिंग में “वक्ता” से एक चुनें।</string>
   <string name="piper_import_title">नेचुरल आवाज़ इंपोर्ट करें?</string>
@@ -491,7 +498,7 @@
   <string name="piper_import_open_settings">सेटिंग खोलें</string>
   <string name="piper_import_turn_on">इसे सुनने के लिए नेचुरल आवाज़ें चालू करें।</string>
   <string name="piper_import_share_label">नेचुरल आवाज़ के रूप में इंपोर्ट करें</string>
-  <string name="piper_import_unsupported">इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।</string>
+  <string name="piper_import_unsupported">इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2, Pocket TTS और Phonon की आवाज़ें काम करती हैं।</string>
   <string name="piper_import_language">यह आवाज़ कौन सी भाषा बोलती है?</string>
   <string name="piper_import_failed">आवाज़ इंपोर्ट नहीं हो सकी। हो सकता है फ़ाइल ख़राब, अधूरी या बहुत बड़ी हो।</string>
   <string name="piper_import_result_title">नेचुरल आवाज़ें इंपोर्ट करें</string>

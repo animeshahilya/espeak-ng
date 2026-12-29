@@ -16,27 +16,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (Alba MacKenna)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_alba-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "ec13383d1087568d0cdfdfb4648b1caf"
+   "pocket-v3/en_US-pocket_alba-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "97380ea1e6c8dcd9354f84b692d77f7c"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2080768,
@@ -61,27 +57,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_anna-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "15087e1fd6d7bc703f9531414361d853"
+   "pocket-v3/en_US-pocket_anna-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "ffbb53c5f47dc3b773d011c9beb93fe2"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2539520,
@@ -106,27 +98,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_azelma-medium.onnx.json": {
-    "size_bytes": 1170,
-    "md5_digest": "6880456b973e00c9e816681016fd8725"
+   "pocket-v3/en_US-pocket_azelma-medium.onnx.json": {
+    "size_bytes": 957,
+    "md5_digest": "8899837ec060ff0a070fc2d1e3f26145"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2392064,
@@ -151,27 +139,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_bill_boerst-medium.onnx.json": {
-    "size_bytes": 1185,
-    "md5_digest": "57c3b6465790f382632d25bbac9e0a31"
+   "pocket-v3/en_US-pocket_bill_boerst-medium.onnx.json": {
+    "size_bytes": 972,
+    "md5_digest": "acec4935179ee355984321aca6230e0a"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2179072,
@@ -196,27 +180,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_caro_davy-medium.onnx.json": {
-    "size_bytes": 1179,
-    "md5_digest": "48efc33de4b69d41832a7e3e9f1c944e"
+   "pocket-v3/en_US-pocket_caro_davy-medium.onnx.json": {
+    "size_bytes": 966,
+    "md5_digest": "d8de57c8838cb4bc13166ccd36feca37"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 1687552,
@@ -241,27 +221,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_charles-medium.onnx.json": {
-    "size_bytes": 1173,
-    "md5_digest": "6929e410f96c64476be4758c99598e05"
+   "pocket-v3/en_US-pocket_charles-medium.onnx.json": {
+    "size_bytes": 960,
+    "md5_digest": "0e772c58b3ded198c68135eb74ce1f5a"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2064384,
@@ -286,27 +262,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY-NC 4.0 (Expresso)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_cosette-medium.onnx.json": {
-    "size_bytes": 1173,
-    "md5_digest": "3e3f70653077e5834b48db8da7488dc8"
+   "pocket-v3/en_US-pocket_cosette-medium.onnx.json": {
+    "size_bytes": 960,
+    "md5_digest": "5fcea9b234c6d04049c6382de71deb38"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2080768,
@@ -331,27 +303,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_eponine-medium.onnx.json": {
-    "size_bytes": 1173,
-    "md5_digest": "68f31d7e829078db73ff92186ebc9da6"
+   "pocket-v3/en_US-pocket_eponine-medium.onnx.json": {
+    "size_bytes": 960,
+    "md5_digest": "4e4801d3bd70610a3cc760bb09df3d62"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2310144,
@@ -376,27 +344,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_eve-medium.onnx.json": {
-    "size_bytes": 1161,
-    "md5_digest": "22f70d3d6aab7f6c037bb75ad426cb47"
+   "pocket-v3/en_US-pocket_eve-medium.onnx.json": {
+    "size_bytes": 948,
+    "md5_digest": "b01b2c3ff41bf178f0fe0fa34691ea4e"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2048000,
@@ -421,27 +385,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_fantine-medium.onnx.json": {
-    "size_bytes": 1173,
-    "md5_digest": "f2cc5ef246ee385bb603199d802f0988"
+   "pocket-v3/en_US-pocket_fantine-medium.onnx.json": {
+    "size_bytes": 960,
+    "md5_digest": "4ba45fb0be77fc94729e4e2ad91db812"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2146304,
@@ -466,27 +426,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_george-medium.onnx.json": {
-    "size_bytes": 1170,
-    "md5_digest": "ac4284e320dd7c44f6f8f930ce276b43"
+   "pocket-v3/en_US-pocket_george-medium.onnx.json": {
+    "size_bytes": 957,
+    "md5_digest": "191c05ac7a9567cb21678ae465306aa1"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 1966080,
@@ -511,27 +467,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_jane-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "59be488ecdb929d0b977b99e3df4c8ad"
+   "pocket-v3/en_US-pocket_jane-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "66a27d9ede4dc93403f5e6dcde6add49"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2441216,
@@ -556,27 +508,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Unmute voice donations)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_javert-medium.onnx.json": {
-    "size_bytes": 1170,
-    "md5_digest": "50a58b65c8a47471faf3c4860ba88af0"
+   "pocket-v3/en_US-pocket_javert-medium.onnx.json": {
+    "size_bytes": 957,
+    "md5_digest": "c4d283dfd1ec02163efa98b2e7f7fe92"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2048000,
@@ -601,27 +549,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY-NC 4.0 (EARS)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_jean-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "be1b8eb6366c5f71f9a9ab60aa008924"
+   "pocket-v3/en_US-pocket_jean-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "2a382e6a1312f560c73484d938f7de18"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2031616,
@@ -646,27 +590,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Unmute voice donations)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_marius-medium.onnx.json": {
-    "size_bytes": 1170,
-    "md5_digest": "80d6ec310261dee1a8323c2c4f47f162"
+   "pocket-v3/en_US-pocket_marius-medium.onnx.json": {
+    "size_bytes": 957,
+    "md5_digest": "a91ffd69eff5cc02a828e59e8c5508d6"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2080768,
@@ -691,27 +631,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_mary-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "a30aedf9a526e8ed5ee00004779ed674"
+   "pocket-v3/en_US-pocket_mary-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "279f9212fa59400e6875be919f2dc846"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 1982464,
@@ -736,27 +672,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_michael-medium.onnx.json": {
-    "size_bytes": 1173,
-    "md5_digest": "987f87eb86553ff7704d4c93fd3d866f"
+   "pocket-v3/en_US-pocket_michael-medium.onnx.json": {
+    "size_bytes": 960,
+    "md5_digest": "2af592014f10a5e95b572465895a9a50"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2375680,
@@ -781,27 +713,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_paul-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "21a1896be597edb9d6c9aaa3a7cdc3bf"
+   "pocket-v3/en_US-pocket_paul-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "0910e3412a6c99da21aca29d42161530"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2277376,
@@ -826,27 +754,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_peter_yearsley-medium.onnx.json": {
-    "size_bytes": 1194,
-    "md5_digest": "e26a0651cded9be613bd81f4cb9cdac6"
+   "pocket-v3/en_US-pocket_peter_yearsley-medium.onnx.json": {
+    "size_bytes": 981,
+    "md5_digest": "1314abf5e2cef727c133b0ce6d5da189"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 1212416,
@@ -871,27 +795,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC0 (Voice-Zero, LibriVox)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_stuart_bell-medium.onnx.json": {
-    "size_bytes": 1185,
-    "md5_digest": "09b797c7c6ad3684754d59ea5ed85fd7"
+   "pocket-v3/en_US-pocket_stuart_bell-medium.onnx.json": {
+    "size_bytes": 972,
+    "md5_digest": "afbf3ea6ad6b3333cff4b088e4605c82"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 1687552,
@@ -916,27 +836,23 @@
   "source": "Kyutai Pocket TTS 18M (english_18m_refl_2026-10)",
   "license": "model CC BY 4.0; voice CC BY 4.0 (VCTK)",
   "files": {
-   "fast-v1/pocket-flow.int8.onnx": {
-    "size_bytes": 15986978,
-    "md5_digest": "01c91757a8008e3fd38f2abb7486fd5f"
+   "pocket-v3/pocket-18m.gguf": {
+    "size_bytes": 24641600,
+    "md5_digest": "b6dcb414af5a32410675e55e06f01aa8"
    },
-   "pocket-v2/en_US-pocket_vera-medium.onnx.json": {
-    "size_bytes": 1164,
-    "md5_digest": "587468f6258d19df3ab3b6956bad6e4d"
+   "pocket-v3/en_US-pocket_vera-medium.onnx.json": {
+    "size_bytes": 951,
+    "md5_digest": "9a2d74889b7584f1bdee9eb7cb4819bd"
    }
   },
   "extra_files": {
-   "decoder.onnx": {
-    "size_bytes": 3602065,
-    "md5_digest": "5c5259917489521f8e13c896fa9ba1e0"
-   },
    "tokenizer.json": {
     "size_bytes": 102239,
     "md5_digest": "b095df9882b143de02df045452ffd973"
    },
    "pocket.json": {
-    "size_bytes": 1079,
-    "md5_digest": "16324e7e2d8647b718587ba4f794143e"
+    "size_bytes": 1921,
+    "md5_digest": "cf0f15d68f4275321318e85807220cac"
    },
    "voice.bin": {
     "size_bytes": 2228224,

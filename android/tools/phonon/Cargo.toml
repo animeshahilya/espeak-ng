@@ -1,0 +1,27 @@
+# libphonon.so: Gradium's runtime (ptts, MIT or Apache-2.0), which runs Phonon and Pocket,
+# behind the JNI of piper/Phonon.java and piper/Pocket.java. Built by build.sh; the result is committed in android/libs/phonon.
+[package]
+name = "phonon"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# "hf" reads tokenizer.json; "hub", which downloads, stays off: the engine never uses the network.
+ptts = { version = "=0.10.2", features = ["hf"] }
+xn = "=0.2.16"
+half = "2"
+jni = "0.21"
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+# Not "abort": a panic becomes an IOException and eSpeak speaks (lib.rs).
+panic = "unwind"

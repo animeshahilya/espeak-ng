@@ -810,7 +810,10 @@ class Store:
 			shutil.rmtree(work, ignore_errors=True)
 
 	def _same_import(self, names, cfg):
-		"""The key of an imported voice with these stored files and this language, or None."""
+		"""The key of an imported voice with these stored files, this language and this speaker of the model, or None."""
+		def voice(config):
+			return config.get("language"), config.get("default_speaker_id") or 0
+
 		for key in self.installed():
 			if not self._is_imported(key):
 				continue
@@ -818,7 +821,7 @@ class Store:
 				if self._index(key) != names:
 					continue
 				with open(self.config_path(key), encoding="utf-8") as f:
-					if json.load(f).get("language") == cfg.get("language"):
+					if voice(json.load(f)) == voice(cfg):
 						return key
 			except (OSError, ValueError, AttributeError):
 				continue

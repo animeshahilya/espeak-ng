@@ -11,7 +11,6 @@ package com.animeshahilya.espeakng.piper;
 
 import com.animeshahilya.espeakng.util.FileUtils;
 
-import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -46,16 +45,21 @@ import org.json.JSONObject;
  * decoder for every text chunk. Mirrors pocket-tts 4.0.1's generate_audio_stream; its
  * text preparation and SentencePiece tokenizer are ported ({@link #prepare},
  * {@link Tokenizer}), checked against pocket-tts' own output (PocketTest).
+ *
+ * <p>Models from pocket-v3 on have an "engine" entry in pocket.json and run in Phonon's engine
+ * (libphonon.so, tools/phonon/src/pocket.rs), which gives the same audio several times sooner;
+ * older ones, still installed on phones, run on ONNX Runtime as before.
  */
-final class Pocket implements Closeable {
+final class Pocket implements TextRuntime {
     /** Companion files in the voice folder (model.onnx is the flow graph). */
     static final String DECODER = "decoder.onnx";
     static final String TOKENIZER = "tokenizer.json";
     static final String META = "pocket.json";
     static final String VOICE = "voice.bin";
-    static final List<String> FILES = java.util.Arrays.asList(DECODER, TOKENIZER, META, VOICE);
-    /** No rate input: libsonic does rate and pitch. */
-    static final float MAX_SPEED = 1f;
+    /** What every Pocket voice has beside its model; models before pocket-v3 also need {@link #DECODER}. */
+    static final List<String> FILES = java.util.Arrays.asList(TOKENIZER, META, VOICE);
+    /** pocket.json's settings for the native engine; a model without them runs on ONNX Runtime. */
+    private static final String ENGINE = "engine";
 
     final int sampleRate;
     final int frameSamples;
@@ -83,9 +87,11 @@ final class Pocket implements Closeable {
     private final OrtSession decoder;
     /** The optimized copies' mappings: ONNX Runtime reads the weights from them (see proguard-rules.pro). */
     private final ByteBuffer[] mapped;
+    /** The native engine's model; 0 when ONNX Runtime runs it. */
+    private long handle;
 
-    private Pocket(JSONObject meta, Tokenizer tokenizer, OrtSession flow, OrtSession decoder, ByteBuffer[] mapped)
-            throws JSONException {
+    private Pocket(JSONObject meta, Tokenizer tokenizer, OrtSession flow, OrtSession decoder, ByteBuffer[] mapped,
+                   long handle) throws JSONException {
         sampleRate = meta.getInt("sample_rate");
         frameSamples = meta.getInt("frame_samples");
         layers = meta.getInt("layers");
@@ -93,9 +99,9 @@ final class Pocket implements Closeable {
         headDim = meta.getInt("head_dim");
         latentDim = meta.getInt("latent_dim");
         // pocket-v2's decoder carries its streaming state (build_pocket_stream.py); v1's did not.
-        final JSONObject stream = meta.getJSONObject("stream_decoder");
-        stateSize = stream.getInt("state_size");
-        stepsPerFrame = stream.getInt("steps_per_frame");
+        final JSONObject stream = meta.optJSONObject("stream_decoder");
+        stateSize = stream != null ? stream.getInt("state_size") : 0;
+        stepsPerFrame = stream != null ? stream.getInt("steps_per_frame") : 0;
         temperature = (float) meta.getDouble("temperature");
         eosThreshold = (float) meta.getDouble("eos_threshold");
         minFramesBeforeEos = meta.getInt("min_frames_before_eos");
@@ -120,11 +126,12 @@ final class Pocket implements Closeable {
         this.flow = flow;
         this.decoder = decoder;
         this.mapped = mapped;
+        this.handle = handle;
     }
 
     /** Text preparation and tokens only (JVM tests): no sessions. */
     static Pocket forText(String metaJson, String tokenizerJson) throws JSONException {
-        return new Pocket(new JSONObject(metaJson), Tokenizer.parse(tokenizerJson), null, null, null);
+        return new Pocket(new JSONObject(metaJson), Tokenizer.parse(tokenizerJson), null, null, null, 0);
     }
 
     static Pocket load(File modelFile, int threads) throws OrtException {
@@ -137,13 +144,16 @@ final class Pocket implements Closeable {
         } catch (IOException | JSONException e) {
             throw new OrtException("Pocket files missing in " + dir + ": " + e);
         }
+        if (meta.has(ENGINE)) {
+            return loadNative(modelFile, meta, tokenizer, threads);
+        }
         OrtSession flow = null;
         OrtSession dec = null;
         final ByteBuffer[] mapped = new ByteBuffer[2];
         try {
             flow = session(modelFile, threads, mapped, 0);
             dec = session(new File(dir, DECODER), threads, mapped, 1);
-            return new Pocket(meta, tokenizer, flow, dec, mapped);
+            return new Pocket(meta, tokenizer, flow, dec, mapped, 0);
         } catch (OrtException | JSONException e) {
             // The Pocket constructor parses meta after both sessions open:
             // a failure there leaked the decoder session (and its mapping)
@@ -151,6 +161,24 @@ final class Pocket implements Closeable {
             PiperModel.closeQuietly(flow);
             PiperModel.closeQuietly(dec);
             throw e instanceof OrtException ? (OrtException) e : new OrtException(String.valueOf(e));
+        }
+    }
+
+    private static Pocket loadNative(File model, JSONObject meta, Tokenizer tokenizer, int threads)
+            throws OrtException {
+        if (!Phonon.isAvailable()) {
+            throw new OrtException("no engine for " + model);
+        }
+        long handle = 0;
+        try {
+            handle = nativeLoad(Phonon.named(model).getPath(), meta.getJSONObject(ENGINE).toString(),
+                    Math.min(Phonon.MAX_THREADS, threads));
+            return new Pocket(meta, tokenizer, null, null, null, handle);
+        } catch (IOException | JSONException e) {
+            if (handle != 0) {
+                nativeFree(handle);
+            }
+            throw new OrtException("Pocket did not load: " + e.getMessage());
         }
     }
 
@@ -310,7 +338,8 @@ final class Pocket implements Closeable {
      * A chunk's ids for the id pipeline: {frames after EOS, tokens...} (the first element
      * is the stop margin pocket-tts derives from the text's word count), or an empty array.
      */
-    long[] ids(String text) {
+    @Override
+    public long[] ids(String text) {
         final Object[] p = prepare(text);
         if (p == null) {
             return new long[0];
@@ -424,6 +453,47 @@ final class Pocket implements Closeable {
 
     // ---- voices ----------------------------------------------------------------------
 
+    /** Noise seeded by the chunk, so the same chunk reads the same way each time (the phrase cache relies on it). */
+    @Override
+    public Speaker speaker(File voiceDir) throws IOException {
+        if (handle != 0) {
+            final File voice = new File(voiceDir, VOICE);
+            if (!voice.isFile()) {
+                throw new IOException("no " + voice);
+            }
+            return (ids, run, cancelled, out) -> speakNative(ids, voice, cancelled, out);
+        }
+        final Voice voice = Voice.load(voiceDir, this);
+        return (ids, run, cancelled, out) ->
+                synthesize(ids, voice, java.util.Arrays.hashCode(ids), run, cancelled, out);
+    }
+
+    private float[] speakNative(long[] ids, File voice, java.util.function.BooleanSupplier cancelled,
+                                PiperModel.Frames out) throws OrtException {
+        if (ids.length < 2) {
+            return new float[0];
+        }
+        final int[] tokens = new int[ids.length - 1];
+        for (int i = 0; i < tokens.length; i++) {
+            tokens[i] = (int) ids[i + 1];
+        }
+        final List<float[]> made = new ArrayList<>();
+        try {
+            final boolean whole = nativeSpeak(handle, voice.getPath(), tokens, maxFrames(tokens.length),
+                    minFramesBeforeEos, (int) ids[0], temperature, java.util.Arrays.hashCode(ids), audio -> {
+                        made.add(audio);
+                        return !cancelled.getAsBoolean() && (out == null || out.frame(audio));
+                    });
+            return whole ? PiperAudio.concat(made) : null;
+        } catch (IOException e) {
+            throw new OrtException("Pocket: " + e.getMessage());
+        }
+    }
+
+    private int maxFrames(int tokens) {
+        return (int) Math.ceil((tokens / tokensPerSecond + padSeconds) * 12.5f);
+    }
+
     /** A voice: the flow LM's KV cache after its audio prompt, [layers, 2, 1, positions, heads, headDim]. */
     static final class Voice {
         /** In native memory, which every phrase's first step reads in place: 4 MB was copied there each time. */
@@ -534,7 +604,7 @@ final class Pocket implements Closeable {
         final int stopAfter = (int) ids[0];
         final long[] tokens = java.util.Arrays.copyOfRange(ids, 1, ids.length);
         final long[] cacheShape = {layers, 2, 1, voice.positions, heads, headDim};
-        final int maxLen = (int) Math.ceil((tokens.length / tokensPerSecond + padSeconds) * 12.5f);
+        final int maxLen = maxFrames(tokens.length);
         final List<float[]> latents = new ArrayList<>();
         final Random rng = new Random(seed);
         final float std = (float) Math.sqrt(temperature);
@@ -698,5 +768,18 @@ final class Pocket implements Closeable {
     public void close() {
         PiperModel.closeQuietly(flow);
         PiperModel.closeQuietly(decoder);
+        if (handle != 0) {
+            nativeFree(handle);
+            handle = 0;
+        }
     }
+
+    private static native long nativeLoad(String model, String engine, int threads) throws IOException;
+
+    /** Calls {@code frames} by name (see proguard-rules.pro). */
+    private static native boolean nativeSpeak(long handle, String voice, int[] tokens, int maxFrames, int minFrames,
+                                              int afterEnd, float temperature, long seed, PiperModel.Frames frames)
+            throws IOException;
+
+    private static native void nativeFree(long handle);
 }

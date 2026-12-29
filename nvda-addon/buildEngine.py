@@ -246,11 +246,12 @@ def drop_missing_samples(voices, known):
 
 def write_catalog():
 	"""naturalVoices.json: all Android catalog voices, graded kept ones first per language."""
-	def load(name):
-		with open(os.path.join(PIPER_ASSETS, name), encoding="utf-8") as f:
+	def load(name, folder=PIPER_ASSETS):
+		with open(os.path.join(folder, name), encoding="utf-8") as f:
 			return json.load(f)
 
-	entries = {**load("extra_voices.json"), **load("pocket_voices.json")}
+	# Pocket has a list of its own here: the app's names the files for an engine the add-on does not have.
+	entries = {**load("extra_voices.json"), **load("pocket_voices.json", os.path.dirname(os.path.abspath(__file__)))}
 	tones = load("voice_tone.json")
 	kept = load("kept_voices.json")
 	kept_set = {k for keys in kept.values() for k in keys}
