@@ -16,6 +16,7 @@ NVDA's built-in eSpeak NG keeps working and is not touched.
 
 import contextlib
 import ctypes
+import functools
 import importlib.util
 import json
 import os
@@ -24,7 +25,7 @@ import time
 import types
 import unicodedata
 
-from collections import OrderedDict
+from collections import OrderedDict, deque
 
 import addonHandler
 from autoSettingsUtils.driverSetting import BooleanDriverSetting, DriverSetting, NumericDriverSetting
@@ -32,10 +33,12 @@ from logHandler import log
 from speech.commands import (
 	BreakCommand,
 	CharacterModeCommand,
+	EndUtteranceCommand,
 	IndexCommand,
 	LangChangeCommand,
 	PitchCommand,
 	RateCommand,
+	SynthParamCommand,
 	VolumeCommand,
 )
 from synthDriverHandler import StringParameterInfo
@@ -150,6 +153,15 @@ def _isLoneCharacter(text):
 	# letters == 0: a lone combining mark (a matra read on its own), which
 	# eSpeak names and a natural voice garbles.
 	return letters <= 1
+
+
+def _words(sequence):
+	return [x for x in sequence if isinstance(x, str) and x.strip()]
+
+
+def _continues(entries, i):
+	"""Whether more words follow a natural text at once."""
+	return i + 1 < len(entries) and entries[i + 1][0] == "text" and bool(entries[i + 1][1].strip())
 
 
 @contextlib.contextmanager
@@ -300,8 +312,8 @@ class _PlanBuilder:
 			self.language = item.lang
 		elif isinstance(item, CharacterModeCommand):
 			self.characters = item.state
-			if self.espeak or not self.only:
-				self._toEspeak(self.language, item)
+			if self.espeak:  # a part that starts later opens with it (_toEspeak)
+				self._toEspeak(self.espeakLanguage, item)
 		elif isinstance(item, (PitchCommand, RateCommand, VolumeCommand)):
 			if item.multiplier == 1:
 				self.prosody.pop(item.settingName, None)
@@ -369,16 +381,20 @@ class _PlanBuilder:
 
 	def _addText(self, item):
 		driver, natural = self.driver, self.natural
-		if self.characters and not self.only:
-			self._toEspeak(self.language, item)
-			return
 		if not item.strip():
-			self._addBlank(item)
+			if self.characters and not self.only:
+				self._toEspeak(self.language, item)  # its name
+			else:
+				self._addBlank(item)
 			return
-		# With natural voices only, eSpeak still names a mark or symbol by
-		# itself: a natural voice has no sound for it.
-		if _isLoneCharacter(item) and (
-				not any(ch.isalnum() for ch in item) if self.only else driver._espeakForCharacters):
+		# NVDA sends typed and spelled letters in character mode, which is eSpeak's to read
+		# unless the user gave single letters to the natural voice. eSpeak always names a mark
+		# or symbol by itself: a natural voice has no sound for it.
+		if _isLoneCharacter(item):
+			toEspeak = not any(ch.isalnum() for ch in item) or (driver._espeakForCharacters and not self.only)
+		else:
+			toEspeak = self.characters and not self.only
+		if toEspeak:
 			self._toEspeak(self.language, item)
 			return
 		base = self.language or driver._language
@@ -519,6 +535,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._failed = {}  # voice key -> when it last failed
 		self._configs = {}  # voice key -> whether it reads letters
 		self._assigned = {}
+		self._queued = deque()  # (words, first natural part) of what NVDA has yet to hand over
 		super().__init__()
 		self._player = _engine.player = _Player(_engine.player)
 		if NATURAL:
@@ -532,6 +549,7 @@ class SynthDriver(_driver.SynthDriver):
 	def _startNatural(self):
 		import globalVars
 		import NVDAState
+		from speech.extensions import pre_speechQueued
 		from . import natural, naturalPanel, naturalStore, naturalUpdate
 
 		self._naturalModule = natural
@@ -553,6 +571,7 @@ class SynthDriver(_driver.SynthDriver):
 		if self._mayWrite:
 			self._updater.start()
 		self._fetchKanji()
+		pre_speechQueued.register(self._onSpeechQueued)
 
 	def _restoreEngine(self):
 		"""Undo what _startNatural changed on the shared engine copy, or the next
@@ -590,9 +609,11 @@ class SynthDriver(_driver.SynthDriver):
 			log.error("eSpeak NG Advanced: cancel during terminate failed", exc_info=True)
 		try:
 			if self._natural is not None:
+				from speech.extensions import pre_speechQueued
 				from . import naturalPanel
 
 				self._updater.stop()
+				pre_speechQueued.unregister(self._onSpeechQueued)
 				try:
 					naturalPanel.unregister()
 				except Exception:
@@ -604,6 +625,54 @@ class SynthDriver(_driver.SynthDriver):
 				if self._natural is not None:
 					self._restoreEngine()  # after: it ends through _Player too
 					self._natural.unload(terminating=True)
+
+	# What NVDA will say next
+
+	def _onSpeechQueued(self, speechSequence):
+		"""NVDA hands over one utterance at a time, when the one before has been heard, and a
+		natural voice then needs its time to start. What waits in NVDA's queue is noted here, on
+		NVDA's main thread, so that its first words are rendered while the last ones play."""
+		if not (self._naturalVoices and self._assigned and _engine.bgQueue.unfinished_tasks) or len(self._queued) >= 20:
+			return  # nothing speaks: it is handed over at once
+		try:
+			utterance = []
+			for item in [*speechSequence, EndUtteranceCommand()]:
+				if not isinstance(item, EndUtteranceCommand):
+					utterance.append(item)
+				elif words := _words(utterance):
+					first = next((p for p in self._plan(self._preprocessSequence(
+						[x for x in utterance if isinstance(x, (str, SynthParamCommand, IndexCommand, BreakCommand))],
+					)).parts if isinstance(p, list)), None)
+					self._queued.append((words, first))
+					utterance = []
+		except Exception:
+			log.error("eSpeak NG Advanced: looking ahead failed", exc_info=True)
+
+	def _handedOver(self, speechSequence):
+		"""This is spoken now: it waits no longer, nor does what came before it."""
+		words = _words(speechSequence)
+		for i, (queued, _first) in enumerate(list(self._queued)):
+			if queued == words:
+				for _ in range(i + 1):
+					self._queued.popleft()
+				return
+
+	def _upcoming(self, parts, at, entry):
+		"""The natural text after entry number entry of parts[at], as Engine.prepare() takes it, or None."""
+		later = [(parts[at][0], parts[at][1], entry + 1)] + [(p[0], p[1], 0) for p in parts[at + 1:] if isinstance(p, list)]
+		later += [(first[0], first[1], 0) for _words, first in list(self._queued) if first]
+		for key, entries, start in later:
+			for i in range(start, len(entries)):
+				if entries[i][0] == "text" and entries[i][1].strip():
+					return (key, entries[i][1], self._speedOf(key, entries[i][3][1]), *self._mannerOf(key), _continues(entries, i))
+		return None
+
+	def _speedOf(self, key, rateBy):
+		speed = max(0.3, _engine.getParameter(_engine.espeakRATE, 1) / _ESPEAK_DEFAULT_WPM)
+		return max(0.25, speed * (self._voiceSpeed.get(key) or self._naturalSpeed) / 100 * rateBy)
+
+	def _mannerOf(self, key):
+		return STYLES[self._style], self._speaker.get(key)
 
 	# Natural voice settings, beside the voices: on or off, and
 	# {language family: voice key}.
@@ -951,6 +1020,7 @@ class SynthDriver(_driver.SynthDriver):
 		# drop this utterance, not be adopted as its generation (finding from
 		# the audit: the snapshot used to happen inside _plan).
 		generation = self._currentGeneration()
+		self._handedOver(speechSequence)
 		try:
 			self._preparePlayerOptimizer(speechSequence)
 			seq = self._preprocessSequence(speechSequence)
@@ -1048,7 +1118,7 @@ class SynthDriver(_driver.SynthDriver):
 						self._espeakSpeak(part)
 						continue
 					_engine.isSpeaking = True
-					self._speakNatural(part[0], part[1], stopped, plan.wait)
+					self._speakNatural(part[0], part[1], stopped, plan.wait, functools.partial(self._upcoming, plan.parts, i))
 				except Exception:
 					# One bad part must not swallow the rest of the utterance
 					# or the done signal: fall back to each entry's SSML.
@@ -1075,14 +1145,11 @@ class SynthDriver(_driver.SynthDriver):
 				# was meant to follow it.
 				_engine.isSpeaking = False
 
-	def _speakNatural(self, key, entries, stopped, wait=_LOAD_WAIT):
-		rate = _engine.getParameter(_engine.espeakRATE, 1)
-		speed = max(0.3, rate / _ESPEAK_DEFAULT_WPM)
+	def _speakNatural(self, key, entries, stopped, wait=_LOAD_WAIT, upcoming=lambda entry: None):
 		pitch = self.pitch
 		# NVDA's 40-50 (eSpeak's own range of defaults) keep the voice's own pitch.
 		pitchFactor = 2 ** ((pitch - 40) / 100) if pitch < 40 else 2 ** ((pitch - 50) / 100) if pitch > 50 else 1.0
 		volume = max(0, self.volume) / 100
-		voiceSpeed = speed * (self._voiceSpeed.get(key) or self._naturalSpeed) / 100
 		player = self._player
 		outRate = player.samplesPerSec
 		failed = False
@@ -1102,13 +1169,12 @@ class SynthDriver(_driver.SynthDriver):
 			elif value.strip():
 				ssml, (pitchBy, rateBy, volumeBy) = rest
 				if not failed:
-					more = idx + 1 < len(entries) and entries[idx + 1][0] == "text" and bool(entries[idx + 1][1].strip())
 					self._player.bypass_optimizer = True
 					try:
-						self._natural.speak(key, value, outRate, max(0.25, voiceSpeed * rateBy),
+						self._natural.speak(key, value, outRate, self._speedOf(key, rateBy),
 							max(0.25, min(4.0, pitchFactor * pitchBy)), max(0.0, volume * volumeBy), player.play, stopped,
-							STYLES[self._style], self._speaker.get(key), continuation=more, pause_scale=self._pauseScale, wait=wait,
-							fuller=self._fullerSound)
+							*self._mannerOf(key), continuation=_continues(entries, idx), pause_scale=self._pauseScale, wait=wait,
+							fuller=self._fullerSound, upcoming=functools.partial(upcoming, idx))
 						continue
 					except self._naturalModule.Stopped:
 						return
@@ -1165,6 +1231,7 @@ class SynthDriver(_driver.SynthDriver):
 	def cancel(self):
 		with _GEN_LOCK:
 			self._generation += 1
+		self._queued.clear()
 		try:
 			super().cancel()
 		finally:

@@ -34,7 +34,20 @@ The rules that hold now are in [CLAUDE.md](../CLAUDE.md), "NVDA add-on".
   a natural voice spelled everything until eSpeak next spoke; other stops left one stray letter, and
   after any SSML "<...>" in plain text was dropped as a tag. It calls `InitText` now
   (`test_natural_voice_reads_afresh_after_espeak_was_stopped`; 50,000 texts and 20 minutes of Kokoro without
-  a stopped eSpeak never drifted). The report itself was not reproduced on the reporter's computer.
+  a stopped eSpeak never drifted). A second user's video (Kokoro Heart, 2026-12-29) shows it: after typing,
+  whole dialogs are spelled until eSpeak reads a typed letter. One typed letter is enough, as NVDA leaves its
+  character mode open there: typing and moving at random in a hidden NVDA, 85 of 199 texts were wrong with the
+  published 1.5.0, none of 210 with the fixed DLL.
+- The next text ahead (2026-12-29). NVDA hands over an utterance only when the one before has been heard to its
+  end, so a natural voice was silent for its whole start between two lines. `pre_speechQueued` tells the driver
+  what waits; `Engine.prepare` renders its first chunk on the render thread while the last chunk before it plays,
+  as late as the voice's measured `pace` allows (`_Ahead`), so moving line by line does not pay for it. Outside NVDA
+  at 2x, between texts: Kokoro 728-813 -> 15-40 ms, Kitten Vincent 468-1105 -> 16-19. In a hidden NVDA with a player
+  that takes real time, Kokoro: Say all 397-537 -> 217-230 ms, of which 189 are the pause after a sentence (now fed
+  at the sentence's end when more waits: NVDA cuts silence from the start of an utterance); line by line at 2 lines
+  a second 2.8 -> 2.6 cores.
+- "Keep single letters on eSpeak" off did nothing for typed and spelled letters: they come in NVDA's character mode,
+  which always went to eSpeak. A lone mark still does, as natural voices have no sound for it.
 - Voice check (2026-12-04): `tests/checkNatural.py` installs voices into a scratch folder, speaks each
 kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
 tested were transcribed correctly (Parakeet/Omnilingual), renders 5-60x real

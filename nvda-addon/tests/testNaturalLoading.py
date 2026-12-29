@@ -33,6 +33,7 @@ class FakeVoice:
 
 	def __init__(self, key):
 		self.config = types.SimpleNamespace(key=key, num_speakers=1, default_speaker=0, speaker=0)
+		self.noise = (1.0, 1.0)
 		self.session, self.closed = object(), 0
 
 	def close(self):
@@ -515,6 +516,114 @@ class DriverTests(unittest.TestCase):
 		d.voiceChanged(AMY, wait=True)
 		self.assertEqual(({}, {}), (d._configs, d._failed))
 		d._natural.reload.assert_called_once_with(AMY)
+
+
+class ReadingVoice(FakeVoice):
+	"""Renders a text in one chunk, when the test lets it."""
+	pocket = takes_end_mark = False
+	pace = None
+
+	def __init__(self, key):
+		super().__init__(key)
+		self.config.normal_speed_short_input = False
+		self.config.sample_rate = 22050
+		self.rendered, self.gate = [], threading.Event()
+		self.gate.set()
+
+	def stamp(self):
+		return 0
+
+	def target_speed(self, speed):
+		return speed
+
+	clamp_model_speed = target_speed
+
+	def chunks(self, text):
+		return [(text, True)]
+
+	def render(self, chunk, speed):
+		self.gate.wait(5)
+		self.rendered.append((chunk, threading.get_ident()))
+
+
+class AheadTests(unittest.TestCase):
+	"""The start of the next text, rendered while the one before it plays."""
+
+	def setUp(self):
+		self.engine = make_engine(types.SimpleNamespace(nv_speaking=lambda on: None, nv_stop=lambda: None))
+		self.voice = self.engine.voices["v"] = ReadingVoice("v")
+		self.addCleanup(self.voice.gate.set)
+
+	def prepare(self, text="next", speed=1.0, stopped=lambda: False, key="v"):
+		self.engine.prepare(lambda: (key, text, speed, (1.0, 1.0), None, False), stopped)
+
+	def key(self, text="next", speed=1.0):
+		return natural._Reading(self.engine, self.voice, text, speed).key(text, ".")
+
+	def settle(self):
+		self.engine._executor().submit(lambda: None).result(5)
+
+	def test_the_next_text_is_rendered_once_on_the_render_thread(self):
+		self.prepare()
+		self.prepare("later")  # one at a time
+		self.engine.prepared(self.key())
+		self.assertEqual(["next"], [c for c, _t in self.voice.rendered])
+		self.assertNotEqual(threading.get_ident(), self.voice.rendered[0][1])
+		self.assertIsNone(self.engine._ahead)
+
+	def test_another_text_or_speed_than_expected_drops_it(self):
+		self.voice.gate.clear()
+		for key in (self.key("other"), self.key(speed=2.0)):
+			self.prepare()
+			self.assertIsNone(self.engine.prepared(key))  # at once, although it still renders
+			self.assertIsNone(self.engine._ahead)
+
+	def test_it_waits_until_it_is_needed(self):
+		self.voice.pace = 0.001
+		self.engine.plays_until = time.monotonic() + 60
+		self.prepare()
+		time.sleep(0.12)
+		self.assertEqual([], self.voice.rendered)
+		self.engine.prepared(self.key())  # its turn came early
+		self.assertEqual(1, len(self.voice.rendered))
+
+	def test_a_stop_before_it_starts_renders_nothing(self):
+		self.voice.pace = 0.001
+		self.engine.plays_until = time.monotonic() + 60
+		stop = threading.Event()
+		self.prepare(stopped=stop.is_set)
+		stop.set()
+		self.settle()
+		self.assertIsNone(self.engine.prepared(self.key()))
+		self.assertEqual([], self.voice.rendered)
+
+	def test_a_voice_is_not_closed_while_it_renders_ahead(self):
+		self.voice.gate.clear()
+		self.prepare()
+		self.assertFalse(self.engine._close(self.engine.voices.pop("v")))
+		self.assertEqual(0, self.voice.closed)
+		self.voice.gate.set()
+		self.settle()
+		self.assertEqual(1, self.voice.closed)
+		self.assertEqual({}, self.engine._preparing)
+
+	def test_nothing_is_rendered_ahead_without_its_voice_or_with_another_speaker(self):
+		self.prepare(key="not loaded")
+		self.assertIsNone(self.engine._ahead)
+		self.voice.config.num_speakers = 2
+		self.engine._speaking = self.voice
+		self.engine.prepare(lambda: ("v", "next", 1.0, (1.0, 1.0), 1, False), lambda: False)
+		self.assertIsNone(self.engine._ahead)
+		self.assertEqual(0, self.voice.config.speaker)
+
+	def test_a_fault_ahead_is_left_to_the_speech_itself(self):
+		self.voice.render = mock.Mock(side_effect=OSError("broken"))
+		self.prepare()
+		self.assertIsNone(self.engine.prepared(self.key()))
+		self.voice.chunks = mock.Mock(side_effect=OSError("broken"))
+		self.prepare()
+		self.assertIsNone(self.engine._ahead)
+		self.assertEqual({}, self.engine._preparing)
 
 
 if __name__ == "__main__":

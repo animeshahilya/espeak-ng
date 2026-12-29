@@ -17,12 +17,15 @@ The espeak-ng project is a fork of the espeak project.
    *  After an import, "Open voice" takes you straight to the voice, to hear it or choose it.
    *  Sound recordings, training files and RAR or 7-Zip files are now refused with the reason. They no longer stop the other files you picked.
    *  Voices that share one model file, imported together, are now all kept. Before, only the last one stayed.
-   *  Natural voices could start to spell everything letter by letter, which sounded like gibberish, after eSpeak was interrupted while it spelled a long text. They now always read words as words.
+   *  Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
    *  Text between < and >, such as an email address, was sometimes left out by natural voices. It is now always read.
+*  **NVDA add-on**:
+   *  Natural voices read on from line to line without a gap. Before, the bigger ones, such as Kokoro, were silent for about half a second after every line.
+   *  With "Keep single letters on eSpeak" off, the natural voice now reads the letters you type and move over. Before, eSpeak read them anyway.
 
 ### NVDA add-on 1.5.1
 
-*  Natural voices could start to spell everything letter by letter, which sounded like gibberish, after eSpeak was interrupted while it spelled a long text. They now always read words as words.
+*  Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
 *  Natural voices sometimes left out text between < and >, such as an email address. They now always read it.
 *  Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.
 *  Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.

@@ -688,6 +688,7 @@ class Voice:
 	split = False  # its model is in two halves, so a long chunk can be decoded in pieces
 	takes_end_mark = False  # render() adds the mark a chunk's reading closes with
 	session = None
+	pace = None  # seconds a character of a chunk takes to render, on the slow side of what was measured
 	unpacks_below = 0  # bytes: smaller models get their INT8 weights unpacked once, not on every run
 	_opener = Session
 	_stamp = None
@@ -1771,18 +1772,109 @@ class _Span:
 		self.ptr, self.count = ptr + 4 * self.lead, count - self.lead
 
 
-class _Utterance:
-	"""One text spoken with one voice: model audio -> level, trims and pauses -> libsonic -> player."""
+class _Reading:
+	"""A text cut into a voice's chunks at one speed, and the model's audio of each."""
 
-	def __init__(self, engine, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone=None):
-		self.engine, self.nv, self.voice = engine, engine.nv, voice
-		self.rate = voice.config.sample_rate
-		self.volume, self.feed, self.stopped = volume, feed, stopped
+	def __init__(self, engine, voice, text, speed):
+		self.engine, self.voice = engine, voice
+		if voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4:
+			speed = 1.0
 		self.speed = voice.target_speed(speed)
 		self.model_speed = voice.clamp_model_speed(self.speed)
+
+	def chunks(self, text, continuation):
+		"""[(chunk, the mark its reading closes with, whether it ends a sentence)]
+
+		A clause piece that does not end the sentence keeps its comma, or every
+		clause join would sound like a full stop; so does the last one of a text
+		more words follow. Only voices that add the closing mark themselves are
+		told: the others' chunks already carry their punctuation."""
+		voice = self.voice
+		chunks = voice.chunks(text, self.speed) if voice.pocket else voice.chunks(text)
+		if not voice.takes_end_mark:
+			return [(chunk, ".", ends) for chunk, ends in chunks]
+		open_end = continuation and not text.rstrip().endswith((".", "!", "?", "…", ";", ":"))
+		last = len(chunks) - 1
+		return [(chunk, "." if (not open_end if i == last else ends) else ",", ends)
+			for i, (chunk, ends) in enumerate(chunks)]
+
+	def key(self, chunk, mark):
+		"""Everything that shapes the model's output (PhraseCache)."""
+		voice = self.voice
+		return (voice.config.key, voice.stamp(), voice.config.speaker, round(self.model_speed, 3),
+			voice.noise if voice.uses_style else (1.0, 1.0), chunk if mark == "." else chunk + "\0" + mark)
+
+	def render(self, chunk, mark):
+		key = self.key(chunk, mark)
+		audio = self.engine.cache.get(key)
+		if audio is None:
+			voice, start = self.voice, time.perf_counter()
+			audio = voice.render(chunk, self.model_speed, **({} if mark == "." else {"end_mark": mark}))
+			pace = (time.perf_counter() - start) / max(1, len(chunk))
+			voice.pace = max(pace, 0.7 * (voice.pace or 0.0) + 0.3 * pace)
+			if audio is not None:
+				self.engine.cache.put(key, audio, voice.config.sample_rate)
+		return audio
+
+
+class _Ahead:
+	"""A chunk rendered before its turn, on the engine's render thread.
+
+	Not at once, but in time for the end of what plays before it: moving line by line,
+	nearly all of it would be work for nothing."""
+
+	SPARE = 0.6  # seconds: NVDA's player takes audio up to 0.4 s before it is heard
+
+	def __init__(self, reading, chunk, mark, stopped):
+		self.key, self.voice = reading.key(chunk, mark), reading.voice
+		self._stopped, self._wanted, self._dropped = stopped, threading.Event(), False
+		pace = self.voice.pace
+		due = reading.engine.plays_until - self.SPARE - 1.5 * pace * len(chunk) if pace else 0.0
+
+		def work():
+			while not self._over():
+				left = due - time.monotonic()
+				if left <= 0 or self._wanted.wait(min(left, 0.05)):
+					break
+			return None if self._over() else reading.render(chunk, mark)
+
+		self._future = reading.engine._executor().submit(work)
+
+	def _over(self):
+		return self._dropped or self._stopped()
+
+	def result(self):
+		"""The audio, waiting for it; None when it was given up."""
+		self._wanted.set()
+		return self._future.result()
+
+	def drop(self):
+		"""Nobody will hear it; a render already running goes on to its end."""
+		self._dropped = True
+		self._wanted.set()
+
+	def busy(self):
+		return not self._future.done()
+
+	def when_done(self, function):
+		self._future.add_done_callback(lambda _future: function())
+
+
+class _Utterance(_Reading):
+	"""One text spoken with one voice: model audio -> level, trims and pauses -> libsonic -> player."""
+
+	SENTENCE_END = tuple(".!?…।॥۔؟。！？")
+
+	def __init__(self, engine, voice, text, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone=None, upcoming=None):
+		super().__init__(engine, voice, text, speed)
+		self.nv = engine.nv
+		self.rate = voice.config.sample_rate
+		self.volume, self.feed, self.stopped = volume, feed, stopped
+		self.upcoming = upcoming
 		self.pause = max(0.25, min(4.0, (pause_scale or 100) / 100.0)) / max(1.0, self.speed)
 		self.out_rate = out_rate
-		self.pending = None  # the next chunk, rendering on the engine's thread
+		self.pending = None  # the next chunk (_Ahead)
+		self.then = None  # what to do once the chunk being said has begun to play
 		self.gain = 1.0  # what brings the chunk to the level every voice has
 		self.tone = (c_float * 6)(*tone) if tone else None  # the voice's fuller sound (nv_voice_tone)
 		self.tone_state = (c_double * 13)()
@@ -1793,11 +1885,10 @@ class _Utterance:
 
 	def close(self):
 		if self.pending is not None:
-			self.pending.cancel()
-			if self.stopped() and not self.pending.done():
+			self.pending.drop()
+			if self.stopped() and self.pending.busy():
 				# Terminate a render already running (with the native
-				# pending-terminate flag it cannot be missed); a queued
-				# prefetch was cancelled above and checks stopped() first.
+				# pending-terminate flag it cannot be missed).
 				self.engine.stop()
 			with contextlib.suppress(Exception):
 				self.pending.result()
@@ -1807,7 +1898,7 @@ class _Utterance:
 		voice = self.voice
 		if voice.pocket and voice.level is None:
 			self.engine._learn_pocket_level(voice, self.stopped)
-		chunks = self._marked(voice.chunks(text, self.speed) if voice.pocket else voice.chunks(text), text, continuation)
+		chunks = self.chunks(text, continuation)
 		say = self._say_stream if voice.pocket else self._say_pieces if voice.split else self._say_whole
 		for i, (chunk, mark, ends) in enumerate(chunks):
 			if self.stopped():
@@ -1815,21 +1906,23 @@ class _Utterance:
 			following = chunks[i + 1] if i + 1 < len(chunks) else None
 			say(chunk, mark, following)
 			if following and not self.stopped():
-				self.feed(bytes(2 * int(self.out_rate * (0.30 if ends else 0.08) * self.pause)))
+				self._feed(self._silence((0.30 if ends else 0.08) * self.pause))
+		# Here, not before the next text: NVDA drops the silence an utterance starts with.
+		if (self.upcoming is not None and text.rstrip(" \t\r\n\"'”’»)]").endswith(self.SENTENCE_END)
+				and not self.stopped() and self.upcoming() is not None):
+			self._feed(self._silence(0.30 * self.pause))
 
-	def _marked(self, chunks, text, continuation):
-		"""[(chunk, the mark its reading closes with, whether it ends a sentence)]
+	def _silence(self, seconds):
+		return bytes(2 * int(self.out_rate * seconds))
 
-		A clause piece that does not end the sentence keeps its comma, or every
-		clause join would sound like a full stop; so does the last one of a text
-		more words follow. Only voices that add the closing mark themselves are
-		told: the others' chunks already carry their punctuation."""
-		if not self.voice.takes_end_mark:
-			return [(chunk, ".", ends) for chunk, ends in chunks]
-		open_end = continuation and not text.rstrip().endswith((".", "!", "?", "…", ";", ":"))
-		last = len(chunks) - 1
-		return [(chunk, "." if (not open_end if i == last else ends) else ",", ends)
-			for i, (chunk, ends) in enumerate(chunks)]
+	def _feed(self, pcm):
+		engine = self.engine
+		engine.plays_until = max(engine.plays_until, time.monotonic()) + len(pcm) / 2 / self.out_rate
+		self.feed(pcm)
+
+	def _prepare_upcoming(self):
+		"""Render the start of the text after this one, so that it follows without a gap."""
+		self.engine.prepare(self.upcoming, self.stopped)
 
 	# One way to say a chunk per way a voice renders
 
@@ -1846,15 +1939,18 @@ class _Utterance:
 		self.voice.render_stream(chunk, emit, self.stopped, end_mark=mark)
 		self._push(None, flush=True)
 
-	def _say_pieces(self, chunk, mark, _following):
+	def _say_pieces(self, chunk, mark, following):
 		"""A split Piper model: a long chunk starts speaking before all of it is decoded."""
-		key = self._key(chunk, mark)
-		audio = self.engine.cache.get(key)
+		key = self.key(chunk, mark)
+		audio = self.engine.prepared(key) or self.engine.cache.get(key)
 		if audio is not None:
+			self.then = None if following else self._prepare_upcoming
 			self._say_audio(audio)
 			return
 
 		def emit(piece, first, last):
+			if last and not following:
+				self.then = self._prepare_upcoming
 			# A phrase in one piece is levelled as its replay from the cache is.
 			self._say_audio(piece, first, last)
 
@@ -1867,34 +1963,17 @@ class _Utterance:
 		if self.pending is not None:
 			audio, self.pending = self.pending.result(), None
 		else:
-			audio = self._render(chunk, mark)
-		if following and not self.stopped() and not self.engine.cache.has(self._key(*following[:2])):
-			with contextlib.suppress(RuntimeError):  # switched off this moment: rendered when its turn comes
-				self.pending = self.engine._executor().submit(self._prefetch, *following[:2])
+			audio = self.engine.prepared(self.key(chunk, mark))
+		if audio is None:
+			audio = self.render(chunk, mark)
+		self.then = (lambda: self._prefetch(*following[:2])) if following else self._prepare_upcoming
 		if audio is not None:
 			self._say_audio(audio)
 
-	# Rendering
-
-	def _key(self, chunk, mark):
-		"""Everything that shapes the model's output (PhraseCache)."""
-		voice = self.voice
-		return (voice.config.key, voice.stamp(), voice.config.speaker, round(self.model_speed, 3),
-			voice.noise if voice.uses_style else (1.0, 1.0), chunk if mark == "." else chunk + "\0" + mark)
-
-	def _render(self, chunk, mark):
-		key = self._key(chunk, mark)
-		audio = self.engine.cache.get(key)
-		if audio is None:
-			audio = self.voice.render(chunk, self.model_speed, **({} if mark == "." else {"end_mark": mark}))
-			if audio is not None:
-				self.engine.cache.put(key, audio, self.rate)
-		return audio
-
 	def _prefetch(self, chunk, mark):
-		# A cancel that landed before this starts must not render a whole
-		# chunk nobody will hear.
-		return None if self.stopped() else self._render(chunk, mark)
+		if not self.stopped() and not self.engine.cache.has(self.key(chunk, mark)):
+			with contextlib.suppress(RuntimeError):  # switched off this moment: rendered when its turn comes
+				self.pending = _Ahead(self, chunk, mark, self.stopped)
 
 	# Audio
 
@@ -1973,7 +2052,16 @@ class _Utterance:
 			# again, so the rest of a chunk would still be heard after Control.
 			if self.stopped():
 				raise Stopped()
-			self.feed(bytes(memoryview(self.buf).cast("B")[: 2 * got]))
+			if self.then is not None:
+				# Known only now: what plays before the next chunk, without its silence.
+				rest = n / self.rate * self.model_speed / self.speed - got / self.out_rate
+				self._feed(bytes(memoryview(self.buf).cast("B")[: 2 * got]))
+				then, self.then = self.then, None
+				heard, self.engine.plays_until = self.engine.plays_until, self.engine.plays_until + max(0.0, rest)
+				then()
+				self.engine.plays_until = heard
+			else:
+				self._feed(bytes(memoryview(self.buf).cast("B")[: 2 * got]))
 			got = self.nv.nv_sonic_process(self.sonic, None, 0, 0, self.buf, len(self.buf))
 
 
@@ -2015,6 +2103,9 @@ class Engine:
 		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 		self.cache = PhraseCache(disk_dir=os.path.join(store.root, "phraseCache") if keep_phrases else None)
 		self._pool = None
+		self._ahead = None  # the start of the next text (_Ahead), from prepare() to prepared()
+		self._preparing = {}  # what prepare() works on, until it is done -> its voice
+		self.plays_until = 0.0  # when what the player was given has been heard (time.monotonic)
 		self._sessions = {}
 
 	# Sessions, shared by the voices of one model
@@ -2163,11 +2254,20 @@ class Engine:
 		"""Close a voice no longer in voices; one that speaks, when it has finished. Whether it is closed."""
 		if voice is None:
 			return True
-		if voice is self._speaking:
+		if self._in_use(voice):
 			self._retired.append(voice)
 			return False
 		voice.close()
 		return True
+
+	def _in_use(self, voice):
+		return voice is self._speaking or any(voice is v for v in self._preparing.values())
+
+	def _close_retired(self):
+		with self.lock:
+			retired, self._retired = self._retired, []
+			for voice in retired:
+				self._close(voice)
 
 	def unpack_large(self, on):
 		"""Whether tiny-voca models of any size run unpacked; the loaded ones are loaded anew."""
@@ -2221,7 +2321,68 @@ class Engine:
 		return voice is not None and key in (None, voice.config.key)
 
 	def stop(self):
+		self.plays_until = 0.0
 		self.nv.nv_stop()
+
+	# The next text, rendered while this one plays
+
+	def prepare(self, upcoming, stopped):
+		"""Render the first chunk of upcoming() ahead: None, or (key, text, speed, noise, speaker,
+		continuation) as speak() will be given them. On the speech thread, as eSpeak makes the phonemes."""
+		request = upcoming() if upcoming is not None and self._ahead is None and not stopped() else None
+		if request is None:
+			return
+		key, text, speed, noise, speaker, continuation = request
+		work = object()
+		with self.lock:
+			voice = self.voices.get(key)
+			if voice is None or voice.pocket:
+				return
+			manner = self._manner(voice, noise, speaker)
+			if voice is self._speaking and manner != (voice.noise, voice.config.speaker):
+				return
+			self._preparing[work] = voice  # nobody closes it now
+
+		def done():
+			with self.lock:
+				del self._preparing[work]
+			self._close_retired()
+
+		try:
+			voice.noise, voice.config.speaker = manner
+			reading = _Reading(self, voice, text, speed)
+			chunks = reading.chunks(text, continuation)
+			if chunks and not self.cache.has(reading.key(*chunks[0][:2])):
+				self._ahead = _Ahead(reading, *chunks[0][:2], stopped)
+		except Exception:  # switched off this moment, or a fault that speaking it will show
+			pass
+		if self._ahead is None:
+			done()
+		else:
+			self._ahead.when_done(done)
+
+	def prepared(self, key):
+		"""What prepare() rendered, if it is this chunk; None: render it. Whatever else it was is given up."""
+		ahead = self._ahead
+		if ahead is None:
+			return None
+		if ahead.key != key:
+			ahead.drop()
+			self._ahead = None
+			return None
+		try:
+			return ahead.result()
+		except Exception:  # stopped, or a fault that rendering it again will show
+			return None
+		finally:
+			self._ahead = None
+
+	@staticmethod
+	def _manner(voice, noise, speaker):
+		"""(speaking style, speaker) a voice will really use."""
+		c = voice.config
+		num = c.num_speakers if isinstance(c.num_speakers, int) else 1
+		return tuple(noise), speaker if isinstance(speaker, int) and 0 <= speaker < max(1, num) else c.default_speaker
 
 	# Speech
 
@@ -2242,7 +2403,7 @@ class Engine:
 					raise NotLoaded(key) from None
 
 	def speak(self, key, text, out_rate, speed, pitch, volume, feed, stopped, noise=(1.0, 1.0), speaker=None,
-			continuation=False, pause_scale=100, wait=None, fuller=False):
+			continuation=False, pause_scale=100, wait=None, fuller=False, upcoming=None):
 		"""Render text with a voice, feeding 16-bit PCM at out_rate to feed(bytes).
 
 		speed: 1 = the voice's normal pace (eSpeak's 175 words a minute); the
@@ -2250,7 +2411,8 @@ class Engine:
 		noise: the speaking style's noise multipliers; speaker: a multi-speaker
 		voice's chosen speaker (None: the voice's default); wait: how many seconds
 		the voice may take to load (None: as many as it needs); fuller: the
-		"Fuller voice sound", for voices with measured numbers ("tone" in the catalog).
+		"Fuller voice sound", for voices with measured numbers ("tone" in the catalog);
+		upcoming: gives the text after this one, for prepare().
 		"""
 		with self._speak_lock:
 			while True:
@@ -2265,27 +2427,24 @@ class Engine:
 				self.nv.nv_speaking(1)
 				if stopped():
 					raise Stopped()
-				voice.noise = tuple(noise)
 				c = voice.config
-				num = c.num_speakers if isinstance(c.num_speakers, int) else 1
-				c.speaker = speaker if isinstance(speaker, int) and 0 <= speaker < max(1, num) else c.default_speaker
+				manner = self._manner(voice, noise, speaker)
+				if manner != (voice.noise, c.speaker):
+					self.prepared(None)
+					voice.noise, c.speaker = manner
 				# Measured on the default speaker, so only for that one
 				tone = self.store.voices.get(key, {}).get("tone") if fuller and c.speaker == c.default_speaker else None
 				self._speak(voice, text, out_rate, speed, pitch, volume, feed, stopped,
-					continuation=continuation, pause_scale=pause_scale, tone=tone)
+					continuation=continuation, pause_scale=pause_scale, tone=tone, upcoming=upcoming)
 			finally:
 				self.nv.nv_speaking(0)
 				with self.lock:
 					self._speaking = None
-					retired, self._retired = self._retired, []
-				for old in retired:
-					old.close()
+				self._close_retired()
 
 	def _speak(self, voice, text, out_rate, speed, pitch, volume, feed, stopped,
-			continuation=False, pause_scale=100, tone=None):
-		if voice.config.normal_speed_short_input and speed > 1.0 and len(text.split()) <= 4:
-			speed = 1.0
-		utterance = _Utterance(self, voice, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone)
+			continuation=False, pause_scale=100, tone=None, upcoming=None):
+		utterance = _Utterance(self, voice, text, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone, upcoming)
 		try:
 			utterance.run(text, continuation)
 		finally:

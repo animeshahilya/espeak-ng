@@ -540,6 +540,9 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			def __init__(self, index=0):
 				self.index = index
 
+		class EndUtteranceCommand:
+			pass
+
 		class LangChangeCommand:
 			def __init__(self, lang=None):
 				self.lang = lang
@@ -547,7 +550,9 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		commands = types.ModuleType("speech.commands")
 		commands.BreakCommand = BreakCommand
 		commands.CharacterModeCommand = CharacterModeCommand
+		commands.EndUtteranceCommand = EndUtteranceCommand
 		commands.IndexCommand = IndexCommand
+		commands.SynthParamCommand = (BaseProsody, CharacterModeCommand, LangChangeCommand)
 		commands.LangChangeCommand = LangChangeCommand
 		commands.PitchCommand = PitchCommand
 		commands.RateCommand = RateCommand
@@ -675,6 +680,36 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 				sys.modules.pop("espeakAdvanced_test.naturalPanel", None)
 				sys.modules.pop("espeakAdvanced_test", None)
 		return mod, commands, np_mod
+
+	def test_what_nvda_says_next_is_known_until_it_is_handed_over(self):
+		from collections import deque
+		mod, cmds, _ = self._load_package_modules()
+		drv = object.__new__(mod.SynthDriver)
+		drv._naturalModule, drv._generation, drv._language = natural, 1, "en"
+		drv._voiceFor = lambda lang: "voice"
+		drv._readsLetters = lambda key: False
+		drv._naturalVoices, drv._assigned, drv._queued = True, {"en": "voice"}, deque()
+		drv._voiceSpeed, drv._speaker, drv._style, drv._naturalSpeed = {}, {}, "natural", 100
+		mod._engine.bgQueue = types.SimpleNamespace(unfinished_tasks=0)
+		drv._onSpeechQueued(["Nothing speaks"])
+		self.assertEqual(0, len(drv._queued))
+		mod._engine.bgQueue.unfinished_tasks = 1
+		drv._onSpeechQueued(["One", cmds.EndUtteranceCommand(), object(), "Two"])
+		drv._onSpeechQueued([cmds.IndexCommand(1)])
+		drv._onSpeechQueued([cmds.RateCommand(multiplier=2), "Three"])
+		self.assertEqual([["One"], ["Two"], ["Three"]], [words for words, _first in drv._queued])
+
+		playing = ["voice", [("text", "a", "", (1.0, 1.0, 1.0)), ("index", 1), ("text", "b", "", (1.0, 1.0, 1.0))]]
+		self.assertEqual("b", drv._upcoming([playing], 0, 0)[1])  # first the rest of this utterance
+		key, text, speed, _style, _speaker, more = drv._upcoming([playing], 0, 2)
+		self.assertEqual(("voice", "One", 1.0, False), (key, text, speed, more))
+		drv._handedOver([cmds.IndexCommand(5), "Two"])  # One was dropped by NVDA
+		key, text, speed, *_rest = drv._upcoming([playing], 0, 2)
+		self.assertEqual(("Three", 2.0), (text, speed))
+		drv._handedOver(["Something else"])
+		self.assertEqual(1, len(drv._queued))
+		drv.cancel()
+		self.assertIsNone(drv._upcoming([playing], 0, 2))
 
 	def test_plan_preserves_prosody_across_natural_and_espeak(self):
 		import types
@@ -1100,6 +1135,14 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		letter = [cmds.CharacterModeCommand(True), "a", cmds.CharacterModeCommand(False)]
 		self.assertIn("espeak", readers(mixed))
 		self.assertEqual(["espeak"], readers(letter))
+		# "Keep single letters on eSpeak" off: typed letters too, but never a mark, or it would be silent.
+		drv._espeakForCharacters = False
+		self.assertEqual([voices["en"]], readers(letter))
+		self.assertEqual([voices["en"]], readers(["cap ", *letter, cmds.IndexCommand(1)]))
+		self.assertEqual(["espeak"], readers([cmds.CharacterModeCommand(True), ".", cmds.CharacterModeCommand(False)]))
+		self.assertEqual(["espeak"], readers(["."]))
+		self.assertEqual(["espeak"], readers([cmds.CharacterModeCommand(True), "abc", cmds.CharacterModeCommand(False)]))
+		drv._espeakForCharacters = True
 		drv._naturalOnly = True
 		# Telugu by its own voice; Hindi, which has none, by the voice around it.
 		self.assertEqual([voices["en"], voices["te"], voices["en"]], readers(mixed))
@@ -1235,6 +1278,13 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		voice.chunks = lambda text: [("solo", True)]
 		eng._speak(voice, "solo", 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False)
 		self.assertEqual([b"\x64\x00"], fed_chunks)
+
+		# Unless it is a sentence and more waits to be said: that follows at once now.
+		eng.prepare = lambda *a: None
+		for text, following, fed in (("One.", ("v", "two"), 2), ("One.", None, 1), ("one", ("v", "two"), 1)):
+			fed_chunks.clear()
+			eng._speak(voice, text, 22050, 1.0, 1.0, 1.0, fed_chunks.append, lambda: False, upcoming=lambda: following)
+			self.assertEqual([b"\x64\x00", expected_pause][:fed], fed_chunks)
 		eng.unload(terminating=True)
 		self.assertIsNone(eng._pool)
 
