@@ -2,6 +2,7 @@ package com.animeshahilya.espeakng;
 
 import com.animeshahilya.espeakng.tts.CheckVoiceData;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -77,5 +78,31 @@ public class ScriptLanguagesDeviceTest {
         final Map<String, String> chosen = Collections.singletonMap("ar", "ur");
         final String urdu = ipa("en", "شکریہ", chosen);
         assertTrue(urdu, !urdu.isEmpty());
+    }
+
+    /** A long spelled text stopped half-way: what a natural voice reads next is read as words again. */
+    @Test
+    public void readsAfreshAfterSpeechWasStopped() {
+        final String text = "Write to <someone@example.com> and wait.";
+        final String fresh = mEngine.phonemizeForPiper("en", text);
+        final int[] left = {0};
+        final SpeechSynthesis[] engine = new SpeechSynthesis[1];
+        engine[0] = new SpeechSynthesis(InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                new com.animeshahilya.espeakng.test.RecordingCallback() {
+                    @Override
+                    public void onSynthDataReady(byte[] audioData) {
+                        if (--left[0] == 0) engine[0].stop();
+                    }
+                });
+        final String line = "This option allows you to choose whether the display follows the focus or both. ";
+        final String spelled = "<speak><say-as interpret-as=\"characters\">"
+                + String.join("", Collections.nCopies(9, line)) + "</say-as></speak>";
+        for (int stopAfter = 1; stopAfter <= 12; stopAfter++) {
+            left[0] = stopAfter;
+            engine[0].synthesize(spelled, true);
+            for (int i = 0; i < 2; i++) {
+                assertEquals("stopped after " + stopAfter, fresh, mEngine.phonemizeForPiper("en", text));
+            }
+        }
     }
 }

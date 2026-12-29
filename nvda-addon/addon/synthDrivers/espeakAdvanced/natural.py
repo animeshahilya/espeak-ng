@@ -2011,8 +2011,8 @@ class Engine:
 		self._loading = None
 		self._waiting = OrderedDict()  # key -> _Load, next first
 		self._loader = None
-		cores = os.cpu_count() or 2
-		self.threads = max(1, min(6 if cores >= 12 else 4, cores // 2))
+		# 6 on a processor with more cores spoke 7% faster for a third more work.
+		self.threads = max(1, min(4, (os.cpu_count() or 2) // 2))
 		self.cache = PhraseCache(disk_dir=os.path.join(store.root, "phraseCache") if keep_phrases else None)
 		self._pool = None
 		self._sessions = {}

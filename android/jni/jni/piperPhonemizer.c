@@ -36,6 +36,15 @@
  * it is set here for the duration of the call and restored afterwards. */
 extern int option_phoneme_input;
 
+/* translate.h (internal) too. Only espeak_Synth() starts a text afresh; the
+ * phoneme calls read on from wherever the last speech was. One stopped inside
+ * <say-as interpret-as="characters">, as a screen reader stops speech all the
+ * time, left everything after it to be read letter by letter, for as long as
+ * only natural voices spoke. Tags are left on as well: "<" and "&" in plain
+ * text then read as markup. */
+extern int option_ssml;
+void InitText(int control);
+
 /* wavegen.h (internal, fork extension): switching voice queues a wave command
  * that only audio generation consumes; this phonemizer makes no audio, so it
  * drops what it queued (see WcmdqDropFrom). */
@@ -203,6 +212,9 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
       | (tie > 0 ? espeakPHONEMES_TIE | (tie << 8) : 0);
   const int saved_phoneme_input = option_phoneme_input;
   option_phoneme_input = allow_phoneme_input ? 1 : 0;
+  const int saved_ssml = option_ssml;
+  option_ssml = 0;
+  InitText(espeakKEEP_NAMEDATA);
 
   buf_t out = {0};
   out.is_allocated = 1;
@@ -290,6 +302,7 @@ char *piper_phonemize(const char *espeak_voice, const char *text_utf8,
   }
 
   option_phoneme_input = saved_phoneme_input;
+  option_ssml = saved_ssml;
   WcmdqDropFrom(queued);
   if (out.failed) {
     buf_free(&out);

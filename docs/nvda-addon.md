@@ -19,7 +19,22 @@ The rules that hold now are in [CLAUDE.md](../CLAUDE.md), "NVDA add-on".
   bug, fixed: after a cancel the rest of a chunk was still fed to NVDA's stopped
   player, which restarted it (audio after Control); `Engine._speak` now checks
   `stopped()` before every feed. Threads: 4 (= the P-cores here) is right; 6 gained
-  10-20 ms, 8 (with the LP E-cores) was 1.5x slower.
+  10-20 ms, 8 (with the LP E-cores) was 1.5x slower. Since 2026-12-29 4 is the most
+  everywhere (it was 6 from 12 logical processors up): Kokoro 13.0x real time against 13.9,
+  for 0.31 s of processor time per second of speech against 0.42.
+- Load of the natural voices (2026-12-29, a report of gibberish after long use and a Galaxy Book 4's
+  fan at full speed with Kokoro Heart; Core Ultra 7 258V, watts from Windows' "Energy Meter" counter).
+  Reading a page at 2.5x costs little: 0.5 of a core, 2-3 W over idle. Moving down line by line twice a
+  second, each line started and cut off, does not: Kokoro 3.7 cores and 23 W, Kitten Vincent 2.8 and 17,
+  Kale Earl 1.0 and 8. Nothing runs once speech ends. Tried for less, no gain: Windows' efficiency mode for
+  what is rendered ahead (1.47 J per second of speech against 1.53), no spinning (1.47), 2 threads
+  (2.04 J, and first sound 461 ms against 366). Kokoro itself is the cost.
+- The gibberish: eSpeak starts a text afresh in `espeak_Synth` only. `piper_phonemize` read on from where the
+  last eSpeak speech was stopped, so after a long text cut off inside `<say-as interpret-as="characters">`
+  a natural voice spelled everything until eSpeak next spoke; other stops left one stray letter, and
+  after any SSML "<...>" in plain text was dropped as a tag. It calls `InitText` now
+  (`test_natural_voice_reads_afresh_after_espeak_was_stopped`; 50,000 texts and 20 minutes of Kokoro without
+  a stopped eSpeak never drifted). The report itself was not reproduced on the reporter's computer.
 - Voice check (2026-12-04): `tests/checkNatural.py` installs voices into a scratch folder, speaks each
 kind and compares levels with eSpeak; 2026-12-04 all 10 kinds/languages
 tested were transcribed correctly (Parakeet/Omnilingual), renders 5-60x real

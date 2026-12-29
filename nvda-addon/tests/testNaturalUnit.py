@@ -1267,6 +1267,42 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertLess(new_n, len(pbuf))
 		self.assertLessEqual(abs(new_n - 6500), 150)
 
+	def test_natural_voice_reads_afresh_after_espeak_was_stopped(self):
+		import ctypes
+		drivers = os.path.join(os.path.dirname(HERE), "addon", "synthDrivers")
+		dll_path = os.path.join(drivers, "espeakAdvanced", "x64", "espeak-ng.dll")
+		if not os.path.isfile(dll_path):
+			self.skipTest("x64 DLL not built yet")
+		dll = ctypes.cdll.LoadLibrary(dll_path)
+		self.assertGreater(dll.espeak_Initialize(2, 300, os.fsencode(drivers), 0x8000), 0)
+		nv = natural._bind(dll)
+		left = [0]
+
+		@ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p)
+		def heard(_wav, _count, _events):
+			left[0] -= 1
+			return int(left[0] <= 0)
+
+		def espeak(ssml, stop_after):
+			left[0] = stop_after
+			text = f"<speak>{ssml}</speak>".encode() + b"\0"
+			dll.espeak_Synth(text, len(text), 0, 1, 0, 0x1011, None, None)
+
+		dll.espeak_SetSynthCallback(heard)
+		try:
+			dll.espeak_SetVoiceByName(b"en")
+			texts = ["Settings window, 3 items.", "Write to <someone@example.com> &amp; wait."]
+			fresh = [natural.phoneme_chunks(nv, "en-us", t) for t in texts]
+			line = "This option allows you to choose whether the display follows the focus, the caret or both of them. "
+			for ssml in (f'<say-as interpret-as="characters">{line * 9}</say-as>', line * 9):
+				for stop_after in range(1, 25):
+					espeak(ssml, stop_after)
+					# Twice: the first text only took what was left over, the next ones were spelled too.
+					for _ in range(2):
+						self.assertEqual(fresh, [natural.phoneme_chunks(nv, "en-us", t) for t in texts], stop_after)
+		finally:
+			dll.espeak_SetSynthCallback(None)
+
 	def test_phrase_cache_disk_persistence_and_forget(self):
 		with tempfile.TemporaryDirectory() as td:
 			cache = natural.PhraseCache(disk_dir=td, disk_admit_after=2)
