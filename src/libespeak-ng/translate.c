@@ -595,6 +595,16 @@ static int RaiseCapitalPitch(void)
 	return pitch_raised;
 }
 
+static void UndoCapitalPitch(int ix, int flag)
+{
+	// The word is spelled instead, and each letter raises the pitch itself: without this
+	// the first raise was never lowered, and all that followed was read too high.
+	embedded_ix = ix;
+	embedded_flag = flag;
+	if (flag)
+		embedded_list[ix-1] |= 0x80; // the terminator RaiseCapitalPitch() removed
+}
+
 static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_remaining, int pre_pause)
 {
 	int flags = 0;
@@ -669,6 +679,8 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 		}
 	}
 
+	int before_raise_ix = embedded_ix;
+	int before_raise_flag = embedded_flag;
 	if (word_flags & FLAG_FIRST_UPPER)
 		pitch_raised = RaiseCapitalPitch();
 
@@ -697,6 +709,8 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 		if (flags & FLAG_SPELLWORD) {
 			// re-translate the word as individual letters, separated by spaces
 			memcpy(word, word_copy, word_copy_len);
+			if (pitch_raised > 0)
+				UndoCapitalPitch(before_raise_ix, before_raise_flag);
 			return flags;
 		}
 
@@ -738,11 +752,14 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 					break;
 			}
 
-			if (p[0] == phonSWITCH) {
-				// Neither translator can read the word. SetTranslator2() changed the phoneme
+			if ((p[0] == phonSWITCH) || (flags & FLAG_SPELLWORD)) {
+				// Neither translator can read the word (what "p" holds then is only part
+				// of it, and the letters are said one by one instead). SetTranslator2() changed the phoneme
 				// table: put it back, or every later word is read with the wrong one.
 				snprintf(dictionary_name, sizeof(dictionary_name), "%s", old_dictionary_name);
 				SelectPhonemeTable(voice->phoneme_tab_ix);
+				if (pitch_raised > 0)
+					UndoCapitalPitch(before_raise_ix, before_raise_flag);
 				return FLAG_SPELLWORD;
 			}
 
@@ -839,7 +856,7 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 	}
 
 	// remove initial pause from a word if it follows a hyphen
-	if ((word_flags & FLAG_HYPHEN) && (phoneme_tab[*p]->type == phPAUSE))
+	if ((word_flags & FLAG_HYPHEN) && (phoneme_tab[*p] != NULL) && (phoneme_tab[*p]->type == phPAUSE))
 		p++;
 
 	if ((p[0] == 0) && (embedded_flag)) {
@@ -1453,6 +1470,7 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 
 	embedded_ix = 0;
 	embedded_read = 0;
+	embedded_flag = 0; // its commands are gone with the list
 	pre_pause = 0;
 	any_stressed_words = false;
 	StartClauseInVoicePhonemeTable();

@@ -84,3 +84,6 @@ test_crash_vector ssml-embedded-punct-repeat-oob -m -v en
 test_crash_vector clause-prepause-space-oob -v en
 test_crash_vector number-merge-last-word-oob -v hi
 test_crash_vector ssml-attribute-empty-value-oob -m -v en
+test_crash_vector punjabi-tone-in-tonal-voice -v yue
+test_crash_vector punjabi-tone-in-tonal-voice -v hak
+test_crash_vector capital-spelled-embedded-oob -v en -k 20

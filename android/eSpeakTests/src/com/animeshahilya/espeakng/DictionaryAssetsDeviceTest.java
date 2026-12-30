@@ -104,6 +104,33 @@ public class DictionaryAssetsDeviceTest {
         assertTrue(ipa, ipa.endsWith("ts\u02c8\u025bl\u0259m\u02cc\u025b\u014b\u0261\u026ad\u0292\u0259")); // after its span marks
     }
 
+    /**
+     * Every voice speaks words, letters and capitals of other scripts: Punjabi's tones crashed the
+     * Cantonese and Hakka voices, and two Manipuri letters joined by a hyphen six others.
+     */
+    @Test
+    public void everyVoiceSpeaksOtherScripts() {
+        final com.animeshahilya.espeakng.test.RecordingCallback heard =
+                new com.animeshahilya.espeakng.test.RecordingCallback();
+        final SpeechSynthesis engine = new SpeechSynthesis(mContext, heard);
+        final List<String> silent = new ArrayList<>();
+        try {
+            engine.Rate.setValue(450);
+            engine.Capitals.setValue(30);
+            for (Voice v : engine.getAvailableVoices()) {
+                heard.reset();
+                engine.setVoice(v, VoiceVariant.parseVoiceVariant("male"));
+                engine.synthesize("ਢਮ ꯦ-ꯐ ক Жд Կ-աՠ Ꮦ. ʹϤ Ǆ", false);
+                if (heard.audioBytes.get() == 0) {
+                    silent.add(v.identifier);
+                }
+            }
+        } finally {
+            engine.Capitals.setValue(0);
+        }
+        assertEquals("silent: " + silent, 0, silent.size());
+    }
+
     /** Better pronunciation's dictionaries are in the APK, and it is off until asked for. */
     @Test
     public void betterPronunciationHasItsDictionaries() {

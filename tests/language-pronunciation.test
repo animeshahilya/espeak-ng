@@ -489,9 +489,9 @@ test_phon ru "Syr'okVja E#l;ikt@-r;if;ik'Atsyja 'juZnyx gub;'ern;ij d'Ast m'oS;n
 test_phon ru-LV "Syr'okVja_ E#l;ekt@-r;if;ik'Atsyja_ 'juZnyx gub;'ern^ij d'Ast m'oSSnyj toltS;'ok pod_|'8mu s;'el;skovo xoz;'Ajstva" "Широкая электрификация южных губерний даст мощный толчок подъёму сельского хозяйства." "Cyrl"
 test_phon ru "kat'AkVna#" "катакана"
 test_phon ru "xir'AgVna#" "хирагана"
-test_phon sd "s'Indhi b'o:li; 'Ind.o: jo:R'Vpi xa:nd'a:n s'a~: t[a:l'Vq R,@k#@nd'Vr. a:Rj'a:i b'o:li; ,a:he:
-J'Vnhn t['e: ,aRb'i: bo:l'i:;a J'o: b'I t[@m'a:m v'Vd.o: as'VR ,a:he:
-h'Ina v'aqt s'Indhi b'o:li s'Indh J'e: m'Vk# b'o:li_! 'ae~ d,@f@t['VRi z@b'a:n ,a:he:" "سنڌي ٻولي انڊو يورپي خاندان سان تعلق رکندڙ آريائي ٻولي آھي، جنھن تي عربي ٻوليءَ جو بہ تمام وڏو اثر آهي. هن وقت سنڌي ٻولي سنڌ جي مک ٻولي ۽ دفتري زبان آھي." "Arab"
+test_phon sd "s'Ind#i b<'o:li; 'Ind.o: jo:R'Vpi x'a:nd[a:n s'a~: t[a:l'Vq R,@k#@nd'Vr. a:Rj'a:i b<'o:li; ,a:he:
+J'V~hI~ t[e: aR'abi b<o:l'i:;a Jo: b'I t[@m'a:m v'ad<o: as'VR ,a:he:
+h'Ina v'aqt[U s'Ind#i b<'o:li s'Ind# Je: m'Vk# b<'o:li_! 'E~ d,@f@t['VRi zUb'a:na ,a:he:" "سنڌي ٻولي انڊو يورپي خاندان سان تعلق رکندڙ آريائي ٻولي آھي، جنھن تي عربي ٻوليءَ جو بہ تمام وڏو اثر آهي. هن وقت سنڌي ٻولي سنڌ جي مک ٻولي ۽ دفتري زبان آھي."
 test_phon si "t'aw@t st#'a:n@ k'i:p@j,@kin w'a:rta: w'u: s'ul.u p'ipiri:m s'ah@ d'e:s@p,a:l@n@ p'akS@ kr'ija:k,a:ri:n 'at@r@ '&tiwu: g'&t.um h'e:tuwen 'ek 'ajeku m'ij@gos k'i:p@ d'eneku t'uwa:l@ l'aba: t'ibe:" "තවත් ස්ථාන කීපයකින් වාර්තා වූ සුළු පිපිරීම් සහ දේශපාලන පක්ෂ ක්‍රියාකාරීන් අතර ඇතිවූ ගැටුම් හේතුවෙන් එක් අයෙකු මියගොස් කීප දෙනෙකු තුවාල ලබා තිබේ." "Sinh"
 test_phon si "h'aj@ h'at@" "6 7" "Sinhala digits 6 and 7"
 test_phon sjn "'alf 'aman 'amaRT 'amOn 'aRag,ORn aRn'OIdI;,ad 'aRvEd,uI bEl'ERI;,and b'OROm,IR bRag'OllaX bR'ETIl bRIT'OmbaR bR'uInEn k'aIR kaR'aDRas k,ElEbR'i:an kRIss'aEgRIm d'EnET,OR dR'ENgIst d'u::n EkT'ElI;,On 'Emyn ER'I;ad,OR f'Ean,OR fInd'uIlas f'INgOn fINg'OlfIn fIn'aRfIn f'OROX,El g'alaD,On gal'adRI;,El gR'Ond gw'aIhIR w#'and j'aRwaIn 'ImladR,Is j'ORET IT'IlI;,En l#'u::n lOTl'O:RI;,En m'EnEgR,OT mIT'EITEl mITR'andIR mOR'annOn m'ORI;,a n'aRgOTR,Ond OR'OffIn Osg'IlI;,aT pal'anti:R p,alant'i:RI pEl'EnnOR p,ERI;'annaT hR'u::n sIl'IvREn TOR'OndOR" "alph Aman Amarth Amon Aragorn Arnoediad Arvedui Beleriand Boromir Bragollach Brethil Brithombar Bruinen Cair Caradhras Celebrían Crissaegrim Denethor Drengist dûn Ecthelion Emyn Eriador Fëanor Finduilas Fingon Fingolfin Finarfin Forochel Galadhon Galadriel Grond Gwaihir hwand Iarwain Imladris Ioreth Ithilien lhûn Lothlórien Menegroth Mitheithel Mithrandir Morannon Moria Nargothrond Orophin Osgiliath Palantír Palantíri Pelennor Periannath rhûn Silivren Thorondor" "Sindarin"
@@ -557,6 +557,16 @@ test_phon mr "d'o:n g'Un.Il,e: t'i:n" "2×3" "mr symbol names"
 test_phon kok "p@nn'a: d.Igr'i::0" "50°" "kok symbol names"
 test_phon ne "d'u:,i: g'un.a: t'i:n" "2×3" "ne symbol names"
 test_phon or "d'uj dZ'ogO d'uj s'Oman,O c'a*i" "2+2=4" "or symbol names"
+# implosives, the infinitive, the plural in -uun, and aspirates written with the plain he
+test_phon sd "b<'a:R d<'i~:hU~ J<'a:n.U g<'o:la: l'Ik#an. v'Vd<ju~: g#'aRU" "ٻار ڏينهن ڄاڻ ڳولا لکڻ وڏيون گهر" "sd letters"
+# Manipuri: closing letters, the bare vowel, and the same words in Bengali letters
+test_phon mni "m'Vnip,ur m'it@Il,on k'umbab,V h'aIb,V kl'as s'eNN" "ꯃꯅꯤꯄꯨꯔ ꯃꯤꯇꯩꯂꯣꯟ ꯀꯨꯝꯕꯥꯕ ꯍꯥꯌꯕ ꯀ꯭ꯂꯥꯁ ꯁꯦꯡꯉ꯭" "mni Meetei Mayek"
+test_phon mni "m'Vnip,ur m'@It@Il,on k'umbab,a h'aIb,a k#'udiNm,Vk j'amna" "মণিপুর মৈতৈলোন কুম্বাবা হায়বা খুদিংমক য়াম্না" "mni Bengali letters"
+test_phon mni "p#'un k'un mat#,oI tS'ammV tS'ammVg,V kun t,V*uk tS'Vtruk l'isiN ,Vni g,V kun m,V*i l'ak Vm,V l'ak kun m,VNa" "0 21 100 126 600 2024 100000 2500000" "mni numbers"
+# another voice hands Meetei Mayek to Manipuri
+test_phon en "(mni)m'it@Il,on(en)" "ꯃꯤꯇꯩꯂꯣꯟ" "en Meetei Mayek"
+# the usual letter for wa was spelled out as a halant and a letter name
+test_phon or "dw'a*a kw'OtSit,O sw'ad#in,O" "ଦ୍ୱାରା କ୍ୱଚିତ ସ୍ୱାଧୀନ" "or letter wa"
 test_phon pa "d'o g'Un.a t'I~n" "2×3" "pa symbol names"
 test_phon kn "'e*ad.u k'u:d.isu 'e*ad.u s'ama n'a:lku" "2+2=4" "kn symbol names"
 test_phon ml "'a:R2y h'ar@n.@m r'@n.dy" "6÷2" "ml symbol names"
@@ -636,3 +646,11 @@ test_phon tg "s'if* tS'O* jOzd'ah b'istuj'ak tS'il haz'O*_! ujaks'adu b'istup'an
 
 # A nameless dagesh (U+05BC) is read as the English alphabet name, then its hex digits. The hex letters b and c keep their vowels.
 test_phon he "_:(en)h'i:bru:(he)l'et@_|Xam'eS_|b'i:_|s'i:_:" "$(printf '\326\274')" "he character code after an English alphabet name"
+
+# Letters of a script handed to another language keep that language's phonemes in every voice: they were
+# looked up in the voice's own table, which garbled them or crashed
+test_phon ko "(mni)'e(en)m'eIteI(mni)p#'am(ko)" "ꯦ-ꯐ" "ko Meetei letters"
+test_phon ru "_:(en)bENg'A:li(bn)k'O(ru)" "ক" "ru Bengali letter"
+test_phon ru "_:l'et@_|V#d;'in__|d;'evI3t;_|'e:j_:" "Ƚ" "ru character code of a letter without a name"
+# and the tone of a Punjabi word in a tonal voice
+test_phon yue "(pa)t.'V+m(yue)_|" "ਢਮ" "yue Punjabi word"

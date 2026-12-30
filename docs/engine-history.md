@@ -269,3 +269,18 @@ sound of an English text with one Russian word 4.4 and 0.2. The sound is the sam
 On a Galaxy S25 Ultra (2026-12-30) going back to Russian takes 5 ms in place of 24, Mandarin 0.5 in place of 2.7;
 `PipelineSnapshotTest` gives the same 234 hashes as 2.21.
 `FreeParkedDictionaries` must run before a dictionary file can change (compiledict.c, a new data path).
+
+### Random text through every voice (2026-12-30)
+
+161 voices, random text of 45 scripts, an AddressSanitizer build of the CLI. Faults that stock eSpeak has too:
+
+- `TranslateLetter` mixed up the phoneme tables of the voice (`translator`) and of the language a word was
+  handed to (`tr`): its letters were switched back to the wrong table, the character code was encoded with
+  the other one. `phontab_1` is now always `tr`'s, and the code is said in the voice's own table.
+- A first letter after a hyphen with a phoneme the table lacks was a NULL read (`TranslateWord2`).
+- `CalcPitches_Tone` looked a foreign word's tone up in the voice's table: Punjabi in Cantonese or Hakka crashed.
+- A capitalized word that ended up spelled raised the pitch twice and lowered it once, so the rest of the
+  request was too high; the leftover flag could also read past `embedded_list` (`UndoCapitalPitch`).
+- A word the second language could not read either was said in part and then spelled.
+
+Ordinary text is unchanged: the audio of 150 voices is the same as 2.21, byte for byte.

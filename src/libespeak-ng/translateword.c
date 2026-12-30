@@ -847,6 +847,9 @@ static void ChangeWordStress(Translator *tr, char *word, int new_stress)
 	unsigned char phonetic[N_WORD_PHONEMES];
 	signed char vowel_stress[N_WORD_PHONEMES/2];
 
+	if (strchr(word, phonSWITCH) != NULL)
+		return; // it holds letter names in another language: their phonemes, and the table numbers, are not ours
+
 	strcpy((char *)phonetic, word);
 	max_stress = GetVowelStress(tr, phonetic, vowel_stress, &vowel_count, &stressed_syllable, 0);
 
@@ -951,7 +954,8 @@ static int TranslateLetter(Translator *tr, const char *word, char *phonemes, int
 	ph_buf[0] = 0;
 	ph_alphabet[0] = 0;
 	capital[0] = 0;
-	phontab_1 = translator->phoneme_tab_ix;
+	// the letter's phonemes are those of "tr", which may be a second translator
+	phontab_1 = tr->phoneme_tab_ix;
 
 	n_bytes = utf8_in(&letter, word);
 
@@ -1028,7 +1032,6 @@ static int TranslateLetter(Translator *tr, const char *word, char *phonemes, int
 					Lookup(translator3, alphabet->name, ph_buf2, sizeof(ph_buf2));
 					SelectPhonemeTable(phontab_1);
 				} else if (translator != tr) {
-					phontab_1 = tr->phoneme_tab_ix;
 					strcpy(ph_buf2, ph_alphabet);
 					ph_alphabet[2] = translator->phoneme_tab_ix;
 				}
@@ -1104,14 +1107,14 @@ static int TranslateLetter(Translator *tr, const char *word, char *phonemes, int
 					LookupLetter(translator3, letter, word[n_bytes], &ph_buf[3], sizeof(ph_buf) - 3, control & 1);
 				}
 
-				SelectPhonemeTable(voice->phoneme_tab_ix); // revert to original phoneme table
+				SelectPhonemeTable(phontab_1); // revert to original phoneme table
 
 				if (ph_buf[3] != 0) {
 					ph_buf[0] = phonPAUSE;
 					ph_buf[1] = phonSWITCH;
 					len = strlen(&ph_buf[3]) + 3;
 					ph_buf[len] = phonSWITCH; // switch back
-					ph_buf[len+1] = tr->phoneme_tab_ix;
+					ph_buf[len+1] = phontab_1;
 					ph_buf[len+2] = 0;
 				}
 			}
@@ -1121,6 +1124,7 @@ static int TranslateLetter(Translator *tr, const char *word, char *phonemes, int
 	if (ph_buf[0] == 0) {
 		// character name not found
 		int speak_letter_number = 1;
+		SelectPhonemeTable(translator->phoneme_tab_ix); // said with the voice's own phonemes, not those of "tr"
 		if (!(al_flags & AL_NO_SYMBOL)) {
 			if (iswalpha(letter))
 				Lookup(translator, "_?A", ph_buf, sizeof(ph_buf));
@@ -1164,6 +1168,25 @@ static int TranslateLetter(Translator *tr, const char *word, char *phonemes, int
 				}
 			}
 			strcat(pbuf, pause_string);
+		}
+
+		SelectPhonemeTable(phontab_1);
+
+		if (tr != translator) {
+			len = strlen(ph_alphabet);
+			if (len == 0) {
+				ph_alphabet[0] = phonPAUSE;
+				ph_alphabet[1] = phonSWITCH;
+				ph_alphabet[3] = 0;
+				len = 3;
+			}
+			ph_alphabet[len-1] = translator->phoneme_tab_ix; // it ends with a switch
+			len = strlen(ph_buf);
+			if (len + 2 < (int)sizeof(ph_buf)) {
+				ph_buf[len] = phonSWITCH;
+				ph_buf[len+1] = phontab_1;
+				ph_buf[len+2] = 0;
+			}
 		}
 	}
 

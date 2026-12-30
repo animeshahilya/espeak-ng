@@ -819,8 +819,8 @@ static void CalcPitches_Tone(Translator *tr)
 
 		if (p->synthflags & SFLAG_SYLLABLE) {
 			tone_ph = p->tone_ph;
-			tph = phoneme_tab[tone_ph];
-			
+			tph = TonePhoneme(p); // may be a tone of another language (Punjabi in a Chinese voice)
+
 			/* Hakka
 			ref.:https://en.wikipedia.org/wiki/Sixian_dialect#Tone_sandhi */
 			if (tr->translator_name == L3('h','a','k')){
@@ -905,8 +905,9 @@ static void CalcPitches_Tone(Translator *tr)
 				tone_ph = phonDEFAULTTONE; // no tone specified, use default tone 1
 				p->tone_ph = tone_ph;
 			}
-			p->pitch1 = pitch_adjust + phoneme_tab[tone_ph]->start_type;
-			p->pitch2 = pitch_adjust + phoneme_tab[tone_ph]->end_type;
+			tph = TonePhoneme(p);
+			p->pitch1 = pitch_adjust + tph->start_type;
+			p->pitch2 = pitch_adjust + tph->end_type;
 		}
 	}
 }
