@@ -228,6 +228,78 @@ static void release_dictionary(Translator *tr)
 	tr->n_groups2 = 0;
 }
 
+// Dictionaries of languages just left, newest first. Text that mixes languages
+// comes back to the same ones all the time, and the big dictionaries (Russian,
+// Faroese) take tens of milliseconds to read and unpack on a phone.
+// A dictionary is never written to after it is loaded, so it is moved here and
+// back as it is.
+#define N_PARKED      4
+#define PARKED_BYTES  (12*1024*1024)
+static struct {
+	char file[48];
+	char *data;
+	int size;
+} parked[N_PARKED];
+
+static void DropParked(int first)
+{
+	for (int ix = first; ix < N_PARKED; ix++) {
+		free(parked[ix].data);
+		parked[ix].data = NULL;
+	}
+}
+
+void FreeParkedDictionaries(void)
+{
+	DropParked(0);
+}
+
+static void ParkDictionary(const char *file, char *data, int size)
+{
+	if (data == NULL)
+		return;
+	if ((file[0] == 0) || (size > PARKED_BYTES)) {
+		free(data);
+		return;
+	}
+
+	DropParked(N_PARKED-1);
+	memmove(&parked[1], &parked[0], sizeof(parked[0]) * (N_PARKED-1));
+	snprintf(parked[0].file, sizeof(parked[0].file), "%s", file);
+	parked[0].data = data;
+	parked[0].size = size;
+
+	int total = size;
+	for (int ix = 1; (ix < N_PARKED) && (parked[ix].data != NULL); ix++) {
+		if ((parked[ix].size > PARKED_BYTES - total) || (strcmp(parked[ix].file, file) == 0)) {
+			DropParked(ix);
+			break;
+		}
+		total += parked[ix].size;
+	}
+}
+
+static char *TakeParkedDictionary(const char *file, int *size)
+{
+	for (int ix = 0; (ix < N_PARKED) && (parked[ix].data != NULL); ix++) {
+		if (strcmp(parked[ix].file, file) != 0)
+			continue;
+		char *data = parked[ix].data;
+		*size = parked[ix].size;
+		memmove(&parked[ix], &parked[ix+1], sizeof(parked[0]) * (N_PARKED-1 - ix));
+		parked[N_PARKED-1].data = NULL;
+		return data;
+	}
+	return NULL;
+}
+
+void ReleaseDictionary(Translator *tr)
+{
+	// the translator is about to be freed
+	ParkDictionary(tr->dictionary_file, tr->data_dictlist, tr->dictionary_size);
+	tr->data_dictlist = NULL;
+}
+
 static espeak_DICTIONARY_READER dictionary_reader = NULL;
 
 ESPEAK_API void espeak_SetDictionaryReader(espeak_DICTIONARY_READER reader)
@@ -420,7 +492,7 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 	// bytes 0-3:  offset to rules data
 	// bytes 4-7:  number of hash table entries
 	snprintf(fname, sizeof(fname), "%s%c%s_dict", path_home, PATHSEP, file);
-	size = GetFileLength(fname);
+	new_dictlist = TakeParkedDictionary(file, &size);
 
 	/* Keep the old dictionary until the replacement is known good:
 	 * a missing/corrupt file must not leave a NULL data_dictlist
@@ -428,8 +500,12 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 	old_dictlist = tr->data_dictlist;
 	tr->data_dictlist = NULL;
 
-	f = fopen(fname, "rb");
-	if (((f == NULL) || (size <= 0)) && (dictionary_reader != NULL)) {
+	f = NULL;
+	if (new_dictlist == NULL) {
+		size = GetFileLength(fname);
+		f = fopen(fname, "rb");
+	}
+	if ((new_dictlist == NULL) && ((f == NULL) || (size <= 0)) && (dictionary_reader != NULL)) {
 		// Not on disk: the embedding app's copy (espeak_SetDictionaryReader).
 		if (f != NULL) {
 			fclose(f);
@@ -500,7 +576,6 @@ static int LoadDictionaryFile(Translator *tr, const char *name, const char *file
 	memcpy(saved_groups2_count, tr->groups2_count, sizeof(saved_groups2_count));
 	memcpy(saved_groups2_start, tr->groups2_start, sizeof(saved_groups2_start));
 
-	free(old_dictlist);
 	tr->data_dictlist = new_dictlist;
 	end = tr->data_dictlist + size;
 	// Named only once loaded: a failed load keeps the old dictionary under
@@ -555,6 +630,12 @@ late_failure:
 	return 2;
 
 loaded:
+	if (strcmp(tr->dictionary_file, file) == 0)
+		free(old_dictlist); // the same file, read again
+	else
+		ParkDictionary(tr->dictionary_file, old_dictlist, tr->dictionary_size);
+	snprintf(tr->dictionary_file, sizeof(tr->dictionary_file), "%s", file);
+	tr->dictionary_size = size;
 
 	if ((tr->dict_min_size > 0) && ((unsigned int)size < (unsigned int)tr->dict_min_size))
 		fprintf(stderr, "Full dictionary is not installed for '%s'\n", name);
@@ -2649,7 +2730,9 @@ int TranslateRules(Translator *tr, char *p_start, char *phonemes, int ph_size, c
 					if ((wc >= 0x300) && (wc <= 0x36f)) {
 						// combining accent inside a word, ignore
 					} else if (IsAlpha(wc)) {
-						if ((any_alpha > 1) || (p[wc_bytes-1] > ' ')) {
+						// signed on purpose: char is unsigned on ARM, where a word with a foreign
+						// letter was spelled ("tšello" as T-shello) that eSpeak in NVDA reads as a word
+						if ((any_alpha > 1) || ((signed char)p[wc_bytes-1] > ' ')) {
 							// an unrecognised character in a word, abort and then spell the word
 							phonemes[0] = 0;
 							if (dict_flags != NULL)
@@ -3182,7 +3265,7 @@ int LookupDictList(Translator *tr, char **wordptr, char *ph_out, unsigned int *f
 		if (*word2 == '_') word2++;
 		len = utf8_in(&letter, word2);
 		LookupAccentedLetter(tr, letter, ph_out, N_PHONEME_BYTES);
-		found = word2 + len;
+		found = *wordptr + (word2 - word) + len; // word is a copy of the start of *wordptr
 	}
 
 	if (found == 0 && length >= 2) {

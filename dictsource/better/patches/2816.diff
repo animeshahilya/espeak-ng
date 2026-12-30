@@ -1,0 +1,85 @@
+diff --git a/dictsource/de_list b/dictsource/de_list
+index f81026adcf..853b96cc12 100644
+--- a/dictsource/de_list
++++ b/dictsource/de_list
+@@ -823,6 +823,8 @@ klops	kl'Ops
+ kloster	klo:st3
+ kognak	kOnjak
+ kombinationsfeld	$4
++komet	ko:m'e:t
++kometen	ko:m'e:t@n
+ komödie	$alt
+ kompass	$1
+ konservativ	k'OnzErvat,i:v
+@@ -960,6 +962,7 @@ tag	tA:g
+ teint	tW~
+ telegen	te:le:g'e:n
+ terrain	tEr'W~
++testreifen	t'EstraIf@n
+ theater	te:'A:t3
+ tja	tjA:
+ tonnage	$alt
+@@ -1030,6 +1033,7 @@ chile	'tSi:l@
+ chris	krIs
+ christian	$1
+ christina	$2
++christoffer	kr'IstOf3
+ cuxhaven	kUks'ha:fn-
+ daniel	dA:nI@l
+ daniela	danj'e:lA:
+@@ -1065,6 +1069,7 @@ klango	kl'aNgo:
+ khmer	kme:r
+ kosovo	kOso:vo:
+ kristina	$2
++kristoffer	kr'IstOf3
+ kroatien	kro:'A:tsI@n
+ leon	le:On
+ leonie	$1
+diff --git a/dictsource/de_rules b/dictsource/de_rules
+index bfc8792ab0..069cbd343c 100644
+--- a/dictsource/de_rules
++++ b/dictsource/de_rules
+@@ -1134,6 +1134,7 @@ formal) ie         =I@
+         sp (eich   Sp
+         sp (err    Sp
+         sph        sf
++        sp (iegel  Sp
+         sp (iel    Sp
+         sp (r      Sp
+     &C) st (_S2    st
+@@ -1149,16 +1150,26 @@ formal) ie         =I@
+ //  _ver) st         St
+         ste (ll    StE
+      a) ste (ll    stE
++        st (adt    St
+         st (ah     St
+         st (art    St
+         st (ä      St
++        st (edt    St
+         st (eh     St
+         stein (_	StaIn
+         st (ö      St
++        st (off    St
++        st (offens st
++        st (offiz  st
++        st (oß     St
++        st (rahl   St
++        st (raß    St
++        st (reif   St
+         st (rich   St
+         st (ü      St
+         st (uf	St
+         st (uh     St
++        st (urm    St
+         st (ung    st
+ 
+         sachse	zaks@
+@@ -1197,7 +1208,7 @@ formal) ie         =I@
+         speed      _^_EN
+   stau) ss         s
+      _) st (ilA    st
+-     @) straße (_S6 str,A:s@
++     @) straße (_S6 Str,A:s@
+      _) street     _^_EN
+         style      _^_EN
+         süd (L04st z%y:t

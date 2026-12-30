@@ -1,0 +1,12 @@
+diff --git a/dictsource/kk_list b/dictsource/kk_list
+index a168aad350..8ca728bc65 100644
+--- a/dictsource/kk_list
++++ b/dictsource/kk_list
+@@ -56,3 +56,7 @@ _0M3 m@jLL@j'Ard
+ _1M3 m@jLL@j'Ard
+ 
+ _dpt _Z&n'e_
++
++// Symbols
++%	p'Aj@z	// пайыз
++№	n8m'I*	// нөмір

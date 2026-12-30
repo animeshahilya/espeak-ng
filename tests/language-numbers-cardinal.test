@@ -79,6 +79,20 @@ test_phon ku "s'Ifrh'Eft_!p'endZs'Ifr_! s'Ed_u b'Ist_us'e tS'ar hEz'ar _up'endZs
 test_phon ku "hEz'ar ,EU*'o" "€1.000." "amount at the end of a sentence"
 test_phon en "d'0l3 f'aIv" "\$5" "en keeps the currency word first"
 
+# upstream pull request 2872: only with better pronunciation
+echo "... a lone zero is not a thousands group"
+
+test_phon es "T'e**o p,unto Tj'ento B,eIntiT'inko" "0.125" "Lone zero 0.125" "--better-pronunciation"
+test_phon es "T'e**o p,unto T'e**o B,eIntiT'inko" "0.025" "Lone zero 0.025" "--better-pronunciation"
+test_phon es "T'e**o p,unto T'e**oT'e**o T'inko" "0.005" "Lone zero 0.005" "--better-pronunciation"
+test_phon es "T'e**o p,unto T'e**oT'e**o T'e**o p,unto Tj'ento B,eIntiT'inko" "0.000.125" "Lone zero 0.000.125" "--better-pronunciation"
+test_phon es-419 "s'e**o p,unto sj'ento B,eIntis'inko" "0.125" "Lone zero 0.125" "--better-pronunciation"
+test_phon es "T'e**o k,omaTj'ento B,eIntiT'inko" "0,125" "Lone zero 0,125" "--better-pronunciation"
+test_phon es "m'il_! dosTj'entos t**,eIntaikw'at**o" "1.234" "Lone zero 1.234" "--better-pronunciation"
+test_phon es "dj'ET m'il_! Tj'ento B,eIntiT'inko" "10.125" "Lone zero 10.125" "--better-pronunciation"
+test_phon es "'unmiJ^'on_! dosTj'entos t**,eIntaikw'at**o m'il_! kinj'Entos sEs,Entaisj'ete" "1.234.567" "Lone zero 1.234.567" "--better-pronunciation"
+test_phon fr "zer'o _|yis'A~" "0 800" "Lone zero 0 800" "--better-pronunciation"
+
 # Indian style (lakh, crore)
 
 echo "... kn (Kannada)"

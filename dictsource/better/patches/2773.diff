@@ -1,0 +1,35 @@
+diff --git a/dictsource/he_rules b/dictsource/he_rules
+index 139bb5fd75..bfb7e68fac 100644
+--- a/dictsource/he_rules
++++ b/dictsource/he_rules
+@@ -1,5 +1,21 @@
+ .replace
+ ׳	'
++ְּ	ְּ
++ֱּ	ֱּ
++ֲּ	ֲּ
++ֳּ	ֳּ
++ִּ	ִּ
++ֵּ	ֵּ
++ֶּ	ֶּ
++ַּ	ַּ
++ָּ	ָּ
++ֹּ	ֹּ
++ֺּ	ֺּ
++ֻּ	ֻּ
++ׇּ	ׇּ
++
++.group ְ
++       ְ        
+ 
+ .group א
+        א        ?
+@@ -50,7 +66,7 @@
+        בָּ        ba
+        בֵּ        be
+        בֵּ        be
+-       בֶּ        be@
++       בֶּ        be
+        בֶּ        be
+        בְּ        b@
+        בִּ        bi

@@ -1,0 +1,40 @@
+diff --git a/dictsource/fr_list b/dictsource/fr_list
+index b457a0642a..3b90de9647 100644
+--- a/dictsource/fr_list
++++ b/dictsource/fr_list
+@@ -812,6 +812,7 @@ sus       sy $verb
+ sushi	suSi
+ there	_^_en
+ thierry	tjEri
++téthys	tetis
+ those	_^_en
+ to	tu $u+
+ tramway	tramwE
+diff --git a/dictsource/fr_rules b/dictsource/fr_rules
+index d9299841dc..ede5b9cee5 100644
+--- a/dictsource/fr_rules
++++ b/dictsource/fr_rules
+@@ -494,6 +494,7 @@ s_couv) en (t_               // elles couvent
+  _cutt) er (X      Wr        // cutter
+   tain) er (X      Er        // container
+    _ti) er (_      Er
++   éth) er (X      Er        // éther
+    ack) er (K      Wr
+    ock) er (K      Er
+   rock) er (K      Wr
+@@ -1287,12 +1288,12 @@ L13)	ston (_		_^_en
+     ca) th              t
+      e) th (n           t
+      e) th (m           t
+-     é) th              t
+-     è) th              t
++     é) th (+           t         // méthane, éther, stéthoscope
++     è) th (+           t         // pyrèthre
+     en) th              t
+   gori) th              t
+    gna) th              t
+-     ï) th              t
++     ï) th (+           t
+     in) th              t
+     li) th              t
+     ma) th              t

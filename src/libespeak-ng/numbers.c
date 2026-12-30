@@ -42,6 +42,7 @@
 #include "synthesize.h"  // for phoneme_tab
 #include "translate.h"   // for Translator, LANGUAGE_OPTIONS, WOR...
 #include "voice.h"       // for voice, voice_t
+#include "wavegen.h"              // for option_wavegen_flags
 
 #define M_LIGATURE  0x8000
 #define M_NAME      0
@@ -1578,6 +1579,30 @@ static bool CheckThousandsGroup(char *word, int group_len)
 	return true;
 }
 
+static bool IsZeroPrefix(Translator *tr, const char *last, int group_len)
+{
+	// "last" is the last digit of a group. Is the number up to here just "0", or "0" and groups
+	// of zeros ("0.000")? Then the separator after it isn't a thousands separator, as in "0.125".
+	// Upstream #2872, not merged yet: only with better pronunciation.
+	int n;
+
+	if (!(option_wavegen_flags & OPTION_BETTER_PRONUNCIATION))
+		return false;
+
+	for (;;) {
+		for (n = 0; last[-n] == '0'; n++) ;
+
+		if ((n == 1) && !IsDigit09(last[-1]))
+			return last[-1] != tr->langopts.decimal_sep;
+		if ((n != group_len) || (last[-n] != ' '))
+			return false;
+
+		last -= n + 1; // the previous group, or the separator after it
+		if (*last == tr->langopts.thousands_sep)
+			last--;
+	}
+}
+
 static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_out_end, unsigned int *flags, WORD_TAB *wtab, int wtab_remaining, int control)
 {
 	//  Number translation with various options
@@ -1640,11 +1665,11 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 
 	// is there a previous thousands part (as a previous "word") ?
 	if ((n_digits == group_len) && (word[-2] == tr->langopts.thousands_sep) && IsDigit09(word[-3]))
-		prev_thousands = 1;
+		prev_thousands = !IsZeroPrefix(tr, &word[-3], group_len);
 	else if ((tr->langopts.thousands_sep == ' ') || (tr->langopts.numbers & NUM_ALLOW_SPACE)) {
 		// thousands groups can be separated by spaces
 		if ((n_digits == 3) && !(wtab->flags & FLAG_MULTIPLE_SPACES) && IsDigit09(word[-2]))
-			prev_thousands = 1;
+			prev_thousands = !IsZeroPrefix(tr, &word[-2], group_len);
 	}
 	if (prev_thousands == 0) {
 		speak_missing_thousands = 0;
@@ -1657,6 +1682,15 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 	if (prev_thousands || (word[0] != '0')) {
 		// don't check for ordinal if the number has a leading zero
 		ordinal = CheckDotOrdinal(tr, word, &word[ix], wtab, wtab_remaining, 0);
+	}
+
+	if ((option_wavegen_flags & OPTION_BETTER_PRONUNCIATION)
+	    && (word[ix] == '.') && (wtab_remaining > 1) && (wtab[1].flags & FLAG_NOSPACE)
+	    && ((strncmp(&word[ix+1], " º ", 4) == 0) || (strncmp(&word[ix+1], " ª ", 4) == 0))) {
+		// abbreviation dot before a superscript ordinal suffix, eg. lang=es,pt "1.º": read it as "1º" (upstream #2894)
+		sprintf(string, "_#%.2s", &word[ix+2]);
+		if (Lookup(tr, string, ph_ordinal2, sizeof(ph_ordinal2)))
+			word[ix++] = ' ';
 	}
 
 	if ((word[ix] == '.') && !IsDigit09(word[ix+1]) && !IsDigit09(word[ix+2]) && ((wtab_remaining <= 1) || !(wtab[1].flags & FLAG_NOSPACE))) {
@@ -1718,7 +1752,9 @@ static int TranslateNumber_1(Translator *tr, char *word, char *ph_out, char *ph_
 		}
 	}
 
-	if ((tr->langopts.numbers & NUM_ALLOW_SPACE) && (word[n_digits] == ' '))
+	if (IsZeroPrefix(tr, &word[n_digits-1], group_len))
+		thousands_inc = 0;
+	else if ((tr->langopts.numbers & NUM_ALLOW_SPACE) && (word[n_digits] == ' '))
 		thousands_inc = 1;
 	else if (word[n_digits] == tr->langopts.thousands_sep)
 		thousands_inc = 2;

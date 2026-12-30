@@ -541,6 +541,7 @@ U+20	fAsele_
 آزرمگین	A:zaRmgin
 آزماید	AzmAjad
 آزمایش	AzmAjeS
+آزیترومایسین	AzitRomAjsin
 آسانسر	AsAnsoR
 آسانسور	AsAnsoR
 آساید	AsA:jad
@@ -649,6 +650,7 @@ U+20	fAsele_
 آموخت	A:muxt
 آموزد	A:muzad
 آموزش	A:muzeS
+آموکسی	Amoksi
 آمپر	AmpeR
 آمپرساعت	AmpeRsA?at
 آمپرمتر	AmpeRmetR
@@ -837,6 +839,7 @@ U+20	fAsele_
 آیریش	AjRiS
 آیزاک	AjzAk
 آیزنهاور	AjzenhAveR
+آیزنکوت	Ajzenkot
 آیس	Ajs
 آیسودا	AjsudA
 آیفن	Ajfon
@@ -1389,6 +1392,7 @@ U+20	fAsele_
 استرج	estRedZ
 استرداد	esteRdAd
 استرس	esteRes
+استرست	esteResat
 استرسزا	esteReszA
 استرلاب	ostoRlAb
 استرلیز	esteRliz
@@ -1648,6 +1652,7 @@ U+20	fAsele_
 اسیدلاکتیک	asidlAktik
 اسیدوفیل	asidofil
 اسیدکربنیک	asidkaRbonik
+اسیدیت	asidit
 اسیلاتور	asilAtoR
 اسیلوسکپ	asiloskop
 اشار	eSAR
@@ -2346,6 +2351,7 @@ U+20	fAsele_
 اوزن	ozon
 اوستا	avestA
 اوسط	o:sat
+اوسلتامیویر	oseltAmiviR
 اوصاف	o:sAf
 اوضاع	o:zA?
 اوغور	oq1oR
@@ -2359,6 +2365,7 @@ U+20	fAsele_
 اولترا	oltRA
 اولتراسوند	olteRAsond
 اولتراسونیک	oltRAsonik
+اولترافورد	oltRAfoRd
 اولتراواید	oltRAvAjd
 اولتراویولت	ultRAvijolet
 اولتیماتوم	oltimAtom
@@ -2518,6 +2525,7 @@ U+20	fAsele_
 اگرنه	agaRna
 اگزما	egzemA:
 اگزوز	'egzo:z
+اگزیت	egzit
 اگزیستانسیال	egzistAnsijAl
 اگزیستانسیالیست	egzistAnsijAlist
 اگزیستانسیالیسم	egzistAnsijAlism
@@ -2532,6 +2540,7 @@ U+20	fAsele_
 ایالت	ejAlat
 ایام	a:jj'jAm
 ایان	ijAn
+ایبوپروفن	ibupeRofen
 ایبوک	ibuk
 ایتام	ajtAm
 ایتریم	iteRijom
@@ -3334,6 +3343,7 @@ U+20	fAsele_
 برکه	beRke:
 برگ	baRg
 برگر	beRgeR
+برگزیت	beRegzit
 برگزید	baRgozid
 برگزین	baRgozin
 برگزیند	baRgozinad
@@ -4150,6 +4160,7 @@ U+20	fAsele_
 تاکنون	tAkonun
 تاکو	tAko
 تاکید	ta?kid
+تایسون	tAjson
 تایلر	tAjleR
 تایلند	tAjland
 تایم	tAjm
@@ -5017,6 +5028,7 @@ U+20	fAsele_
 جافشنگ	dZAfeSang
 جالباسی	dZAlebAsi
 جامدادی	dZAmedAdi
+جامپ	dZAmp
 جانباختگی	dZAnbAxtegi
 جانبو	dZAmbo
 جانستان	dZAnsetAn
@@ -5103,6 +5115,7 @@ U+20	fAsele_
 جرثوم	dZoRsum
 جرج	dZoRdZ
 جرجان	dZoRdZAn
+جرجیو	dZoRdZijo
 جرد	dZaRed
 جردن	dZoRdan
 جرز	dZeRz
@@ -5269,6 +5282,8 @@ U+20	fAsele_
 جودو	dZodo
 جورج	dZoRdZ
 جورجیا	dZoRdZijA
+جورجینا	dZoRdZinA
+جورجیو	dZoRdZijo
 جورهمسری	dZuRhamsaRi
 جوز	dZo:z
 جوزا	dZo:zA
@@ -7167,6 +7182,7 @@ U+20	fAsele_
 رونقی	Ro:naq1i
 روون	Ravun
 روژ	RoZ
+روژینا	RoZinA
 روکار	'Ru:kAR
 روکش	RukeS
 روکوکو	Rokoko
@@ -7855,6 +7871,7 @@ U+20	fAsele_
 سفیدپوست	sefidpust
 سفیرکبیر	safiRkabiR
 سفیه	safih
+سفیکسیم	sefiksim
 سقا	saq1q1A
 سقایت	seq1A:jat
 سقراط	soq1RAt
@@ -8079,6 +8096,7 @@ U+20	fAsele_
 سونولژیست	sonoloZist
 سونی	soni
 سونیا	sonijA
+سونیک	sonik
 سوهان	so:hAn
 سووشون	so:vaSun
 سوّم	'sevvom
@@ -8215,6 +8233,7 @@ U+20	fAsele_
 سیلور	silveR
 سیلویا	silvijA
 سیلیسیم	silisijom
+سیلین	silin
 سیلیکن	silikon
 سیلیکون	silikon
 سیم	sim
@@ -8446,6 +8465,7 @@ U+20	fAsele_
 شلینگ	Seling
 شلیک	Sellik
 شما	SomA
+شماتیک	SemAtik
 شمار	SomAR
 شمارد	SomARd
 شمارش	SomAReS
@@ -9192,6 +9212,7 @@ U+20	fAsele_
 عند	_e:nd
 عندلیب	_a:ndalib
 عنصر	_o:nsoR
+عنصرالمعالی	_onsoRolma?Ali
 عنف	_o:nf
 عنفوان	_o:nfovAn
 عنق	_o:noq1
@@ -9347,6 +9368,7 @@ U+20	fAsele_
 غیرانتفاع	q1ejRe_entefA?
 غیرانسان	q1ejRe_ensAn
 غیرت	q1ejRat
+غیرتمند	q1ejRatmand
 غیرسمی	q1ejResammi
 غیرممکن	q1ejRemomken
 غیظ	q1ejz
@@ -9381,6 +9403,7 @@ U+20	fAsele_
 فالش	fAlS
 فانتزی	fAntezi
 فانسقه	fAnosq1e:
+فانکشن	fAnkSen
 فاکتور	fAktoR
 فاکتوریل	fAktoRjel
 فاکس	fAks
@@ -9635,6 +9658,7 @@ U+20	fAsele_
 فریمور	feRejmveR
 فریمورک	feRejmvoRk
 فرین	faRin
+فریور	faRivaR
 فریک	feRik
 فزرتی	fezeRti
 فزع	faza?
@@ -9755,6 +9779,7 @@ U+20	fAsele_
 فلۀ	falleje
 فلیپ	felip
 فلیپس	felips
+فلیکس	feliks
 فم	fem
 فمبوی	femboj
 فمینیست	feminist
@@ -9871,6 +9896,7 @@ U+20	fAsele_
 فیلیپس	filips
 فیلیکس	filiks
 فینتک	fintek
+فینلی	finli
 فینگر	fingeR
 فینگرینگ	fingeRing
 فینیشر	finiSeR
@@ -10196,7 +10222,8 @@ U+20	fAsele_
 لآلی	la?Ali
 لئو	le?o
 لئون	le?on
-لئوناردو	le_onARdo
+لئونارد	le?onARd
+لئوناردو	le?onARdo
 لائیسیت	lA?isit
 لاابالی	lAobAli
 لابد	lAbod
@@ -11369,7 +11396,7 @@ U+20	fAsele_
 مزاحمت	mozA'hemat
 مزاحمتیم	mozAhemetim
 مزارعه	mozARe?e:
-مزایده	mozAjede:
+مزاید	mozAjed
 مزخرف	mozaxRaf
 مزد	mozd
 مزدا	mazdA
@@ -11703,12 +11730,9 @@ U+20	fAsele_
 مطلق	motlaq1
 مطلقا	motlaq1an
 مطلقه	motallaq1e
-مطمئن	'mot,maen
+مطمئن	'mot,ma?en
 مطمئنا	motma?ennan
 مطمئنم	motma?ennam
-مطمعن	motmaen
-مطمعنا	motma??enan
-مطمین	motmaen
 مطنطن	motantan
 مطهر	motahhaR
 مطهّر	motahhaR
@@ -11719,7 +11743,6 @@ U+20	fAsele_
 مظفر	mozaffaR
 مظنه	mazanne:
 معادل	'mo?Adel
-معادله	'mo?Adele:
 معادن	ma?Aden
 معارض	mo?ARez
 معارفه	mo?ARefe:
@@ -12390,6 +12413,7 @@ U+20	fAsele_
 مونترو	montRo
 مونته	monte
 مونتهوردی	monteveRdi
+مونتگومری	montgomeRi
 مونث	moannas
 موند	mund
 مونرو	monRo
@@ -12586,6 +12610,7 @@ U+20	fAsele_
 میلسنگ	milsang
 میلف	milf
 میله	mile:
+میلواکی	milvAki
 میلک	milk
 میلگرد	milgeRd
 میلیارد	miljARd
@@ -13198,6 +13223,7 @@ U+20	fAsele_
 نواز	navAz
 نوازد	navAzad
 نوازش	navAzeS
+نوافن	nuAfen
 نوامبر	novAmbR
 نوانس	novAns
 نواگر	navAgaR
@@ -13471,6 +13497,7 @@ U+20	fAsele_
 نیوش	nijuS
 نیوشند	nijuSand
 نیوشید	nijuSid
+نیوفن	nijufen
 نیومد	najumad
 نیومن	nijuman
 نیومکزیکو	nijumekziko
@@ -13572,6 +13599,7 @@ U+20	fAsele_
 هدف	hadaf
 هدفشان	hadafeSAn
 هدفون	hed'fo:n
+هدلایت	hedlAjt
 هدنرس	hedneRs
 هدهد	hodhod
 هدی	hodA
@@ -14159,6 +14187,7 @@ U+20	fAsele_
 ووفر	vufeR
 وولف	volf
 ووچر	vutSeR
+وویجر	vujidZeR
 وویس	vojs
 وکالت	vekAlat
 وکالتا	vekAlatan
@@ -14171,6 +14200,7 @@ U+20	fAsele_
 ویبر	vibR
 ویترین	vitRin
 ویتنام	vijetnAm
+ویتگنشتاین	vitgeneStAjn
 ویجت	vidZet
 ویدئو	vide?o
 ویدئوکنفرانس	vide?o'konfeRAns
@@ -14220,7 +14250,7 @@ U+20	fAsele_
 پابرهن	pAbeRahn
 پابلو	pAblo
 پابند	pAband
-پاتختی	pAtaxti
+پاتخت	pAtaxt
 پاترول	pAtRol
 پاترون	pAtRon
 پاتریوت	pAtRijot
@@ -15274,6 +15304,7 @@ U+20	fAsele_
 ژانویه	ZAnvije:
 ژانگولر	ZAnguleR
 ژاپن	ZApon
+ژاکت	ZAkat
 ژاکلین	ZAklin
 ژتون	Zeton
 ژرفانگر	ZaRfAnegaR
@@ -15286,6 +15317,7 @@ U+20	fAsele_
 ژست	Zest
 ژل	Zel
 ژلاتین	ZelAtin
+ژلوفن	Zelofen
 ژن	Zen
 ژنت	Zenat
 ژنتیک	Zenetik
@@ -15326,6 +15358,7 @@ U+20	fAsele_
 کاتالپسی	kAtAlepsi
 کاتالیزور	kAtAlizoR
 کاتبان	kA:tebAn
+کاتبرت	kAtbeRt
 کاتبین	kAtebin
 کاتدرال	kAtedRAl
 کاترپیلار	kAteRpilAR
@@ -15368,6 +15401,7 @@ U+20	fAsele_
 کارمین	kARmin
 کارهات	kARhAt
 کاروان	kARevAn
+کاروتن	kARoten
 کارور	kARvaR
 کارولیس	kARolis
 کارولین	kARolin
@@ -15922,6 +15956,7 @@ U+20	fAsele_
 کنتیکات	kenetikAt
 کنتیکت	kenetiket
 کنج	kondZ
+کنجال	kondZAl
 کنجد	kondZed
 کنجه	kendZe:
 کنجکاو	kondZkAv
@@ -16003,6 +16038,7 @@ U+20	fAsele_
 کوالکام	kuAlkAm
 کوانتوم	kuAntom
 کوبالت	kobAlt
+کوت	ko:t
 کوته	kutah
 کوثر	ko:saR
 کودتا	kudetA
@@ -16057,7 +16093,7 @@ U+20	fAsele_
 کویته	kovejte:
 کویل	kojl
 کوینتت	kuintet
-کپتاگون	keptAgon
+کپتاگون	kaptAgon
 کپد	kapad
 کپر	kapaR
 کپرنیک	kopeRnik
@@ -16103,6 +16139,7 @@ U+20	fAsele_
 کیلومتر	kilumetR
 کیلوگرم	kilugeRam
 کیلیپس	kilips
+کیمبرلی	kimbeRli
 کیمخت	kejmoxt
 کینستان	kinsetAn
 کینگستون	kingston
@@ -16338,6 +16375,7 @@ U+20	fAsele_
 گزاریم	gozA:Rim
 گزانتوفیل	gezAntofil
 گزانتین	gezAntin
+گزت	gazat
 گزد	gazad
 گزر	gozaR
 گزراند	gozaRAnd
@@ -16346,6 +16384,9 @@ U+20	fAsele_
 گزش	gazeS
 گزشت	go'zaSt
 گزشتن	gozaStan
+گزم	gazam
+گزمه	gazme:
+گزمۀ	gazmeje
 گزند	gazand
 گزنفون	gezenofon
 گزنه	gazane
@@ -16540,6 +16581,7 @@ U+20	fAsele_
 گواش	guAS
 گوانتانامو	guAntAnAmo
 گوانگ	guAng
+گواوا	guAvA
 گوبلن	gublan
 گوتنبرگ	gutenbeRg
 گوته	gote

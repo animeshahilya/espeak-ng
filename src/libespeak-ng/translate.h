@@ -554,6 +554,8 @@ typedef struct {
 	int transpose_min;
 	const char *transpose_map;
 	char dictionary_name[40];
+	char dictionary_file[48]; // the loaded file: dictionary_name, or with "-better"
+	int dictionary_size;
 
 	char phonemes_repeat[20];
 	int phonemes_repeat_count;

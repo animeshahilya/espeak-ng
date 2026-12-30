@@ -1,8 +1,8 @@
 diff --git a/dictsource/nl_rules b/dictsource/nl_rules
-index e0e099b2e1..4ddf48043b 100644
+index d70ac66fe5..3c2af2fa80 100644
 --- a/dictsource/nl_rules
 +++ b/dictsource/nl_rules
-@@ -236,6 +236,21 @@
+@@ -323,6 +323,21 @@
            @) el (_        'El
          app) el (_         @l
            &) eld (_       @ld

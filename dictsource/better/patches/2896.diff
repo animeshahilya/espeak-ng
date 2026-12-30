@@ -1,0 +1,48 @@
+diff --git a/dictsource/es_emoji b/dictsource/es_emoji
+index b8600d63ee..e683fda8d9 100644
+--- a/dictsource/es_emoji
++++ b/dictsource/es_emoji
+@@ -64,7 +64,7 @@ $textmode
+ ₨	rupia							// [20A8]
+ ₪	nuevo séquel israelí					// [20AA]
+ ₫	dong vietnamita						// [20AB]
+-€	euro							// [20AC]
++€	euros							// [20AC] other
+ ₭	kip laosiano						// [20AD]
+ ₮	tugrik mongol						// [20AE]
+ ₰	penique alemán						// [20B0]
+diff --git a/dictsource/es_list b/dictsource/es_list
+index 003c7ec5dd..2dd401218d 100644
+--- a/dictsource/es_list
++++ b/dictsource/es_list
+@@ -65,7 +65,7 @@ _»	kom'iJ^as||dEr'EtSas
+ .	punto  $max3
+ ^	Tirkumfl'exo
+ ₠	'eU*o
+-€	eUro
++€	'eU**os
+ %	porTj'Ento  $max3
+ &	ampErs'ant
+ @	aRR2'oBa
+@@ -151,6 +151,21 @@ _ord	o
+ ºc	gr'ados||T'e
+ ºf	gr'ados||'Efe
+ ºk	gr'ados||k'a
++(º c)	gr'ados||T'e
++(º f)	gr'ados||'Efe
++
++// "un euro", but "veintiún euros"
++(1 €)	'un||'eU**o
++(01 €)	'un||'eU**os
++(11 €)	'onTe||'eU**os
++(21 €)	beInti'un||'eU**os
++(31 €)	treIntai'un||'eU**os
++(41 €)	kwar,Entai'un||'eU**os
++(51 €)	Tinkw,Entai'un||'eU**os
++(61 €)	sEs,Entai'un||'eU**os
++(71 €)	sEt,Entai'un||'eU**os
++(81 €)	otS,Entai'un||'eU**os
++(91 €)	noB,Entai'un||'eU**os
+ 
+ _1o	prim'Er
+ _2o	seQ'und

@@ -1,8 +1,8 @@
 diff --git a/dictsource/nl_list b/dictsource/nl_list
-index fe848cc8ae..19b6de0ee2 100644
+index 8ca6078d29..3f8150a8a5 100644
 --- a/dictsource/nl_list
 +++ b/dictsource/nl_list
-@@ -1760,6 +1760,9 @@ januari		$3
+@@ -1774,6 +1774,9 @@ januari		$3
  jury		Zyri
  kadaster	$2
  kleinzerig	klEInz'e:r@Q
@@ -13,10 +13,10 @@ index fe848cc8ae..19b6de0ee2 100644
  le		l@	$only
  leesregel	le:sre:Q@l
 diff --git a/dictsource/nl_rules b/dictsource/nl_rules
-index e0e099b2e1..bbdf45a634 100644
+index d70ac66fe5..ebcb2af7be 100644
 --- a/dictsource/nl_rules
 +++ b/dictsource/nl_rules
-@@ -19,6 +19,7 @@
+@@ -23,6 +23,7 @@
               auw          VU
               aauw         VU
               ay           a:j
@@ -24,7 +24,7 @@ index e0e099b2e1..bbdf45a634 100644
  
          @@C) a (_         =a:
            _) aan (@P3     'a:n
-@@ -195,6 +196,8 @@
+@@ -277,6 +278,8 @@
  
  
  .group e
@@ -33,7 +33,7 @@ index e0e099b2e1..bbdf45a634 100644
               e            e#  // [e:] but change to [@] in unstressed syllables
            X) e            e:  // first syllable in a word
  
-@@ -400,6 +403,7 @@
+@@ -550,6 +553,7 @@
  
  
  .group g
@@ -41,7 +41,7 @@ index e0e099b2e1..bbdf45a634 100644
               g            Q    // ph_dutch changes to [x] before unvoiced, NULL after [x]
               gg           Q
            s) g            x
-@@ -453,6 +457,8 @@
+@@ -632,6 +636,8 @@
            C) hand (_S4    h'Ant
            _) handicap     hEndikEp
            _) her (@P3     hEr
@@ -50,7 +50,7 @@ index e0e099b2e1..bbdf45a634 100644
            _) her (der     hEr
            _) her (ds      hEr
            _) her (en      hI:r
-@@ -633,6 +639,7 @@
+@@ -927,6 +933,7 @@
               n (k         N
               n (g$w_alt3  n
               n (k$w_alt3  n
@@ -58,7 +58,7 @@ index e0e099b2e1..bbdf45a634 100644
  
            _) na (C@@P2    n'a:
            _) na (C@N      n'a:
-@@ -675,6 +682,8 @@
+@@ -974,6 +981,8 @@
               oei          uj
               ou           VU
               ouw          VU
@@ -67,7 +67,7 @@ index e0e099b2e1..bbdf45a634 100644
               ou (rage     u
  
          @@C) o (_         =o:
-@@ -765,7 +774,7 @@
+@@ -1119,7 +1128,7 @@
               r            r
            A) r (A         r
            C) r (A         r
@@ -75,4 +75,4 @@ index e0e099b2e1..bbdf45a634 100644
 +             rr          r      // a doubled r is one r: terrein, carrière, sherry (nl-rr)
  
               route        rut@  // route(s)
- 
+           _) rond (C@P4  r'Ont          // compound first element, stressed (nl-compound-stress)

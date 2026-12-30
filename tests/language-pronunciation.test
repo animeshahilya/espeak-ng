@@ -633,3 +633,6 @@ test_phon tg "kit'Obi m'an kit'Ob*O z'anu m'a*d" "китоби ман китоб
 test_phon tg "m'e*avam n'amedOnam k'a*dam" "меравам намедонам кардам" "verbs"
 test_phon tg "Q\"'e 'i_da*'Oz q'e '8 h'e dZ'e 'i_k8t'Oh alOm'ati_s'akta" "ғ ӣ қ ӯ ҳ ҷ й ъ" "letter names"
 test_phon tg "s'if* tS'O* jOzd'ah b'istuj'ak tS'il haz'O*_! ujaks'adu b'istup'andZ j'ak haz'O* un8hs'adu nav'ad s'e _ve*g'ul j'ak tS'O* p'andZum" "0 4 11 21 40 125 1990 3,14 5-ум" "numbers"
+
+# A nameless dagesh (U+05BC) is read as the English alphabet name, then its hex digits. The hex letters b and c keep their vowels.
+test_phon he "_:(en)h'i:bru:(he)l'et@_|Xam'eS_|b'i:_|s'i:_:" "$(printf '\326\274')" "he character code after an English alphabet name"

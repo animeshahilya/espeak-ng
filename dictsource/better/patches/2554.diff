@@ -1,5 +1,5 @@
 diff --git a/dictsource/fa_list b/dictsource/fa_list
-index 4d3f9e9611..12f1efd962 100644
+index 4d3f9e9611..3f76f7367d 100644
 --- a/dictsource/fa_list
 +++ b/dictsource/fa_list
 @@ -329,6 +329,7 @@ U+20	fAsele_
@@ -47,7 +47,15 @@ index 4d3f9e9611..12f1efd962 100644
  آرگون	ARgon
  آریامهر	ARijAmehR
  آریتمی	ARitmi
-@@ -606,6 +612,7 @@ U+20	fAsele_
+@@ -535,6 +541,7 @@ U+20	fAsele_
+ آزرمگین	A:zaRmgin
+ آزماید	AzmAjad
+ آزمایش	AzmAjeS
++آزیترومایسین	AzitRomAjsin
+ آسانسر	AsAnsoR
+ آسانسور	AsAnsoR
+ آساید	AsA:jad
+@@ -606,6 +613,7 @@ U+20	fAsele_
  آلمان	AlmAn
  آلمینیوم	Alminijom
  آلن	Alen
@@ -55,7 +63,15 @@ index 4d3f9e9611..12f1efd962 100644
  آله	Ale
  آلوتروپی	AlotRopi
  آلوزرد	AluzaRd
-@@ -679,6 +686,7 @@ U+20	fAsele_
+@@ -642,6 +650,7 @@ U+20	fAsele_
+ آموخت	A:muxt
+ آموزد	A:muzad
+ آموزش	A:muzeS
++آموکسی	Amoksi
+ آمپر	AmpeR
+ آمپرساعت	AmpeRsA?at
+ آمپرمتر	AmpeRmetR
+@@ -679,6 +688,7 @@ U+20	fAsele_
  آنتریک	AnteRik
  آنتن	Anten
  آنتوسیانین	AntosijAnin
@@ -63,7 +79,7 @@ index 4d3f9e9611..12f1efd962 100644
  آنتونی	Antoni
  آنتونیو	Antonijo
  آنتی	Anti
-@@ -688,16 +696,19 @@ U+20	fAsele_
+@@ -688,16 +698,19 @@ U+20	fAsele_
  آنجل	AndZel
  آنجلا	AndZellA
  آنجلس	AndZeles
@@ -83,7 +99,7 @@ index 4d3f9e9611..12f1efd962 100644
  آنرمال	AnoRmAl
  آنزیم	Anzim
  آنستکه	Anastke
-@@ -765,15 +776,18 @@ U+20	fAsele_
+@@ -765,15 +778,18 @@ U+20	fAsele_
  آپلون	Apolon
  آپلیکاتور	AplikAtoR
  آپن	Apn
@@ -102,7 +118,7 @@ index 4d3f9e9611..12f1efd962 100644
  آکادمیسیون	AkAdemisijon
  آکادمیک	AkAdemik
  آکاردئن	AkARde?on
-@@ -788,6 +802,7 @@ U+20	fAsele_
+@@ -788,6 +804,7 @@ U+20	fAsele_
  آکرد	AkoRd
  آکروبات	AkRobAt
  آکروباتیک	AkRobAtik
@@ -110,7 +126,7 @@ index 4d3f9e9611..12f1efd962 100644
  آکسفورد	AksfoRd
  آکسنت	Aksent
  آکل	Akol
-@@ -815,7 +830,7 @@ U+20	fAsele_
+@@ -815,13 +832,14 @@ U+20	fAsele_
  آیتم	Ajtem
  آیدا	AjdA
  آیداهو	AjdA:ho
@@ -119,7 +135,14 @@ index 4d3f9e9611..12f1efd962 100644
  آیدین	Ajdin
  آیراد	AjRAd
  آیرودینامیک	AjRodinAmik
-@@ -848,6 +863,7 @@ U+20	fAsele_
+ آیریش	AjRiS
+ آیزاک	AjzAk
+ آیزنهاور	AjzenhAveR
++آیزنکوت	Ajzenkot
+ آیس	Ajs
+ آیسودا	AjsudA
+ آیفن	Ajfon
+@@ -848,6 +866,7 @@ U+20	fAsele_
  اباحیگر	ebAhigaR
  اباعبدالله	abA?abdellAh
  ابتدا	ebtedA
@@ -127,7 +150,7 @@ index 4d3f9e9611..12f1efd962 100644
  ابتلا	ebtelA
  ابتکار	ebtekAR
  ابتیاع	ebtijA?
-@@ -908,6 +924,7 @@ U+20	fAsele_
+@@ -908,6 +927,7 @@ U+20	fAsele_
  ابوظبی	abuzabi
  ابوعطا	abuatA
  ابول	abol
@@ -135,7 +158,7 @@ index 4d3f9e9611..12f1efd962 100644
  ابولهب	abulahab
  ابومسلم	abumoslem
  ابونعیم	abunaim
-@@ -1027,6 +1044,7 @@ U+20	fAsele_
+@@ -1027,6 +1047,7 @@ U+20	fAsele_
  اجمال	edZmAl
  اجمالا	edZmA:lan
  اجنه	adZenne:
@@ -143,7 +166,7 @@ index 4d3f9e9611..12f1efd962 100644
  اجی	adZdZi
  احاطه	ehAte:
  احاله	ehAle:
-@@ -1100,6 +1118,7 @@ U+20	fAsele_
+@@ -1100,6 +1121,7 @@ U+20	fAsele_
  ادانشده	adAnaSode
  ادب	adab
  ادبا	odabA
@@ -151,7 +174,7 @@ index 4d3f9e9611..12f1efd962 100644
  ادبان	adabAn
  ادبیات	adabijAt
  ادرار	edRAR
-@@ -1109,6 +1128,9 @@ U+20	fAsele_
+@@ -1109,6 +1131,9 @@ U+20	fAsele_
  ادریس	edRis
  ادریک	edRik
  ادعا	edde?A
@@ -161,7 +184,7 @@ index 4d3f9e9611..12f1efd962 100644
  ادعّا	edde?A
  ادغام	edq1Am
  ادقام	edq1Am
-@@ -1123,6 +1145,7 @@ U+20	fAsele_
+@@ -1123,6 +1148,7 @@ U+20	fAsele_
  ادوبی	adobi
  ادونیست	advenist
  ادونیسم	advenism
@@ -169,7 +192,7 @@ index 4d3f9e9611..12f1efd962 100644
  ادویه	advije:
  ادویۀ	advijeje
  ادّعا	edde?A
-@@ -1130,8 +1153,9 @@ U+20	fAsele_
+@@ -1130,8 +1156,9 @@ U+20	fAsele_
  ادگار	edgAR
  ادیت	edit
  ادیتور	editoR
@@ -180,7 +203,7 @@ index 4d3f9e9611..12f1efd962 100644
  ادیشن	ediSen
  ادینبرو	edinbeRu
  ادینبورگ	edinboRg
-@@ -1238,6 +1262,7 @@ U+20	fAsele_
+@@ -1238,6 +1265,7 @@ U+20	fAsele_
  ارگاندی	oRgAndi
  ارگانزا	oRgAnzA
  ارگانل	oRgAnel
@@ -188,7 +211,7 @@ index 4d3f9e9611..12f1efd962 100644
  ارگانیزم	oRgAnizm
  ارگانیزه	oRgAnize
  ارگانیسم	oRgAnism
-@@ -1289,6 +1314,7 @@ U+20	fAsele_
+@@ -1289,6 +1317,7 @@ U+20	fAsele_
  اسارت	esARat
  اساسا	asAsan
  اساع	esA:?
@@ -196,7 +219,15 @@ index 4d3f9e9611..12f1efd962 100644
  اسامه	osAme
  اسانس	esAns
  اسایه	?esA?e
-@@ -1391,11 +1417,13 @@ U+20	fAsele_
+@@ -1363,6 +1392,7 @@ U+20	fAsele_
+ استرج	estRedZ
+ استرداد	esteRdAd
+ استرس	esteRes
++استرست	esteResat
+ استرسزا	esteReszA
+ استرلاب	ostoRlAb
+ استرلیز	esteRliz
+@@ -1391,11 +1421,13 @@ U+20	fAsele_
  استفان	estefAn
  استفانو	estefAno
  استفسار	estefsAR
@@ -210,7 +241,7 @@ index 4d3f9e9611..12f1efd962 100644
  استمداد	estemdAd
  استمرار	estemRAR
  استمنا	estemnA
-@@ -1501,6 +1529,7 @@ U+20	fAsele_
+@@ -1501,6 +1533,7 @@ U+20	fAsele_
  اسموک	esmok
  اسموکینگ	esmoking
  اسمیت	esmit
@@ -218,7 +249,7 @@ index 4d3f9e9611..12f1efd962 100644
  اسنو	esno:
  اسنوا	'esnovA
  اسنوبورد	esno:boRd
-@@ -1523,7 +1552,10 @@ U+20	fAsele_
+@@ -1523,7 +1556,10 @@ U+20	fAsele_
  اسپانیا	espAnijA
  اسپانیول	espAnjol
  اسپاگتی	espAgeti
@@ -229,7 +260,7 @@ index 4d3f9e9611..12f1efd962 100644
  اسپر	espaR
  اسپرانتو	espeRAnto
  اسپرایت	espeRAjt
-@@ -1538,11 +1570,14 @@ U+20	fAsele_
+@@ -1538,11 +1574,14 @@ U+20	fAsele_
  اسپری	espeRej
  اسپرینوف	espeRinof
  اسپشیال	espeSiAl
@@ -244,7 +275,15 @@ index 4d3f9e9611..12f1efd962 100644
  اسپنیش	espaniS
  اسپهبد	espahbod
  اسپورت	espoRt
-@@ -1622,6 +1657,7 @@ U+20	fAsele_
+@@ -1613,6 +1652,7 @@ U+20	fAsele_
+ اسیدلاکتیک	asidlAktik
+ اسیدوفیل	asidofil
+ اسیدکربنیک	asidkaRbonik
++اسیدیت	asidit
+ اسیلاتور	asilAtoR
+ اسیلوسکپ	asiloskop
+ اشار	eSAR
+@@ -1622,6 +1662,7 @@ U+20	fAsele_
  اشانتیون	eSAntijon
  اشباع	eSbA?
  اشتاین	eStAjn
@@ -252,7 +291,7 @@ index 4d3f9e9611..12f1efd962 100644
  اشتباه	eStebAh
  اشتباها	eStebAhan
  اشتداد	eStedAd
-@@ -1662,6 +1698,7 @@ U+20	fAsele_
+@@ -1662,6 +1703,7 @@ U+20	fAsele_
  اصابت	esAbat
  اصالت	esAlat
  اصالتا	esAlatan
@@ -260,7 +299,7 @@ index 4d3f9e9611..12f1efd962 100644
  اصرار	esRAR
  اصراف	esRAf
  اصطبل	'establ
-@@ -1757,10 +1794,12 @@ U+20	fAsele_
+@@ -1757,10 +1799,12 @@ U+20	fAsele_
  افتد	oftad
  افترا	efteRA
  افراخت	afRAxt
@@ -273,7 +312,7 @@ index 4d3f9e9611..12f1efd962 100644
  افریقا	efRiq1A
  افزار	afzAR
  افزاید	afzAjad
-@@ -1777,6 +1816,7 @@ U+20	fAsele_
+@@ -1777,6 +1821,7 @@ U+20	fAsele_
  افشرد	afSoRd
  افشون	afSun
  افشوند	afSund
@@ -281,7 +320,7 @@ index 4d3f9e9611..12f1efd962 100644
  افطار	eftAR
  افق	ofoq1
  افقه	afq1ah
-@@ -1828,11 +1868,13 @@ U+20	fAsele_
+@@ -1828,11 +1873,13 @@ U+20	fAsele_
  الابختی	allAbaxti
  الابهی	al_abhA
  الاتباع	olettebA?
@@ -295,7 +334,7 @@ index 4d3f9e9611..12f1efd962 100644
  البته	al'batte:
  البتّه	albatte:
  البدل	albadal
-@@ -1840,6 +1882,8 @@ U+20	fAsele_
+@@ -1840,6 +1887,8 @@ U+20	fAsele_
  البلاغه	olbalAq1e:
  البها	ol_bahA
  التجا	eltedZA
@@ -304,7 +343,7 @@ index 4d3f9e9611..12f1efd962 100644
  التحاب	eltehAb
  التحصیل	ottahsil
  التدریس	ottadRis
-@@ -1866,6 +1910,7 @@ U+20	fAsele_
+@@ -1866,6 +1915,7 @@ U+20	fAsele_
  الحسن	olhasan
  الحمد	alhamd
  الحمدالله	alhamdolellAh
@@ -312,7 +351,7 @@ index 4d3f9e9611..12f1efd962 100644
  الخروج	olxoRudZ
  الخط	olxat
  الخطاب	olxetAb
-@@ -1880,6 +1925,7 @@ U+20	fAsele_
+@@ -1880,6 +1930,7 @@ U+20	fAsele_
  الریه	oRRije
  الزام	elzAm
  الزاما	elzAman
@@ -320,7 +359,7 @@ index 4d3f9e9611..12f1efd962 100644
  الزمان	ozzamAn
  السا	elsA
  السادات	ossAdAt
-@@ -1902,6 +1948,7 @@ U+20	fAsele_
+@@ -1902,6 +1953,7 @@ U+20	fAsele_
  الشمس	aSSams
  الصاق	elsAq1
  الطبیع	ottabi?
@@ -328,7 +367,7 @@ index 4d3f9e9611..12f1efd962 100644
  العاد	olAdd
  العباد	ol?ebAd
  العبور	ol?obuR
-@@ -1927,10 +1974,12 @@ U+20	fAsele_
+@@ -1927,10 +1979,12 @@ U+20	fAsele_
  القلوب	olq1olub
  القول	alq1o:l
  اللحن	ollahn
@@ -341,7 +380,7 @@ index 4d3f9e9611..12f1efd962 100644
  المان	elemAn
  المثل	ol'masal
  المثنی	almosannA
-@@ -1949,13 +1998,16 @@ U+20	fAsele_
+@@ -1949,13 +2003,16 @@ U+20	fAsele_
  المپیا	olampijA
  المپیاد	olampijAd
  المپیک	olampik
@@ -358,7 +397,7 @@ index 4d3f9e9611..12f1efd962 100644
  النهار	onnahAR
  النهرین	onnahRejn
  النّهار	onnahAR
-@@ -1977,7 +2029,7 @@ U+20	fAsele_
+@@ -1977,7 +2034,7 @@ U+20	fAsele_
  الوجود	ol'vodZud
  الوقوع	olvoq1u?
  الوندکوه	alvandkuh
@@ -367,7 +406,7 @@ index 4d3f9e9611..12f1efd962 100644
  الوکاله	olvekAle:
  الوی	olovi
  الّا	ellA:
-@@ -2081,7 +2133,9 @@ U+20	fAsele_
+@@ -2081,7 +2138,9 @@ U+20	fAsele_
  امل	ommol
  املا	emlA
  املت	omlet
@@ -377,7 +416,7 @@ index 4d3f9e9611..12f1efd962 100644
  امهال	emhAl
  امو	omav
  اموات	amvAt
-@@ -2141,6 +2195,7 @@ U+20	fAsele_
+@@ -2141,6 +2200,7 @@ U+20	fAsele_
  اندازد	andAzad
  اندازگیری	andAzegiRi
  اندرز	andaRz
@@ -385,7 +424,7 @@ index 4d3f9e9611..12f1efd962 100644
  اندروید	andRojd
  اندرید	andRojd
  اندلس	andolos
-@@ -2158,10 +2213,12 @@ U+20	fAsele_
+@@ -2158,10 +2218,12 @@ U+20	fAsele_
  اندیمشک	andimeSk
  اندیکاتور	andikAtoR
  اندیکس	andiks
@@ -398,7 +437,7 @@ index 4d3f9e9611..12f1efd962 100644
  انریکو	enRiko
  انزال	enzAl
  انزو	enzo
-@@ -2233,6 +2290,7 @@ U+20	fAsele_
+@@ -2233,6 +2295,7 @@ U+20	fAsele_
  اهم	ahamm
  اهمال	ehmAl
  اهمّ	aham
@@ -406,7 +445,7 @@ index 4d3f9e9611..12f1efd962 100644
  اهورامزدا	ahuRAmazdA
  او	u:
  اوا	evA
-@@ -2247,6 +2305,7 @@ U+20	fAsele_
+@@ -2247,6 +2310,7 @@ U+20	fAsele_
  اوتاوا	otAvA
  اوتمیل	o:tmil
  اوتوپیا	otopijA
@@ -414,7 +453,23 @@ index 4d3f9e9611..12f1efd962 100644
  اوتیسم	'otism
  اوج	'o:dZ
  اوجب	_o:dZab
-@@ -2316,6 +2375,7 @@ U+20	fAsele_
+@@ -2287,6 +2351,7 @@ U+20	fAsele_
+ اوزن	ozon
+ اوستا	avestA
+ اوسط	o:sat
++اوسلتامیویر	oseltAmiviR
+ اوصاف	o:sAf
+ اوضاع	o:zA?
+ اوغور	oq1oR
+@@ -2300,6 +2365,7 @@ U+20	fAsele_
+ اولترا	oltRA
+ اولتراسوند	olteRAsond
+ اولتراسونیک	oltRAsonik
++اولترافورد	oltRAfoRd
+ اولتراواید	oltRAvAjd
+ اولتراویولت	ultRAvijolet
+ اولتیماتوم	oltimAtom
+@@ -2316,6 +2382,7 @@ U+20	fAsele_
  اومانیست	umAnist
  اومانیسم	umAnism
  اومد	umad
@@ -422,7 +477,7 @@ index 4d3f9e9611..12f1efd962 100644
  اونس	ons
  اونطور	unto:R
  اونو	uno
-@@ -2347,6 +2407,7 @@ U+20	fAsele_
+@@ -2347,6 +2414,7 @@ U+20	fAsele_
  اویس	ovejs
  اویغور	ojq1oR
  اوین	evin
@@ -430,7 +485,7 @@ index 4d3f9e9611..12f1efd962 100644
  اپال	opAl
  اپتومتر	optometR
  اپتیمم	optimom
-@@ -2421,6 +2482,7 @@ U+20	fAsele_
+@@ -2421,6 +2489,7 @@ U+20	fAsele_
  اکسپرس	ekspeRes
  اکسپرسیونیست	ekspeRsijonist
  اکسپرسیونیسم	ekspeRsijonism
@@ -438,11 +493,20 @@ index 4d3f9e9611..12f1efd962 100644
  اکسپلورر	ekspeloReR
  اکسپورت	ekspoRt
  اکسیتوسین	oksitosin
-@@ -2469,10 +2531,12 @@ U+20	fAsele_
+@@ -2456,6 +2525,7 @@ U+20	fAsele_
+ اگرنه	agaRna
+ اگزما	egzemA:
+ اگزوز	'egzo:z
++اگزیت	egzit
+ اگزیستانسیال	egzistAnsijAl
+ اگزیستانسیالیست	egzistAnsijAlist
+ اگزیستانسیالیسم	egzistAnsijAlism
+@@ -2469,10 +2539,13 @@ U+20	fAsele_
  ایالات	ejAlAt
  ایالت	ejAlat
  ایام	a:jj'jAm
 +ایان	ijAn
++ایبوپروفن	ibupeRofen
  ایبوک	ibuk
  ایتام	ajtAm
  ایتریم	iteRijom
@@ -451,7 +515,7 @@ index 4d3f9e9611..12f1efd962 100644
  ایجکت	idZekt
  ایحال	ajhAl
  ایدئال	ide?Al
-@@ -2492,6 +2556,7 @@ U+20	fAsele_
+@@ -2492,6 +2565,7 @@ U+20	fAsele_
  ایرتاکسی	ejRtAksi
  ایرج	iRadZ
  ایرلاین	ejRlAjn
@@ -459,7 +523,7 @@ index 4d3f9e9611..12f1efd962 100644
  ایرمان	iRmAn
  ایروبیک	ejRobik
  ایرپاد	ejRpAd
-@@ -2565,10 +2630,12 @@ U+20	fAsele_
+@@ -2565,10 +2639,12 @@ U+20	fAsele_
  ایوب	ajjub
  ایول	'ejval
  ایونت	ivent
@@ -472,7 +536,7 @@ index 4d3f9e9611..12f1efd962 100644
  باارزش	bA_aRzeS
  بااین	bAin
  باباشمل	bAbASamal
-@@ -2610,6 +2677,7 @@ U+20	fAsele_
+@@ -2610,6 +2686,7 @@ U+20	fAsele_
  بادرنجبویۀ	bAdRandZbu:jeje
  بادروبش	bAdRubeS
  بادسوخت	bAdsuxt
@@ -480,7 +544,7 @@ index 4d3f9e9611..12f1efd962 100644
  بادمجان	bAdemdZAn
  بادمجون	bAdemdZun
  بادنقش	bAdnaq1S
-@@ -2622,6 +2690,7 @@ U+20	fAsele_
+@@ -2622,6 +2699,7 @@ U+20	fAsele_
  باربی	bARbi
  باربیکیو	bARbikiju
  بارتز	bARtez
@@ -488,7 +552,7 @@ index 4d3f9e9611..12f1efd962 100644
  بارد	bARad
  باردان	bARdAn
  بارده	bARdeh
-@@ -2630,6 +2699,7 @@ U+20	fAsele_
+@@ -2630,6 +2708,7 @@ U+20	fAsele_
  بارسکپ	bARoskop
  بارعام	bARe_Am
  بارفیکس	bARfiks
@@ -496,7 +560,7 @@ index 4d3f9e9611..12f1efd962 100644
  باروبندیل	bARobandil
  باروبنه	bARobone
  بارور	bARvaR
-@@ -2718,6 +2788,7 @@ U+20	fAsele_
+@@ -2718,6 +2797,7 @@ U+20	fAsele_
  بالاجبار	beledZbAR
  بالاخره	belaxaRe:
  بالاخص	bel?axas
@@ -504,7 +568,7 @@ index 4d3f9e9611..12f1efd962 100644
  بالاغیرتا	bAlAq1ejRatan
  بالجمله	beldZomle
  بالخصوص	belxosus
-@@ -2762,6 +2833,7 @@ U+20	fAsele_
+@@ -2762,6 +2842,7 @@ U+20	fAsele_
  بامزۀ	bAmazzeje
  بامسما	bAmosammA
  بامعرفت	bAma?Refat
@@ -512,7 +576,7 @@ index 4d3f9e9611..12f1efd962 100644
  باند	bAnd
  بانفوذ	bAnofuz
  بانم	bA:nam
-@@ -2807,6 +2879,7 @@ U+20	fAsele_
+@@ -2807,6 +2888,7 @@ U+20	fAsele_
  بایسنقر	bAjsonq1oR
  بایسکشوال	bAjsekSuAl
  بایقرا	bAjq1aRA
@@ -520,7 +584,7 @@ index 4d3f9e9611..12f1efd962 100644
  بایک	bAjk
  بباریم	bebA:Rim
  ببخش	bebaxS
-@@ -2856,6 +2929,7 @@ U+20	fAsele_
+@@ -2856,6 +2938,7 @@ U+20	fAsele_
  بجو	bedZu
  بحال	behAl
  بحبوح	bohbuh
@@ -528,7 +592,7 @@ index 4d3f9e9611..12f1efd962 100644
  بحرالانوار	bahRol_anvAR
  بحرالعلوم	bahRol?olum
  بحرالفواید	bahRolfavAjed
-@@ -2870,6 +2944,7 @@ U+20	fAsele_
+@@ -2870,6 +2953,7 @@ U+20	fAsele_
  بخار	bo:xAR
  بخارا	boxARA
  بخارادوزی	boxARAduzi
@@ -536,7 +600,7 @@ index 4d3f9e9611..12f1efd962 100644
  بخارست	boxARest
  بخارپز	boxARpaz
  بخت	b'axt
-@@ -2887,6 +2962,7 @@ U+20	fAsele_
+@@ -2887,6 +2971,7 @@ U+20	fAsele_
  بخشاینده	baxSAjande
  بخشایید	baxSAid
  بخشد	baxSad
@@ -544,7 +608,7 @@ index 4d3f9e9611..12f1efd962 100644
  بخشش	baxSeS
  بخشود	baxSud
  بخشودنی	baxSudani
-@@ -3044,7 +3120,10 @@ U+20	fAsele_
+@@ -3044,7 +3129,10 @@ U+20	fAsele_
  براده	boRAde
  برادوست	baRAdust
  برازجان	boRAzdZAn
@@ -555,7 +619,7 @@ index 4d3f9e9611..12f1efd962 100644
  برازندۀ	baRAzandeje
  برازید	baRAzid
  براساس	baRasA:se
-@@ -3060,9 +3139,8 @@ U+20	fAsele_
+@@ -3060,9 +3148,8 @@ U+20	fAsele_
  برام	baRAm
  براند	beRAnad
  برانداخت	baRandAxt
@@ -567,7 +631,7 @@ index 4d3f9e9611..12f1efd962 100644
  برانشی	beRAnSi
  برانکارد	beRAnkARd
  برانگیخت	baRangixt
-@@ -3087,6 +3165,7 @@ U+20	fAsele_
+@@ -3087,6 +3174,7 @@ U+20	fAsele_
  برتر	baRtaR
  برتراند	beRtRAnd
  برتری	baRtaRi
@@ -575,7 +639,7 @@ index 4d3f9e9611..12f1efd962 100644
  برج	boRdZ
  برجا	baRdZA
  برجست	baRdZast
-@@ -3231,6 +3310,7 @@ U+20	fAsele_
+@@ -3231,6 +3319,7 @@ U+20	fAsele_
  برونهاگ	buRunhAg
  برونو	beRono
  برونگانی	boRungAni
@@ -583,7 +647,7 @@ index 4d3f9e9611..12f1efd962 100644
  بروکرات	boRukRAt
  بروکراتیک	boRukRAtik
  بروکراسی	boRukRAsi
-@@ -3242,7 +3322,9 @@ U+20	fAsele_
+@@ -3242,7 +3331,9 @@ U+20	fAsele_
  برویم	beRavim
  برّاق	baRRAq1
  برپا	baRpA
@@ -593,7 +657,15 @@ index 4d3f9e9611..12f1efd962 100644
  برکات	baRakAt
  برکت	baRekat
  برکشید	baRkeSid
-@@ -3282,6 +3364,7 @@ U+20	fAsele_
+@@ -3252,6 +3343,7 @@ U+20	fAsele_
+ برکه	beRke:
+ برگ	baRg
+ برگر	beRgeR
++برگزیت	beRegzit
+ برگزید	baRgozid
+ برگزین	baRgozin
+ برگزیند	baRgozinad
+@@ -3282,6 +3374,7 @@ U+20	fAsele_
  بزت	bozat
  بزخر	bozxaR
  بزخو	bozxu
@@ -601,7 +673,7 @@ index 4d3f9e9611..12f1efd962 100644
  بزدلان	bozdelAn
  بزدلی	bozdeli
  بزرو	bozRo:
-@@ -3300,6 +3383,7 @@ U+20	fAsele_
+@@ -3300,6 +3393,7 @@ U+20	fAsele_
  بزمال	bozmAl
  بزمج	bozmadZdZ
  بزمرغ	bozmoRq1
@@ -609,7 +681,7 @@ index 4d3f9e9611..12f1efd962 100644
  بزن	bezan
  بزند	bezanad
  بزه	bezeh
-@@ -3309,6 +3393,8 @@ U+20	fAsele_
+@@ -3309,6 +3403,8 @@ U+20	fAsele_
  بساوش	besA:voS
  بساوید	basA:vid
  بساک	basAk
@@ -618,7 +690,7 @@ index 4d3f9e9611..12f1efd962 100644
  بست	'bast
  بستاب	bastAb
  بستان	bostAn
-@@ -3402,6 +3488,7 @@ U+20	fAsele_
+@@ -3402,6 +3498,7 @@ U+20	fAsele_
  بعید	ba?id
  بعینه	be?ejne:
  بغاز	boq1Az
@@ -626,7 +698,7 @@ index 4d3f9e9611..12f1efd962 100644
  بغداد	baq1dAd
  بغرنج	boq1RandZ
  بغض	boq1z
-@@ -3410,6 +3497,7 @@ U+20	fAsele_
+@@ -3410,6 +3507,7 @@ U+20	fAsele_
  بغور	baq1uR
  بغچه	boq1tSe:
  بغچۀ	boq1tSeje
@@ -634,7 +706,7 @@ index 4d3f9e9611..12f1efd962 100644
  بفتا	baftA
  بفرست	befeRest
  بفهم	befahm
-@@ -3443,6 +3531,8 @@ U+20	fAsele_
+@@ -3443,6 +3541,8 @@ U+20	fAsele_
  بلاذر	balAzoR
  بلازده	balAzade
  بلاعقب	belAaq1ab
@@ -643,7 +715,7 @@ index 4d3f9e9611..12f1efd962 100644
  بلامرجح	belAmoRadZdZah
  بلامعارض	belAmoARez
  بلانسبت	balAnesbat
-@@ -3488,6 +3578,7 @@ U+20	fAsele_
+@@ -3488,6 +3588,7 @@ U+20	fAsele_
  بلندهمت	bolandhemmat
  بلندپایه	bolandpAje:
  بلندپروازانه	bolandpaRvAzAne
@@ -651,7 +723,7 @@ index 4d3f9e9611..12f1efd962 100644
  بلهوس	bolhavas
  بلهوسانه	bolhavasAne
  بلو	bolu
-@@ -3567,6 +3658,9 @@ U+20	fAsele_
+@@ -3567,6 +3668,9 @@ U+20	fAsele_
  بندپایان	bandpAjAn
  بندپی	bandepej
  بندکشی	bandkeSi
@@ -661,7 +733,7 @@ index 4d3f9e9611..12f1efd962 100644
  بندیل	bandil
  بندینک	bandinak
  بندیکت	benedikt
-@@ -3585,6 +3679,8 @@ U+20	fAsele_
+@@ -3585,6 +3689,8 @@ U+20	fAsele_
  بنشینی	beneSi:ni
  بنشینید	beneSi:nid
  بنشینیم	beneSi:nim
@@ -670,7 +742,7 @@ index 4d3f9e9611..12f1efd962 100644
  بنفش	banafS
  بنفیت	benefit
  بنلاد	bonlAd
-@@ -3592,6 +3688,7 @@ U+20	fAsele_
+@@ -3592,6 +3698,7 @@ U+20	fAsele_
  بنمایۀ	bonmA:jeje
  بنویسم	benevisam
  بنّا	bannA
@@ -678,7 +750,7 @@ index 4d3f9e9611..12f1efd962 100644
  بنچاق	bontSAq1
  بنچمارک	bentSmARk
  بنکدار	bonakdAR
-@@ -3630,6 +3727,7 @@ U+20	fAsele_
+@@ -3630,6 +3737,7 @@ U+20	fAsele_
  بهترون	behtaRun
  بهترین	behtaRin
  بهداشت	behdASt
@@ -686,7 +758,7 @@ index 4d3f9e9611..12f1efd962 100644
  بهدید	behdid
  بهدین	behdin
  بهرام	bahRAm
-@@ -3690,6 +3788,8 @@ U+20	fAsele_
+@@ -3690,6 +3798,8 @@ U+20	fAsele_
  بوز	bevaz
  بوزد	bevazad
  بوزرجمهر	bu:zaRdZomehR
@@ -695,7 +767,7 @@ index 4d3f9e9611..12f1efd962 100644
  بوستر	busteR
  بوسد	busad
  بوسلیک	busalik
-@@ -3711,6 +3811,7 @@ U+20	fAsele_
+@@ -3711,6 +3821,7 @@ U+20	fAsele_
  بولشویک	bolSevik
  بولند	bolond
  بولینگ	boling
@@ -703,7 +775,7 @@ index 4d3f9e9611..12f1efd962 100644
  بومهن	bumehen
  بونصر	bunasR
  بوکس	boks
-@@ -3749,6 +3850,7 @@ U+20	fAsele_
+@@ -3749,6 +3860,7 @@ U+20	fAsele_
  بچگانه	batStSegAne:
  بچگانۀ	batStSegAneje
  بچگون	batStSegun
@@ -711,7 +783,7 @@ index 4d3f9e9611..12f1efd962 100644
  بچگی	batStSegi
  بچۀ	ba'tStSeje
  بچین	betSin
-@@ -3778,7 +3880,9 @@ U+20	fAsele_
+@@ -3778,7 +3890,9 @@ U+20	fAsele_
  بکوبند	bekuband
  بکپ	bekap
  بگا	begA
@@ -721,7 +793,7 @@ index 4d3f9e9611..12f1efd962 100644
  بگریم	begeRjam
  بگسست	begosast
  بگشاد	bogSAd
-@@ -3809,6 +3913,7 @@ U+20	fAsele_
+@@ -3809,6 +3923,7 @@ U+20	fAsele_
  بیاموز	bijA:muz
  بیاموزد	bijA:mu:zad
  بیامیخت	bijA:mixt
@@ -729,7 +801,7 @@ index 4d3f9e9611..12f1efd962 100644
  بیان	bajAn
  بیانگار	bijangAR
  بیانگارد	bijangARad
-@@ -3836,6 +3941,7 @@ U+20	fAsele_
+@@ -3836,6 +3951,7 @@ U+20	fAsele_
  بیران	bejRAn
  بیرجند	biRdZand
  بیرحم	biRahm
@@ -737,7 +809,7 @@ index 4d3f9e9611..12f1efd962 100644
  بیرزد	bijaRzad
  بیرشک	biRaSk
  بیرق	bejRaq1
-@@ -3879,6 +3985,8 @@ U+20	fAsele_
+@@ -3879,6 +3995,8 @@ U+20	fAsele_
  بیفتاد	bijoftAd
  بیفتد	bijoftad
  بیفتک	biftak
@@ -746,7 +818,7 @@ index 4d3f9e9611..12f1efd962 100644
  بیفروز	bijafRuz
  بیفروزد	bijafRuzad
  بیفروغ	bi:foRuq1
-@@ -3906,6 +4014,7 @@ U+20	fAsele_
+@@ -3906,6 +4024,7 @@ U+20	fAsele_
  بینجام	bijandZAm
  بینجامد	bijandZAmad
  بیند	binad
@@ -754,7 +826,7 @@ index 4d3f9e9611..12f1efd962 100644
  بینداز	bijandAz
  بیندازد	bijandAzad
  بیندوز	bijanduz
-@@ -3925,6 +4034,7 @@ U+20	fAsele_
+@@ -3925,6 +4044,7 @@ U+20	fAsele_
  بینگار	bijangAR
  بینگارد	bijangA:Rad
  بینگاشت	bijangASt
@@ -762,7 +834,7 @@ index 4d3f9e9611..12f1efd962 100644
  بینگیز	bijangiz
  بینگیزد	bijangizad
  بینۀ	bajjeneje
-@@ -3942,7 +4052,9 @@ U+20	fAsele_
+@@ -3942,7 +4062,9 @@ U+20	fAsele_
  بیولوژیک	bijoloZik
  بیومتریک	bijometRik
  بیوکنن	bijukanen
@@ -772,7 +844,7 @@ index 4d3f9e9611..12f1efd962 100644
  بیپاسخ	bi:pA:sox
  بیک	bejk
  بیکباره	bejekbA:Re:
-@@ -3985,6 +4097,7 @@ U+20	fAsele_
+@@ -3985,6 +4107,7 @@ U+20	fAsele_
  تاخر	ta?axxoR
  تاخیر	ta?xiR
  تادب	ta?addob
@@ -780,7 +852,7 @@ index 4d3f9e9611..12f1efd962 100644
  تادیه	ta?dije
  تارت	tARt
  تارخ	tARox
-@@ -4009,6 +4122,7 @@ U+20	fAsele_
+@@ -4009,6 +4132,7 @@ U+20	fAsele_
  تالاسمی	tAlAsemi
  تالبوت	tAlbot
  تالش	tAleS
@@ -788,7 +860,15 @@ index 4d3f9e9611..12f1efd962 100644
  تالم	ta?allom
  تالک	tAlk
  تالیف	ta?lif
-@@ -4049,6 +4163,7 @@ U+20	fAsele_
+@@ -4036,6 +4160,7 @@ U+20	fAsele_
+ تاکنون	tAkonun
+ تاکو	tAko
+ تاکید	ta?kid
++تایسون	tAjson
+ تایلر	tAjleR
+ تایلند	tAjland
+ تایم	tAjm
+@@ -4049,6 +4174,7 @@ U+20	fAsele_
  تبخیرکن	tabxiRkon
  تبر	'tabaR
  تبرئه	tabRa?e:
@@ -796,7 +876,7 @@ index 4d3f9e9611..12f1efd962 100644
  تبرا	tabaRRA
  تبرزد	tabaRzad
  تبرزین	tabaRzin
-@@ -4070,6 +4185,7 @@ U+20	fAsele_
+@@ -4070,6 +4196,7 @@ U+20	fAsele_
  تبهکار	tabahkAR
  تبهکارانه	tabahkARAne
  تبهگن	tabahgen
@@ -804,7 +884,7 @@ index 4d3f9e9611..12f1efd962 100644
  تبّت	tabbat
  تبیان	tebjAn
  تبیعت	tabi?at
-@@ -4182,6 +4298,7 @@ U+20	fAsele_
+@@ -4182,6 +4309,7 @@ U+20	fAsele_
  تراورس	teRAveRs
  تراوش	taRAvoS
  تراول	teRAvel
@@ -812,7 +892,7 @@ index 4d3f9e9611..12f1efd962 100644
  تراپ	teRAp
  تراژدی	teRAZedi
  تراژدیک	teRAZedik
-@@ -4263,13 +4380,19 @@ U+20	fAsele_
+@@ -4263,13 +4391,19 @@ U+20	fAsele_
  ترنتو	toRento
  ترنج	toRandZ
  ترند	taRand
@@ -832,7 +912,7 @@ index 4d3f9e9611..12f1efd962 100644
  تروجان	teRodZAn
  ترور	teRoR
  تروریزم	teRoRizm
-@@ -4381,6 +4504,7 @@ U+20	fAsele_
+@@ -4381,6 +4515,7 @@ U+20	fAsele_
  تصور	tasavvoR
  تصوف	tasavvof
  تصوّر	tasavvoR
@@ -840,7 +920,7 @@ index 4d3f9e9611..12f1efd962 100644
  تضمن	tazammon
  تطور	tatavvoR
  تظلم	tazallom
-@@ -4403,6 +4527,7 @@ U+20	fAsele_
+@@ -4403,6 +4538,7 @@ U+20	fAsele_
  تعین	ta?ajjon
  تغابن	taq1Abon
  تغایر	taq1AjoR
@@ -848,7 +928,7 @@ index 4d3f9e9611..12f1efd962 100644
  تغیان	toq1ijAn
  تغیر	taq1ajjoR
  تف	tof
-@@ -4528,6 +4653,7 @@ U+20	fAsele_
+@@ -4528,6 +4664,7 @@ U+20	fAsele_
  تمیم	tamim
  تناردیه	tenARdije:
  تناور	tanAvaR
@@ -856,7 +936,7 @@ index 4d3f9e9611..12f1efd962 100644
  تنب	tonb
  تنبان	tonbAn
  تنبل	tanbal
-@@ -4607,6 +4733,7 @@ U+20	fAsele_
+@@ -4607,6 +4744,7 @@ U+20	fAsele_
  تهیّه	tahi:je:
  تو	to
  توأم	to:?am
@@ -864,7 +944,7 @@ index 4d3f9e9611..12f1efd962 100644
  توئیت	tuit
  توئیتر	tu_iteR
  تواب	tavvAb
-@@ -4619,6 +4746,7 @@ U+20	fAsele_
+@@ -4619,6 +4757,7 @@ U+20	fAsele_
  توالت	tuAlet
  توالد	tavAlod
  توام	to:?am
@@ -872,7 +952,7 @@ index 4d3f9e9611..12f1efd962 100644
  توان	'tavAn
  توانا	tavAnA
  تواند	tavAnad
-@@ -4817,6 +4945,7 @@ U+20	fAsele_
+@@ -4817,6 +4956,7 @@ U+20	fAsele_
  تیمول	timol
  تیموکراسی	timokRAsi
  تیمپانی	timpAni
@@ -880,7 +960,7 @@ index 4d3f9e9611..12f1efd962 100644
  تینر	tineR
  تینک	tink
  تینکر	tinkeR
-@@ -4882,6 +5011,7 @@ U+20	fAsele_
+@@ -4882,11 +5022,13 @@ U+20	fAsele_
  جاروکش	dZARukeS
  جاستین	dZAstin
  جاسم	dZAsem
@@ -888,7 +968,13 @@ index 4d3f9e9611..12f1efd962 100644
  جاسک	dZAsk
  جاظرفی	dZAzaRfi
  جافشنگ	dZAfeSang
-@@ -4916,6 +5046,8 @@ U+20	fAsele_
+ جالباسی	dZAlebAsi
+ جامدادی	dZAmedAdi
++جامپ	dZAmp
+ جانباختگی	dZAnbAxtegi
+ جانبو	dZAmbo
+ جانستان	dZAnsetAn
+@@ -4916,6 +5058,8 @@ U+20	fAsele_
  جبریل	dZebRil
  جبرییل	dZebRei:l
  جبل	dZabal
@@ -897,7 +983,7 @@ index 4d3f9e9611..12f1efd962 100644
  جبن	dZobn
  جبه	dZobbe
  جبهه	dZebhe:
-@@ -4936,6 +5068,7 @@ U+20	fAsele_
+@@ -4936,6 +5080,7 @@ U+20	fAsele_
  جدم	dZaddam
  جدول	dZadval
  جدّی	dZeddi
@@ -905,7 +991,7 @@ index 4d3f9e9611..12f1efd962 100644
  جدی	dZeddi
  جدیت	dZeddijat
  جدیدالاحداث	dZadidolehdAs
-@@ -4948,6 +5081,7 @@ U+20	fAsele_
+@@ -4948,6 +5093,7 @@ U+20	fAsele_
  جدیدالتصویب	dZadidottasvib
  جدیدالعهد	dZadidol?ahd
  جدیدالورود	dZadidolvoRud
@@ -913,7 +999,15 @@ index 4d3f9e9611..12f1efd962 100644
  جذاب	dZazzAb
  جذام	dZozAm
  جر	dZeR
-@@ -5012,6 +5146,9 @@ U+20	fAsele_
+@@ -4969,6 +5115,7 @@ U+20	fAsele_
+ جرثوم	dZoRsum
+ جرج	dZoRdZ
+ جرجان	dZoRdZAn
++جرجیو	dZoRdZijo
+ جرد	dZaRed
+ جردن	dZoRdan
+ جرز	dZeRz
+@@ -5012,6 +5159,9 @@ U+20	fAsele_
  جسمانی	dZesmAni
  جسه	dZosse:
  جسور	dZasuR
@@ -923,7 +1017,7 @@ index 4d3f9e9611..12f1efd962 100644
  جعبه	dZa?be:
  جعفر	dZa?faR
  جعفرنیا	dZa?faRnijA
-@@ -5026,6 +5163,7 @@ U+20	fAsele_
+@@ -5026,6 +5176,7 @@ U+20	fAsele_
  جغور	dZaq1uR
  جغوربغور	dZaq1uRbaq1uR
  جف	dZef
@@ -931,7 +1025,7 @@ index 4d3f9e9611..12f1efd962 100644
  جفت	dZoft
  جفتم	dZoftam
  جفر	dZafaR
-@@ -5102,6 +5240,7 @@ U+20	fAsele_
+@@ -5102,6 +5253,7 @@ U+20	fAsele_
  جنسام	dZensAm
  جنست	dZensat
  جنسیس	dZenesis
@@ -939,7 +1033,14 @@ index 4d3f9e9611..12f1efd962 100644
  جنم	dZanam
  جنوا	dZenevA
  جنگدیده	dZangdide
-@@ -5135,11 +5274,14 @@ U+20	fAsele_
+@@ -5130,16 +5282,21 @@ U+20	fAsele_
+ جودو	dZodo
+ جورج	dZoRdZ
+ جورجیا	dZoRdZijA
++جورجینا	dZoRdZinA
++جورجیو	dZoRdZijo
+ جورهمسری	dZuRhamsaRi
+ جوز	dZo:z
  جوزا	dZo:zA
  جوزد	dZavzad
  جوزف	dZozef
@@ -954,7 +1055,7 @@ index 4d3f9e9611..12f1efd962 100644
  جوند	dZavand
  جونور	dZunevaR
  جونیور	dZunijoR
-@@ -5172,6 +5314,7 @@ U+20	fAsele_
+@@ -5172,6 +5329,7 @@ U+20	fAsele_
  جیران	dZejRAn
  جیرفت	dZiRoft
  جیسون	dZejson
@@ -962,7 +1063,7 @@ index 4d3f9e9611..12f1efd962 100644
  جیمز	dZejmz
  جیمیل	dZimejl
  جینجر	dZindZeR
-@@ -5234,6 +5377,7 @@ U+20	fAsele_
+@@ -5234,6 +5392,7 @@ U+20	fAsele_
  حدالمقدور	haddalmaq1duR
  حداکثر	hadde_aksaR
  حدت	heddat
@@ -970,7 +1071,7 @@ index 4d3f9e9611..12f1efd962 100644
  حدسا	hadsan
  حدش	haddaS
  حدفاصل	haddefAsel
-@@ -5334,6 +5478,7 @@ U+20	fAsele_
+@@ -5334,6 +5493,7 @@ U+20	fAsele_
  حقارت	heq1ARat
  حقالزحم	haq1q1ozzahm
  حقانی	haq1q1Ani
@@ -978,7 +1079,7 @@ index 4d3f9e9611..12f1efd962 100644
  حقت	haq1q1at
  حقد	heq1d
  حقش	haq1q1aS
-@@ -5383,6 +5528,7 @@ U+20	fAsele_
+@@ -5383,6 +5543,7 @@ U+20	fAsele_
  حوت	hut
  حورسرشت	huRseReSt
  حوز	ho:z
@@ -986,7 +1087,7 @@ index 4d3f9e9611..12f1efd962 100644
  حوزوی	ho:zavi
  حوش	ho:S
  حوصلتون	ho:selatun
-@@ -5464,6 +5610,7 @@ U+20	fAsele_
+@@ -5464,6 +5625,7 @@ U+20	fAsele_
  خاورمیانه	xAvaRemijAne:
  خاوند	xAvand
  خاوندسالاری	xAvandsAlARi
@@ -994,7 +1095,7 @@ index 4d3f9e9611..12f1efd962 100644
  خاکاهک	xAkAhak
  خاکدان	xAkdAn
  خاکزی	xAkzi
-@@ -5525,6 +5672,7 @@ U+20	fAsele_
+@@ -5525,6 +5687,7 @@ U+20	fAsele_
  خربز	xaRboz
  خربق	xaRbaq1
  خرت	xaRat
@@ -1002,7 +1103,7 @@ index 4d3f9e9611..12f1efd962 100644
  خرتناق	xeRtenAq1
  خرجین	xoRdZin
  خرجینک	xoRdZinak
-@@ -5636,6 +5784,7 @@ U+20	fAsele_
+@@ -5636,6 +5799,7 @@ U+20	fAsele_
  خشکی	xoSki
  خشکیزی	xoSkizi
  خصال	xesAl
@@ -1010,7 +1111,7 @@ index 4d3f9e9611..12f1efd962 100644
  خصلت	xeslat
  خصمان	xasmAn
  خصوصا	xosusan
-@@ -5714,6 +5863,7 @@ U+20	fAsele_
+@@ -5714,6 +5878,7 @@ U+20	fAsele_
  خمیرسانی	xamiRsAni
  خمین	xomejn
  خناق	xonnAq1
@@ -1018,7 +1119,7 @@ index 4d3f9e9611..12f1efd962 100644
  خنثایی	xonsAi:
  خنثی	xonsA
  خنجیر	xendZiR
-@@ -5836,13 +5986,16 @@ U+20	fAsele_
+@@ -5836,13 +6001,16 @@ U+20	fAsele_
  خیلیا	xejlijA
  خیم	xejm
  خیّر	xajjeR
@@ -1035,7 +1136,7 @@ index 4d3f9e9611..12f1efd962 100644
  دادستان	'dAdsetAn
  دادنی	dAdani
  دادور	dAdvaR
-@@ -5855,6 +6008,7 @@ U+20	fAsele_
+@@ -5855,6 +6023,7 @@ U+20	fAsele_
  داروک	dARvak
  داروگ	dARvag
  دارک	dARk
@@ -1043,7 +1144,7 @@ index 4d3f9e9611..12f1efd962 100644
  داریوش	dARijuS
  داستان	dAstAn
  داستایوسکی	dAstAjovski
-@@ -5886,6 +6040,7 @@ U+20	fAsele_
+@@ -5886,6 +6055,7 @@ U+20	fAsele_
  دانگ	dAng
  دانگل	dAngel
  دانیل	dAnijel
@@ -1051,7 +1152,7 @@ index 4d3f9e9611..12f1efd962 100644
  داور	dA:vaR
  داوطلب	dA:vtalab
  داوطلبان	dAvtalabAn
-@@ -5900,6 +6055,7 @@ U+20	fAsele_
+@@ -5900,6 +6070,7 @@ U+20	fAsele_
  دایورت	dAjveRt
  دایگان	dAjegAn
  دب	dobb
@@ -1059,7 +1160,7 @@ index 4d3f9e9611..12f1efd962 100644
  دبستان	dabestAn
  دبش	debS
  دبل	dabel
-@@ -5928,6 +6084,7 @@ U+20	fAsele_
+@@ -5928,6 +6099,7 @@ U+20	fAsele_
  دخترکش	doxtaRkoS
  دخمل	doxmal
  ددر	dadaR
@@ -1067,7 +1168,7 @@ index 4d3f9e9611..12f1efd962 100644
  دراج	doRRAdZ
  دراز	deRAz
  درازا	deRAzA
-@@ -6011,6 +6168,7 @@ U+20	fAsele_
+@@ -6011,6 +6183,7 @@ U+20	fAsele_
  درهم	daRham
  درهمکنش	daRhamkoneS
  درو	deRo:
@@ -1075,7 +1176,7 @@ index 4d3f9e9611..12f1efd962 100644
  درودزن	doRudzan
  درودیان	doRudijAn
  دروشی	deRavSi
-@@ -6043,6 +6201,7 @@ U+20	fAsele_
+@@ -6043,6 +6216,7 @@ U+20	fAsele_
  دریافت	daRjAft
  دریاکنار	daRjA_kenAR
  دریبل	deRibl
@@ -1083,7 +1184,7 @@ index 4d3f9e9611..12f1efd962 100644
  دریس	deRis
  دریغا	daRiq1A
  دریل	deRejl
-@@ -6090,6 +6249,7 @@ U+20	fAsele_
+@@ -6090,6 +6264,7 @@ U+20	fAsele_
  دسپوتیسم	despotism
  دسکتاپ	desktAp
  دش	doS
@@ -1091,7 +1192,7 @@ index 4d3f9e9611..12f1efd962 100644
  دشمن	doSman
  دشمنا	doSmanA:
  دشمنت	doSmanat
-@@ -6169,10 +6329,11 @@ U+20	fAsele_
+@@ -6169,10 +6344,11 @@ U+20	fAsele_
  دلنشان	delneSAn
  دلنشین	delneSin
  دله	dale
@@ -1104,7 +1205,7 @@ index 4d3f9e9611..12f1efd962 100644
  دلولو	delulu
  دلونگ	dolung
  دلوین	delvin
-@@ -6197,6 +6358,7 @@ U+20	fAsele_
+@@ -6197,6 +6373,7 @@ U+20	fAsele_
  دمبل	dambel
  دمبک	dombak
  دمت	damat
@@ -1112,7 +1213,7 @@ index 4d3f9e9611..12f1efd962 100644
  دمد	damad
  دمده	demode:
  دمر	damaR
-@@ -6221,11 +6383,13 @@ U+20	fAsele_
+@@ -6221,11 +6398,13 @@ U+20	fAsele_
  دمکراتیک	demokRAtik
  دمکراسی	demokRAsi
  دمگل	domgol
@@ -1126,7 +1227,7 @@ index 4d3f9e9611..12f1efd962 100644
  دنگ	dong
  دنیا	donjA
  دنیادیده	donjAdide:
-@@ -6260,10 +6424,12 @@ U+20	fAsele_
+@@ -6260,10 +6439,12 @@ U+20	fAsele_
  دهیار	dehjAR
  دو	do
  دوئت	duet
@@ -1139,7 +1240,7 @@ index 4d3f9e9611..12f1efd962 100644
  دوانده	davAnde:
  دوبعد	dobo?d
  دوبل	dubl
-@@ -6329,12 +6495,13 @@ U+20	fAsele_
+@@ -6329,12 +6510,13 @@ U+20	fAsele_
  دولاخط	dolAxat
  دولاچنگ	dolAtSang
  دولب	dolab
@@ -1154,7 +1255,7 @@ index 4d3f9e9611..12f1efd962 100644
  دومینو	domino
  دونالد	donAld
  دونتسک	donetsk
-@@ -6356,11 +6523,13 @@ U+20	fAsele_
+@@ -6356,11 +6538,13 @@ U+20	fAsele_
  دوید	david
  دویدن	davidan
  دویست	devist
@@ -1168,7 +1269,7 @@ index 4d3f9e9611..12f1efd962 100644
  دژاکام	deZAkAm
  دژخیم	deZxim
  دژش	deZaS
-@@ -6368,6 +6537,7 @@ U+20	fAsele_
+@@ -6368,6 +6552,7 @@ U+20	fAsele_
  دژکوب	deZkub
  دکارت	dekARt
  دکان	dokkAn
@@ -1176,7 +1277,7 @@ index 4d3f9e9611..12f1efd962 100644
  دکتر	doktoR
  دکترا	doktoRA
  دکترس	doktoRes
-@@ -6377,11 +6547,14 @@ U+20	fAsele_
+@@ -6377,11 +6562,14 @@ U+20	fAsele_
  دکستران	deksteRAn
  دکستروز	deksteRoz
  دکسترین	deksteRin
@@ -1191,7 +1292,7 @@ index 4d3f9e9611..12f1efd962 100644
  دکمه	dokme:
  دکمۀ	dokmeje
  دکن	dekan
-@@ -6424,6 +6597,7 @@ U+20	fAsele_
+@@ -6424,6 +6612,7 @@ U+20	fAsele_
  دیتا	dejtA
  دیتابیس	dejtAbejs
  دیتاسنتر	dejtAsenteR
@@ -1199,7 +1300,7 @@ index 4d3f9e9611..12f1efd962 100644
  دیدار	didAR
  دیدور	didevaR
  دیرزمان	diRzamAn
-@@ -6529,6 +6703,7 @@ U+20	fAsele_
+@@ -6529,6 +6718,7 @@ U+20	fAsele_
  ذیلا	zejlan
  رآلیست	ReAlist
  رآلیسم	ReAlism
@@ -1207,7 +1308,7 @@ index 4d3f9e9611..12f1efd962 100644
  رأیند	Rajand
  رؤسا	Ro?asA
  رؤیت	Ro?jat
-@@ -6569,6 +6744,8 @@ U+20	fAsele_
+@@ -6569,6 +6759,8 @@ U+20	fAsele_
  رادیکالیسم	RAdikAlism
  رازدان	RAzdAn
  رازنگهدار	RAznegahdAR
@@ -1216,7 +1317,7 @@ index 4d3f9e9611..12f1efd962 100644
  راست	RAst
  راسک	RAsk
  راشد	RASed
-@@ -6585,6 +6762,7 @@ U+20	fAsele_
+@@ -6585,6 +6777,7 @@ U+20	fAsele_
  رامسین	RAmsin
  رامش	RAmeS
  رامهرمز	RAmhoRmoz
@@ -1224,7 +1325,7 @@ index 4d3f9e9611..12f1efd962 100644
  رانت	RAnt
  راند	RAnd
  رانش	RAneS
-@@ -6616,7 +6794,6 @@ U+20	fAsele_
+@@ -6616,7 +6809,6 @@ U+20	fAsele_
  راگو	RAgo
  رایاند	RAjAnd
  رایانش	RAjAneS
@@ -1232,7 +1333,7 @@ index 4d3f9e9611..12f1efd962 100644
  رایتر	RAjteR
  رایتل	RAjtel
  رایزن	RAjzan
-@@ -6641,9 +6818,11 @@ U+20	fAsele_
+@@ -6641,9 +6833,11 @@ U+20	fAsele_
  ربوی	Rabavi
  ربکا	RebekA
  رت	Rot
@@ -1245,7 +1346,7 @@ index 4d3f9e9611..12f1efd962 100644
  رتیل	Rotejl
  رثا	ResA
  رجال	RedZAl
-@@ -6651,6 +6830,7 @@ U+20	fAsele_
+@@ -6651,6 +6845,7 @@ U+20	fAsele_
  رجب	RadZab
  رجحان	RodZhAn
  رجز	RadZaz
@@ -1253,7 +1354,7 @@ index 4d3f9e9611..12f1efd962 100644
  رجل	RadZol
  رجولیت	RadZolijat
  رجوی	RadZavi
-@@ -6672,6 +6852,8 @@ U+20	fAsele_
+@@ -6672,6 +6867,8 @@ U+20	fAsele_
  ردت	Radat
  ردش	RadaS
  ردم	Radam
@@ -1262,7 +1363,7 @@ index 4d3f9e9611..12f1efd962 100644
  ردنکت	Redenkot
  ردوبدل	Raddobadal
  ردولوت	Redvelvet
-@@ -6750,6 +6932,7 @@ U+20	fAsele_
+@@ -6750,6 +6947,7 @@ U+20	fAsele_
  رشد	R'oSd
  رشدنیافته	RoSdnajAfte
  رشوه	ReSve:
@@ -1270,7 +1371,7 @@ index 4d3f9e9611..12f1efd962 100644
  رصد	Rasad
  رضا	'RezA
  رضاع	RezA
-@@ -6817,6 +7000,8 @@ U+20	fAsele_
+@@ -6817,6 +7015,8 @@ U+20	fAsele_
  رمانس	RomAns
  رمانید	RamAnid
  رمب	Romb
@@ -1279,7 +1380,7 @@ index 4d3f9e9611..12f1efd962 100644
  رمد	Ramad
  رمزارز	RamzaRz
  رمزدار	RamzdAR
-@@ -6871,6 +7056,7 @@ U+20	fAsele_
+@@ -6871,6 +7071,7 @@ U+20	fAsele_
  رهگذر	RahgozaR
  رو	Ru
  روابط	RavAbet
@@ -1287,7 +1388,7 @@ index 4d3f9e9611..12f1efd962 100644
  روال	RevAl
  روان	Rav'An
  رواندا	RuAndA:
-@@ -6889,6 +7075,7 @@ U+20	fAsele_
+@@ -6889,6 +7090,7 @@ U+20	fAsele_
  روبرو	RubeRu
  روبسپیر	RobespijeR
  روبل	Rubl
@@ -1295,7 +1396,7 @@ index 4d3f9e9611..12f1efd962 100644
  روبنا	RubanA
  روبوت	Robot
  روبوتاکسی	RobotAksi
-@@ -6912,6 +7099,8 @@ U+20	fAsele_
+@@ -6912,6 +7114,8 @@ U+20	fAsele_
  رودخانۀ	Rud'xAneje
  رودربایستی	RudaRbAjsti
  رودررو	RudaRRu
@@ -1304,7 +1405,15 @@ index 4d3f9e9611..12f1efd962 100644
  رودشور	RudSuR
  رودشکن	RudSekan
  روده	Rude:
-@@ -6994,6 +7183,7 @@ U+20	fAsele_
+@@ -6978,6 +7182,7 @@ U+20	fAsele_
+ رونقی	Ro:naq1i
+ روون	Ravun
+ روژ	RoZ
++روژینا	RoZinA
+ روکار	'Ru:kAR
+ روکش	RukeS
+ روکوکو	Rokoko
+@@ -6994,6 +7199,7 @@ U+20	fAsele_
  رویداد	RujdAd
  رویش	RujeS
  رویم	Ravim
@@ -1312,7 +1421,7 @@ index 4d3f9e9611..12f1efd962 100644
  رویه	Rav'i:je:
  رویکرد	RujkaRd
  رویگر	RujgaR
-@@ -7086,6 +7276,7 @@ U+20	fAsele_
+@@ -7086,6 +7292,7 @@ U+20	fAsele_
  ریوی	Rijavi
  ریپورت	RipoRt
  ریچارد	RitSARd
@@ -1320,7 +1429,7 @@ index 4d3f9e9611..12f1efd962 100644
  ریکاردو	RikARdo
  ریکاور	RikAveR
  رییس	Ra?is
-@@ -7099,6 +7290,8 @@ U+20	fAsele_
+@@ -7099,6 +7306,8 @@ U+20	fAsele_
  زاروزندگی	zARozendegi
  زارونزار	zARonazAR
  زاشت	zASt
@@ -1329,7 +1438,7 @@ index 4d3f9e9611..12f1efd962 100644
  زامبی	zAmbi
  زانوان	zA:novAn
  زانکه	zAnke:
-@@ -7333,6 +7526,7 @@ U+20	fAsele_
+@@ -7333,6 +7542,7 @@ U+20	fAsele_
  سازش	sAzeS
  سازوکار	sA:zokAR
  ساسون	sAson
@@ -1337,7 +1446,7 @@ index 4d3f9e9611..12f1efd962 100644
  ساعت	sA?at
  ساغر	sAq1aR
  ساقبند	sAq1band
-@@ -7374,6 +7568,7 @@ U+20	fAsele_
+@@ -7374,6 +7584,7 @@ U+20	fAsele_
  سانسکریت	sAnskeRit
  سانسیبل	sAnsibl
  سانفرانسیسکو	sAnfeRAnsisko:
@@ -1345,7 +1454,7 @@ index 4d3f9e9611..12f1efd962 100644
  سانیتگراد	sAntigeRAd
  ساوج	sAvodZ
  ساوجبلاغ	sAvodZbolAq1
-@@ -7399,6 +7594,7 @@ U+20	fAsele_
+@@ -7399,6 +7610,7 @@ U+20	fAsele_
  سایلنت	sAjlent
  سایمن	sAjmon
  ساین	sAjn
@@ -1353,7 +1462,7 @@ index 4d3f9e9611..12f1efd962 100644
  سایکوتیک	sAjkotik
  سایکوز	sAjkoz
  سایکوپات	sAjkopAt
-@@ -7409,6 +7605,7 @@ U+20	fAsele_
+@@ -7409,6 +7621,7 @@ U+20	fAsele_
  سبد	sabad
  سبزوار	sabzevAR
  سبع	sabo?
@@ -1361,7 +1470,7 @@ index 4d3f9e9611..12f1efd962 100644
  سبقت	sebq1at
  سبلان	sabalAn
  سبوس	sabus
-@@ -7470,6 +7667,7 @@ U+20	fAsele_
+@@ -7470,6 +7683,7 @@ U+20	fAsele_
  سختگذر	saxtgozaR
  سخر	soxR
  سخریه	soxRije:
@@ -1369,7 +1478,7 @@ index 4d3f9e9611..12f1efd962 100644
  سخن	soxan
  سخندان	soxandAn
  سخنران	soxanRAn
-@@ -7530,6 +7728,7 @@ U+20	fAsele_
+@@ -7530,6 +7744,7 @@ U+20	fAsele_
  سرسره	soRsoRe:
  سرسرۀ	soRsoReje
  سرسری	saRsaRi
@@ -1377,7 +1486,7 @@ index 4d3f9e9611..12f1efd962 100644
  سرسیلندر	saRsilandR
  سرش	saRaS
  سرشت	seReSt
-@@ -7551,6 +7750,7 @@ U+20	fAsele_
+@@ -7551,6 +7766,7 @@ U+20	fAsele_
  سرمه	soRme:
  سرمو	saRamo
  سرمۀ	soRmeje
@@ -1385,7 +1494,7 @@ index 4d3f9e9611..12f1efd962 100644
  سرنا	soRnA
  سرناد	seRenAd
  سرنخ	saRnax
-@@ -7565,6 +7765,7 @@ U+20	fAsele_
+@@ -7565,6 +7781,7 @@ U+20	fAsele_
  سرو	saRv
  سروانتس	seRvAntes
  سروبن	saRvbon
@@ -1393,7 +1502,7 @@ index 4d3f9e9611..12f1efd962 100644
  سروته	saRotah
  سروتونین	seRotonin
  سرور	saRvaR
-@@ -7594,6 +7795,8 @@ U+20	fAsele_
+@@ -7594,6 +7811,8 @@ U+20	fAsele_
  سرگران	saRgeRAn
  سرگرد	saRgoRd
  سرگردانی	saRgaRdAni
@@ -1402,7 +1511,7 @@ index 4d3f9e9611..12f1efd962 100644
  سرگرم	saRgaRm
  سرگل	saRgol
  سرگون	soRgun
-@@ -7631,6 +7834,7 @@ U+20	fAsele_
+@@ -7631,6 +7850,7 @@ U+20	fAsele_
  سفاک	saffAk
  سفت	seft
  سفته	safte:
@@ -1410,7 +1519,15 @@ index 4d3f9e9611..12f1efd962 100644
  سفر	safaR
  سفرا	sofaRA
  سفره	sofRe:
-@@ -7729,6 +7933,7 @@ U+20	fAsele_
+@@ -7651,6 +7871,7 @@ U+20	fAsele_
+ سفیدپوست	sefidpust
+ سفیرکبیر	safiRkabiR
+ سفیه	safih
++سفیکسیم	sefiksim
+ سقا	saq1q1A
+ سقایت	seq1A:jat
+ سقراط	soq1RAt
+@@ -7729,6 +7950,7 @@ U+20	fAsele_
  سمّاک	sammAk
  سمپل	sampel
  سمپلینگ	sampeling
@@ -1418,7 +1535,7 @@ index 4d3f9e9611..12f1efd962 100644
  سمک	samak
  سمیرامیس	semiRAmis
  سمیرم	semiRom
-@@ -7745,6 +7950,7 @@ U+20	fAsele_
+@@ -7745,6 +7967,7 @@ U+20	fAsele_
  سنتر	senteR
  سنترال	sentRAl
  سنتز	santez
@@ -1426,7 +1543,7 @@ index 4d3f9e9611..12f1efd962 100644
  سنتی	sonnati
  سنجد	sendZed
  سنجش	sandZeS
-@@ -7813,6 +8019,7 @@ U+20	fAsele_
+@@ -7813,6 +8036,7 @@ U+20	fAsele_
  سوال	so_Al
  سوانح	savAneh
  سواپ	suA:p
@@ -1434,7 +1551,7 @@ index 4d3f9e9611..12f1efd962 100644
  سوبسید	subsid
  سوبژکتیو	subZektiv
  سوبژکتیویسم	subZektivism
-@@ -7829,6 +8036,10 @@ U+20	fAsele_
+@@ -7829,6 +8053,10 @@ U+20	fAsele_
  سوربن	suRbon
  سورتمه	suRtme:
  سورتمۀ	suRtmeje
@@ -1445,7 +1562,7 @@ index 4d3f9e9611..12f1efd962 100644
  سورس	soRs
  سورمه	suRme:
  سورن	soRen
-@@ -7852,6 +8063,7 @@ U+20	fAsele_
+@@ -7852,6 +8080,7 @@ U+20	fAsele_
  سوفسطا	sufastA:
  سوفل	sufl
  سوق	'so:q1
@@ -1453,7 +1570,12 @@ index 4d3f9e9611..12f1efd962 100644
  سولفژ	solfeZ
  سولماز	sulmAz
  سولو	solo
-@@ -7871,6 +8083,7 @@ U+20	fAsele_
+@@ -7867,10 +8096,12 @@ U+20	fAsele_
+ سونولژیست	sonoloZist
+ سونی	soni
+ سونیا	sonijA
++سونیک	sonik
+ سوهان	so:hAn
  سووشون	so:vaSun
  سوّم	'sevvom
  سوپر	supeR
@@ -1461,7 +1583,7 @@ index 4d3f9e9611..12f1efd962 100644
  سوپرانو	supRAno
  سوپرتونیک	supeRtonik
  سوپرجام	supeRdZAm
-@@ -7930,7 +8143,9 @@ U+20	fAsele_
+@@ -7930,7 +8161,9 @@ U+20	fAsele_
  سکرتین	sekRetin
  سکرین	eskRin
  سکس	seks
@@ -1472,7 +1594,7 @@ index 4d3f9e9611..12f1efd962 100644
  سکشوال	sekSuAl
  سکن	sakan
  سکنا	soknA
-@@ -7969,6 +8184,7 @@ U+20	fAsele_
+@@ -7969,6 +8202,7 @@ U+20	fAsele_
  سیبل	sibl
  سیتروئن	sitRo?en
  سیتوپلاسم	sitopelAsm
@@ -1480,7 +1602,15 @@ index 4d3f9e9611..12f1efd962 100644
  سیحون	sejhun
  سید	sejjed
  سیدریت	sidRit
-@@ -8008,6 +8224,7 @@ U+20	fAsele_
+@@ -7999,6 +8233,7 @@ U+20	fAsele_
+ سیلور	silveR
+ سیلویا	silvijA
+ سیلیسیم	silisijom
++سیلین	silin
+ سیلیکن	silikon
+ سیلیکون	silikon
+ سیم	sim
+@@ -8008,6 +8243,7 @@ U+20	fAsele_
  سیمرغ	simoRq1
  سیمون	simon
  سیمپ	simp
@@ -1488,7 +1618,7 @@ index 4d3f9e9611..12f1efd962 100644
  سیمکارت	simkARt
  سیمکش	simkeS
  سیمیت	simit
-@@ -8028,6 +8245,7 @@ U+20	fAsele_
+@@ -8028,6 +8264,7 @@ U+20	fAsele_
  سینگل	singel
  سیه	sijah
  سیّال	sajjAl
@@ -1496,7 +1626,7 @@ index 4d3f9e9611..12f1efd962 100644
  سیکل	sikl
  سیکلت	siklet
  سیگنال	signAl
-@@ -8194,6 +8412,7 @@ U+20	fAsele_
+@@ -8194,6 +8431,7 @@ U+20	fAsele_
  شغال	Soq1Al
  شغب	Saq1ab
  شغل	Soq1l
@@ -1504,7 +1634,15 @@ index 4d3f9e9611..12f1efd962 100644
  شفاف	SaffAf
  شفاها	SafAhan
  شفت	Seft
-@@ -8261,6 +8480,7 @@ U+20	fAsele_
+@@ -8227,6 +8465,7 @@ U+20	fAsele_
+ شلینگ	Seling
+ شلیک	Sellik
+ شما	SomA
++شماتیک	SemAtik
+ شمار	SomAR
+ شمارد	SomARd
+ شمارش	SomAReS
+@@ -8261,6 +8500,7 @@ U+20	fAsele_
  شناسی	Sen'Asi
  شناور	SenAvaR
  شنبلیله	Sanbalile:
@@ -1512,7 +1650,7 @@ index 4d3f9e9611..12f1efd962 100644
  شندرغاز	SendeRq1Az
  شنسل	Sensel
  شنش	SenaS
-@@ -8292,6 +8512,7 @@ U+20	fAsele_
+@@ -8292,6 +8532,7 @@ U+20	fAsele_
  شهربانو	SahRbAnu
  شهرت	SohRat
  شهرفرنگ	SahRefaRang
@@ -1520,7 +1658,7 @@ index 4d3f9e9611..12f1efd962 100644
  شهره	SohRe:
  شهرکرد	SahRekoRd
  شهریور	SahRivaR
-@@ -8431,6 +8652,7 @@ U+20	fAsele_
+@@ -8431,6 +8672,7 @@ U+20	fAsele_
  شیروان	SiRvAn
  شیروی	Si:Ravi
  شیزوفرنی	SizofeRni
@@ -1528,7 +1666,7 @@ index 4d3f9e9611..12f1efd962 100644
  شیست	Sist
  شیطان	SejtAn
  شیطنت	Sejtanat
-@@ -8455,6 +8677,7 @@ U+20	fAsele_
+@@ -8455,6 +8697,7 @@ U+20	fAsele_
  شیوۀ	Siveje
  شیپور	SejpuR
  شیکاگو	SikAgo
@@ -1536,7 +1674,7 @@ index 4d3f9e9611..12f1efd962 100644
  صاحبان	sA:hebAn
  صاحبقران	sAhebq1aRAn
  صامت	sAmet
-@@ -8584,11 +8807,11 @@ U+20	fAsele_
+@@ -8584,11 +8827,11 @@ U+20	fAsele_
  صوراسرافیل	suRe_esRAfil
  صورت	suRat
  صورتحساب	suRat_hesAb
@@ -1549,7 +1687,7 @@ index 4d3f9e9611..12f1efd962 100644
  صیحه	sejhe:
  صید	sejd
  صیدا	sejdA
-@@ -8662,7 +8885,11 @@ U+20	fAsele_
+@@ -8662,7 +8905,11 @@ U+20	fAsele_
  طراح	taRRAh
  طراده	taRRAde:
  طرار	taRRAR
@@ -1561,7 +1699,7 @@ index 4d3f9e9611..12f1efd962 100644
  طرشت	taRaSt
  طرف	taRaf
  طرفةالعین	toRfatol?ejn
-@@ -8670,16 +8897,15 @@ U+20	fAsele_
+@@ -8670,16 +8917,15 @@ U+20	fAsele_
  طرفشان	taRafeSAn
  طرفین	taRafejn
  طرق	toRoq1
@@ -1581,7 +1719,7 @@ index 4d3f9e9611..12f1efd962 100644
  طغاتیمور	toq1AtejmuR
  طغرا	toq1RA
  طغرل	toq1Rol
-@@ -8700,6 +8926,7 @@ U+20	fAsele_
+@@ -8700,6 +8946,7 @@ U+20	fAsele_
  طمع	tama?
  طناز	tannAz
  طه	tAhA
@@ -1589,7 +1727,7 @@ index 4d3f9e9611..12f1efd962 100644
  طهران	tehRAn
  طهرون	tehRun
  طهمورث	tahmuRes
-@@ -8737,6 +8964,7 @@ U+20	fAsele_
+@@ -8737,6 +8984,7 @@ U+20	fAsele_
  ظهر	zohR
  ظهراب	zohRAb
  ظهرنویس	zahRnevis
@@ -1597,7 +1735,7 @@ index 4d3f9e9611..12f1efd962 100644
  ظهیرالاسلام	zahiRoleslAm
  ظهیرالدوله	zahiRoddo:le:
  ظهیرالملک	zahiRolmolk
-@@ -8751,13 +8979,17 @@ U+20	fAsele_
+@@ -8751,13 +8999,17 @@ U+20	fAsele_
  عاشقشه	?A:Seq1eSe
  عاشقشی	?A:Seq1eSi
  عاشقم	?A:Seq1am
@@ -1615,7 +1753,7 @@ index 4d3f9e9611..12f1efd962 100644
  عامدا	?A:medan
  عباد	ebAd
  عبادت	?ebAdat
-@@ -8790,211 +9022,217 @@ U+20	fAsele_
+@@ -8790,211 +9042,218 @@ U+20	fAsele_
  عجم	?adZam
  عجوز	?adZuz
  عجول	adZul
@@ -1949,6 +2087,7 @@ index 4d3f9e9611..12f1efd962 100644
 +عند	_e:nd
 +عندلیب	_a:ndalib
 +عنصر	_o:nsoR
++عنصرالمعالی	_onsoRolma?Ali
 +عنف	_o:nf
 +عنفوان	_o:nfovAn
 +عنق	_o:noq1
@@ -2010,7 +2149,7 @@ index 4d3f9e9611..12f1efd962 100644
  غد	q1odd
  غدار	q1addAR
  غدد	q1odad
-@@ -9013,7 +9251,7 @@ U+20	fAsele_
+@@ -9013,7 +9272,7 @@ U+20	fAsele_
  غرش	q1oRReS
  غرشمال	q1eReSmAl
  غرض	q1aRaz
@@ -2019,7 +2158,7 @@ index 4d3f9e9611..12f1efd962 100644
  غرغرو	q1oRq1oRu
  غرفه	q1oRfe:
  غرقدره	q1aRq1daRRe:
-@@ -9032,13 +9270,16 @@ U+20	fAsele_
+@@ -9032,13 +9291,16 @@ U+20	fAsele_
  غریبان	q1aRibAn
  غرید	q1oRRid
  غریم	q1oRRim
@@ -2036,7 +2175,7 @@ index 4d3f9e9611..12f1efd962 100644
  غسال	q1assAl
  غسان	q1assAn
  غسل	q1osl
-@@ -9050,6 +9291,7 @@ U+20	fAsele_
+@@ -9050,6 +9312,7 @@ U+20	fAsele_
  غضب	q1azab
  غضروف	q1ozRuf
  غضنفر	q1azanfaR
@@ -2044,7 +2183,7 @@ index 4d3f9e9611..12f1efd962 100644
  غفران	q1ofRAn
  غفلت	q1eflat
  غفلتا	q1eflatan
-@@ -9082,6 +9324,7 @@ U+20	fAsele_
+@@ -9082,6 +9345,7 @@ U+20	fAsele_
  غنا	q1enA
  غنائم	q1anA?em
  غنایم	q1anAjem
@@ -2052,7 +2191,7 @@ index 4d3f9e9611..12f1efd962 100644
  غنو	q1onu
  غنچ	q1ontS
  غنچه	q1ontSe:
-@@ -9100,6 +9343,7 @@ U+20	fAsele_
+@@ -9100,9 +9364,11 @@ U+20	fAsele_
  غیبت	q1ejbat
  غیبدان	q1ejbdAn
  غیر	q1ejR
@@ -2060,7 +2199,15 @@ index 4d3f9e9611..12f1efd962 100644
  غیرانتفاع	q1ejRe_entefA?
  غیرانسان	q1ejRe_ensAn
  غیرت	q1ejRat
-@@ -9140,11 +9384,14 @@ U+20	fAsele_
++غیرتمند	q1ejRatmand
+ غیرسمی	q1ejResammi
+ غیرممکن	q1ejRemomken
+ غیظ	q1ejz
+@@ -9137,14 +9403,18 @@ U+20	fAsele_
+ فالش	fAlS
+ فانتزی	fAntezi
+ فانسقه	fAnosq1e:
++فانکشن	fAnkSen
  فاکتور	fAktoR
  فاکتوریل	fAktoRjel
  فاکس	fAks
@@ -2075,7 +2222,7 @@ index 4d3f9e9611..12f1efd962 100644
  فایرفاکس	fAjeRfAks
  فایل	'fAjl
  فبها	fabahA
-@@ -9217,6 +9464,7 @@ U+20	fAsele_
+@@ -9217,6 +9487,7 @@ U+20	fAsele_
  فرانسوا	feRAnsuA
  فرانسوی	faRAnsavi
  فرانسویان	faRAnsavijAn
@@ -2083,7 +2230,7 @@ index 4d3f9e9611..12f1efd962 100644
  فرانسیس	feRAnsis
  فرانسیسکن	feRAnsiskan
  فرانسیسکو	feRAnsisko
-@@ -9226,6 +9474,7 @@ U+20	fAsele_
+@@ -9226,6 +9497,7 @@ U+20	fAsele_
  فرانکفورت	feRAnkfoRt
  فرانکلین	feRAnklin
  فرانکنشتاین	feRAnkenStAjn
@@ -2091,7 +2238,7 @@ index 4d3f9e9611..12f1efd962 100644
  فراورد	faRAvaRd
  فراک	feRAk
  فراکسیون	feRAksijon
-@@ -9254,6 +9503,7 @@ U+20	fAsele_
+@@ -9254,6 +9526,7 @@ U+20	fAsele_
  فردیناند	feRdinAnd
  فرزاد	faRzAd
  فرزدق	faRazdaq1
@@ -2099,7 +2246,7 @@ index 4d3f9e9611..12f1efd962 100644
  فرسا	faRsA
  فرساید	faRsA:jad
  فرسایش	faRsAjeS
-@@ -9300,6 +9550,9 @@ U+20	fAsele_
+@@ -9300,6 +9573,9 @@ U+20	fAsele_
  فرمول	foRmul
  فرمولاسیون	foRmulAsijon
  فرمون	faRmun
@@ -2109,7 +2256,7 @@ index 4d3f9e9611..12f1efd962 100644
  فرنبغ	faRanbaq1
  فرنج	feRendZ
  فرنجمشک	faRandZmeSk
-@@ -9335,6 +9588,7 @@ U+20	fAsele_
+@@ -9335,6 +9611,7 @@ U+20	fAsele_
  فروروند	foRuRavand
  فروریخت	foRuRixt
  فروزاند	foRuzAnd
@@ -2117,7 +2264,7 @@ index 4d3f9e9611..12f1efd962 100644
  فروزش	foRuzeS
  فروساخت	foRusAxt
  فروسرخ	foRusoRx
-@@ -9361,6 +9615,7 @@ U+20	fAsele_
+@@ -9361,6 +9638,7 @@ U+20	fAsele_
  فرویدیسم	feRojdism
  فرپز	feRpaz
  فرکانس	feRekAns
@@ -2125,7 +2272,15 @@ index 4d3f9e9611..12f1efd962 100644
  فرگاز	feRgAz
  فرگشت	faRgaSt
  فریبان	faRibAn
-@@ -9418,6 +9673,7 @@ U+20	fAsele_
+@@ -9380,6 +9658,7 @@ U+20	fAsele_
+ فریمور	feRejmveR
+ فریمورک	feRejmvoRk
+ فرین	faRin
++فریور	faRivaR
+ فریک	feRik
+ فزرتی	fezeRti
+ فزع	faza?
+@@ -9418,6 +9697,7 @@ U+20	fAsele_
  فصحا	fosahA
  فصحت	feshat
  فضاحت	fezAhat
@@ -2133,7 +2288,7 @@ index 4d3f9e9611..12f1efd962 100644
  فضلا	fozalA
  فضه	fezze
  فضیلت	fazilat
-@@ -9461,11 +9717,13 @@ U+20	fAsele_
+@@ -9461,11 +9741,13 @@ U+20	fAsele_
  فلاورجان	falAvaRdZAn
  فلاپ	felAp
  فلاپس	felAps
@@ -2147,7 +2302,15 @@ index 4d3f9e9611..12f1efd962 100644
  فلز	felez
  فلسطین	felestin
  فلسف	falsaf
-@@ -9524,7 +9782,9 @@ U+20	fAsele_
+@@ -9497,6 +9779,7 @@ U+20	fAsele_
+ فلۀ	falleje
+ فلیپ	felip
+ فلیپس	felips
++فلیکس	feliks
+ فم	fem
+ فمبوی	femboj
+ فمینیست	feminist
+@@ -9524,7 +9807,9 @@ U+20	fAsele_
  فهمان	fahmAn
  فهمد	fahmad
  فهموند	fahmund
@@ -2157,15 +2320,17 @@ index 4d3f9e9611..12f1efd962 100644
  فوبیا	fobijA
  فوتج	futedZ
  فوتو	foto
-@@ -9612,6 +9872,7 @@ U+20	fAsele_
+@@ -9611,7 +9896,9 @@ U+20	fAsele_
+ فیلیپس	filips
  فیلیکس	filiks
  فینتک	fintek
++فینلی	finli
  فینگر	fingeR
 +فینگرینگ	fingeRing
  فینیشر	finiSeR
  فیودال	feodAl
  فیودالیسم	feodAlism
-@@ -9668,6 +9929,7 @@ U+20	fAsele_
+@@ -9668,6 +9955,7 @@ U+20	fAsele_
  قتال	q1attAl
  قتعات	q1ata?At
  قتله	q1atale:
@@ -2173,7 +2338,7 @@ index 4d3f9e9611..12f1efd962 100644
  قجر	q1adZaR
  قحف	q1ehaf
  قداح	q1edAh
-@@ -9750,7 +10012,6 @@ U+20	fAsele_
+@@ -9750,7 +10038,6 @@ U+20	fAsele_
  قزل	q1ezel
  قزمیت	q1ozmit
  قزن	q1azan
@@ -2181,7 +2346,7 @@ index 4d3f9e9611..12f1efd962 100644
  قساوت	q1esAvat
  قسر	q1eseR
  قسط	q1est
-@@ -9822,6 +10083,7 @@ U+20	fAsele_
+@@ -9822,6 +10109,7 @@ U+20	fAsele_
  قلقلی	q1elq1eli
  قلل	q1olal
  قلم	q1a'lam
@@ -2189,7 +2354,7 @@ index 4d3f9e9611..12f1efd962 100644
  قلمبه	q1olombe:
  قلمدان	q1alamdAn
  قلمرو	q1alamRo:
-@@ -9841,6 +10103,7 @@ U+20	fAsele_
+@@ -9841,6 +10129,7 @@ U+20	fAsele_
  قلچماق	q1oltSomAq1
  قلک	q1ollak
  قلکش	q1ollakaS
@@ -2197,7 +2362,7 @@ index 4d3f9e9611..12f1efd962 100644
  قلی	q1oli
  قلیان	q1aljAn
  قلیه	q1alje:
-@@ -9860,6 +10123,7 @@ U+20	fAsele_
+@@ -9860,6 +10149,7 @@ U+20	fAsele_
  قمپز	q1ompoz
  قناد	q1annAd
  قناس	q1enAs
@@ -2205,7 +2370,7 @@ index 4d3f9e9611..12f1efd962 100644
  قنبل	q1ombol
  قنداق	q1ondAq1
  قندهار	q1andehAR
-@@ -9868,6 +10132,7 @@ U+20	fAsele_
+@@ -9868,6 +10158,7 @@ U+20	fAsele_
  قنسول	q1onsul
  قنطورس	q1entuRes
  قنوات	q1anavAt
@@ -2213,7 +2378,7 @@ index 4d3f9e9611..12f1efd962 100644
  قهار	q1ahhAR
  قهرا	q1ahRan
  قهستان	q1ohestAn
-@@ -9917,6 +10182,7 @@ U+20	fAsele_
+@@ -9917,6 +10208,7 @@ U+20	fAsele_
  قیم	q1ajjem
  قیماق	q1ejmAq1
  قیمت	q1ej'mat
@@ -2221,15 +2386,18 @@ index 4d3f9e9611..12f1efd962 100644
  قیمه	q1ejme:
  قیمومت	q1ejmumat
  قیمومیت	q1ejmumijat
-@@ -9931,6 +10197,7 @@ U+20	fAsele_
+@@ -9930,7 +10222,9 @@ U+20	fAsele_
+ لآلی	la?Ali
  لئو	le?o
  لئون	le?on
- لئوناردو	le_onARdo
+-لئوناردو	le_onARdo
++لئونارد	le?onARd
++لئوناردو	le?onARdo
 +لائیسیت	lA?isit
  لاابالی	lAobAli
  لابد	lAbod
  لابراتوار	lAbRAtuAR
-@@ -9992,6 +10259,7 @@ U+20	fAsele_
+@@ -9992,6 +10286,7 @@ U+20	fAsele_
  لاینقطع	lAjanq1ate?
  لایوتسه	lA?otese:
  لایک	lAjk
@@ -2237,7 +2405,7 @@ index 4d3f9e9611..12f1efd962 100644
  لباب	lobAb
  لباده	labbAde:
  لباس	'lebAs
-@@ -10045,6 +10313,7 @@ U+20	fAsele_
+@@ -10045,6 +10340,7 @@ U+20	fAsele_
  لز	lez
  لزبین	lezbijan
  لزج	lazedZ
@@ -2245,7 +2413,7 @@ index 4d3f9e9611..12f1efd962 100644
  لزوما	lozuman
  لزگی	lezgi
  لس	los
-@@ -10084,6 +10353,7 @@ U+20	fAsele_
+@@ -10084,6 +10380,7 @@ U+20	fAsele_
  لقمان	loq1mAn
  لقوه	laq1ve
  لقید	laq1q1id
@@ -2253,7 +2421,7 @@ index 4d3f9e9611..12f1efd962 100644
  للّه	lellAh
  للگی	lalegi
  لما	lammA
-@@ -10134,8 +10404,10 @@ U+20	fAsele_
+@@ -10134,8 +10431,10 @@ U+20	fAsele_
  لهید	lehid
  لو	lo
  لوئی	luji
@@ -2264,7 +2432,7 @@ index 4d3f9e9611..12f1efd962 100644
  لواف	lavvAf
  لوب	lob
  لوبیاچیتی	lubijAtSiti
-@@ -10151,6 +10423,7 @@ U+20	fAsele_
+@@ -10151,6 +10450,7 @@ U+20	fAsele_
  لورد	lavaRd
  لورل	loRel
  لورنس	loRens
@@ -2272,7 +2440,7 @@ index 4d3f9e9611..12f1efd962 100644
  لوز	lo:z
  لوزالمعده	lo:zolme?de:
  لوستر	lusteR
-@@ -10167,6 +10440,7 @@ U+20	fAsele_
+@@ -10167,6 +10467,7 @@ U+20	fAsele_
  لوهاور	luhAveR
  لوور	luvR
  لوپز	lopez
@@ -2280,7 +2448,7 @@ index 4d3f9e9611..12f1efd962 100644
  لوژ	loZ
  لوژیک	loZik
  لوکزامبورگ	lokzAmboRg
-@@ -10204,6 +10478,7 @@ U+20	fAsele_
+@@ -10204,6 +10505,7 @@ U+20	fAsele_
  لگد	lagad
  لگدزن	lagadzan
  لگن	lagan
@@ -2288,7 +2456,7 @@ index 4d3f9e9611..12f1efd962 100644
  لگوری	leguRi
  لیاخوف	lijAxof
  لیالی	lajAli
-@@ -10227,12 +10502,14 @@ U+20	fAsele_
+@@ -10227,12 +10529,14 @@ U+20	fAsele_
  لیزر	lejzeR
  لیزینگی	lizingi
  لیزیک	lejzik
@@ -2303,7 +2471,7 @@ index 4d3f9e9611..12f1efd962 100644
  لیندون	lindon
  لینوکس	linuks
  لینک	'link
-@@ -10255,6 +10532,7 @@ U+20	fAsele_
+@@ -10255,6 +10559,7 @@ U+20	fAsele_
  مأیوس	ma?jus
  مأیوسان	ma?jusAn
  مؤثر	mo?asseR
@@ -2311,7 +2479,7 @@ index 4d3f9e9611..12f1efd962 100644
  مؤخر	mo?axxaR
  مؤدب	mo?addab
  مؤدبان	mo?addabAn
-@@ -10270,10 +10548,13 @@ U+20	fAsele_
+@@ -10270,10 +10575,13 @@ U+20	fAsele_
  مؤکد	mo?akkad
  مؤکدا	mo?akkadan
  مؤید	mo?ajjed
@@ -2325,7 +2493,7 @@ index 4d3f9e9611..12f1efd962 100644
  ماتادر	mAtAdoR
  ماتادور	mAtAdoR
  ماتحت	mAtaht
-@@ -10281,11 +10562,13 @@ U+20	fAsele_
+@@ -10281,11 +10589,13 @@ U+20	fAsele_
  ماتریالیزم	mAteRjAlizm
  ماتریالیسم	mAteRjAlism
  ماتریکس	mAtRiks
@@ -2339,7 +2507,7 @@ index 4d3f9e9611..12f1efd962 100644
  مادر	mAdaR
  مادرا	mA:daRA:
  مادربرد	mAdeRboRd
-@@ -10304,16 +10587,23 @@ U+20	fAsele_
+@@ -10304,16 +10614,23 @@ U+20	fAsele_
  مادریمان	mAdaRijemAn
  مادمازل	mAdmAzel
  مادموازل	mAdmuAzel
@@ -2363,7 +2531,7 @@ index 4d3f9e9611..12f1efd962 100644
  مارک	mARk
  مارکاتو	mARkAto
  مارکت	mARket
-@@ -10323,6 +10613,7 @@ U+20	fAsele_
+@@ -10323,6 +10640,7 @@ U+20	fAsele_
  مارکسیزم	mARksizm
  مارکسیست	mARksist
  مارکسیسم	mARksism
@@ -2371,7 +2539,7 @@ index 4d3f9e9611..12f1efd962 100644
  مارگارت	mARgARet
  ماریجوانا	mARidZuAnA
  ماریو	mARijo
-@@ -10337,12 +10628,14 @@ U+20	fAsele_
+@@ -10337,12 +10655,14 @@ U+20	fAsele_
  ماست	mAst
  ماستمالی	mAstmAli
  ماسک	mAsk
@@ -2386,7 +2554,7 @@ index 4d3f9e9611..12f1efd962 100644
  مالوند	mAlund
  مالک	mAlek
  مامو	mAmo
-@@ -10350,6 +10643,7 @@ U+20	fAsele_
+@@ -10350,6 +10670,7 @@ U+20	fAsele_
  مانتو	mAnto:
  ماند	mAnd
  ماندلا	mAndellA
@@ -2394,7 +2562,7 @@ index 4d3f9e9611..12f1efd962 100644
  مانش	mAnS
  مانفرد	mAnfeRed
  مانند	mAnand
-@@ -10371,6 +10665,7 @@ U+20	fAsele_
+@@ -10371,6 +10692,7 @@ U+20	fAsele_
  ماورا	mAvaRA
  ماوراءالطبیعه	mAvaRA?ottabi?e
  ماوراءالنهر	mA:vaRA:?onnahR
@@ -2402,7 +2570,7 @@ index 4d3f9e9611..12f1efd962 100644
  ماوقع	mAvaq1a?
  ماژور	mAZoR
  ماکائو	mAkA?o
-@@ -10389,6 +10684,7 @@ U+20	fAsele_
+@@ -10389,6 +10711,7 @@ U+20	fAsele_
  ماگنتیت	mAgnetit
  مایحتاج	mAjahtAdZ
  مایل	mA'jel
@@ -2410,7 +2578,7 @@ index 4d3f9e9611..12f1efd962 100644
  مایملک	mA:jamlak
  ماین	mAjn
  مایند	mAjnd
-@@ -10401,15 +10697,18 @@ U+20	fAsele_
+@@ -10401,15 +10724,18 @@ U+20	fAsele_
  مایونز	mAjonez
  مایویسم	mA_oism
  مایک	mAjk
@@ -2429,7 +2597,7 @@ index 4d3f9e9611..12f1efd962 100644
  مبارز	mobARez
  مبارک	mobARak
  مباشر	mobASeR
-@@ -10461,6 +10760,7 @@ U+20	fAsele_
+@@ -10461,6 +10787,7 @@ U+20	fAsele_
  متاثر	moteasseR
  متاخر	mote?axxeR
  متادون	metA:don
@@ -2437,7 +2605,7 @@ index 4d3f9e9611..12f1efd962 100644
  متارکه	motAReke:
  متاستاز	metAstAz
  متاسف	mota?assef
-@@ -10478,6 +10778,7 @@ U+20	fAsele_
+@@ -10478,6 +10805,7 @@ U+20	fAsele_
  متاژنوم	metAZenom
  متبرک	motebaRRek
  متبسم	motebassem
@@ -2445,7 +2613,7 @@ index 4d3f9e9611..12f1efd962 100644
  متبلور	motebalveR
  متبوع	matbu?
  متجدد	motedZadded
-@@ -10497,6 +10798,7 @@ U+20	fAsele_
+@@ -10497,6 +10825,7 @@ U+20	fAsele_
  متخلخل	motexalxel
  متد	metod
  متدارک	motadARek
@@ -2453,7 +2621,7 @@ index 4d3f9e9611..12f1efd962 100644
  متداوم	motedAvem
  متدرجا	motadaRRedZan
  متدولوژی	metodoloZi
-@@ -10522,6 +10824,7 @@ U+20	fAsele_
+@@ -10522,6 +10851,7 @@ U+20	fAsele_
  مترونوم	metRonom
  متروپل	metRopol
  متروپلیتن	metRopolitan
@@ -2461,7 +2629,7 @@ index 4d3f9e9611..12f1efd962 100644
  متروک	matRuk
  متریال	mateRijAl
  متریک	metRik
-@@ -10553,6 +10856,8 @@ U+20	fAsele_
+@@ -10553,6 +10883,8 @@ U+20	fAsele_
  متعلمان	mote?allemAn
  متعمدا	mote?ammedan
  متعه	mot?e:
@@ -2470,7 +2638,7 @@ index 4d3f9e9611..12f1efd962 100644
  متفاوت	mota'fAvet
  متفق	mottafeq1
  متفقا	mottafeq1an
-@@ -10587,6 +10892,7 @@ U+20	fAsele_
+@@ -10587,6 +10919,7 @@ U+20	fAsele_
  متنوع	motenavve?
  متنوّع	motenavve?
  مته	matte:
@@ -2478,7 +2646,7 @@ index 4d3f9e9611..12f1efd962 100644
  متهتک	motahattek
  متهم	mottaham
  متهمان	mottahamAn
-@@ -10615,6 +10921,7 @@ U+20	fAsele_
+@@ -10615,6 +10948,7 @@ U+20	fAsele_
  متکا	motakkA
  متکدی	motekaddi
  متکدیان	motekaddijAn
@@ -2486,7 +2654,7 @@ index 4d3f9e9611..12f1efd962 100644
  متکلم	motekallem
  متکلمان	motekallemAn
  متکلّم	motekallem
-@@ -10636,6 +10943,7 @@ U+20	fAsele_
+@@ -10636,6 +10970,7 @@ U+20	fAsele_
  مثلی	masali
  مثمر	mosmeR
  مثمن	mosman
@@ -2494,7 +2662,7 @@ index 4d3f9e9611..12f1efd962 100644
  مثنو	masnav
  مثنوی	masnavi
  مثنی	mosannA
-@@ -10647,7 +10955,8 @@ U+20	fAsele_
+@@ -10647,7 +10982,8 @@ U+20	fAsele_
  مجازی	madZAzi
  مجالست	modZAlesat
  مجامل	modZAmel
@@ -2504,7 +2672,7 @@ index 4d3f9e9611..12f1efd962 100644
  مجاهد	modZAhed
  مجاور	modZAveR
  مجبور	madZbuR
-@@ -10661,6 +10970,7 @@ U+20	fAsele_
+@@ -10661,6 +10997,7 @@ U+20	fAsele_
  مجدد	modZa'ddad
  مجددا	modZaddadan
  مجدنیا	madZdnijA
@@ -2512,7 +2680,7 @@ index 4d3f9e9611..12f1efd962 100644
  مجرب	modZaRRab
  مجرد	modZaRRad
  مجردحیف	modZaRRad
-@@ -10684,6 +10994,7 @@ U+20	fAsele_
+@@ -10684,6 +11021,7 @@ U+20	fAsele_
  مجمل	modZmal
  مجموعا	madZmu?an
  مجن	modZen
@@ -2520,7 +2688,7 @@ index 4d3f9e9611..12f1efd962 100644
  مجهز	modZahhaz
  مجهّز	modZahhaz
  مجوز	modZavvez
-@@ -10701,6 +11012,7 @@ U+20	fAsele_
+@@ -10701,6 +11039,7 @@ U+20	fAsele_
  محاج	mohAdZdZ
  محاذ	mohAz
  محارب	mohAReb
@@ -2528,7 +2696,7 @@ index 4d3f9e9611..12f1efd962 100644
  محاربه	mohARebe:
  محارم	mahARem
  محاسب	mohAseb
-@@ -10710,6 +11022,7 @@ U+20	fAsele_
+@@ -10710,6 +11049,7 @@ U+20	fAsele_
  محافظ	mohAfez
  محافظا	mohA:fezA:
  محافظت	mohA:fezat
@@ -2536,7 +2704,7 @@ index 4d3f9e9611..12f1efd962 100644
  محاور	mohAveR
  محاکا	mohA:kA
  محاکمی	mahAkemi
-@@ -10762,12 +11075,11 @@ U+20	fAsele_
+@@ -10762,12 +11102,11 @@ U+20	fAsele_
  محقر	mohaq1q1aR
  محقق	mohaq1q1eq1
  محققا	mohaq1q1aq1an
@@ -2550,7 +2718,7 @@ index 4d3f9e9611..12f1efd962 100644
  محمد	mohammad
  محمدجعفر	mohammaddZa?faR
  محمدسعید	mohammadsa?id
-@@ -10780,11 +11092,12 @@ U+20	fAsele_
+@@ -10780,11 +11119,12 @@ U+20	fAsele_
  محند	mohannad
  محو	mahv
  محور	mehvaR
@@ -2564,7 +2732,7 @@ index 4d3f9e9611..12f1efd962 100644
  محیا	mahjA
  محیج	mo,,ha'jjedZ
  محیر	mohajjeR
-@@ -10819,6 +11132,7 @@ U+20	fAsele_
+@@ -10819,6 +11159,7 @@ U+20	fAsele_
  مخش	moxaS
  مخصوص	maxsus
  مخصوصا	maxsusan
@@ -2572,7 +2740,7 @@ index 4d3f9e9611..12f1efd962 100644
  مخفف	moxaffaf
  مخل	moxell
  مخلص	moxles
-@@ -10844,6 +11158,7 @@ U+20	fAsele_
+@@ -10844,6 +11185,7 @@ U+20	fAsele_
  مداق	modAq1q1
  مدال	medAl
  مدام	modAm
@@ -2580,7 +2748,7 @@ index 4d3f9e9611..12f1efd962 100644
  مداوا	modAvA
  مداوم	modAvem
  مداومت	modAvemat
-@@ -10890,6 +11205,7 @@ U+20	fAsele_
+@@ -10890,6 +11232,7 @@ U+20	fAsele_
  مدیر	modiR
  مدیران	modiRAn
  مدیرعامل	modiRAmel
@@ -2588,7 +2756,7 @@ index 4d3f9e9611..12f1efd962 100644
  مدیرکل	modiRkol
  مدیریتی	modiRijati
  مدیسون	medison
-@@ -10898,6 +11214,7 @@ U+20	fAsele_
+@@ -10898,6 +11241,7 @@ U+20	fAsele_
  مدیون	'madjun
  مذاب	mozAb
  مذاکر	mozAkeR
@@ -2596,7 +2764,7 @@ index 4d3f9e9611..12f1efd962 100644
  مذعن	moz?en
  مذلت	mazellat
  مذلّت	mazellat
-@@ -10914,7 +11231,9 @@ U+20	fAsele_
+@@ -10914,7 +11258,9 @@ U+20	fAsele_
  مرارت	maRARat
  مراسل	moRA:sel
  مراسم	maRAsem
@@ -2606,7 +2774,7 @@ index 4d3f9e9611..12f1efd962 100644
  مرافع	moRA:fe?
  مراقب	moRAq1eb
  مراقبان	moRAq1ebAn
-@@ -10959,6 +11278,7 @@ U+20	fAsele_
+@@ -10959,6 +11305,7 @@ U+20	fAsele_
  مرد	maRd
  مرداب	moRdAb
  مرداد	moRdAd
@@ -2614,7 +2782,7 @@ index 4d3f9e9611..12f1efd962 100644
  مردخای	moRdexAj
  مردد	moRaddad
  مردف	moRaddaf
-@@ -11027,6 +11347,7 @@ U+20	fAsele_
+@@ -11027,6 +11374,7 @@ U+20	fAsele_
  مرکب	moRakkab
  مرکبدان	moRakkabdAn
  مرکل	meRkel
@@ -2622,7 +2790,16 @@ index 4d3f9e9611..12f1efd962 100644
  مرکّبدان	moRakkabdAn
  مرگ	maRg
  مرگبار	maRgbAR
-@@ -11105,11 +11426,14 @@ U+20	fAsele_
+@@ -11048,7 +11396,7 @@ U+20	fAsele_
+ مزاحمت	mozA'hemat
+ مزاحمتیم	mozAhemetim
+ مزارعه	mozARe?e:
+-مزایده	mozAjede:
++مزاید	mozAjed
+ مزخرف	mozaxRaf
+ مزد	mozd
+ مزدا	mazdA
+@@ -11105,11 +11453,14 @@ U+20	fAsele_
  مسببین	mosabbebin
  مسبوق	masbuq1
  مستأصل	mosta?sal
@@ -2637,7 +2814,7 @@ index 4d3f9e9611..12f1efd962 100644
  مستجاب	mostadZAb
  مستجار	mostadZAR
  مستحب	mostahabb
-@@ -11141,6 +11465,7 @@ U+20	fAsele_
+@@ -11141,6 +11492,7 @@ U+20	fAsele_
  مستعفی	mosta?fi
  مستعلی	mostaelli
  مستعمل	mosta?mal
@@ -2645,7 +2822,7 @@ index 4d3f9e9611..12f1efd962 100644
  مستغنی	mostaq1ni
  مستفاد	mostafAd
  مستفید	mostafid
-@@ -11148,6 +11473,7 @@ U+20	fAsele_
+@@ -11148,6 +11500,7 @@ U+20	fAsele_
  مستقبل	mostaq1bel
  مستقر	mostaq1aR
  مستقل	mostaq1el
@@ -2653,7 +2830,7 @@ index 4d3f9e9611..12f1efd962 100644
  مستقیم	mostaq1im
  مستقیما	mostaq1iman
  مستلزم	mostalzem
-@@ -11163,9 +11489,10 @@ U+20	fAsele_
+@@ -11163,9 +11516,10 @@ U+20	fAsele_
  مستهلک	mostahlak
  مستوجب	mosto:dZeb
  مستودع	mosto:de?
@@ -2665,7 +2842,7 @@ index 4d3f9e9611..12f1efd962 100644
  مستیز	masetiz
  مستیزید	masetizid
  مسج	masedZ
-@@ -11216,6 +11543,8 @@ U+20	fAsele_
+@@ -11216,6 +11570,8 @@ U+20	fAsele_
  مش	meS
  مشابه	moSAbeh
  مشاجر	moSAdZeR
@@ -2674,7 +2851,7 @@ index 4d3f9e9611..12f1efd962 100644
  مشارک	moSARek
  مشارکت	moSARekat
  مشاط	maSSA:t
-@@ -11274,6 +11603,7 @@ U+20	fAsele_
+@@ -11274,6 +11630,7 @@ U+20	fAsele_
  مشکبو	moSkbu
  مشکل	'moSkel
  مشکلزا	moSkelzA
@@ -2682,7 +2859,7 @@ index 4d3f9e9611..12f1efd962 100644
  مشکی	meSki
  مشکین	meSkin
  مشی	maSj
-@@ -11334,6 +11664,7 @@ U+20	fAsele_
+@@ -11334,6 +11691,7 @@ U+20	fAsele_
  مصوّت	mosavvet
  مصیب	mosajjeb
  مصیبت	mosibat
@@ -2690,7 +2867,29 @@ index 4d3f9e9611..12f1efd962 100644
  مضاربه	mozARebe:
  مضارع	mozA:Re?
  مضاعف	mozA?af
-@@ -11455,6 +11786,7 @@ U+20	fAsele_
+@@ -11372,12 +11730,9 @@ U+20	fAsele_
+ مطلق	motlaq1
+ مطلقا	motlaq1an
+ مطلقه	motallaq1e
+-مطمئن	'mot,maen
++مطمئن	'mot,ma?en
+ مطمئنا	motma?ennan
+ مطمئنم	motma?ennam
+-مطمعن	motmaen
+-مطمعنا	motma??enan
+-مطمین	motmaen
+ مطنطن	motantan
+ مطهر	motahhaR
+ مطهّر	motahhaR
+@@ -11388,7 +11743,6 @@ U+20	fAsele_
+ مظفر	mozaffaR
+ مظنه	mazanne:
+ معادل	'mo?Adel
+-معادله	'mo?Adele:
+ معادن	ma?Aden
+ معارض	mo?ARez
+ معارفه	mo?ARefe:
+@@ -11455,6 +11809,7 @@ U+20	fAsele_
  معضل	mo?zal
  معطر	mo?attaR
  معطل	mo?attal
@@ -2698,7 +2897,7 @@ index 4d3f9e9611..12f1efd962 100644
  معظل	mo?zal
  معظم	mo?azzam
  معظّم	mo?azzam
-@@ -11594,6 +11926,7 @@ U+20	fAsele_
+@@ -11594,6 +11949,7 @@ U+20	fAsele_
  مقربان	moq1aRRabAn
  مقرر	moq1aRRaR
  مقررتنهایی	moq1aRRaR
@@ -2706,7 +2905,7 @@ index 4d3f9e9611..12f1efd962 100644
  مقرنس	moq1aRnas
  مقرّر	moq1aRRaR
  مقسم	moq1assem
-@@ -11605,7 +11938,7 @@ U+20	fAsele_
+@@ -11605,7 +11961,7 @@ U+20	fAsele_
  مقفع	moq1affa?
  مقفی	moq1affA
  مقلد	moq1alled
@@ -2715,7 +2914,7 @@ index 4d3f9e9611..12f1efd962 100644
  مقنعه	maq1na?e
  مقنن	moq1annen
  مقننه	moq1annane:
-@@ -11627,6 +11960,7 @@ U+20	fAsele_
+@@ -11627,6 +11983,7 @@ U+20	fAsele_
  ملا	mollA
  ملاء	mala?e
  ملاءعام	mala?e?Am
@@ -2723,7 +2922,7 @@ index 4d3f9e9611..12f1efd962 100644
  ملائک	malA?ek
  ملاتونین	melAtonin
  ملاح	mallAh
-@@ -11656,6 +11990,7 @@ U+20	fAsele_
+@@ -11656,6 +12013,7 @@ U+20	fAsele_
  ملتفت	moltafet
  ملتمسان	moltamesAn
  ملتهب	moltaheb
@@ -2731,7 +2930,7 @@ index 4d3f9e9611..12f1efd962 100644
  ملحد	molhed
  ملحق	molhaq1
  ملخ	malax
-@@ -11698,6 +12033,7 @@ U+20	fAsele_
+@@ -11698,6 +12056,7 @@ U+20	fAsele_
  ملیون	melju:n
  ملیونم	melju:nom
  ملیکا	melikA
@@ -2739,7 +2938,7 @@ index 4d3f9e9611..12f1efd962 100644
  ممارست	momAResat
  مماس	momAs
  مماشات	momA:SA:t
-@@ -11717,6 +12053,8 @@ U+20	fAsele_
+@@ -11717,6 +12076,8 @@ U+20	fAsele_
  ممسک	momsek
  ممش	mamaS
  ممشون	mamaSun
@@ -2748,7 +2947,7 @@ index 4d3f9e9611..12f1efd962 100644
  ممل	mamal
  مملو	mamlo
  مملک	momallek
-@@ -11753,7 +12091,7 @@ U+20	fAsele_
+@@ -11753,7 +12114,7 @@ U+20	fAsele_
  منتج	montadZ
  منتخب	montaxab
  منتخبان	montaxabAn
@@ -2757,7 +2956,7 @@ index 4d3f9e9611..12f1efd962 100644
  منتسکیو	monteskijo
  منتشر	montaSeR
  منتظر	montazeR
-@@ -11769,7 +12107,7 @@ U+20	fAsele_
+@@ -11769,7 +12130,7 @@ U+20	fAsele_
  منتهی	montahi
  منجر	mondZaR
  منجز	monadZdZaz
@@ -2766,7 +2965,7 @@ index 4d3f9e9611..12f1efd962 100644
  منجم	monadZdZem
  منجمان	monadZdZemAn
  منجمل	mendZoml
-@@ -11785,10 +12123,13 @@ U+20	fAsele_
+@@ -11785,10 +12146,13 @@ U+20	fAsele_
  منحنی	monhani
  منخرین	menxaRajn
  مند	mand
@@ -2780,7 +2979,7 @@ index 4d3f9e9611..12f1efd962 100644
  منزه	monazzah
  منزوی	monzavi
  منسجم	monsadZem
-@@ -11798,7 +12139,8 @@ U+20	fAsele_
+@@ -11798,7 +12162,8 @@ U+20	fAsele_
  منشا	manSa?
  منشی	mo:n'Si
  منشین	manSin
@@ -2790,7 +2989,7 @@ index 4d3f9e9611..12f1efd962 100644
  منصف	monsef
  منضم	monzam
  منطق	manteq1
-@@ -11812,6 +12154,7 @@ U+20	fAsele_
+@@ -11812,6 +12177,7 @@ U+20	fAsele_
  منعم	mon?em
  منفعت	manfa?at
  منفعلی	monfa?eli
@@ -2798,7 +2997,7 @@ index 4d3f9e9611..12f1efd962 100644
  منفک	monfak
  منقا	monaq1q1A
  منقاد	monq1Ad
-@@ -11824,6 +12167,7 @@ U+20	fAsele_
+@@ -11824,6 +12190,7 @@ U+20	fAsele_
  منقله	monaq1q1ale:
  منقلۀ	monaq1q1aleje
  منقّا	monaq1q1A
@@ -2806,7 +3005,7 @@ index 4d3f9e9611..12f1efd962 100644
  منم	manam
  منند	manand
  مننژ	menanZ
-@@ -11833,6 +12177,9 @@ U+20	fAsele_
+@@ -11833,6 +12200,9 @@ U+20	fAsele_
  منهاج	menhAdZ
  منهای	menhAje
  منهدم	monhadem
@@ -2816,7 +3015,7 @@ index 4d3f9e9611..12f1efd962 100644
  منهیات	manhijjAt
  منو	meno
  منوال	menvAl
-@@ -11868,12 +12215,14 @@ U+20	fAsele_
+@@ -11868,12 +12238,14 @@ U+20	fAsele_
  مهبل	mahbel
  مهتد	mohtad
  مهتر	mehtaR
@@ -2831,7 +3030,7 @@ index 4d3f9e9611..12f1efd962 100644
  مهرانا	mehRAnA
  مهراوه	mehRAve:
  مهربد	mehRbod
-@@ -11906,6 +12255,7 @@ U+20	fAsele_
+@@ -11906,6 +12278,7 @@ U+20	fAsele_
  مهمند	mohemmand
  مهمون	mehmun
  مهمیز	mehmiz
@@ -2839,7 +3038,7 @@ index 4d3f9e9611..12f1efd962 100644
  مهند	mohannad
  مهندس	mo'handes
  مهندسان	mohandesAn
-@@ -11919,10 +12269,13 @@ U+20	fAsele_
+@@ -11919,10 +12292,13 @@ U+20	fAsele_
  مهین	mahin
  مواج	mavvAdZ
  مواجه	movAdZeh
@@ -2853,7 +3052,7 @@ index 4d3f9e9611..12f1efd962 100644
  مواظب	movAzeb
  مواظبت	movAzebat
  موافق	movAfeq1
-@@ -11943,16 +12296,18 @@ U+20	fAsele_
+@@ -11943,16 +12319,18 @@ U+20	fAsele_
  موج	mo:dZ
  موجب	mo:dZeb
  موجد	mudZed
@@ -2874,7 +3073,7 @@ index 4d3f9e9611..12f1efd962 100644
  مودم	modem
  مودّت	maveddat
  مورب	movaRRab
-@@ -11969,6 +12324,7 @@ U+20	fAsele_
+@@ -11969,6 +12347,7 @@ U+20	fAsele_
  مورفی	moRfi
  مورفین	moRfin
  مورچ	muRtS
@@ -2882,7 +3081,15 @@ index 4d3f9e9611..12f1efd962 100644
  موریتانی	muRitAni
  موز	mo:z
  موزارلا	mozARellA
-@@ -12080,10 +12436,12 @@ U+20	fAsele_
+@@ -12034,6 +12413,7 @@ U+20	fAsele_
+ مونترو	montRo
+ مونته	monte
+ مونتهوردی	monteveRdi
++مونتگومری	montgomeRi
+ مونث	moannas
+ موند	mund
+ مونرو	monRo
+@@ -12080,10 +12460,12 @@ U+20	fAsele_
  مژده	moZde:
  مژک	moZak
  مژگان	moZgAn
@@ -2895,7 +3102,7 @@ index 4d3f9e9611..12f1efd962 100644
  مکاشب	mokASef
  مکاشفات	mokASefAt
  مکاشفه	mokASefe:
-@@ -12111,6 +12469,7 @@ U+20	fAsele_
+@@ -12111,6 +12493,7 @@ U+20	fAsele_
  مکش	makeS
  مکعب	moka??ab
  مکفی	mokfi
@@ -2903,7 +3110,7 @@ index 4d3f9e9611..12f1efd962 100644
  مکلف	mokallaf
  مکمل	mokammel
  مکمّل	mokammel
-@@ -12182,6 +12541,7 @@ U+20	fAsele_
+@@ -12182,6 +12565,7 @@ U+20	fAsele_
  میدهی	midahi
  میدیانت	midijAnt
  میراحدی	miR?ahadi
@@ -2911,7 +3118,7 @@ index 4d3f9e9611..12f1efd962 100644
  میرحسین	miRhosejn
  میرد	miRad
  میرداماد	miRdAmAd
-@@ -12197,6 +12557,7 @@ U+20	fAsele_
+@@ -12197,6 +12581,7 @@ U+20	fAsele_
  میروند	miRavand
  میروی	miRavi
  میزامپلی	mizAmpeli
@@ -2919,7 +3126,7 @@ index 4d3f9e9611..12f1efd962 100644
  میزانپلی	mizAnpeli
  میزبان	mizbAn
  میزن	mizan
-@@ -12221,6 +12582,7 @@ U+20	fAsele_
+@@ -12221,9 +12606,11 @@ U+20	fAsele_
  میل	me:jl
  میلارد	milARd
  میلان	milAn
@@ -2927,7 +3134,11 @@ index 4d3f9e9611..12f1efd962 100644
  میلسنگ	milsang
  میلف	milf
  میله	mile:
-@@ -12247,10 +12609,12 @@ U+20	fAsele_
++میلواکی	milvAki
+ میلک	milk
+ میلگرد	milgeRd
+ میلیارد	miljARd
+@@ -12247,10 +12634,12 @@ U+20	fAsele_
  میندازه	mindAze:
  مینروب	minRub
  مینستر	minesteR
@@ -2940,7 +3151,7 @@ index 4d3f9e9611..12f1efd962 100644
  مینیاتور	minijAtoR
  مینیاتوریست	minijAtoRist
  مینیبوست	minibu:sat
-@@ -12316,6 +12680,7 @@ U+20	fAsele_
+@@ -12316,6 +12705,7 @@ U+20	fAsele_
  نابکار	nAbekAR
  نابکام	nA:bekAm
  نابینا	nAbinA
@@ -2948,7 +3159,7 @@ index 4d3f9e9611..12f1efd962 100644
  ناتریم	nAteRjom
  ناتنی	nAtani
  ناتو	nAto
-@@ -12355,11 +12720,13 @@ U+20	fAsele_
+@@ -12355,11 +12745,13 @@ U+20	fAsele_
  نازنین	nAzanin
  نازپرورد	nAzpaRvaRd
  نازک	'nAzok
@@ -2962,7 +3173,7 @@ index 4d3f9e9611..12f1efd962 100644
  ناسیونالیزم	nAsijonAlizm
  ناسیونالیسم	nAsijonAlism
  ناشتا	nAStA
-@@ -12423,6 +12790,7 @@ U+20	fAsele_
+@@ -12423,6 +12815,7 @@ U+20	fAsele_
  ناگوار	nAgovAR
  نایجل	nAjdZel
  ناید	nAjad
@@ -2970,7 +3181,7 @@ index 4d3f9e9611..12f1efd962 100644
  نایروبی	nAjRobi:
  نایرگ	nAjRag
  نایس	nAjs
-@@ -12441,6 +12809,7 @@ U+20	fAsele_
+@@ -12441,6 +12834,7 @@ U+20	fAsele_
  نبردها	nabaRdhA
  نبردهای	nabaRdhAje
  نبشته	nebeSte
@@ -2978,7 +3189,7 @@ index 4d3f9e9611..12f1efd962 100644
  نبوت	nabovvat
  نبوغ	nobuq1
  نبوی	nabavi
-@@ -12505,6 +12874,7 @@ U+20	fAsele_
+@@ -12505,6 +12899,7 @@ U+20	fAsele_
  نداف	naddAf
  ندامت	nedAmat
  ندبه	nodbe:
@@ -2986,7 +3197,7 @@ index 4d3f9e9611..12f1efd962 100644
  ندرت	nodRat
  ندرتا	nodRatan
  ندزده	nadozde:
-@@ -12623,6 +12993,7 @@ U+20	fAsele_
+@@ -12623,6 +13018,7 @@ U+20	fAsele_
  نشمین	naSmin
  نشن	naSan
  نشنال	naSnAl
@@ -2994,7 +3205,7 @@ index 4d3f9e9611..12f1efd962 100644
  نشو	naSo
  نشوز	noSuz
  نشوم	naSavam
-@@ -12757,23 +13128,32 @@ U+20	fAsele_
+@@ -12757,23 +13153,32 @@ U+20	fAsele_
  نمیای	nemijAj
  نمیبرم	nemibaRam
  نمیخرد	nemixaRad
@@ -3027,7 +3238,7 @@ index 4d3f9e9611..12f1efd962 100644
  نمیگه	nemige:
  ننت	nanat
  ننداز	nandAz
-@@ -12793,6 +13173,7 @@ U+20	fAsele_
+@@ -12793,6 +13198,7 @@ U+20	fAsele_
  نهایت	nahAjat
  نهایتا	nahAjatan
  نهایتی	nahAjati
@@ -3035,7 +3246,15 @@ index 4d3f9e9611..12f1efd962 100644
  نهد	nahad
  نهروان	nahRavAn
  نهرکن	nahRkan
-@@ -12872,6 +13253,7 @@ U+20	fAsele_
+@@ -12817,6 +13223,7 @@ U+20	fAsele_
+ نواز	navAz
+ نوازد	navAzad
+ نوازش	navAzeS
++نوافن	nuAfen
+ نوامبر	novAmbR
+ نوانس	novAns
+ نواگر	navAgaR
+@@ -12872,6 +13279,7 @@ U+20	fAsele_
  نوزد	navazad
  نوزده	nu:zdah
  نوزدهم	'nu:zdahom
@@ -3043,7 +3262,7 @@ index 4d3f9e9611..12f1efd962 100644
  نوسان	navasAn
  نوستالژی	nostAlZi
  نوستالژیک	nostAlZik
-@@ -12948,6 +13330,7 @@ U+20	fAsele_
+@@ -12948,6 +13356,7 @@ U+20	fAsele_
  نکتۀ	nokteje
  نکرد	nakaRd
  نکره	nakaRe:
@@ -3051,7 +3270,7 @@ index 4d3f9e9611..12f1efd962 100644
  نکس	neks
  نکش	nakeS
  نکشید	nakeSid
-@@ -12956,9 +13339,10 @@ U+20	fAsele_
+@@ -12956,9 +13365,10 @@ U+20	fAsele_
  نکند	nakonad
  نکهت	nekhat
  نکو	neku
@@ -3063,7 +3282,7 @@ index 4d3f9e9611..12f1efd962 100644
  نکونام	nekunAm
  نکوه	nekuh
  نکوهش	nekuheS
-@@ -13011,6 +13395,7 @@ U+20	fAsele_
+@@ -13011,6 +13421,7 @@ U+20	fAsele_
  نیامد	najAmad
  نیاموخت	najAmuxt
  نیامیخت	najA:mixt
@@ -3071,7 +3290,7 @@ index 4d3f9e9611..12f1efd962 100644
  نیاندرتال	neAndeRtAl
  نیانگارد	najangAR
  نیانگاردد	najangARad
-@@ -13052,6 +13437,10 @@ U+20	fAsele_
+@@ -13052,6 +13463,10 @@ U+20	fAsele_
  نیفت	najoft
  نیفتاد	najoftAd
  نیفتد	najoftad
@@ -3082,7 +3301,7 @@ index 4d3f9e9611..12f1efd962 100644
  نیفزاید	najafzA:jad
  نیفزود	najafzud
  نیفشان	najafSAn
-@@ -13069,6 +13458,7 @@ U+20	fAsele_
+@@ -13069,6 +13484,7 @@ U+20	fAsele_
  نینگار	najangAR
  نینگارد	najangA:Rad
  نینگاشت	najangASt
@@ -3090,7 +3309,15 @@ index 4d3f9e9611..12f1efd962 100644
  نینگیز	najangiz
  نینگیزد	najangizad
  نیوترون	nijotRon
-@@ -13125,6 +13515,7 @@ U+20	fAsele_
+@@ -13081,6 +13497,7 @@ U+20	fAsele_
+ نیوش	nijuS
+ نیوشند	nijuSand
+ نیوشید	nijuSid
++نیوفن	nijufen
+ نیومد	najumad
+ نیومن	nijuman
+ نیومکزیکو	nijumekziko
+@@ -13125,6 +13542,7 @@ U+20	fAsele_
  هالووین	hAlovin
  هالوپینو	hAlopino
  هالوژن	hAloZen
@@ -3098,7 +3325,7 @@ index 4d3f9e9611..12f1efd962 100644
  هامبورگ	hAmbuRg
  هامش	hA:meS
  هانری	hAnRi
-@@ -13135,6 +13526,7 @@ U+20	fAsele_
+@@ -13135,6 +13553,7 @@ U+20	fAsele_
  هاوارد	hAvARd
  هاورکرافت	hAveRkeRAft
  هاون	hAvan
@@ -3106,7 +3333,7 @@ index 4d3f9e9611..12f1efd962 100644
  هاچبک	hAtSbak
  هاکلبری	hAkelbeRi
  هاگبرگ	hAgbaRg
-@@ -13143,6 +13535,7 @@ U+20	fAsele_
+@@ -13143,6 +13562,7 @@ U+20	fAsele_
  هایتون	hAjetun
  هایتی	hAiti
  هایدن	hAjden
@@ -3114,7 +3341,7 @@ index 4d3f9e9611..12f1efd962 100644
  هایشان	hAjeSAn
  هایشون	hAjeSun
  هایلایت	hAjlAjt
-@@ -13155,6 +13548,7 @@ U+20	fAsele_
+@@ -13155,6 +13575,7 @@ U+20	fAsele_
  هایی	hAi:
  هبه	hebe
  هبۀ	hebeje
@@ -3122,7 +3349,12 @@ index 4d3f9e9611..12f1efd962 100644
  هتل	hotel
  هتلینگ	hoteling
  هجا	hedZA
-@@ -13182,6 +13576,7 @@ U+20	fAsele_
+@@ -13178,10 +13599,12 @@ U+20	fAsele_
+ هدف	hadaf
+ هدفشان	hadafeSAn
+ هدفون	hed'fo:n
++هدلایت	hedlAjt
+ هدنرس	hedneRs
  هدهد	hodhod
  هدی	hodA
  هذلول	hozlul
@@ -3130,7 +3362,7 @@ index 4d3f9e9611..12f1efd962 100644
  هراسد	haRAsad
  هرالدیک	heRAldik
  هراکلس	heRAkles
-@@ -13284,6 +13679,8 @@ U+20	fAsele_
+@@ -13284,6 +13707,8 @@ U+20	fAsele_
  هلیا	helijA
  هلیم	helijom
  هلینیسم	helinism
@@ -3139,7 +3371,7 @@ index 4d3f9e9611..12f1efd962 100644
  هلیوم	helijom
  هلیکوپتر	helikupteR
  هما	homA
-@@ -13325,9 +13722,12 @@ U+20	fAsele_
+@@ -13325,9 +13750,12 @@ U+20	fAsele_
  هملیز	hemoliz
  هممون	hamamun
  همن	haman
@@ -3152,7 +3384,7 @@ index 4d3f9e9611..12f1efd962 100644
  هموفونی	homofoni
  هموفیل	hemofil
  هموفیلی	hemofili
-@@ -13388,6 +13788,7 @@ U+20	fAsele_
+@@ -13388,6 +13816,7 @@ U+20	fAsele_
  هوافضا	'havAfazA
  هوالباقی	hovalbAq1i
  هوالشافی	hovaSSAfi
@@ -3160,7 +3392,7 @@ index 4d3f9e9611..12f1efd962 100644
  هواوی	huAvej
  هواپز	havA_paz
  هواپیما	'havApejmA
-@@ -13400,6 +13801,7 @@ U+20	fAsele_
+@@ -13400,6 +13829,7 @@ U+20	fAsele_
  هورمن	hoRmon
  هورمون	hoRmun
  هورن	hoRn
@@ -3168,7 +3400,7 @@ index 4d3f9e9611..12f1efd962 100644
  هوروش	huRvaS
  هوروویتس	hoRovits
  هورویتس	hoRovits
-@@ -13487,6 +13889,7 @@ U+20	fAsele_
+@@ -13487,6 +13917,7 @@ U+20	fAsele_
  هیدروکربن	hidRokaRbon
  هیدروکسید	hidRoksid
  هیراکس	hiRAks
@@ -3176,7 +3408,7 @@ index 4d3f9e9611..12f1efd962 100644
  هیرودین	hiRodin
  هیروشیما	hiRoSimA
  هیروویر	hiRoviR
-@@ -13532,6 +13935,7 @@ U+20	fAsele_
+@@ -13532,6 +13963,7 @@ U+20	fAsele_
  وارمر	vARmeR
  وارن	vARen
  وارنر	vARneR
@@ -3184,7 +3416,7 @@ index 4d3f9e9611..12f1efd962 100644
  واریانس	vARijAns
  واریته	vARijete
  وازکتومی	vAzektomi
-@@ -13550,12 +13954,14 @@ U+20	fAsele_
+@@ -13550,12 +13982,14 @@ U+20	fAsele_
  والفجر	valfadZR
  والله	vallAh
  واللّه	vallAh
@@ -3199,7 +3431,7 @@ index 4d3f9e9611..12f1efd962 100644
  وانفسا	vAnafsA
  وانمود	vA:nemud
  وانهاد	vA:nahAd
-@@ -13574,6 +13980,7 @@ U+20	fAsele_
+@@ -13574,6 +14008,7 @@ U+20	fAsele_
  واگذاشت	vA:gozASt
  واگشت	vAgaSt
  واگن	vAgon
@@ -3207,7 +3439,7 @@ index 4d3f9e9611..12f1efd962 100644
  وایب	vAjb
  وایت	vAjt
  وایتکس	vAjteks
-@@ -13585,6 +13992,7 @@ U+20	fAsele_
+@@ -13585,6 +14020,7 @@ U+20	fAsele_
  وب	'veb
  وبر	vebeR
  وبسایت	vebsAjt
@@ -3215,7 +3447,7 @@ index 4d3f9e9611..12f1efd962 100644
  وبلاگ	veb'lAg
  وبکم	vebkam
  وبگرد	vebgaRd
-@@ -13593,6 +14001,8 @@ U+20	fAsele_
+@@ -13593,6 +14029,8 @@ U+20	fAsele_
  وتد	vatad
  وتر	vataR
  وتو	veto
@@ -3224,7 +3456,7 @@ index 4d3f9e9611..12f1efd962 100644
  وثن	vasan
  وجاهت	vedZAhat
  وجب	vadZab
-@@ -13685,6 +14095,7 @@ U+20	fAsele_
+@@ -13685,6 +14123,7 @@ U+20	fAsele_
  وصلت	vaslat
  وضو	vozu
  وطن	vatan
@@ -3232,16 +3464,23 @@ index 4d3f9e9611..12f1efd962 100644
  وعاظ	vo?Az
  وعدووعید	va?dova?id
  وعدگاه	va?degAh
-@@ -13746,6 +14157,8 @@ U+20	fAsele_
+@@ -13746,6 +14185,9 @@ U+20	fAsele_
  وورج	vuRdZ
  ووشو	voSo
  ووفر	vufeR
 +وولف	volf
 +ووچر	vutSeR
++وویجر	vujidZeR
  وویس	vojs
  وکالت	vekAlat
  وکالتا	vekAlatan
-@@ -13763,6 +14176,7 @@ U+20	fAsele_
+@@ -13758,11 +14200,13 @@ U+20	fAsele_
+ ویبر	vibR
+ ویترین	vitRin
+ ویتنام	vijetnAm
++ویتگنشتاین	vitgeneStAjn
+ ویجت	vidZet
+ ویدئو	vide?o
  ویدئوکنفرانس	vide?o'konfeRAns
  ویدیو	vidijo
  ویدیوکنفرانس	vidijokonfeRAns
@@ -3249,7 +3488,7 @@ index 4d3f9e9611..12f1efd962 100644
  ویرایش	viRAjeS
  ویرجین	viRdZin
  ویزا	vizA
-@@ -13799,10 +14213,12 @@ U+20	fAsele_
+@@ -13799,17 +14243,20 @@ U+20	fAsele_
  ویکنت	vikont
  ویکنتس	vikontes
  ویگن	vigen
@@ -3263,9 +3502,10 @@ index 4d3f9e9611..12f1efd962 100644
 +پابرهن	pAbeRahn
 +پابلو	pAblo
  پابند	pAband
- پاتختی	pAtaxti
+-پاتختی	pAtaxti
++پاتخت	pAtaxt
  پاترول	pAtRol
-@@ -13810,6 +14226,7 @@ U+20	fAsele_
+ پاترون	pAtRon
  پاتریوت	pAtRijot
  پاتو	pAto
  پاتوق	pAtoq1
@@ -3273,7 +3513,7 @@ index 4d3f9e9611..12f1efd962 100644
  پادتن	pAdtan
  پادزهر	pAdzahR
  پادشاه	pAdeSAh
-@@ -13841,6 +14258,9 @@ U+20	fAsele_
+@@ -13841,6 +14288,9 @@ U+20	fAsele_
  پارس	pARs
  پارسک	pARsek
  پارلمان	pARlemAn
@@ -3283,7 +3523,7 @@ index 4d3f9e9611..12f1efd962 100644
  پارمسان	pARmesAn
  پارچ	pARtS
  پارک	pARk
-@@ -13867,6 +14287,7 @@ U+20	fAsele_
+@@ -13867,6 +14317,7 @@ U+20	fAsele_
  پالرمو	pAleRmo
  پالس	pAls
  پالم	pAlm
@@ -3291,7 +3531,7 @@ index 4d3f9e9611..12f1efd962 100644
  پالپ	pAlp
  پامو	pAmo
  پاناسونیک	pAnAsonik
-@@ -13891,6 +14312,7 @@ U+20	fAsele_
+@@ -13891,6 +14342,7 @@ U+20	fAsele_
  پاکباخت	pAkbAxt
  پاکت	pAkat
  پاکنه	pAkne
@@ -3299,7 +3539,7 @@ index 4d3f9e9611..12f1efd962 100644
  پایتخت	pAjtaxt
  پایتون	pAjton
  پاید	pAjad
-@@ -13927,8 +14349,10 @@ U+20	fAsele_
+@@ -13927,8 +14379,10 @@ U+20	fAsele_
  پدرسگ	pedaRsag
  پدرشوهر	pedaRSohaR
  پدرمرده	pedaRmoRde
@@ -3310,7 +3550,7 @@ index 4d3f9e9611..12f1efd962 100644
  پدیا	pedijA
  پدیکور	pedikuR
  پذیرش	paziReS
-@@ -13941,6 +14365,7 @@ U+20	fAsele_
+@@ -13941,6 +14395,7 @@ U+20	fAsele_
  پرامپت	peRAmpt
  پرانتز	paRAntez
  پرانرژی	poR_eneRZi
@@ -3318,7 +3558,7 @@ index 4d3f9e9611..12f1efd962 100644
  پراکسی	peRAksi
  پراکند	paRAkand
  پراکندن	paRA:kandan
-@@ -14049,6 +14474,7 @@ U+20	fAsele_
+@@ -14049,6 +14504,7 @@ U+20	fAsele_
  پرفراتور	peRfoRAtoR
  پرفسورتلویزیون	poRfosoR
  پرفورمنس	peRfoRmans
@@ -3326,7 +3566,7 @@ index 4d3f9e9611..12f1efd962 100644
  پرفیریت	poRfiRit
  پرقدمت	poRq1edmat
  پرقند	poRq1and
-@@ -14072,6 +14498,7 @@ U+20	fAsele_
+@@ -14072,6 +14528,7 @@ U+20	fAsele_
  پرنده	paRande:
  پرندوش	paRanduS
  پرندگان	paRandegAn
@@ -3334,7 +3574,7 @@ index 4d3f9e9611..12f1efd962 100644
  پرنس	peRans
  پرنسا	paRansA
  پرنسس	peRanses
-@@ -14097,7 +14524,9 @@ U+20	fAsele_
+@@ -14097,7 +14554,9 @@ U+20	fAsele_
  پرواز	paRvAz
  پروان	paRvAn
  پروتئین	peRoto?in
@@ -3344,7 +3584,7 @@ index 4d3f9e9611..12f1efd962 100644
  پروتستان	poRotestAn
  پروتوتایپ	poRototAjp
  پروتون	poRoton
-@@ -14115,6 +14544,7 @@ U+20	fAsele_
+@@ -14115,6 +14574,7 @@ U+20	fAsele_
  پرورش	paRvaReS
  پروریدن	paRvaRidan
  پروزن	poRvazn
@@ -3352,7 +3592,7 @@ index 4d3f9e9611..12f1efd962 100644
  پروستات	poRostAt
  پروسترویکا	poRostoRikA
  پروستریکا	poRostoRikA
-@@ -14323,6 +14753,7 @@ U+20	fAsele_
+@@ -14323,6 +14783,7 @@ U+20	fAsele_
  پلّۀ	pelleje
  پلک	pelk
  پلکان	pellekAn
@@ -3360,7 +3600,7 @@ index 4d3f9e9611..12f1efd962 100644
  پلۀ	pelleje
  پلیآف	pelej_Af
  پلیر	pelejeR
-@@ -14353,9 +14784,11 @@ U+20	fAsele_
+@@ -14353,9 +14814,11 @@ U+20	fAsele_
  پندشنو	pandSeno:
  پندنیوش	pandnijuS
  پنزر	penzeR
@@ -3372,7 +3612,7 @@ index 4d3f9e9611..12f1efd962 100644
  پنهان	penhAn
  پنهون	penhun
  پنوماتیک	penomAtik
-@@ -14368,6 +14801,7 @@ U+20	fAsele_
+@@ -14368,6 +14831,7 @@ U+20	fAsele_
  پنگعن	panguan
  پنگون	panguan
  پنگوین	panguan
@@ -3380,7 +3620,7 @@ index 4d3f9e9611..12f1efd962 100644
  پهلوان	pahlavAn
  پهلوفنگ	pahlufang
  پهلوی	pahlavi
-@@ -14535,6 +14969,7 @@ U+20	fAsele_
+@@ -14535,6 +14999,7 @@ U+20	fAsele_
  پیمود	pejmud
  پینت	pejnt
  پینتبال	pejntbAl
@@ -3388,7 +3628,7 @@ index 4d3f9e9611..12f1efd962 100644
  پینوکیو	pinokijo
  پینک	pink
  پینگپونگ	pingpong
-@@ -14607,6 +15042,7 @@ U+20	fAsele_
+@@ -14607,6 +15072,7 @@ U+20	fAsele_
  چخوف	tSexof
  چدار	tSedAR
  چدن	tSodan
@@ -3396,7 +3636,7 @@ index 4d3f9e9611..12f1efd962 100644
  چرا	tSeRA
  چراخور	tSeRAxoR
  چراغ	tSeRAq1
-@@ -14686,6 +15122,7 @@ U+20	fAsele_
+@@ -14686,6 +15152,7 @@ U+20	fAsele_
  چلسی	tSelsi
  چلفت	tSoloft
  چلمن	tSolman
@@ -3404,9 +3644,27 @@ index 4d3f9e9611..12f1efd962 100644
  چلنگر	tSelangaR
  چله	tSelle:
  چلو	tSelo
-@@ -14890,9 +15327,11 @@ U+20	fAsele_
+@@ -14837,6 +15304,7 @@ U+20	fAsele_
+ ژانویه	ZAnvije:
+ ژانگولر	ZAnguleR
+ ژاپن	ZApon
++ژاکت	ZAkat
+ ژاکلین	ZAklin
+ ژتون	Zeton
+ ژرفانگر	ZaRfAnegaR
+@@ -14849,6 +15317,7 @@ U+20	fAsele_
+ ژست	Zest
+ ژل	Zel
+ ژلاتین	ZelAtin
++ژلوفن	Zelofen
+ ژن	Zen
+ ژنت	Zenat
+ ژنتیک	Zenetik
+@@ -14889,10 +15358,13 @@ U+20	fAsele_
+ کاتالپسی	kAtAlepsi
  کاتالیزور	kAtAlizoR
  کاتبان	kA:tebAn
++کاتبرت	kAtbeRt
  کاتبین	kAtebin
 +کاتدرال	kAtedRAl
  کاترپیلار	kAteRpilAR
@@ -3416,7 +3674,7 @@ index 4d3f9e9611..12f1efd962 100644
  کاتولیسیسم	kAtolisism
  کاتولیک	kAtolik
  کاتیون	kAtijon
-@@ -14922,20 +15361,25 @@ U+20	fAsele_
+@@ -14922,20 +15394,26 @@ U+20	fAsele_
  کاردکس	kARdeks
  کارفرما	'kARfaRmA
  کارل	kARl
@@ -3427,6 +3685,7 @@ index 4d3f9e9611..12f1efd962 100644
  کارمین	kARmin
  کارهات	kARhAt
  کاروان	kARevAn
++کاروتن	kARoten
  کارور	kARvaR
 +کارولیس	kARolis
  کارولین	kARolin
@@ -3442,7 +3701,7 @@ index 4d3f9e9611..12f1efd962 100644
  کارگو	kARgo
  کاریزماتیک	kARizmAtik
  کاریکاتور	kARikAtoR
-@@ -14947,6 +15391,7 @@ U+20	fAsele_
+@@ -14947,6 +15425,7 @@ U+20	fAsele_
  کاست	kAst
  کاسترد	kAsteRd
  کاسنی	kAsni
@@ -3450,7 +3709,7 @@ index 4d3f9e9611..12f1efd962 100644
  کاسپین	kAspijan
  کاسکت	kAsket
  کاسکو	kAsko
-@@ -14970,6 +15415,7 @@ U+20	fAsele_
+@@ -14970,6 +15449,7 @@ U+20	fAsele_
  کالیبر	kAlibR
  کالیفرنیا	kAlifoRnijA
  کامبرین	kAmbeRijan
@@ -3458,7 +3717,7 @@ index 4d3f9e9611..12f1efd962 100644
  کامران	kAmRAn
  کامروا	kAmRavA
  کامرون	kAmeRon
-@@ -14982,7 +15428,9 @@ U+20	fAsele_
+@@ -14982,7 +15462,9 @@ U+20	fAsele_
  کامپکت	kAmpakt
  کامپیوتر	kAmpijuteR
  کامپیوتری	kAmpijuteRi
@@ -3468,7 +3727,7 @@ index 4d3f9e9611..12f1efd962 100644
  کانبرا	kAnbRA
  کانت	kAnt
  کانتر	kAnteR
-@@ -15020,14 +15468,20 @@ U+20	fAsele_
+@@ -15020,14 +15502,20 @@ U+20	fAsele_
  کاکو	kAko
  کاکول	kAkol
  کایت	kAjt
@@ -3489,7 +3748,7 @@ index 4d3f9e9611..12f1efd962 100644
  کبریت	'kebRit
  کبود	kabud
  کبودرآهنگ	kabudaRAhang
-@@ -15073,6 +15527,7 @@ U+20	fAsele_
+@@ -15073,6 +15561,7 @@ U+20	fAsele_
  کجک	kadZak
  کحل	kohl
  کد	kod
@@ -3497,7 +3756,7 @@ index 4d3f9e9611..12f1efd962 100644
  کدال	kodAl
  کدام	kodAm
  کدامند	kodAmand
-@@ -15088,6 +15543,7 @@ U+20	fAsele_
+@@ -15088,6 +15577,7 @@ U+20	fAsele_
  کدورت	koduRat
  کدوم	kodum
  کدک	kodek
@@ -3505,7 +3764,7 @@ index 4d3f9e9611..12f1efd962 100644
  کدکن	kadkan
  کدۀ	kadeje
  کدینگ	koding
-@@ -15110,6 +15566,7 @@ U+20	fAsele_
+@@ -15110,6 +15600,7 @@ U+20	fAsele_
  کراکر	keRAkeR
  کراکف	keRAkof
  کراکن	keRAken
@@ -3513,7 +3772,7 @@ index 4d3f9e9611..12f1efd962 100644
  کرایه	keRAje:
  کرایۀ	keRAjeje
  کربلا	kaRbalA
-@@ -15145,6 +15602,8 @@ U+20	fAsele_
+@@ -15145,6 +15636,8 @@ U+20	fAsele_
  کرشمۀ	keReSmeje
  کرشندو	keRSendo
  کرفس	kaRafs
@@ -3522,7 +3781,7 @@ index 4d3f9e9611..12f1efd962 100644
  کرم	kaRam
  کرمان	keRmAn
  کرمفیل	keRemfil
-@@ -15166,6 +15625,7 @@ U+20	fAsele_
+@@ -15166,6 +15659,7 @@ U+20	fAsele_
  کروب	kaRRub
  کروسان	keRosAn
  کروشه	keRoSe:
@@ -3530,7 +3789,7 @@ index 4d3f9e9611..12f1efd962 100644
  کروم	koRom
  کروماتیک	koRomAtik
  کروموزوم	koRomozom
-@@ -15185,6 +15645,7 @@ U+20	fAsele_
+@@ -15185,6 +15679,7 @@ U+20	fAsele_
  کریستال	keRistAl
  کریستف	keRistof
  کریستوفر	keRistofeR
@@ -3538,7 +3797,7 @@ index 4d3f9e9611..12f1efd962 100644
  کریستیانو	keRistijAno
  کریستین	keRistijan
  کریسمس	keRismas
-@@ -15219,6 +15680,7 @@ U+20	fAsele_
+@@ -15219,6 +15714,7 @@ U+20	fAsele_
  کسل	kesel
  کسم	kasam
  کسوت	kesvat
@@ -3546,7 +3805,7 @@ index 4d3f9e9611..12f1efd962 100644
  کسپرسکی	kaspeReski
  کسچرخ	kostSaRx
  کسکش	koskeS
-@@ -15277,8 +15739,12 @@ U+20	fAsele_
+@@ -15277,8 +15773,12 @@ U+20	fAsele_
  کفل	kafal
  کفم	kafam
  کفن	kafan
@@ -3559,7 +3818,7 @@ index 4d3f9e9611..12f1efd962 100644
  کلارا	kelARA
  کلارک	kelARk
  کلارینت	kelARinet
-@@ -15306,6 +15772,7 @@ U+20	fAsele_
+@@ -15306,6 +15806,7 @@ U+20	fAsele_
  کلاپرک	kolApaRak
  کلاچ	kelAtS
  کلاژن	kolAZen
@@ -3567,7 +3826,7 @@ index 4d3f9e9611..12f1efd962 100644
  کلاین	kelAjn
  کلاینت	kelAjent
  کلبه	kolbe:
-@@ -15313,6 +15780,7 @@ U+20	fAsele_
+@@ -15313,6 +15814,7 @@ U+20	fAsele_
  کلت	kolt
  کلثوم	kolsum
  کلد	kold
@@ -3575,7 +3834,7 @@ index 4d3f9e9611..12f1efd962 100644
  کلر	koloR
  کلرادو	koloRA:do
  کلرزن	koloRzan
-@@ -15340,6 +15808,7 @@ U+20	fAsele_
+@@ -15340,6 +15842,7 @@ U+20	fAsele_
  کلهر	kalhoR
  کلهگوش	kolahguS
  کلود	kelo:d
@@ -3583,7 +3842,7 @@ index 4d3f9e9611..12f1efd962 100644
  کلودیو	kelodijo
  کلوپاترا	kelopAtRA
  کلوچه	kolutSe:
-@@ -15355,6 +15824,7 @@ U+20	fAsele_
+@@ -15355,6 +15858,7 @@ U+20	fAsele_
  کلکسیون	koleksijon
  کلکسیونر	koleksijoneR
  کلکش	kalakaS
@@ -3591,7 +3850,7 @@ index 4d3f9e9611..12f1efd962 100644
  کلۀ	kalleje
  کلی	ko'lli
  کلید	kelid
-@@ -15414,6 +15884,7 @@ U+20	fAsele_
+@@ -15414,6 +15918,7 @@ U+20	fAsele_
  کمپین	kampejn
  کمک	komak
  کمکش	komakaS
@@ -3599,7 +3858,23 @@ index 4d3f9e9611..12f1efd962 100644
  کمیته	komite:
  کمیساریا	komisARijA
  کمیسر	komiseR
-@@ -15576,6 +16047,7 @@ U+20	fAsele_
+@@ -15451,6 +15956,7 @@ U+20	fAsele_
+ کنتیکات	kenetikAt
+ کنتیکت	kenetiket
+ کنج	kondZ
++کنجال	kondZAl
+ کنجد	kondZed
+ کنجه	kendZe:
+ کنجکاو	kondZkAv
+@@ -15532,6 +16038,7 @@ U+20	fAsele_
+ کوالکام	kuAlkAm
+ کوانتوم	kuAntom
+ کوبالت	kobAlt
++کوت	ko:t
+ کوته	kutah
+ کوثر	ko:saR
+ کودتا	kudetA
+@@ -15576,6 +16083,7 @@ U+20	fAsele_
  کووید	kovid
  کوپایلت	ko:pAjlet
  کوپایلوت	ko:pAjlot
@@ -3607,15 +3882,23 @@ index 4d3f9e9611..12f1efd962 100644
  کوپرتینو	kupeRtino
  کوپن	kopen
  کوژپشت	kuZpoSt
-@@ -15585,6 +16057,7 @@ U+20	fAsele_
+@@ -15585,6 +16093,7 @@ U+20	fAsele_
  کویته	kovejte:
  کویل	kojl
  کوینتت	kuintet
-+کپتاگون	keptAgon
++کپتاگون	kaptAgon
  کپد	kapad
  کپر	kapaR
  کپرنیک	kopeRnik
-@@ -15661,6 +16134,7 @@ U+20	fAsele_
+@@ -15630,6 +16139,7 @@ U+20	fAsele_
+ کیلومتر	kilumetR
+ کیلوگرم	kilugeRam
+ کیلیپس	kilips
++کیمبرلی	kimbeRli
+ کیمخت	kejmoxt
+ کینستان	kinsetAn
+ کینگستون	kingston
+@@ -15661,6 +16171,7 @@ U+20	fAsele_
  گازکش	gAzkeS
  گاستریت	gAsteRit
  گاسترین	gAsteRin
@@ -3623,7 +3906,7 @@ index 4d3f9e9611..12f1efd962 100644
  گالانت	gAlAnt
  گالش	gAleS
  گالف	gAlf
-@@ -15673,6 +16147,7 @@ U+20	fAsele_
+@@ -15673,6 +16184,7 @@ U+20	fAsele_
  گالیور	gAliveR
  گالیکش	gA:li:keS
  گاماگلبولین	gAmAgolubulin
@@ -3631,7 +3914,7 @@ index 4d3f9e9611..12f1efd962 100644
  گامتوفیت	gAmetofit
  گاندی	gAndi
  گانگستر	gAngesteR
-@@ -15703,6 +16178,7 @@ U+20	fAsele_
+@@ -15703,6 +16215,7 @@ U+20	fAsele_
  گذارم	gozA:Ram
  گذاریم	gozA:Rim
  گذاشت	'gozASt
@@ -3639,7 +3922,7 @@ index 4d3f9e9611..12f1efd962 100644
  گذر	gozaR
  گذرا	gozaRA
  گذراند	gozaRAnd
-@@ -15711,7 +16187,9 @@ U+20	fAsele_
+@@ -15711,7 +16224,9 @@ U+20	fAsele_
  گذرون	gozaRun
  گذروند	gozaRund
  گذشت	go'zaSt
@@ -3649,7 +3932,7 @@ index 4d3f9e9611..12f1efd962 100644
  گراد	geRAd
  گرادینگ	geRAding
  گراز	goRAz
-@@ -15734,7 +16212,7 @@ U+20	fAsele_
+@@ -15734,7 +16249,7 @@ U+20	fAsele_
  گرانشی	geRAneSi
  گرانقدر	geRAnq1adR
  گرانمایه	geRAnmAje
@@ -3658,7 +3941,7 @@ index 4d3f9e9611..12f1efd962 100644
  گرانولا	geRAnolA
  گرانیت	geRAnit
  گراهام	geRAhAm
-@@ -15742,6 +16220,7 @@ U+20	fAsele_
+@@ -15742,6 +16257,7 @@ U+20	fAsele_
  گراک	geRAk
  گراید	geRAjad
  گرایش	geRAjeS
@@ -3666,7 +3949,7 @@ index 4d3f9e9611..12f1efd962 100644
  گرایید	geRAid
  گراییده	geRAide
  گربز	goRboz
-@@ -15803,6 +16282,7 @@ U+20	fAsele_
+@@ -15803,6 +16319,7 @@ U+20	fAsele_
  گرنه	gaRna:
  گره	'geReh
  گرو	'geRo
@@ -3674,7 +3957,7 @@ index 4d3f9e9611..12f1efd962 100644
  گرود	geRavad
  گروس	gaRus
  گرومر	goRumeR
-@@ -15816,6 +16296,7 @@ U+20	fAsele_
+@@ -15816,6 +16333,7 @@ U+20	fAsele_
  گرگان	goRgAn
  گرگانج	goRgAndZ
  گرگرفت	goRgeReft
@@ -3682,15 +3965,26 @@ index 4d3f9e9611..12f1efd962 100644
  گرگیج	goRgidZ
  گرگین	goRgin
  گرۀ	geReje
-@@ -15864,6 +16345,7 @@ U+20	fAsele_
+@@ -15857,6 +16375,7 @@ U+20	fAsele_
+ گزاریم	gozA:Rim
+ گزانتوفیل	gezAntofil
+ گزانتین	gezAntin
++گزت	gazat
+ گزد	gazad
+ گزر	gozaR
+ گزراند	gozaRAnd
+@@ -15864,6 +16383,10 @@ U+20	fAsele_
  گزرد	gozaRad
  گزش	gazeS
  گزشت	go'zaSt
 +گزشتن	gozaStan
++گزم	gazam
++گزمه	gazme:
++گزمۀ	gazmeje
  گزند	gazand
  گزنفون	gezenofon
  گزنه	gazane
-@@ -15871,6 +16353,7 @@ U+20	fAsele_
+@@ -15871,6 +16394,7 @@ U+20	fAsele_
  گزک	gazak
  گزگز	gezgez
  گزیده	gozide:
@@ -3698,7 +3992,7 @@ index 4d3f9e9611..12f1efd962 100644
  گزیر	goziR
  گزین	'gozin
  گزیند	gozinad
-@@ -15892,9 +16375,11 @@ U+20	fAsele_
+@@ -15892,9 +16416,11 @@ U+20	fAsele_
  گسست	gosast
  گسستنی	gosastani
  گسل	gosal
@@ -3710,7 +4004,7 @@ index 4d3f9e9611..12f1efd962 100644
  گسیخت	gosixt
  گسیل	gosil
  گشا	goSA
-@@ -15960,6 +16445,7 @@ U+20	fAsele_
+@@ -15960,6 +16486,7 @@ U+20	fAsele_
  گله	galle:
  گلو	galu
  گلوآپ	geloAp
@@ -3718,7 +4012,15 @@ index 4d3f9e9611..12f1efd962 100644
  گلوبول	golobul
  گلوبولین	golobulin
  گلوبین	golobin
-@@ -16212,6 +16698,7 @@ U+20	fAsele_
+@@ -16054,6 +16581,7 @@ U+20	fAsele_
+ گواش	guAS
+ گوانتانامو	guAntAnAmo
+ گوانگ	guAng
++گواوا	guAvA
+ گوبلن	gublan
+ گوتنبرگ	gutenbeRg
+ گوته	gote
+@@ -16212,6 +16740,7 @@ U+20	fAsele_
  یونیکد	junikod
  یونیکس	juniks
  یوهان	juhAn
@@ -3726,7 +4028,7 @@ index 4d3f9e9611..12f1efd962 100644
  یوکابد	jukA:bed
  یوگسلاو	jugoslAv
  یویو	jojo
-@@ -16221,6 +16708,7 @@ U+20	fAsele_
+@@ -16221,6 +16750,7 @@ U+20	fAsele_
  یکایک	jekAjek
  یکتا	jektA
  یکجا	jekdZA

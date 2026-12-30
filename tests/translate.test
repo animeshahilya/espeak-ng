@@ -8,6 +8,35 @@ test_phon en "h@l'oU" "hello"
 # correct word stress
 test_phon en "s'VmTIN Imp'o@t@nt" "something important"
 
+# Dutch compounds: primary stress on the first element
+test_phon nl "sn'Elt,uts" "sneltoets"
+test_phon nl "v#'O:rd@nb,uk" "woordenboek"
+test_phon nl "b@st'Antsn,a:m" "bestandsnaam"
+test_phon nl "l'8xth,a:v@n" "luchthaven"
+test_phon nl "b'a:zIsx,o:l" "basisschool"
+test_phon nl "h'And,uk" "handdoek"
+test_phon nl "h'o:ft,e:l@f,o:n" "hoofdtelefoon"
+test_phon nl "t'EItsxr,Ift" "tijdschrift"
+test_phon nl "zv#'Emb,At" "zwembad"
+test_phon nl "v#'Ast,a:f@l" "wastafel"
+test_phon nl "styd'Ent@nQr,up" "studentengroep"
+test_phon nl "to:n'e:lst,8k" "toneelstuk"
+test_phon nl "_|a:z'ilz,uk@r" "asielzoeker"
+# ... but not inflections, diminutives or right-stressed exceptions
+test_phon nl "sn'El@r" "sneller"
+test_phon nl "p'8ntj@s" "puntjes"
+test_phon nl "st'a:t8s@n" "statussen"
+test_phon nl "rExtstr'e:ks" "rechtstreeks"
+test_phon nl "st,a:tsEkr@t'a:rIs" "staatssecretaris"
+test_phon nl "v'Ak@n" "vakken"
+test_phon nl "rExtsb'o:v@n" "rechtsboven"
+# ... and a second part after a linking -en- does not take the stress from the first part
+test_phon nl "p'An@Nk,uk" "pannenkoek"
+test_phon nl "r'e:Q@nb,o:x" "regenboog"
+test_phon nl "n'o:t@nl,Ir" "notenleer"
+# ... while Latinate words keep their final stress
+test_phon nl "f,8nda:m@nt'e:l" "fundamenteel"
+
 # suffix rules
 test_phon lv \
 	"nev'ie:na nuo\`_ 'eiRo:pas v'alsti:m nek,ad nav p'a:Rga:jusi nuo\`_ 'univERsa:la:s_:_: nuo\` v'ispa:Re:jiem n'uoduok_|l^iem f'inanse:tas_:_: s'iste:mas uz 'obliga:ta:s 'apdRuoSina:Sanas s'iste:mu b'eigas" \
@@ -477,15 +506,22 @@ test_phon ar "?azz'iRR Q'ajR m'adZdZa:n,i:j bilj,a:ba:n'ijjah" "🈶"
 
 # kn: ೞ is read as ಳ, ೠ and ೄ as [ru:]
 test_phon kn "p'e:l.du b'a:l. r'u: kr'u:" "ಪೇೞ್ದು ಬಾೞ್ ೠ ಕೄ"
+# a hyphen that follows punctuation, not a letter, does not join the next word to the previous one
+test_phon en "'Eks_:_: 'En f'3:st" "x (-n first)" "hyphen after a bracket keeps the word boundary" "--better-pronunciation"
+test_phon en "an_:_: 'oUldi" "an ---oldie" "hyphen after a pause keeps the word boundary" "--better-pronunciation"
+test_phon ta "p'uttVgVm'illaI" "புத்தகம்-இல்லை" "hyphen after a Tamil virama still joins the words" "--better-pronunciation"
+
 # note: the vowel signs below are decomposed: U+0CC6 U+0CD6, U+0CC6 U+0CC2, U+0CC6 U+0CC2 U+0CD5
 test_phon kn "k'aI k'od.u h'o:gu" "ಕೈ ಕೊಡು ಹೋಗು" "kn decomposed vowel signs"
+# char is signed on Windows and unsigned on ARM: both must read a foreign letter as part of the word
+test_phon en "z'agrI2b,aI ts'El@m,ENgIdZ@" "Zagrebi tšellomängija" "a word with foreign letters"
+test_phon en "s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: s'i: d'i:" "cccccccccccccccccccccccccccccccccccccccccccccccccd" "a word of 50 letters keeps its last letter"
 
 # Better pronunciation (fork, --better-pronunciation / espeakOPTIONS bit 1): one case from each
 # upstream pull request in dictsource/better/patches; without the option these read as before
 test_phon it "@-*im'et:e@-*sI" "rimettersi" "it (#2419, now in the base)"
 test_phon lt "dab'ar" "dabar" "lt better pronunciation (#2629)" "--better-pronunciation"
 test_phon pl "p,OlEts'ats;E#" "polecacie" "pl better pronunciation (#2631)" "--better-pronunciation"
-test_phon nl "sn'Elt,uts" "sneltoets" "nl better pronunciation (#2648)" "--better-pronunciation"
 test_phon nl "_!'8pde:t" "update" "nl better pronunciation (#2652)" "--better-pronunciation"
 test_phon nl "_|,Irit'Ant" "irritant" "nl better pronunciation (#2658)" "--better-pronunciation"
 test_phon nl "z'Es@nt,Axt@x" "86" "nl better pronunciation (#2661)" "--better-pronunciation"
@@ -498,6 +534,30 @@ test_phon tr "jap@m'@ jap@t'@" "yapımı yapıtı" "tr better pronunciation (#28
 test_phon om "zak:'a:" "zakkaa" "om better pronunciation (#2830)" "--better-pronunciation"
 test_phon tr "s'@f@R b'iR ic'i 'ytS d'WRt b'ES aLt'@ jed'i sec'Iz dok'uz" "0 1 2 3 4 5 6 7 8 9" "tr better pronunciation (#2847)" "--better-pronunciation"
 test_phon fr "sE~kA~tj'Em" "cinquantième" "fr better pronunciation (#2850)" "--better-pronunciation"
+test_phon es "la x'eISa komj'o s'uSi; en f,ukuS'ima" "La geisha comió sushi en Fukushima" "es better pronunciation (#2892)" "--better-pronunciation"
+test_phon es "b,eInti;'un m'il t**,eIntai;'un m'il" "21.000 31.000" "es better pronunciation (#2893)" "--better-pronunciation"
+test_phon es "el n'ume**o T'inko De la ,aBen'iDa Del m'ar" "el n.º 5 de la avda. del Mar" "es better pronunciation (#2895)" "--better-pronunciation"
+test_phon es "kw'esta T'inko 'eU**os" "Cuesta 5 €" "es better pronunciation (#2896)" "--better-pronunciation"
+test_phon es ",uBe,i;'atSe" "VIH" "es better pronunciation (#2873)" "--better-pronunciation"
+test_phon es "de m'Enos T'inko a m'Enos Dj'ET" "de -5 a -10" "es better pronunciation (#2874)" "--better-pronunciation"
+test_phon de "_|,aUfaIn'and3 _|,aUsaIn'and3" "aufeinander auseinander" "de better pronunciation (#2782)" "--better-pronunciation"
+test_phon de "_!'arbaItsS,Uts" "Arbeitsschutz" "de better pronunciation (#2888)" "--better-pronunciation"
+test_phon de "kOmpj'u:t3n h'aImkOmpj,u:t3" "Computern Heimcomputer" "de better pronunciation (#2882)" "--better-pronunciation"
+test_phon de "fri:z'Y:RIn b'aUIndZ@nj,Y:r" "Friseurin Bauingenieur" "de better pronunciation (#2881)" "--better-pronunciation"
+test_phon de "_!'arbaItspr,o:tsE2s" "Arbeitsprozess" "de better pronunciation (#2772)" "--better-pronunciation"
+test_phon de "d'Okto:r
+m'yl3" "Dr. Müller" "de better pronunciation (#2781)" "--better-pronunciation"
+test_phon de "rAk'e:t@" "Rakete" "de better pronunciation (#2824)" "--better-pronunciation"
+test_phon de "z'antStURm" "Sandsturm" "de better pronunciation (#2816)" "--better-pronunciation"
+test_phon fr "met'an et'Er" "méthane éther" "fr better pronunciation (#2899)" "--better-pronunciation"
+test_phon fr "d@- mw'E~ s'E~k a mw'E~ d'is" "de -5 à -10" "fr better pronunciation (#2878)" "--better-pronunciation"
+test_phon el "p'ende 'endek,a ,evDom'inda oQD'onda" "5 11 70 80" "el better pronunciation (#2867)" "--better-pronunciation"
+test_phon kk "'eLw p'Aj@z" "50%" "kk better pronunciation (#2876)" "--better-pronunciation"
+test_phon ar "dZ'a:?a" "جَآءَ" "ar better pronunciation (#2753)" "--better-pronunciation"
+test_phon he "b'@" "בְּ" "he better pronunciation (#2773)" "--better-pronunciation"
+test_phon am "h'a h'ul@t n'@t\`yb h'a" "ሀ፡ሀ" "am better pronunciation (#2813)" "--punct --better-pronunciation"
+test_phon en "s'Iz3z dI2z'0lv" "scissors dissolve" "en better pronunciation (#2877)" "--better-pronunciation"
+test_phon en "k'Vt,oUv3" "cutover" "en better pronunciation (#2768)" "--better-pronunciation"
 
 # a letter no voice can read is skipped or spelled, and the words after it keep their own
 # language's sounds (they used to be said with the English phoneme table's numbers: "h@ f'@lt")

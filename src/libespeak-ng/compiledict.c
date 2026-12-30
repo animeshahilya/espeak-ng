@@ -1790,6 +1790,7 @@ ESPEAK_NG_API espeak_ng_STATUS espeak_ng_CompileDictionary(const char *dsource, 
 		return status;
 	}
 
+	FreeParkedDictionaries(); // read the new file
 	int load_result = LoadDictionary(translator, dict_name, 0);
 
 	status = (ctx->error_count > 0 || load_result != 0) ? ENS_COMPILE_ERROR : ENS_OK;

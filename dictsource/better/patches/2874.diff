@@ -1,0 +1,13 @@
+diff --git a/dictsource/es_rules b/dictsource/es_rules
+index a00bcbf3cb..1fabb292f2 100644
+--- a/dictsource/es_rules
++++ b/dictsource/es_rules
+@@ -277,7 +277,7 @@
+         ñ          n^
+         $          d'olar
+ 
+-	_) - (D	m'Enos
++	__) - (_D	m'Enos
+     A_) - (_D      _
+     C_) - (_D      _
+ 

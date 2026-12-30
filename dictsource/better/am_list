@@ -1,0 +1,54 @@
+// Spelling-to-phoneme rules for Amharic
+// This file is UTF-8 encoded
+// all words lower case
+
+//numbers
+
+_0	z'ero  // b'ado ??
+_1	'?and
+_2	h'ul@t
+_3	s'ost
+_4	'?arat
+_5	'?ammyst
+_6	s'yd:yst
+_7	s'@bat
+_8	s'ymynt
+_9	z'@t`@n^
+_10	'?assyr
+_12     '?asra'ul@t
+_1X	?asr'a
+_2X	haja
+_3X	sal'asa
+_4X	?arba
+_5X	hamsa
+_6X	silsa   // sidsa??
+_7X	s@ba
+_8X	s@m'anja
+_9X	z@t`'@na
+_0C	m'@to
+_0M1	S'ix
+_0M2    m'ilyon
+_0M3    b'ilyon
+
+_dpt	_n'@t`yb
+
+%	p@rs'@nt
+።	?'aratyn@t`yb
+፣	n'@t`@las@r@z
+፤	d'yryBys@r@z
+፧	t`'yjak`emylykyt
+
+_፡	h'ul@t||n'@t`yb
+_፥	n'@t`@la||s'@r@z
+_፦	tS'yr@t
+_.	n'@t`yb
+_-	s'@r@z
+_“	g'yra||d'yryb||j'@t`yk`ys||m'ylykyt
+_”	k`'@n^||d'yryb||j'@t`yk`ys||m'ylykyt
+_‘	g'yra||n'@t`@la||j'@t`yk`ys||m'ylykyt
+_’	k`'@n^||n'@t`@la||j'@t`yk`ys||m'ylykyt
+_?	j'@t`yjak`e||m'ylykyt
+_!	j'@k`al@||?'agano||m'ylykyt
+_¡	j'@sylak`||m'ylykyt
+_…	n'@t`@Byt`ab
+

@@ -44,6 +44,7 @@
 #include "voice.h"                // for voice, voice_t
 #include "speech.h"               // for MAKE_MEM_UNDEFINED
 #include "translateword.h"
+#include "wavegen.h"              // for option_wavegen_flags
 
 static int CalcWordLength(int source_index, int charix_top, short int *charix, WORD_TAB *words, int word_count);
 static void CombineFlag(Translator *tr, WORD_TAB *wtab, int wtab_remaining, char *word, int *flags, unsigned char *p, char *word_phonemes);
@@ -128,8 +129,7 @@ void DeleteTranslator(Translator *tr)
 {
 	if (!tr) return;
 
-	if (tr->data_dictlist != NULL)
-		free(tr->data_dictlist);
+	ReleaseDictionary(tr);
 	free(tr);
 }
 
@@ -578,6 +578,23 @@ static void EndPhonemeInputSwitch(void)
 	ph_list2[n_ph_list2++].tone_ph = (unsigned char)voice->phoneme_tab_ix;
 }
 
+static int RaiseCapitalPitch(void)
+{
+	// indicate a capital letter by raising the pitch, returns the pitch raise or 0
+	int pitch_raised;
+
+	if ((option_capitals <= 2) || (embedded_ix >= N_EMBEDDED_LIST-6))
+		return 0;
+
+	if (embedded_flag)
+		embedded_list[embedded_ix-1] &= ~0x80; // already embedded command before this word, remove terminator
+	if ((pitch_raised = option_capitals) == 3)
+		pitch_raised = 20; // default pitch raise for capitals
+	embedded_list[embedded_ix++] = EMBED_P+0x40+0x80 + (pitch_raised << 8); // raise pitch
+	embedded_flag = SFLAG_EMBEDDED;
+	return pitch_raised;
+}
+
 static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_remaining, int pre_pause)
 {
 	int flags = 0;
@@ -652,17 +669,8 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 		}
 	}
 
-	if (word_flags & FLAG_FIRST_UPPER) {
-		if ((option_capitals > 2) && (embedded_ix < N_EMBEDDED_LIST-6)) {
-			// indicate capital letter by raising pitch
-			if (embedded_flag)
-				embedded_list[embedded_ix-1] &= ~0x80; // already embedded command before this word, remove terminator
-			if ((pitch_raised = option_capitals) == 3)
-				pitch_raised = 20; // default pitch raise for capitals
-			embedded_list[embedded_ix++] = EMBED_P+0x40+0x80 + (pitch_raised << 8); // raise pitch
-			embedded_flag = SFLAG_EMBEDDED;
-		}
-	}
+	if (word_flags & FLAG_FIRST_UPPER)
+		pitch_raised = RaiseCapitalPitch();
 
 	p = (unsigned char *)word_phonemes;
 	if (word_flags & FLAG_PHONEMES) {
@@ -694,6 +702,11 @@ static int TranslateWord2(Translator *tr, char *word, WORD_TAB *wtab, int wtab_r
 
 		if ((flags & FLAG_COMBINE) && (wtab_remaining > 1) && !(wtab[1].flags & FLAG_PHONEMES)) {
 			CombineFlag(tr, wtab, wtab_remaining, word, &flags, p, word_phonemes);
+			if ((flags & FLAG_SKIPWORDS) && (wtab[1].flags & FLAG_FIRST_UPPER) && !(word_flags & FLAG_FIRST_UPPER)) {
+				// the combined word starts with a preposition, but the capital letter is in the word that follows
+				word_flags |= FLAG_FIRST_UPPER;
+				pitch_raised = RaiseCapitalPitch();
+			}
 		}
 
 		if ((p[0] == phonSWITCH) && !(flags & FLAG_TEXTMODE)) {
@@ -1849,10 +1862,15 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 						c = ' ';
 						space_inserted = true;
 					} else {
-						// '-' between two letters is a hyphen, treat as a space
-						word_flags |= FLAG_HYPHEN;
-						if (word_count > 0)
-							words[word_count-1].flags |= FLAG_HYPHEN_AFTER;
+						// '-' between two letters is a hyphen, treat as a space.
+						// After an opening bracket, quote or another '-' it joins nothing, as in
+						// "x (-n first)": upstream #2765, not merged yet, only with better
+						// pronunciation. After a symbol it does: "50%-дан" (Kazakh).
+						if (!(option_wavegen_flags & OPTION_BETTER_PRONUNCIATION) || (wcschr(L"([{<\"'\x2018\x201c-", prev_in) == NULL)) {
+							word_flags |= FLAG_HYPHEN;
+							if (word_count > 0)
+								words[word_count-1].flags |= FLAG_HYPHEN_AFTER;
+						}
 						c = ' ';
 					}
 				} else if ((prev_in == ' ') && (next_in == ' ')) {
@@ -2222,7 +2240,7 @@ void TranslateClauseWithTerminator(Translator *tr, int *tone_out, char **voice_c
 	}
 	n_ph_list2 += 2;
 
-	if (Eof() && ((word_count == 0) || (option_endpause == 0)))
+	if (Eof() && !SplitCharPending() && ((word_count == 0) || (option_endpause == 0)))
 		clause_pause = 10;
 
 	MakePhonemeList(tr, clause_pause, new_sentence2);

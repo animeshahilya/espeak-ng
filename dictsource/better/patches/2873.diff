@@ -1,0 +1,12 @@
+diff --git a/dictsource/es_list b/dictsource/es_list
+index 003c7ec5dd..78e81cbfdd 100644
+--- a/dictsource/es_list
++++ b/dictsource/es_list
+@@ -344,6 +344,7 @@ tel	teléfono	$text $hasdot
+ tqm	te||kj'ero||m'utSo
+ Ud	usted		$text $capital $dot
+ Uds	ustedes		$text $capital $dot
++VIH			$abbrev
+ //	(/ h)   por||'ora
+ 
+ // pronunciation exceptions

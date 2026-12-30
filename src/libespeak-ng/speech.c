@@ -131,6 +131,7 @@ ESPEAK_NG_API espeak_ng_STATUS espeak_ng_InitializeOutput(espeak_ng_OUTPUT_MODE 
 
 ESPEAK_NG_API void espeak_ng_InitializePath(const char *path)
 {
+	FreeParkedDictionaries(); // they may be from another folder
 	if (check_data_path(path, 1))
 		return;
 
@@ -669,6 +670,7 @@ ESPEAK_NG_API espeak_ng_STATUS espeak_ng_Terminate(void)
 	translator3 = NULL;
 	DeleteTranslator(translator4);
 	translator4 = NULL;
+	FreeParkedDictionaries();
 	InitNamedata();
 
 	if (p_decoder != NULL) {

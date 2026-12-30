@@ -494,6 +494,7 @@ s_couv) en (t_               // elles couvent
  _cutt) er (X      Wr        // cutter
   tain) er (X      Er        // container
    _ti) er (_      Er
+   éth) er (X      Er        // éther
    ack) er (K      Wr
    ock) er (K      Er
   rock) er (K      Wr
@@ -1297,12 +1298,12 @@ L13)	ston (_		_^_en
     ca) th              t
      e) th (n           t
      e) th (m           t
-     é) th              t
-     è) th              t
+     é) th (+           t         // méthane, éther, stéthoscope
+     è) th (+           t         // pyrèthre
     en) th              t
   gori) th              t
    gna) th              t
-     ï) th              t
+     ï) th (+           t
     in) th              t
     li) th              t
     ma) th              t
@@ -1610,6 +1611,7 @@ nC)	y (_	_^_en
 // symbols that are normally spoken when reading text
 //        , (D       pilk:u
 _L16_)	: (_L17D_	Wr	// Say time
+     __) - (_D     mwE~      // -5
         $          dOlar
         °          d@gre
    _n_) °                    // n°
