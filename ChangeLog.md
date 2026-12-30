@@ -28,7 +28,7 @@ The espeak-ng project is a fork of the espeak project.
    *  The end of a long sentence could be spoken in the voice or language of the text after it. It now keeps its own.
    *  Very long words that are spelled out no longer lose their last letters.
 *  **NVDA add-on**:
-   *  On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We could not try it with many headphones, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
+   *  On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We have not tried it with real headphones yet, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
    *  Natural voices read on from line to line without a gap. Before, the bigger ones, such as Kokoro, were silent for about half a second after every line.
    *  With "Keep single letters on eSpeak" off, the natural voice now reads the letters you type and move over. Before, eSpeak read them anyway.
    *  Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.

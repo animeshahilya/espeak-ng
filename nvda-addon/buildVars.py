@@ -26,7 +26,7 @@ It works like NVDA's built-in eSpeak NG, which stays available beside it, unchan
 	addon_version="1.5.2",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We could not try it with many headphones, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
+	addon_changelog=_("""On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We have not tried it with real headphones yet, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
 Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
 Natural voices read on from line to line without a gap. Before, the bigger ones, such as Kokoro, were silent for about half a second after every line.
 With "Keep single letters on eSpeak" off, the natural voice now reads the letters you type and move over.
