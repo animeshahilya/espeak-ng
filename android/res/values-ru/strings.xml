@@ -718,4 +718,8 @@
   <string name="intonation_flat_questions">Ровная, вопросы чётче</string>
   <string name="intonation_expressive">Выразительная</string>
   <string name="intonation_expressive_questions">Выразительная, вопросы чётче</string>
+  <string name="setting_piper_personal">Личные и некоммерческие голоса</string>
+  <string name="setting_piper_personal_summary">Показывать голоса с разрешением, такие как Emma, Phoebe, John и Denis. Только на Android.</string>
+  <string name="piper_personal_heading">Личные и некоммерческие</string>
+  <string name="piper_personal_tag">Личное использование</string>
 </resources>

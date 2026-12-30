@@ -1,0 +1,245 @@
+{
+  "en_US-emma_f2-medium": {
+    "key": "en_US-emma_f2-medium",
+    "name": "emma_f2",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-en-20000 (tiny-voca architecture)",
+    "license": "Free to share, by permission of the author (anonymous)",
+    "files": {
+      "fast-v1/emma-en.onnx": {
+        "size_bytes": 6352041,
+        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
+      },
+      "emma-v1/en_US-emma_f2-medium.onnx.json": {
+        "size_bytes": 2564,
+        "md5_digest": "39e4c3a5404758eae38f0a4aa608533b"
+      }
+    }
+  },
+  "en_US-emma_m2-medium": {
+    "key": "en_US-emma_m2-medium",
+    "name": "emma_m2",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-en-20000 (tiny-voca architecture)",
+    "license": "Free to share, by permission of the author (anonymous)",
+    "files": {
+      "fast-v1/emma-en.onnx": {
+        "size_bytes": 6352041,
+        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
+      },
+      "emma-v1/en_US-emma_m2-medium.onnx.json": {
+        "size_bytes": 2564,
+        "md5_digest": "85de1db13493be117e6fd12103dbd686"
+      }
+    }
+  },
+  "ru_RU-emma-medium": {
+    "key": "ru_RU-emma-medium",
+    "name": "emma",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "emma-ru (tiny-voca architecture)",
+    "license": "Free to share, by permission of the author (anonymous)",
+    "files": {
+      "fast-v1/emma-ru.onnx": {
+        "size_bytes": 6373092,
+        "md5_digest": "127f4d92e80b4fdc2b654562de00139e"
+      },
+      "emma-v1/ru_RU-emma-medium.onnx.json": {
+        "size_bytes": 2534,
+        "md5_digest": "905c673f34f34d07b59b6e0c3442522d"
+      }
+    }
+  },
+  "en_US-phoebe_hd-medium": {
+    "key": "en_US-phoebe_hd-medium",
+    "name": "phoebe_hd",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/tinyvoca-extra-voices (en-phoebe-hd6, synthetic Microsoft Phoebe; Android only)",
+    "license": "Free to share, by permission of the author (Android app only; not affiliated with Microsoft)",
+    "files": {
+      "phoebe-v1/phoebe-hd-en.onnx": {
+        "size_bytes": 20283021,
+        "md5_digest": "01aa0ff5451f4f7b6dc5e862e1ed3a19"
+      },
+      "phoebe-v1/en_US-phoebe_hd-medium.onnx.json": {
+        "size_bytes": 2472,
+        "md5_digest": "227fde6a265dcc7cd658ecbc9c6192c0"
+      }
+    }
+  },
+  "ru_RU-phoebe-medium": {
+    "key": "ru_RU-phoebe-medium",
+    "name": "phoebe",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/tinyvoca-extra-voices (ru-phoebe, synthetic Microsoft Phoebe; Android only)",
+    "license": "Free to share, by permission of the author (Android app only; not affiliated with Microsoft)",
+    "files": {
+      "phoebe-v1/phoebe-ru.onnx": {
+        "size_bytes": 5894056,
+        "md5_digest": "011fa4f131731d8db5e73adb35781605"
+      },
+      "phoebe-v1/ru_RU-phoebe-medium.onnx.json": {
+        "size_bytes": 2289,
+        "md5_digest": "03adf6b216fca9e5f1e7d05f48f26d61"
+      }
+    }
+  },
+  "en_US-tiny_voca_anastasia-medium": {
+    "key": "en_US-tiny_voca_anastasia-medium",
+    "name": "tiny_voca_anastasia",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (VoxCPM2 synthetic voices)",
+    "license": "Free for non-commercial use only, shared by permission of the author (Android app only)",
+    "files": {
+      "personal-v1/john-anastasia-en.onnx": {
+        "size_bytes": 5873825,
+        "md5_digest": "185e7d469ebd30c4da24ab4a9240ec19"
+      },
+      "personal-v1/en_US-tiny_voca_anastasia-medium.onnx.json": {
+        "size_bytes": 2482,
+        "md5_digest": "b4b730d27620fda9735197235e7ea414"
+      }
+    }
+  },
+  "en_US-tiny_voca_john-medium": {
+    "key": "en_US-tiny_voca_john-medium",
+    "name": "tiny_voca_john",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (VoxCPM2 synthetic voices)",
+    "license": "Free for non-commercial use only, shared by permission of the author (Android app only)",
+    "files": {
+      "personal-v1/john-anastasia-en.onnx": {
+        "size_bytes": 5873825,
+        "md5_digest": "185e7d469ebd30c4da24ab4a9240ec19"
+      },
+      "personal-v1/en_US-tiny_voca_john-medium.onnx.json": {
+        "size_bytes": 2472,
+        "md5_digest": "87d4a0a7b2d0266142c1bd1d3b2e617a"
+      }
+    }
+  },
+  "ru_RU-tiny_voca_nastya-medium": {
+    "key": "ru_RU-tiny_voca_nastya-medium",
+    "name": "tiny_voca_nastya",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (VoxCPM2 synthetic voices)",
+    "license": "Free for non-commercial use only, shared by permission of the author (Android app only)",
+    "files": {
+      "personal-v1/denis-nastya-ru.onnx": {
+        "size_bytes": 5895592,
+        "md5_digest": "90f207a54a2facebc5180ca616638af7"
+      },
+      "personal-v1/ru_RU-tiny_voca_nastya-medium.onnx.json": {
+        "size_bytes": 2299,
+        "md5_digest": "85fb172c05df3185078bf5c316a0fe99"
+      }
+    }
+  },
+  "ru_RU-tiny_voca_denis-medium": {
+    "key": "ru_RU-tiny_voca_denis-medium",
+    "name": "tiny_voca_denis",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (VoxCPM2 synthetic voices)",
+    "license": "Free for non-commercial use only, shared by permission of the author (Android app only)",
+    "files": {
+      "personal-v1/denis-nastya-ru.onnx": {
+        "size_bytes": 5895592,
+        "md5_digest": "90f207a54a2facebc5180ca616638af7"
+      },
+      "personal-v1/ru_RU-tiny_voca_denis-medium.onnx.json": {
+        "size_bytes": 2298,
+        "md5_digest": "277f7e97aab0a327e28f3f03f706f180"
+      }
+    }
+  }
+}

@@ -122,7 +122,7 @@ public final class PiperSettings {
     /** Shows or hides everything that only matters while natural voices are on. */
     private static void applyNaturalVisibility(PreferenceScreen screen, boolean on) {
         for (String key : new String[] {KEY_LANGUAGES, KEY_DOWNLOAD, KEY_IMPORT, KEY_ENGINES,
-                PiperCatalog.PREF_SHORT_LISTS,
+                PiperCatalog.PREF_SHORT_LISTS, PiperCatalog.PREF_SHOW_PERSONAL,
                 KEY_SCREEN_READER_CATEGORY}) {
             final Preference p = screen.findPreference(key);
             if (p != null) {
@@ -583,8 +583,17 @@ public final class PiperSettings {
      * is on the phone already - turning an engine off only tidies the lists.
      */
     private static boolean isOffered(Context context, PiperCatalog.CatalogVoice v) {
-        return isEngineOn(v) || PiperVoiceStore.find(storage(context), v.key) != null
-                || PiperDownloads.pendingKeys(storage(context)).contains(v.key);
+        if (PiperVoiceStore.find(storage(context), v.key) != null
+                || PiperDownloads.pendingKeys(storage(context)).contains(v.key)) {
+            return true;
+        }
+        return (!v.personal || isPersonalOn()) && isEngineOn(v);
+    }
+
+    private static boolean isPersonalOn() {
+        return com.animeshahilya.espeakng.util.TolerantPreferences.of(
+                com.animeshahilya.espeakng.TtsSettingsActivity.getPrefs())
+                .getBoolean(PiperCatalog.PREF_SHOW_PERSONAL, false);
     }
 
     private static boolean isEngineOn(PiperCatalog.CatalogVoice v) {
@@ -613,7 +622,7 @@ public final class PiperSettings {
         }
         final List<PiperCatalog.CatalogVoice> voices = new ArrayList<>();
         for (PiperCatalog.CatalogVoice v : sCatalog) {
-            if (family.equals(v.family) && isEngineOn(v)) {
+            if (family.equals(v.family) && !v.personal && isEngineOn(v)) {
                 voices.add(v);
             }
         }
@@ -854,7 +863,13 @@ public final class PiperSettings {
         open(f, newPage(f, context.getString(R.string.piper_choose_voice, languageName(voices.get(0).family)),
                 s -> {
                     s.removeAll();
-                    final List<PiperCatalog.CatalogVoice> shown = new ArrayList<>(voices);
+                    final List<PiperCatalog.CatalogVoice> visiblePool = new ArrayList<>(voices);
+                    if (!isPersonalOn()) {
+                        visiblePool.removeIf(v -> v.personal
+                                && PiperVoiceStore.find(storage(context), v.key) == null
+                                && !PiperDownloads.pendingKeys(storage(context)).contains(v.key));
+                    }
+                    final List<PiperCatalog.CatalogVoice> shown = new ArrayList<>(visiblePool);
                     if (!showAll[0]) {
                         shown.removeIf(v -> !isOffered(context, v));
                     }
@@ -882,14 +897,20 @@ public final class PiperSettings {
                             return;
                         }
                     }
+                    // Keep personal/non-commercial voices neatly separated at the bottom.
+                    final List<PiperCatalog.CatalogVoice> regular = new ArrayList<>();
+                    final List<PiperCatalog.CatalogVoice> personal = new ArrayList<>();
+                    for (PiperCatalog.CatalogVoice v : rest) {
+                        (v.personal ? personal : regular).add(v);
+                    }
                     // Grouped by country under headings, the phone's country
                     // first: English alone has over 80 voices.
                     final Map<String, List<PiperCatalog.CatalogVoice>> byRegion =
-                            groupBy(rest, v -> v.region != null ? v.region : "");
+                            groupBy(regular, v -> v.region != null ? v.region : "");
                     final List<String> regions = new ArrayList<>(byRegion.keySet());
                     regions.sort(Comparator.comparing((String r) -> !r.equals(home))
                             .thenComparing(r -> regionName(context, byRegion.get(r).get(0)), Collator.getInstance()));
-                    final boolean grouped = regions.size() > 1;
+                    final boolean grouped = regions.size() > 1 || !personal.isEmpty();
                     for (String region : regions) {
                         final List<PiperCatalog.CatalogVoice> list = byRegion.get(region);
                         androidx.preference.PreferenceGroup group = s;
@@ -906,14 +927,25 @@ public final class PiperSettings {
                                     voiceSummary(context, v, !grouped), () -> openVoice(f, prefs, v)));
                         }
                     }
-                    final int hidden = voices.size() - shown.size();
+                    if (!personal.isEmpty()) {
+                        final PreferenceCategory heading =
+                                new com.animeshahilya.espeakng.ui.preference.AccessiblePreferenceCategory(context);
+                        heading.setTitle(context.getString(R.string.piper_personal_heading));
+                        heading.setIconSpaceReserved(false);
+                        s.addPreference(heading);
+                        for (PiperCatalog.CatalogVoice v : personal) {
+                            heading.addPreference(row(context, v.key, v.displayName(),
+                                    voiceSummary(context, v, true), () -> openVoice(f, prefs, v)));
+                        }
+                    }
+                    final int hidden = visiblePool.size() - shown.size();
                     if (hidden > 0) {
                         s.addPreference(row(context, KEY_HIDDEN_VOICES, context.getResources().getQuantityString(
                                 R.plurals.piper_engine_hidden, hidden, hidden),
                                 context.getString(R.string.piper_engine_hidden_summary), () -> {
                             showAll[0] = true;
                             String first = null;
-                            for (PiperCatalog.CatalogVoice v : voices) {
+                            for (PiperCatalog.CatalogVoice v : visiblePool) {
                                 if (first == null && !shown.contains(v)) {
                                     first = v.key;
                                 }
@@ -986,7 +1018,8 @@ public final class PiperSettings {
     private static String voiceSummary(Context context, PiperCatalog.CatalogVoice v, boolean country) {
         final Context storage = storage(context);
         final PiperVoiceStore.Installed installed = PiperVoiceStore.find(storage, v.key);
-        String s = joined(v.description, country && tellsMore(v.family, v.region) ? regionName(context, v) : null,
+        String s = joined(v.description, v.personal ? context.getString(R.string.piper_personal_tag) : null,
+                country && tellsMore(v.family, v.region) ? regionName(context, v) : null,
                 catalogLabel(context, v, installed != null ? installed.sizeBytes() : downloadBytes(context, v)));
         if (v.numSpeakers > 1) {
             s += ", " + context.getResources().getQuantityString(

@@ -7,6 +7,13 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased (Android and NVDA add-on)
+
+*  **Natural voices**:
+   *  40 new small Tiny Voca voices across Polish, Dutch, Finnish, English, Russian, Spanish, Turkish and Uzbek, including the first Tiny Voca voices for Polish (12), Dutch (2) and Finnish (2). They share small downloads of about 6 to 20 MB per voice group.
+   *  Four new open-license HD voices: Jessica HD and Adam HD (English), and Raya HD and Iseke HD (Kazakh), about 19 MB per pair.
+   *  In the Android app, permission-only and non-commercial voices (Emma, Phoebe HD, Russian Phoebe, John, Anastasia, Denis and Nastya) are now in their own group, hidden until you turn on "Personal and non-commercial voices" in Natural voices. They stay out of the NVDA add-on.
+
 ### 2.22 (Android and NVDA add-on)
 
 *  **Natural voices**:

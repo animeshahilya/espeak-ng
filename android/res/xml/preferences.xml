@@ -102,6 +102,12 @@
             android:summary="@string/setting_piper_short_lists_summary"
             android:defaultValue="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="piper_show_personal"
+            android:title="@string/setting_piper_personal"
+            android:summary="@string/setting_piper_personal_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
         <Preference
             android:key="action_piper_import"
             android:title="@string/setting_piper_import"

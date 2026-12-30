@@ -791,6 +791,31 @@ deleted to free space.
   first frame's click, the maker's 10 ms fade out. Neutral style only. Wrong characters in 100, app's engine, 12 lists, one
   run: m12 (M2) 6.6, f02 (F2) 7.5, s10 (M3) 6.5, m16 7.5, f16 8.6, Kitten Mia 10.0; INT8 as good as full size (7.5/7.4,
   7.5/7.7). S25: first sound 30-60 ms, a sentence 60-100, 15-50 times real time.
+  **TinyVocaAndroid v1.7.0 scan** (2026-12-30, release `community-v4`, `builders/build_community4.py`):
+  40 clean-license, eSpeak-compatible voices over 19 INT8 models (5.6-19.8 MB each, `fast_tinyvoca` +
+  `small_tinyvoca`, `short_pause` 4/4, `ReduceMin` rewritten as `Neg(ReduceMax(Neg(x)))`,
+  `ScatterElements` and `AveragePool` rewritten exactly; seeded diff `0.0e+00`, all pass `check_ops`):
+  Polish (first tiny-voca voices: `pl-glosy2` MC, `pl-glosy2-cv` 10 Common Voice speakers, `pl-mikolai` poziomka),
+  Dutch (`nl-dennis` F/M), Finnish (`fi-tinyvoca` F/M), English (`en-fiato`, `en-parlando`, `en-heart`,
+  `en-fenrir`, `en-lj`, `en-mx1`, `en-sarah`), Russian (`ru-elena-soboleva`, GPL-3.0, RHVoice recordings with
+  permission), Spanish (`es-minivoz` 4v ES, `es-419` LatAm, `es-mx1` MX), Turkish (`tr-zerre` A/B), and Uzbek
+  (`uz-lumo` 4v under `tiny_voca_lumo_*`, `uz-navoiy`). Added to `extra_voices.json` and `naturalVoices.json`
+  without changing existing ASR-graded `kept_voices.json` rankings. Skipped: custom-G2P-helper packages
+  (`ja-yomi`, `ar-diacritizer`, `de-g2p`, `fa-g2p`, `be-g2p`, `he-g2p`, `arz-g2p`, `da-g2p`, `sr-accents`),
+  non-eSpeak letter models (`pt-broca`, `pt-voco`, `es-alpa`), and NC/no-license/restricted packages
+  (`small_tts`, `en-phoebe`, `en-phoebe-hd1..5`, `en-john-anastasia`, `ru-denis-nastya`, `be-advanced`, `ku-badini`,
+  `pl-glosy` v1, `en-little`, `ar-jata`, `ru-voca`).
+  **Phoebe & personal catalog** (2026-12-30, releases `phoebe-v1`, `personal-v1`, `community-v5`):
+  - `assets/piper/personal_voices.json` (Android app only, hidden until `piper_show_personal` is turned on,
+    never auto-recommended, grouped under a separate heading when expanded, and never synced to the NVDA
+    add-on): `en_US-emma_f2/m2-medium`, `ru_RU-emma-medium` (`emma-v1`), `en_US-phoebe_hd-medium` (latest
+    `en-phoebe-hd6`, stitched model+Vocos decoder, `19.3 MB` INT8, `dur_exact=True`, `corr=0.9865`),
+    `ru_RU-phoebe-medium` (`5.6 MB` INT8, `diff=0.0e+00`), and `personal-v1` (`en_US-tiny_voca_anastasia/john`,
+    `ru_RU-tiny_voca_nastya/denis`, `5.6 MB` each, `diff=0.0e+00`). Separate from the app's GPL license.
+  - `community-v5` (clean open-license HD voices in `extra_voices.json` and NVDA): `en_US-tiny_voca_jessica_hd`
+    / `adam_hd` (`19.3 MB` INT8, Apache-2.0) and `kk_KZ-tiny_voca_raya_hd` / `iseke_hd` (`19.5 MB` INT8,
+    CC BY 4.0, `reader: "kazakh"`), stitched single-graph INT8 with `DynamicQuantizeLinear`/`MatMulInteger`
+    dequantized.
   **Community tiny-voca** (2026-12-08, release `tinyvc-v1`, one shared model per
   language `tiny-voca-<family>.onnx`, a config per voice; sherpa-onnx-respin-syspin
   `build_tinyvc.py`, build_tinyvoca's rewrites plus GreaterOrEqual -> Not(Less), 48 runs

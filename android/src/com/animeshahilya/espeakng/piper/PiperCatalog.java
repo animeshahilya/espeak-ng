@@ -52,6 +52,14 @@ public final class PiperCatalog {
      * always match; only this list may point somewhere other than REPO_BASE.
      */
     public static final String EXTRA_CATALOG_ASSET = "piper/extra_voices.json";
+    /**
+     * Author-permission / non-commercial / Microsoft-derived voices (Android app only;
+     * never synced to the NVDA add-on). Hidden from download lists until
+     * {@link #PREF_SHOW_PERSONAL} is turned on.
+     */
+    public static final String PERSONAL_CATALOG_ASSET = "piper/personal_voices.json";
+    /** Whether {@link #PERSONAL_CATALOG_ASSET} voices appear in download lists (default off). */
+    public static final String PREF_SHOW_PERSONAL = "piper_show_personal";
     /** Release folders a Kitten voice's style pack may come from. */
     static final String KITTEN_RELEASE_PREFIX = "kitten-v";
     static final String COMMUNITY_RELEASE_PREFIX = "community-v";
@@ -86,6 +94,8 @@ public final class PiperCatalog {
         /** Community voices only: who made it and its license, shown before download. */
         public String source;
         public String license;
+        /** True for voices from {@link #PERSONAL_CATALOG_ASSET} (off by default, Android only). */
+        public boolean personal;
         /**
          * Files fetched beside model and config (Pocket's, Kitten's companions), name
          * -> {size, md5}: part of the download where the phone lacks them.
@@ -169,6 +179,11 @@ public final class PiperCatalog {
 
     /** @param bundled the app's own extra list: the only one trusted with base_url */
     public static List<CatalogVoice> parseCatalog(String json, boolean bundled) throws JSONException {
+        return parseCatalog(json, bundled, false);
+    }
+
+    /** @param personal true for {@link #PERSONAL_CATALOG_ASSET} entries (off by default, Android only) */
+    public static List<CatalogVoice> parseCatalog(String json, boolean bundled, boolean personal) throws JSONException {
         final JSONObject root = new JSONObject(json);
         final List<CatalogVoice> out = new ArrayList<>();
         final Iterator<String> keys = root.keys();
@@ -186,6 +201,7 @@ public final class PiperCatalog {
                 continue;
             }
             c.numSpeakers = v.optInt("num_speakers", 1);
+            c.personal = personal;
             if (bundled) {
                 c.baseUrl = v.optString("base_url", REPO_BASE);
                 c.source = v.optString("source", null);
@@ -373,7 +389,7 @@ public final class PiperCatalog {
     static String engine(CatalogVoice v) {
         final int dash = v.key.indexOf('-');
         final String name = v.key.substring(dash + 1);
-        return name.startsWith("tiny_") || name.startsWith("emma") ? "tiny_voca"
+        return name.startsWith("tiny_") || name.startsWith("emma") || name.startsWith("phoebe") ? "tiny_voca"
                 : name.startsWith("kitten_") ? "kitten"
                 : name.startsWith("kokoro_") ? "kokoro"
                 : name.startsWith("kale_") ? "kale"
@@ -470,6 +486,11 @@ public final class PiperCatalog {
             out.addAll(parseCatalog(readAsset(context, EXTRA_CATALOG_ASSET), true));
         } catch (IOException | JSONException e) {
             Log.w(TAG, "Extra voices unavailable", e);
+        }
+        try {
+            out.addAll(parseCatalog(readAsset(context, PERSONAL_CATALOG_ASSET), true, true));
+        } catch (IOException | JSONException e) {
+            Log.w(TAG, "Personal voices unavailable", e);
         }
         try {
             out.addAll(parseCatalog(readAsset(context, POCKET_CATALOG_ASSET), true));

@@ -5339,87 +5339,6 @@
       }
     }
   },
-  "en_US-emma_f2-medium": {
-    "key": "en_US-emma_f2-medium",
-    "name": "emma_f2",
-    "language": {
-      "code": "en_US",
-      "family": "en",
-      "region": "US",
-      "name_native": "English",
-      "name_english": "English",
-      "country_english": "United States"
-    },
-    "quality": "medium",
-    "num_speakers": 1,
-    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
-    "source": "emma-en-20000 (tiny-voca architecture)",
-    "license": "Free to share, by permission of the author (anonymous)",
-    "files": {
-      "fast-v1/emma-en.onnx": {
-        "size_bytes": 6352041,
-        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
-      },
-      "emma-v1/en_US-emma_f2-medium.onnx.json": {
-        "size_bytes": 2564,
-        "md5_digest": "39e4c3a5404758eae38f0a4aa608533b"
-      }
-    }
-  },
-  "en_US-emma_m2-medium": {
-    "key": "en_US-emma_m2-medium",
-    "name": "emma_m2",
-    "language": {
-      "code": "en_US",
-      "family": "en",
-      "region": "US",
-      "name_native": "English",
-      "name_english": "English",
-      "country_english": "United States"
-    },
-    "quality": "medium",
-    "num_speakers": 1,
-    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
-    "source": "emma-en-20000 (tiny-voca architecture)",
-    "license": "Free to share, by permission of the author (anonymous)",
-    "files": {
-      "fast-v1/emma-en.onnx": {
-        "size_bytes": 6352041,
-        "md5_digest": "e8b96b831d38e1665e6700ef42023161"
-      },
-      "emma-v1/en_US-emma_m2-medium.onnx.json": {
-        "size_bytes": 2564,
-        "md5_digest": "85de1db13493be117e6fd12103dbd686"
-      }
-    }
-  },
-  "ru_RU-emma-medium": {
-    "key": "ru_RU-emma-medium",
-    "name": "emma",
-    "language": {
-      "code": "ru_RU",
-      "family": "ru",
-      "region": "RU",
-      "name_native": "Русский",
-      "name_english": "Russian",
-      "country_english": "Russia"
-    },
-    "quality": "medium",
-    "num_speakers": 1,
-    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
-    "source": "emma-ru (tiny-voca architecture)",
-    "license": "Free to share, by permission of the author (anonymous)",
-    "files": {
-      "fast-v1/emma-ru.onnx": {
-        "size_bytes": 6373092,
-        "md5_digest": "127f4d92e80b4fdc2b654562de00139e"
-      },
-      "emma-v1/ru_RU-emma-medium.onnx.json": {
-        "size_bytes": 2534,
-        "md5_digest": "905c673f34f34d07b59b6e0c3442522d"
-      }
-    }
-  },
   "te_IN-google-medium": {
     "key": "te_IN-google-medium",
     "name": "google",
@@ -7402,6 +7321,1194 @@
       "tinyindic-v2/mni_IN-tiny_voca_indic-medium.onnx.json": {
         "size_bytes": 5880,
         "md5_digest": "7e8d1c8003354a4aec5108653cec7e6a"
+      }
+    }
+  },
+  "en_US-tiny_voca_fiato_f-medium": {
+    "key": "en_US-tiny_voca_fiato_f-medium",
+    "name": "tiny_voca_fiato_f",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "cfahlgren1/fiato",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-fiato.onnx": {
+        "size_bytes": 5874219,
+        "md5_digest": "fad3ebd2b216c53d9ff615b1b8fc182f"
+      },
+      "community-v4/en_US-tiny_voca_fiato_f-medium.onnx.json": {
+        "size_bytes": 2543,
+        "md5_digest": "9ff4c5c08e314dc92482ee5a346868ef"
+      }
+    }
+  },
+  "en_US-tiny_voca_fiato_m-medium": {
+    "key": "en_US-tiny_voca_fiato_m-medium",
+    "name": "tiny_voca_fiato_m",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "cfahlgren1/fiato",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-fiato.onnx": {
+        "size_bytes": 5874219,
+        "md5_digest": "fad3ebd2b216c53d9ff615b1b8fc182f"
+      },
+      "community-v4/en_US-tiny_voca_fiato_m-medium.onnx.json": {
+        "size_bytes": 2543,
+        "md5_digest": "0a2ce18cf0c74bb8e87652934b54ce27"
+      }
+    }
+  },
+  "en_US-tiny_voca_parlando_f1-medium": {
+    "key": "en_US-tiny_voca_parlando_f1-medium",
+    "name": "tiny_voca_parlando_f1",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "DanielSuncost/parlando-5m (neutral style)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-parlando.onnx": {
+        "size_bytes": 6958733,
+        "md5_digest": "53799d87a15373dbc776cc9ce841c983"
+      },
+      "community-v4/en_US-tiny_voca_parlando_f1-medium.onnx.json": {
+        "size_bytes": 2482,
+        "md5_digest": "66a83c658541709fa97dc06d4f4874d2"
+      }
+    }
+  },
+  "en_US-tiny_voca_parlando_f2-medium": {
+    "key": "en_US-tiny_voca_parlando_f2-medium",
+    "name": "tiny_voca_parlando_f2",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "DanielSuncost/parlando-5m (neutral style)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-parlando.onnx": {
+        "size_bytes": 6958733,
+        "md5_digest": "53799d87a15373dbc776cc9ce841c983"
+      },
+      "community-v4/en_US-tiny_voca_parlando_f2-medium.onnx.json": {
+        "size_bytes": 2482,
+        "md5_digest": "5c8f41598b7041f7058f65e97bc0fb5d"
+      }
+    }
+  },
+  "en_US-tiny_voca_parlando_m1-medium": {
+    "key": "en_US-tiny_voca_parlando_m1-medium",
+    "name": "tiny_voca_parlando_m1",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "DanielSuncost/parlando-5m (neutral style)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-parlando.onnx": {
+        "size_bytes": 6958733,
+        "md5_digest": "53799d87a15373dbc776cc9ce841c983"
+      },
+      "community-v4/en_US-tiny_voca_parlando_m1-medium.onnx.json": {
+        "size_bytes": 2482,
+        "md5_digest": "7d0ae8c8678aaa7bb72d178e3dbac055"
+      }
+    }
+  },
+  "en_US-tiny_voca_heart-medium": {
+    "key": "en_US-tiny_voca_heart-medium",
+    "name": "tiny_voca_heart",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "feworker/tiny-voca",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-heart.onnx": {
+        "size_bytes": 5872289,
+        "md5_digest": "cadccb6f9ed461084be937dd5ed34f85"
+      },
+      "community-v4/en_US-tiny_voca_heart-medium.onnx.json": {
+        "size_bytes": 2472,
+        "md5_digest": "03fbcbdc9efabffed803c271d94b7a5a"
+      }
+    }
+  },
+  "en_US-tiny_voca_fenrir-medium": {
+    "key": "en_US-tiny_voca_fenrir-medium",
+    "name": "tiny_voca_fenrir",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "feworker/tiny-voca",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-fenrir.onnx": {
+        "size_bytes": 5872623,
+        "md5_digest": "63ced4ebce7cfad41c14d7aebe9b1bd3"
+      },
+      "community-v4/en_US-tiny_voca_fenrir-medium.onnx.json": {
+        "size_bytes": 2474,
+        "md5_digest": "e415b9f4267c8ea3d5f9fc3aa96ae114"
+      }
+    }
+  },
+  "en_US-tiny_voca_lj-medium": {
+    "key": "en_US-tiny_voca_lj-medium",
+    "name": "tiny_voca_lj",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "narendrati-ml/awaaz-lite (LJ Speech, public domain)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-lj.onnx": {
+        "size_bytes": 5872623,
+        "md5_digest": "e67ce28bfc0f5ead50b75383341b3234"
+      },
+      "community-v4/en_US-tiny_voca_lj-medium.onnx.json": {
+        "size_bytes": 2469,
+        "md5_digest": "31046fe375e797a2556663fb9ae2f157"
+      }
+    }
+  },
+  "en_US-tiny_voca_mx1-medium": {
+    "key": "en_US-tiny_voca_mx1-medium",
+    "name": "tiny_voca_mx1",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "larsboesen-prog/tiny-speech (designed voice)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-mx1.onnx": {
+        "size_bytes": 5874814,
+        "md5_digest": "8d3d3aff2c629463557cb0a7582acc5c"
+      },
+      "community-v4/en_US-tiny_voca_mx1-medium.onnx.json": {
+        "size_bytes": 2474,
+        "md5_digest": "872fc97784050d41b149491760697430"
+      }
+    }
+  },
+  "en_US-tiny_voca_sarah-medium": {
+    "key": "en_US-tiny_voca_sarah-medium",
+    "name": "tiny_voca_sarah",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "RustyDrops/esp32s3-tts",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/en-sarah.onnx": {
+        "size_bytes": 5872623,
+        "md5_digest": "b997891f1dc944a276c4867d0acbc9a9"
+      },
+      "community-v4/en_US-tiny_voca_sarah-medium.onnx.json": {
+        "size_bytes": 2473,
+        "md5_digest": "7aa7bb5efbb3e52bbcf557c95d434408"
+      }
+    }
+  },
+  "ru_RU-tiny_voca_elena_soboleva-medium": {
+    "key": "ru_RU-tiny_voca_elena_soboleva-medium",
+    "name": "tiny_voca_elena_soboleva",
+    "language": {
+      "code": "ru_RU",
+      "family": "ru",
+      "region": "RU",
+      "name_native": "Русский",
+      "name_english": "Russian",
+      "country_english": "Russia"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (RHVoice recordings with permission)",
+    "license": "GPL-3.0",
+    "files": {
+      "community-v4/ru-elena-soboleva.onnx": {
+        "size_bytes": 5894056,
+        "md5_digest": "2773ef68478251a908aa3fdbc632daf0"
+      },
+      "community-v4/ru_RU-tiny_voca_elena_soboleva-medium.onnx.json": {
+        "size_bytes": 2311,
+        "md5_digest": "0740670d81f142d11ea1b66821c8307b"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_mc-medium": {
+    "key": "pl_PL-tiny_voca_mc-medium",
+    "name": "tiny_voca_mc",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2.onnx": {
+        "size_bytes": 5882021,
+        "md5_digest": "1256bd365e86f28798cedb64fd009840"
+      },
+      "community-v4/pl_PL-tiny_voca_mc-medium.onnx.json": {
+        "size_bytes": 2343,
+        "md5_digest": "c9ca3e08180db0234d9f421c2fd427f5"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_agata-medium": {
+    "key": "pl_PL-tiny_voca_agata-medium",
+    "name": "tiny_voca_agata",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_agata-medium.onnx.json": {
+        "size_bytes": 2355,
+        "md5_digest": "713a28753b78123b727cf76536416b4f"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_bogna-medium": {
+    "key": "pl_PL-tiny_voca_bogna-medium",
+    "name": "tiny_voca_bogna",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_bogna-medium.onnx.json": {
+        "size_bytes": 2355,
+        "md5_digest": "df0c62aa43bd7ae886996440b3cef7bd"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_celina-medium": {
+    "key": "pl_PL-tiny_voca_celina-medium",
+    "name": "tiny_voca_celina",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_celina-medium.onnx.json": {
+        "size_bytes": 2357,
+        "md5_digest": "1665c4ffaa07835ddb79f69017f1f78c"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_daria-medium": {
+    "key": "pl_PL-tiny_voca_daria-medium",
+    "name": "tiny_voca_daria",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_daria-medium.onnx.json": {
+        "size_bytes": 2355,
+        "md5_digest": "92937b455f856ab08684fce2c7cebd0b"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_ewa-medium": {
+    "key": "pl_PL-tiny_voca_ewa-medium",
+    "name": "tiny_voca_ewa",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_ewa-medium.onnx.json": {
+        "size_bytes": 2351,
+        "md5_digest": "ed2b00c2ba178972244d63746b0e21bb"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_fela-medium": {
+    "key": "pl_PL-tiny_voca_fela-medium",
+    "name": "tiny_voca_fela",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_fela-medium.onnx.json": {
+        "size_bytes": 2353,
+        "md5_digest": "1701df263754c532bb6a3de45548b05f"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_gosia-medium": {
+    "key": "pl_PL-tiny_voca_gosia-medium",
+    "name": "tiny_voca_gosia",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_gosia-medium.onnx.json": {
+        "size_bytes": 2355,
+        "md5_digest": "ca07f9202ebc8b08d2db1ddf4a7529f1"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_zosia-medium": {
+    "key": "pl_PL-tiny_voca_zosia-medium",
+    "name": "tiny_voca_zosia",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_zosia-medium.onnx.json": {
+        "size_bytes": 2355,
+        "md5_digest": "83cad252ed40862e982aeea5f2f75442"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_iza-medium": {
+    "key": "pl_PL-tiny_voca_iza-medium",
+    "name": "tiny_voca_iza",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_iza-medium.onnx.json": {
+        "size_bytes": 2351,
+        "md5_digest": "42d2c032c36b43f8072b8091eeb47293"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_jola-medium": {
+    "key": "pl_PL-tiny_voca_jola-medium",
+    "name": "tiny_voca_jola",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Damaon/slyszeglosy-v2-glosy (Mozilla Common Voice, CC0)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/pl-glosy2-cv.onnx": {
+        "size_bytes": 5884893,
+        "md5_digest": "62c17390dc4075b016a91b5b0100c9e3"
+      },
+      "community-v4/pl_PL-tiny_voca_jola-medium.onnx.json": {
+        "size_bytes": 2353,
+        "md5_digest": "f99e854fcefb605f5bbf1f27846b2523"
+      }
+    }
+  },
+  "pl_PL-tiny_voca_poziomka-medium": {
+    "key": "pl_PL-tiny_voca_poziomka-medium",
+    "name": "tiny_voca_poziomka",
+    "language": {
+      "code": "pl_PL",
+      "family": "pl",
+      "region": "PL",
+      "name_native": "Polski",
+      "name_english": "Polish",
+      "country_english": "Poland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "cpral/MikolAI-Tyci-Tyci-4.53M-0.3-Polish-PL-TTS",
+    "license": "OpenMDW-1.1",
+    "files": {
+      "community-v4/pl-mikolai.onnx": {
+        "size_bytes": 5868780,
+        "md5_digest": "764ca830b43de79cae47b1b7a05d57cc"
+      },
+      "community-v4/pl_PL-tiny_voca_poziomka-medium.onnx.json": {
+        "size_bytes": 2387,
+        "md5_digest": "00b726f7616aa8594b70077a9c56a0f9"
+      }
+    }
+  },
+  "nl_NL-tiny_voca_f-medium": {
+    "key": "nl_NL-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "nl_NL",
+      "family": "nl",
+      "region": "NL",
+      "name_native": "Nederlands",
+      "name_english": "Dutch",
+      "country_english": "Netherlands"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "dennismaij/tiny-voca-multilingual",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/nl-dennis.onnx": {
+        "size_bytes": 5873028,
+        "md5_digest": "3c903635360b454f6a85d42e9a43febc"
+      },
+      "community-v4/nl_NL-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 2897,
+        "md5_digest": "473c027fa8db12592c806a96feebfafa"
+      }
+    }
+  },
+  "nl_NL-tiny_voca_m-medium": {
+    "key": "nl_NL-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "nl_NL",
+      "family": "nl",
+      "region": "NL",
+      "name_native": "Nederlands",
+      "name_english": "Dutch",
+      "country_english": "Netherlands"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "dennismaij/tiny-voca-multilingual",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/nl-dennis.onnx": {
+        "size_bytes": 5873028,
+        "md5_digest": "3c903635360b454f6a85d42e9a43febc"
+      },
+      "community-v4/nl_NL-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 2897,
+        "md5_digest": "4b922a8d8dab1144134db018f59c4b8d"
+      }
+    }
+  },
+  "fi_FI-tiny_voca_f-medium": {
+    "key": "fi_FI-tiny_voca_f-medium",
+    "name": "tiny_voca_f",
+    "language": {
+      "code": "fi_FI",
+      "family": "fi",
+      "region": "FI",
+      "name_native": "Suomi",
+      "name_english": "Finnish",
+      "country_english": "Finland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Zokker1/tiny-voca-fi-v4",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/fi-tinyvoca.onnx": {
+        "size_bytes": 20744732,
+        "md5_digest": "38698da259b3ee6e1b7ce5fb5244e306"
+      },
+      "community-v4/fi_FI-tiny_voca_f-medium.onnx.json": {
+        "size_bytes": 3636,
+        "md5_digest": "8f481a208fc5b9dd7b60ec17c7c89b74"
+      }
+    }
+  },
+  "fi_FI-tiny_voca_m-medium": {
+    "key": "fi_FI-tiny_voca_m-medium",
+    "name": "tiny_voca_m",
+    "language": {
+      "code": "fi_FI",
+      "family": "fi",
+      "region": "FI",
+      "name_native": "Suomi",
+      "name_english": "Finnish",
+      "country_english": "Finland"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Zokker1/tiny-voca-fi-v4",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/fi-tinyvoca.onnx": {
+        "size_bytes": 20744732,
+        "md5_digest": "38698da259b3ee6e1b7ce5fb5244e306"
+      },
+      "community-v4/fi_FI-tiny_voca_m-medium.onnx.json": {
+        "size_bytes": 3636,
+        "md5_digest": "0df41382424cca9c993ae43ba064e6db"
+      }
+    }
+  },
+  "es_ES-tiny_voca_mv_f1-medium": {
+    "key": "es_ES-tiny_voca_mv_f1-medium",
+    "name": "tiny_voca_mv_f1",
+    "language": {
+      "code": "es_ES",
+      "family": "es",
+      "region": "ES",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "Spain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ElMariones/mini-voz",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-minivoz.onnx": {
+        "size_bytes": 5873311,
+        "md5_digest": "792c64a0dd76e2ba45d703e6f3053f5c"
+      },
+      "community-v4/es_ES-tiny_voca_mv_f1-medium.onnx.json": {
+        "size_bytes": 1978,
+        "md5_digest": "ccc2fdbc07348361ad004b8ec64c50c8"
+      }
+    }
+  },
+  "es_ES-tiny_voca_mv_f2-medium": {
+    "key": "es_ES-tiny_voca_mv_f2-medium",
+    "name": "tiny_voca_mv_f2",
+    "language": {
+      "code": "es_ES",
+      "family": "es",
+      "region": "ES",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "Spain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ElMariones/mini-voz",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-minivoz.onnx": {
+        "size_bytes": 5873311,
+        "md5_digest": "792c64a0dd76e2ba45d703e6f3053f5c"
+      },
+      "community-v4/es_ES-tiny_voca_mv_f2-medium.onnx.json": {
+        "size_bytes": 1978,
+        "md5_digest": "2d5d7c5778fa7ea7bc8e6fdb9e8b0661"
+      }
+    }
+  },
+  "es_ES-tiny_voca_mv_m1-medium": {
+    "key": "es_ES-tiny_voca_mv_m1-medium",
+    "name": "tiny_voca_mv_m1",
+    "language": {
+      "code": "es_ES",
+      "family": "es",
+      "region": "ES",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "Spain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ElMariones/mini-voz",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-minivoz.onnx": {
+        "size_bytes": 5873311,
+        "md5_digest": "792c64a0dd76e2ba45d703e6f3053f5c"
+      },
+      "community-v4/es_ES-tiny_voca_mv_m1-medium.onnx.json": {
+        "size_bytes": 1978,
+        "md5_digest": "95e7a653eb7f774f7379e883db8a7647"
+      }
+    }
+  },
+  "es_ES-tiny_voca_mv_m2-medium": {
+    "key": "es_ES-tiny_voca_mv_m2-medium",
+    "name": "tiny_voca_mv_m2",
+    "language": {
+      "code": "es_ES",
+      "family": "es",
+      "region": "ES",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "Spain"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "ElMariones/mini-voz",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-minivoz.onnx": {
+        "size_bytes": 5873311,
+        "md5_digest": "792c64a0dd76e2ba45d703e6f3053f5c"
+      },
+      "community-v4/es_ES-tiny_voca_mv_m2-medium.onnx.json": {
+        "size_bytes": 1978,
+        "md5_digest": "b4e1837eb4a5da8c405403a7bd52323f"
+      }
+    }
+  },
+  "es_US-tiny_voca_latam_f-medium": {
+    "key": "es_US-tiny_voca_latam_f-medium",
+    "name": "tiny_voca_latam_f",
+    "language": {
+      "code": "es_US",
+      "family": "es",
+      "region": "US",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "EmmanuelRiveros/tiny-voca-es-419",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-419.onnx": {
+        "size_bytes": 5876593,
+        "md5_digest": "03549574ddfe68637aa625b57b3e6d06"
+      },
+      "community-v4/es_US-tiny_voca_latam_f-medium.onnx.json": {
+        "size_bytes": 2168,
+        "md5_digest": "e3cc8ad16a2b80a9cd4b428b4c2d5c60"
+      }
+    }
+  },
+  "es_MX-tiny_voca_mx1-medium": {
+    "key": "es_MX-tiny_voca_mx1-medium",
+    "name": "tiny_voca_mx1",
+    "language": {
+      "code": "es_MX",
+      "family": "es",
+      "region": "MX",
+      "name_native": "Español",
+      "name_english": "Spanish",
+      "country_english": "Mexico"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "larsboesen-prog/tiny-speech (designed voice)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/es-mx1.onnx": {
+        "size_bytes": 5875168,
+        "md5_digest": "4612725bc349d98c65a06927f9d4dedc"
+      },
+      "community-v4/es_MX-tiny_voca_mx1-medium.onnx.json": {
+        "size_bytes": 2754,
+        "md5_digest": "d36da377a1331479e21b1ebe6dac0d25"
+      }
+    }
+  },
+  "tr_TR-tiny_voca_zerre_a-medium": {
+    "key": "tr_TR-tiny_voca_zerre_a-medium",
+    "name": "tiny_voca_zerre_a",
+    "language": {
+      "code": "tr_TR",
+      "family": "tr",
+      "region": "TR",
+      "name_native": "Türkçe",
+      "name_english": "Turkish",
+      "country_english": "Turkey"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "erkint/zerre-tts",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/tr-zerre.onnx": {
+        "size_bytes": 5877125,
+        "md5_digest": "f71a626b72c9f6449dfbb9d0b62cc3d5"
+      },
+      "community-v4/tr_TR-tiny_voca_zerre_a-medium.onnx.json": {
+        "size_bytes": 2569,
+        "md5_digest": "651ceac0931e80246b5416817e1d3a54"
+      }
+    }
+  },
+  "tr_TR-tiny_voca_zerre_b-medium": {
+    "key": "tr_TR-tiny_voca_zerre_b-medium",
+    "name": "tiny_voca_zerre_b",
+    "language": {
+      "code": "tr_TR",
+      "family": "tr",
+      "region": "TR",
+      "name_native": "Türkçe",
+      "name_english": "Turkish",
+      "country_english": "Turkey"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "erkint/zerre-tts",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/tr-zerre.onnx": {
+        "size_bytes": 5877125,
+        "md5_digest": "f71a626b72c9f6449dfbb9d0b62cc3d5"
+      },
+      "community-v4/tr_TR-tiny_voca_zerre_b-medium.onnx.json": {
+        "size_bytes": 2569,
+        "md5_digest": "cfebccb2650394a2852469fda5303a66"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_lumo_jasur-medium": {
+    "key": "uz_UZ-tiny_voca_lumo_jasur-medium",
+    "name": "tiny_voca_lumo_jasur",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/lumo-uzbek-tts (Basyra Agent)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/uz-lumo.onnx": {
+        "size_bytes": 11569982,
+        "md5_digest": "79ad1c9c26dfca3b54a8df5e83b153a4"
+      },
+      "community-v4/uz_UZ-tiny_voca_lumo_jasur-medium.onnx.json": {
+        "size_bytes": 1946,
+        "md5_digest": "ba157ee327f8154c8e8021b6a51f8d1d"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_lumo_nilufar-medium": {
+    "key": "uz_UZ-tiny_voca_lumo_nilufar-medium",
+    "name": "tiny_voca_lumo_nilufar",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/lumo-uzbek-tts (Basyra Agent)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/uz-lumo.onnx": {
+        "size_bytes": 11569982,
+        "md5_digest": "79ad1c9c26dfca3b54a8df5e83b153a4"
+      },
+      "community-v4/uz_UZ-tiny_voca_lumo_nilufar-medium.onnx.json": {
+        "size_bytes": 1950,
+        "md5_digest": "2d34554248a02d7ee188c0233bc11707"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_lumo_madina-medium": {
+    "key": "uz_UZ-tiny_voca_lumo_madina-medium",
+    "name": "tiny_voca_lumo_madina",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/lumo-uzbek-tts (Basyra Agent)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/uz-lumo.onnx": {
+        "size_bytes": 11569982,
+        "md5_digest": "79ad1c9c26dfca3b54a8df5e83b153a4"
+      },
+      "community-v4/uz_UZ-tiny_voca_lumo_madina-medium.onnx.json": {
+        "size_bytes": 1948,
+        "md5_digest": "e90749ac1261020d10755038301d6351"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_lumo_bekzod-medium": {
+    "key": "uz_UZ-tiny_voca_lumo_bekzod-medium",
+    "name": "tiny_voca_lumo_bekzod",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "repli-ai/lumo-uzbek-tts (Basyra Agent)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/uz-lumo.onnx": {
+        "size_bytes": 11569982,
+        "md5_digest": "79ad1c9c26dfca3b54a8df5e83b153a4"
+      },
+      "community-v4/uz_UZ-tiny_voca_lumo_bekzod-medium.onnx.json": {
+        "size_bytes": 1948,
+        "md5_digest": "2f6241c19b98a7b6d81c5f19de94d1cf"
+      }
+    }
+  },
+  "uz_UZ-tiny_voca_navoiy_m-medium": {
+    "key": "uz_UZ-tiny_voca_navoiy_m-medium",
+    "name": "tiny_voca_navoiy_m",
+    "language": {
+      "code": "uz_UZ",
+      "family": "uz",
+      "region": "UZ",
+      "name_native": "Oʻzbekcha",
+      "name_english": "Uzbek",
+      "country_english": "Uzbekistan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Inomjonov/tiny-voca-uzbek-navoiy",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v4/uz-navoiy.onnx": {
+        "size_bytes": 5867403,
+        "md5_digest": "2404d3d7c2a4318b8616a7f3ce95136d"
+      },
+      "community-v4/uz_UZ-tiny_voca_navoiy_m-medium.onnx.json": {
+        "size_bytes": 1950,
+        "md5_digest": "bf0c5b39ee518a529887136fb2a4bb83"
+      }
+    }
+  },
+  "en_US-tiny_voca_jessica_hd-medium": {
+    "key": "en_US-tiny_voca_jessica_hd-medium",
+    "name": "tiny_voca_jessica_hd",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (en-kokoro-hd, tiny-voca + Vocos)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v5/kokoro-hd-en.onnx": {
+        "size_bytes": 20283226,
+        "md5_digest": "8478da7e5f0b169d5ee8ff59774cbc7f"
+      },
+      "community-v5/en_US-tiny_voca_jessica_hd-medium.onnx.json": {
+        "size_bytes": 2483,
+        "md5_digest": "e80433e924fb23bbae48512059f9e234"
+      }
+    }
+  },
+  "en_US-tiny_voca_adam_hd-medium": {
+    "key": "en_US-tiny_voca_adam_hd-medium",
+    "name": "tiny_voca_adam_hd",
+    "language": {
+      "code": "en_US",
+      "family": "en",
+      "region": "US",
+      "name_native": "English",
+      "name_english": "English",
+      "country_english": "United States"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (en-kokoro-hd, tiny-voca + Vocos)",
+    "license": "Apache-2.0",
+    "files": {
+      "community-v5/kokoro-hd-en.onnx": {
+        "size_bytes": 20283226,
+        "md5_digest": "8478da7e5f0b169d5ee8ff59774cbc7f"
+      },
+      "community-v5/en_US-tiny_voca_adam_hd-medium.onnx.json": {
+        "size_bytes": 2477,
+        "md5_digest": "daf9ee7d7ef2053254c228c413cbfbc7"
+      }
+    }
+  },
+  "kk_KZ-tiny_voca_raya_hd-medium": {
+    "key": "kk_KZ-tiny_voca_raya_hd-medium",
+    "name": "tiny_voca_raya_hd",
+    "language": {
+      "code": "kk_KZ",
+      "family": "kk",
+      "region": "KZ",
+      "name_native": "қазақша",
+      "name_english": "Kazakh",
+      "country_english": "Kazakhstan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (kk-hd, ISSAI KazakhTTS)",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v5/tiny-voca-kk-hd.onnx": {
+        "size_bytes": 20398875,
+        "md5_digest": "bc5f2608d0a90e39ebbdd726324a668e"
+      },
+      "community-v5/kk_KZ-tiny_voca_raya_hd-medium.onnx.json": {
+        "size_bytes": 2035,
+        "md5_digest": "508a770e39b8368d581a6453a01b0c06"
+      }
+    }
+  },
+  "kk_KZ-tiny_voca_iseke_hd-medium": {
+    "key": "kk_KZ-tiny_voca_iseke_hd-medium",
+    "name": "tiny_voca_iseke_hd",
+    "language": {
+      "code": "kk_KZ",
+      "family": "kk",
+      "region": "KZ",
+      "name_native": "қазақша",
+      "name_english": "Kazakh",
+      "country_english": "Kazakhstan"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "Smit-TV/TinyVocaAndroid (kk-hd, ISSAI KazakhTTS)",
+    "license": "CC BY 4.0",
+    "files": {
+      "community-v5/tiny-voca-kk-hd.onnx": {
+        "size_bytes": 20398875,
+        "md5_digest": "bc5f2608d0a90e39ebbdd726324a668e"
+      },
+      "community-v5/kk_KZ-tiny_voca_iseke_hd-medium.onnx.json": {
+        "size_bytes": 2037,
+        "md5_digest": "a6d4fe3a6935a2f2469a9e7c0309b3dd"
       }
     }
   }

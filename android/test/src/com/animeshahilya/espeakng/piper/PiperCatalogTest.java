@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(259, voices.size()); // 229 + Kale, Ada, four English styles, German (twice) and Kazakh
+        assertEquals(300, voices.size()); // clean open-license voices only (personal moved to personal_voices.json)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -158,6 +158,14 @@ public class PiperCatalogTest {
                     // German: one model for its three voices
                     assertEquals(v.key, "community-v3/kartoffel-piko-de.onnx", v.modelPath);
                     assertEquals(v.key, "community-v3/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v4/")) {
+                    // Clean-license eSpeak-compatible tiny-voca voices from TinyVocaAndroid v1.7.0
+                    assertTrue(v.key, v.modelPath.matches("community-v4/[a-z0-9-]+\\.onnx"));
+                    assertEquals(v.key, "community-v4/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v5/")) {
+                    // Open-license HD tiny-voca + Vocos voices (English, Kazakh)
+                    assertTrue(v.key, v.modelPath.matches("community-v5/(kokoro-hd-en|tiny-voca-kk-hd)\\.onnx"));
+                    assertEquals(v.key, "community-v5/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
@@ -366,21 +374,38 @@ public class PiperCatalogTest {
         assertTrue(keptAsset().get("kn").contains("kn_IN-vikram-medium"));
     }
 
+    /** Personal/non-commercial voices live in their own Android-only catalog and are marked personal. */
+    @Test
+    public void personalVoicesParseAndAreMarkedPersonal() throws Exception {
+        final String json = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get("assets", PiperCatalog.PERSONAL_CATALOG_ASSET)), "UTF-8");
+        final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true, true);
+        assertEquals(9, voices.size());
+        for (PiperCatalog.CatalogVoice v : voices) {
+            assertTrue(v.key, v.personal);
+            assertTrue(v.key, v.modelPath.matches("(fast-v1/emma-(en|ru)|phoebe-v1/phoebe-(hd-en|ru)|personal-v1/(john-anastasia-en|denis-nastya-ru))\\.onnx"));
+            assertTrue(v.key, v.configPath.matches("(emma-v1|phoebe-v1|personal-v1)/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx\\.json"));
+            assertEquals(v.key, 32, v.modelMd5.length());
+            assertTrue(v.key, v.license != null && v.source != null);
+        }
+    }
+
     /** Voice engines: every bundled voice falls under the switch that names it. */
     @Test
     public void everyVoiceHasItsEngine() throws Exception {
         final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
         final List<PiperCatalog.CatalogVoice> voices = new java.util.ArrayList<>();
-        for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.POCKET_CATALOG_ASSET,
-                PiperCatalog.PHONON_CATALOG_ASSET}) {
+        for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.PERSONAL_CATALOG_ASSET,
+                PiperCatalog.POCKET_CATALOG_ASSET, PiperCatalog.PHONON_CATALOG_ASSET}) {
             voices.addAll(PiperCatalog.parseCatalog(new String(java.nio.file.Files.readAllBytes(
-                    java.nio.file.Paths.get("assets", asset)), "UTF-8"), true));
+                    java.nio.file.Paths.get("assets", asset)), "UTF-8"), true,
+                    PiperCatalog.PERSONAL_CATALOG_ASSET.equals(asset)));
         }
         for (PiperCatalog.CatalogVoice v : voices) {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(76, (int) counts.get("tiny_voca"));
+        assertEquals(126, (int) counts.get("tiny_voca")); // 76 + 40 cv4 + 4 cv5 + 2 phoebe-v1 + 4 personal-v1
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));

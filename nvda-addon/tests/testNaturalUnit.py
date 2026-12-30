@@ -250,16 +250,25 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(69, len(store.languages))
-			self.assertEqual(278, len(store.voices))
-			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
-			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
-			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
+			self.assertEqual(319, len(store.voices))
+			personal_path = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "assets", "piper", "personal_voices.json")
+			with open(personal_path, encoding="utf-8") as f:
+				personal = json.load(f)
+			for key in personal:
+				self.assertNotIn(key, store.voices)
 			self.assertEqual(["af_ZA-google-medium"], store.languages["af"])
 			self.assertEqual(["ku_TR-berfin_renas-medium", "ku_TR-kurmanci-medium"], store.languages["ku"])
 			self.assertEqual("ku_TR-berfin_renas-medium", store.recommended("ku"))
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
 			self.assertEqual(
-				["uz_UZ-tiny_voca_nilufar-medium", "uz_UZ-tiny_voca_bekzod-medium", "uz_UZ-cv30fd02-medium"], store.languages["uz"])
+				[
+					"uz_UZ-tiny_voca_nilufar-medium", "uz_UZ-tiny_voca_bekzod-medium", "uz_UZ-cv30fd02-medium",
+					"uz_UZ-tiny_voca_lumo_bekzod-medium", "uz_UZ-tiny_voca_lumo_jasur-medium",
+					"uz_UZ-tiny_voca_lumo_madina-medium", "uz_UZ-tiny_voca_lumo_nilufar-medium",
+					"uz_UZ-tiny_voca_navoiy_m-medium",
+				],
+				store.languages["uz"],
+			)
 			self.assertEqual("zh_CN-tiny_voca_f-medium", store.recommended("zh"))
 			self.assertEqual("ko_KR-tiny_voca_m-medium", store.recommended("ko"))
 			self.assertEqual("sw_KE-tiny_voca_f-medium", store.languages["sw"][0])
@@ -295,7 +304,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 76, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 117, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -1562,12 +1571,15 @@ class ParityFeaturesTests(unittest.TestCase):
 			pocket = json.load(f)
 		with open(naturalStore.CATALOG, encoding="utf-8") as f:
 			nv = json.load(f)
-		for key in ("en_US-emma_f2-medium", "en_US-emma_m2-medium", "ru_RU-emma-medium", "en_US-pocket_alba-medium", "en_US-pocket_george-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
+		for key in ("en_US-pocket_alba-medium", "en_US-pocket_george-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
 			self.assertIn(key, nv["voices"])
 		# The app's Pocket files are for an engine the add-on does not have.
 		self.assertFalse([p for v in nv["voices"].values() for p in v["files"] if p.endswith(".gguf")])
 		missing = (set(extra) | set(pocket)) - set(nv["voices"])
 		self.assertEqual({"ur_PK-aegis_female-medium", "ur_PK-fasih-medium"}, missing)
+		with open(os.path.join(assets, "personal_voices.json"), encoding="utf-8") as f:
+			personal = json.load(f)
+		self.assertFalse(set(personal) & set(nv["voices"]))
 
 	def test_spellout_tashkeel_phrase_pauses_hinglish_and_lithuanian(self):
 		try:

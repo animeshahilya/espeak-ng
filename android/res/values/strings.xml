@@ -568,6 +568,10 @@
   <string name="piper_characters">Characters</string>
   <string name="setting_piper_short_lists">Short voice lists</string>
   <string name="setting_piper_short_lists_summary">Shows the five best voices of a language first. The rest are under a button.</string>
+  <string name="setting_piper_personal">Personal and non-commercial voices</string>
+  <string name="setting_piper_personal_summary">Show permission-only voices such as Emma, Phoebe, John and Denis. Android only.</string>
+  <string name="piper_personal_heading">Personal and non-commercial</string>
+  <string name="piper_personal_tag">Personal use</string>
   <string name="piper_engine_all_off">All its voices are from engines you turned off</string>
   <string name="piper_engine_hidden_summary">From engines you turned off</string>
   <plurals name="piper_engine_hidden">

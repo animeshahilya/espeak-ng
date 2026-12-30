@@ -683,4 +683,8 @@
   <string name="intonation_flat_questions">सपाट, प्रश्न ज़्यादा साफ़</string>
   <string name="intonation_expressive">भावपूर्ण</string>
   <string name="intonation_expressive_questions">भावपूर्ण, प्रश्न ज़्यादा साफ़</string>
+  <string name="setting_piper_personal">निजी और गैर-व्यावसायिक आवाज़ें</string>
+  <string name="setting_piper_personal_summary">अनुमति वाली आवाज़ें दिखाएँ, जैसे Emma, Phoebe, John और Denis। केवल Android पर।</string>
+  <string name="piper_personal_heading">निजी और गैर-व्यावसायिक</string>
+  <string name="piper_personal_tag">निजी उपयोग</string>
 </resources>
