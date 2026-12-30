@@ -241,3 +241,31 @@ Wikipedia's description, letter names and 1 to 10 were checked against Wikipedia
 Wikibooks, larger numbers were not. Verbs outside the listed forms get final stress.
 Status `testing` until a speaker has listened. NVDA has no Tajik symbol file, so
 symbols ("%") are named in English, as in Uzbek. Tests: `tests/language-pronunciation.test`.
+
+### Upstream and open pull requests (2026-12-30)
+
+Everything merged upstream was here already except Dutch compound stress (2648, merged
+2026-12-26). NVDA pins c6c19ba8 (2026-11-19). From open pull requests:
+
+- For every voice, as plain faults: 2898 (frame bound in synthdata.c), 2868 (huge numbers in SSML),
+  2885 (word pointer in dictionary.c), 2760 (last letters of a spelled word of 50 or more), 2812
+  (character codes read with the English alphabet's phonemes), 2758 (Czech and Slovak capital after a
+  joined preposition), 2752 (final punctuation with `--punct`), 2785 (the end of a long clause took the
+  voice of the `<voice>` after it).
+- Only with Better pronunciation: 2872, 2894, 2765 and the dictionary parts, see
+  `dictsource/better/README.md`.
+- Not taken: 2880 (moves stress in many languages), 2902 and 2903 (not settled upstream), 2866 and
+  2771 (no clear gain), 2741, 2754, 2759 and 2786 (nothing for this fork), 2897 (its fault does
+  not occur at our buffer lengths; measured).
+
+`char` is unsigned on ARM. `TranslateRules` compared one with a space, so the Android app
+spelled out words with foreign letters (English voice, "tšellomängija") that NVDA reads as words.
+The comparison is now signed everywhere, NVDA's way; a `/J` build of 141 languages gives the same phonemes as
+a normal one. Compare bytes above 127 with an explicit sign.
+
+Dictionaries of languages just left are kept ("parked" in dictionary.c: 4, 12 MB at most), with their
+hash tables. Going back to Russian took 4.2 ms on the PC and takes 1.5, Faroese 2.3 and 0.7; the first
+sound of an English text with one Russian word 4.4 and 0.2. The sound is the same, byte for byte.
+On a Galaxy S25 Ultra (2026-12-30) going back to Russian takes 5 ms in place of 24, Mandarin 0.5 in place of 2.7;
+`PipelineSnapshotTest` gives the same 234 hashes as 2.21.
+`FreeParkedDictionaries` must run before a dictionary file can change (compiledict.c, a new data path).

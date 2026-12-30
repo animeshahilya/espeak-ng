@@ -7,7 +7,7 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### 2.22 (Android and NVDA add-on)
 
 *  **Natural voices**:
    *  42 Phonon voices for English, good for long reading: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. The list says what each one sounds like. They share one download of about 65 MB, and "Voice engines" can turn them off. In the Android app only for now.
@@ -19,17 +19,19 @@ The espeak-ng project is a fork of the espeak project.
    *  Voices that share one model file, imported together, are now all kept. Before, only the last one stayed.
    *  Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
    *  Text between < and >, such as an email address, was sometimes left out by natural voices. It is now always read.
+   *  A voice you just downloaded could fail once because some of its files were still on their way. The app now waits for them.
+*  **eSpeak voices**:
+   *  "Better pronunciation" now covers 21 languages in place of 13. New are Amharic, Arabic, English, German, Greek, Hebrew, Kazakh and Spanish, and Dutch, French and Turkish got more fixes.
+   *  Dutch: long words made of several words now have the stress in the right place.
+   *  Texts that mix languages start sooner, above all with Russian.
+   *  In the Android app, words with a letter from another language, such as tšellomängija, were partly spelled out. They are now read as words, as in NVDA.
+   *  The end of a long sentence could be spoken in the voice or language of the text after it. It now keeps its own.
+   *  Very long words that are spelled out no longer lose their last letters.
 *  **NVDA add-on**:
+   *  On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We could not try it with many headphones, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
    *  Natural voices read on from line to line without a gap. Before, the bigger ones, such as Kokoro, were silent for about half a second after every line.
    *  With "Keep single letters on eSpeak" off, the natural voice now reads the letters you type and move over. Before, eSpeak read them anyway.
-
-### NVDA add-on 1.5.1
-
-*  Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
-*  Natural voices sometimes left out text between < and >, such as an email address. They now always read it.
-*  Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.
-*  Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.
-*  Voices that share one model file, imported together, are now all kept. Before, only the last one stayed.
+   *  Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.
 
 ### 2.21 (Android and NVDA add-on)
 

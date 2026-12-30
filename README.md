@@ -83,7 +83,7 @@ Settings are grouped the way they appear in the app. At first you see only the s
   - **Capital letters:** say nothing, play a sound, raise the pitch, or say "capital", always or only when reading by character.
   - **Cleanup:** Markdown cleanup, shorter web addresses, expanded abbreviations (English), clearer app names and acronyms (ChatGPT, UPI, OTP), split joined words (getUserName as "get User Name"), and fancy fonts (𝐇𝐞𝐥𝐥𝐨) read as plain text.
 - **Pronunciation**
-  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for French, Turkish, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Oromo, Haitian Creole and Russian).
+  - **Dictionaries:** the **User dictionary** (see [User dictionary](#user-dictionary)) and **Better pronunciation** (newer word fixes from eSpeak NG contributors for Amharic, Arabic, Belarusian, Dutch, English, Finnish, French, German, Greek, Haitian Creole, Hebrew, Kazakh, Lithuanian, Oromo, Pashto, Persian, Polish, Russian, Spanish, Swedish and Turkish).
   - **Read Japanese kanji:** lets eSpeak's Japanese voice read kanji, with a dictionary (14 MB) that downloads once. Off by default.
   - **Reading style:** reading mode (normal, spelling or code), intonation (natural, flat or expressive, each with optional clearer questions) and phonetic letters (Alfa, Bravo).
   - **Pauses:** how long pauses last, a gap between words, and short pauses in long sentences without commas (English and Hindi), with a preview.
@@ -122,7 +122,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - **Use natural voices:** one switch back to eSpeak everywhere, without losing your choices.
 - **Voice engines:** turn off the kinds of voices you do not want, for a shorter download list. Voices you already have keep speaking.
 - **Downloaded voices:** test or delete a voice, give it its own speed, and pick the speaker in voices that have several. Every change plays a sample. **Delete unused voices** removes every voice that no language or preset uses.
-- **Import natural voices:** add Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee or Pocket TTS voices you downloaded elsewhere, several at once, from files or shared from another app.
+- **Import natural voices:** add Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee, Pocket TTS or Phonon voices you downloaded elsewhere, several at once, from files or shared from another app.
 - **For screen readers:** eSpeak for single letters (on by default, for instant letters when moving by character), a natural voice speed relative to your eSpeak rate, a speaking style: Steady, Natural or Lively, and **Fuller voice sound** (on by default), which balances the tone of each voice.
 - **Natural voices only (eSpeak off):** an advanced option for people who never want to hear eSpeak. It then reads only languages that have no natural voice, or steps in if a natural voice fails.
 
@@ -133,6 +133,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
+- 42 Phonon voices for long reading, in the Android app only: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. They share one download of about 65 MB.
 - Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Uzbek, Arabic, Urdu, Swahili, Indonesian, Vietnamese, Chinese, Korean and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
