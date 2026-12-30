@@ -11,6 +11,7 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import types
 import unittest
 import zipfile
@@ -368,9 +369,9 @@ class ConfigAndStoreTests(unittest.TestCase):
 			ptr = ctypes.byref(buf)
 			return dll.espeak_TextToPhonemes(ptr, 1, 2)
 		dll.espeak_SetParameter(8, 0, 0)
-		off_p = phon("sneltoets")
+		off_p = phon("irritant")
 		dll.espeak_SetParameter(8, 2, 0)
-		on_p = phon("sneltoets")
+		on_p = phon("irritant")
 		dll.espeak_SetParameter(8, 0, 0)
 		self.assertNotEqual(off_p, on_p)
 
@@ -870,6 +871,90 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertEqual([1, 2], reached)
 		player.pause(True)
 		player.close()
+
+	def test_a_new_sound_device_gets_a_new_player_after_the_old_one_is_gone(self):
+		mod, _cmds, _ = self._load_package_modules()
+		events, fail = [], []
+
+		class WavePlayer:
+			def __init__(self, channels, samplesPerSec, bitsPerSample, outputDevice=""):
+				if fail:
+					raise OSError("no device")
+				self.samplesPerSec = samplesPerSec
+				events.append("open")
+				self.room = threading.Event()
+
+			def feed(self, data, size=None, onDone=None):
+				events.append(data)
+				if data == b"long":
+					self.room.wait(5)
+
+			def stop(self):
+				self.room.set()
+
+			idle = close = stop
+
+			def __del__(self):
+				if hasattr(self, "room"):
+					events.append("closed")
+
+		class Dll:
+			changes, changed = 0, threading.Condition()
+
+			def nv_watch_output(self, _device):
+				return 0
+
+			def nv_output_changes(self):
+				return self.changes
+
+			def nv_wait_output_change(self, seen):
+				with self.changed:
+					self.changed.wait_for(lambda: self.changes != seen)
+					return self.changes
+
+			def nv_output_changed(self):
+				with self.changed:
+					self.changes += 1
+					self.changed.notify_all()
+
+		def until(condition):
+			end = time.monotonic() + 5
+			while not condition() and time.monotonic() < end:
+				time.sleep(0.005)
+			self.assertTrue(condition(), events)
+
+		dll = Dll()
+		config = types.SimpleNamespace(conf={"audio": {"outputDevice": "default"}})
+		nvwave = types.SimpleNamespace(WavePlayer=WavePlayer)
+		with mock.patch.dict(sys.modules, {
+				"config": config, "nvwave": nvwave, "NVDAHelper": types.SimpleNamespace(localLib=None)}):
+			player = mod._Player(WavePlayer(1, 22050, 16), dll)
+			reached = []
+			player.play(b"a", onDone=lambda: reached.append(1))
+			speech = threading.Thread(target=player.play, args=(b"long",))
+			speech.start()
+			until(lambda: b"long" in events)
+			dll.nv_output_changed()  # while it waits for room
+			speech.join(5)
+			until(lambda: "closed" in events)
+			until(lambda: reached == [1])  # its audio went with the old device
+			player.play(b"b", onDone=lambda: reached.append(2))
+			self.assertEqual(["open", b"a", b"long", "closed", "open", b"b"], events)
+			self.assertEqual([1], reached)
+			fail.append(True)  # unplugged, and nothing else there
+			dll.nv_output_changed()
+			player.play(b"c", onDone=lambda: reached.append(3))
+			player.stop()
+			player.pause(True)
+			player.idle()
+			self.assertEqual([1, 2], reached)  # stopped: 3 is not wanted any more
+			self.assertEqual("closed", events[-1])
+			self.assertEqual(22050, player.samplesPerSec)
+			fail.clear()
+			dll.nv_output_changed()
+			player.play(b"d")
+			self.assertEqual(["closed", "open", b"d"], events[-3:])
+			player.close()
 
 	def test_an_index_heard_in_time_is_reported_once(self):
 		mod, _cmds, _ = self._load_package_modules()

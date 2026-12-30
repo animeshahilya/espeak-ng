@@ -20,6 +20,10 @@ set(ENABLE_TESTS OFF)
 
 add_subdirectory(../.. espeakng)
 
+# Tells the driver when the sound device changed (outputDevice.c)
+target_sources(espeak-ng PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/outputDevice.c")
+target_link_libraries(espeak-ng PRIVATE ole32 synchronization)
+
 # Natural voices (natural.c): ONNX Runtime binding, the Piper phonemizer the
 # Android app uses, and libsonic, exported from the same DLL. ONNX Runtime is
 # loaded at run time; only its C API header is needed here (buildEngine.py

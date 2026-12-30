@@ -157,7 +157,7 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
   above); `naturalCache.py`: the phrase cache. `natural` re-exports both.
 - `naturalStore.py`: `naturalVoices.json` (written by `buildEngine.py` from
   `android/assets/piper`: kept_voices order plus English tiny-voca,
-  preserving `extra_files` and generating `sample_url`; 267 voices in 67 languages;
+  preserving `extra_files` and generating `sample_url`; 270 voices in 67 languages;
   gitignored), MD5-checked downloads with `.part`/partial-folder cleanup into a
   content-addressed `shared/`, cumulative byte progress, `Store.language_name()`, and
   ONNX Runtime 1.32.0's DLL alone from the NuGet package via HTTP range
@@ -214,6 +214,15 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
     forgets the indexes of what it could not play. `_Player` lets speech go on unheard and
     reports those indexes at the end (`_due`), or NVDA waits for them for ever.
     Feed natural audio through `_Player.play`, never `_player.real`.
+  - Another sound device (2026-12-30, NVDA issue 21374): `WasapiPlayer::open(true)` drops its
+    pointers to the old stream without releasing it, and on some sound drivers headphones that come back
+    then refuse every new stream, for all programs. `engine/outputDevice.c` counts the
+    changes that matter to the player (default or chosen device); at each, `_Player`'s own thread
+    stops NVDA's player before its feed() reopens it (it waits up to 200 ms for room) and drops
+    it, and the next audio makes a new one. NVDA's keep-awake silence is restarted for the
+    same reason, through `WavePlayer._silenceDevice`. `nv_output_changed()` acts a change in
+    tests. Not covered: NVDA's own beeps and sounds, and never tried with real headphones.
+    Once NVDA itself releases the stream, this can go.
   - The optimized copy of a model is written as `.part`, then renamed; when it cannot be
     written, the model is opened without one. Settings that cannot be saved still apply.
   - Deleting voices closes them on the worker thread (`Engine.unload_and_wait`), as one
@@ -236,9 +245,9 @@ Kitten, tiny-voca/tiny-urdu, Pocket) - kept lean:
 - Not ported: word timing, number words for letter voices (digits go to
   eSpeak), Lithuanian.
 - `tests/testNaturalUnit.py` checks chunking, script/alias routing, catalog
-  counts (`267` voices / `67` languages), `extra_files` byte sizes, download
+  counts (`270` voices / `67` languages), `extra_files` byte sizes, download
   cancellation cleanup, `nv_treble_cut`, and `espeakOPTIONS` bit 1 (`Better pronunciation`,
-  13 languages in `dictsource/better/` since 2026-12-23 (Russian is only a word list, `ru-yo.bin`: е typed for ё, `RestoreYo` in dictionary.c) - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
+  21 languages in `dictsource/better/` since 2026-12-30 (Russian is only a word list, `ru-yo.bin`: е typed for ё, `RestoreYo` in dictionary.c) - keep the count in `setting_better_pronunciation_summary` right - verified by `android/tools/update_better_dicts.py --check`,
   reloaded across translators via `ReloadDictionariesForOptions`).
 - `tests/testNaturalLoading.py`: loading, updates, tidying and damaged settings.
 - `tests/runInNvda.py STORE_DIR` runs `nvdaHarness.py` inside the installed NVDA,

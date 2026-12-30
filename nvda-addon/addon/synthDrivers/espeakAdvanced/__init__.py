@@ -172,6 +172,18 @@ def _noDevice():
 		log.debugWarning("eSpeak NG Advanced: no sound device", exc_info=True)
 
 
+def _outputDevice():
+	"""The sound device chosen in NVDA's settings: an endpoint id, or a word for the default one."""
+	import config
+
+	for section in ("audio", "speech"):  # in "speech" before NVDA 2025.1
+		try:
+			return config.conf[section]["outputDevice"]
+		except KeyError:
+			pass
+	return ""
+
+
 class _Player:
 	"""NVDA's player for the engine copy, able to hold back "done speaking" and filter eSpeak audio.
 
@@ -184,10 +196,22 @@ class _Player:
 	taken for a fault of the natural voice. NVDA's player also loses the indexes of what it
 	could not play, and NVDA waits for each of them, silent even once there is a device
 	again: they are reported at the end of the speech.
+
+	When the device changes, NVDA's player opens the new one but keeps its stream on the old
+	one. Headphones that come back meanwhile then refuse every new stream, so NVDA and other
+	programs stay silent (NVDA issue 21374). So this one stops NVDA's player before it gets to
+	that, lets it go with its stream, and makes a new one for the next audio. The silence with
+	which NVDA keeps the device awake is such a player too, and starts anew as well.
 	"""
 
-	def __init__(self, player):
-		self.real = player
+	def __init__(self, player, dll=None):
+		self.real = player  # None while there is no device
+		self.samplesPerSec = getattr(player, "samplesPerSec", None)
+		self._dll = None  # the engine, once it watches the device
+		self._seen = 0  # the device change that self.real belongs to
+		self._using = threading.RLock()  # held while self.real plays, and to replace it
+		self._retry = 0.0  # when to ask again for a device that would not open
+		self._closed = False
 		self.nv = None  # the engine with the enhancer, once there is one
 		self.hold = False
 		self.bypass_optimizer = False
@@ -196,9 +220,77 @@ class _Player:
 		self._ao_opened = None
 		self._pending_ao = None
 		self._due = []  # onDone functions of what has not been heard yet
+		if dll is not None and "Winmm" not in type(player).__name__:  # NVDA 2024.1 to 2024.4 with WASAPI off
+			self._watchDevice(dll)
+
+	def _watchDevice(self, dll):
+		try:
+			error = dll.nv_watch_output(ctypes.c_wchar_p(_outputDevice()))
+		except Exception as e:
+			error = e
+		if error:
+			log.debugWarning(f"eSpeak NG Advanced: the sound device is not watched: {error}")
+			return
+		self._make = functools.partial(
+			type(self.real), channels=1, samplesPerSec=self.samplesPerSec, bitsPerSample=16)
+		self._dll, self._seen = dll, dll.nv_output_changes()
+		threading.Thread(target=self._leaveOldDevice, name="eSpeak NG Advanced sound device", daemon=True).start()
+
+	def _leaveOldDevice(self):
+		"""At a device change, at once: a feed() waiting for room would soon open the new device itself."""
+		seen = self._seen
+		ctypes.windll.ole32.CoInitializeEx(None, 0)  # a thread that opens streams
+		while True:
+			seen = self._dll.nv_wait_output_change(seen)
+			if self._closed:
+				return
+			try:
+				self._call("stop")
+				with self._using:
+					if seen != self._seen:
+						self._letGo()
+				self._renewSilence()
+			except Exception:
+				log.error("eSpeak NG Advanced: leaving the old sound device failed", exc_info=True)
+
+	def _letGo(self):
+		"""Under _using: NVDA's player goes, and its stream with it."""
+		self._call("stop")
+		self.real = None
+		for done in list(self._due):  # their audio went with it
+			done()
+
+	@staticmethod
+	def _renewSilence():
+		import NVDAHelper
+		import nvwave
+
+		lib = getattr(nvwave, "wasapi", None) or NVDAHelper.localLib
+		device = getattr(nvwave.WavePlayer, "_silenceDevice", None)
+		if device is None:
+			return
+		try:
+			lib.wasSilence_terminate()
+			lib.wasSilence_init(device)
+		except Exception:  # no device: the next player made starts it
+			nvwave.WavePlayer._silenceDevice = None
+			log.debugWarning("eSpeak NG Advanced: no device to keep awake", exc_info=True)
+
+	def _followDevice(self):
+		"""Under _using: a new player when the device changed, or when there was none."""
+		if self._dll is None:
+			return
+		changes = self._dll.nv_output_changes()
+		if changes != self._seen:
+			self._letGo()
+			self._seen, self._retry = changes, 0.0
+		if self.real is None and time.monotonic() >= self._retry:
+			self._retry = time.monotonic() + 0.25
+			with _noDevice():
+				self.real = self._make(outputDevice=_outputDevice())
 
 	def _ensure_ao(self, wpm, single_char):
-		rate = self.real.samplesPerSec
+		rate = self.samplesPerSec
 		if self._ao is None or self._ao_opened != (rate, self._profile):
 			self._close_ao()
 			self._ao = self.nv.nv_audio_opt_open(rate, self._profile, wpm, int(single_char))
@@ -239,16 +331,25 @@ class _Player:
 
 	def play(self, data, size=None, onDone=None):
 		"""Past the enhancer, which is for eSpeak alone."""
-		done = None
-		if onDone:
-			def done():
-				due = self._due  # stop() puts a new list there, on NVDA's main thread
-				if done in due:
-					due.remove(done)
-					onDone()
-			self._due.append(done)
-		with _noDevice():
-			self.real.feed(data, size=size, onDone=done)
+		with self._using:
+			self._followDevice()  # first: it reports what is due
+			done = None
+			if onDone:
+				def done():
+					due = self._due  # stop() puts a new list there, on NVDA's main thread
+					if done in due:
+						due.remove(done)
+						onDone()
+				self._due.append(done)
+			if self.real is not None:
+				with _noDevice():
+					self.real.feed(data, size=size, onDone=done)
+
+	def _call(self, method, *args):
+		real = self.real
+		if real is not None:
+			with _noDevice():
+				getattr(real, method)(*args)
 
 	def idle(self):
 		if not self.hold:
@@ -257,23 +358,23 @@ class _Player:
 				n = self.nv.nv_audio_opt_finish(self._ao, tail, 64)
 				if n > 0:
 					self.play(bytes(memoryview(tail).cast("B")[: 2 * n]))
-			with _noDevice():
-				self.real.idle()
+			with self._using:
+				self._call("idle")
 			for done in list(self._due):
 				done()
 
 	def stop(self):
 		self._due = []
-		with _noDevice():
-			self.real.stop()
+		self._call("stop")
 
 	def pause(self, switch):
-		with _noDevice():
-			self.real.pause(switch)
+		self._call("pause", switch)
 
 	def close(self):
-		with _noDevice():
-			self.real.close()
+		self._closed = True
+		if self._dll is not None:
+			self._dll.nv_output_changed()  # ends _leaveOldDevice
+		self._call("close")
 
 	def __getattr__(self, name):
 		return getattr(self.real, name)
@@ -537,7 +638,7 @@ class SynthDriver(_driver.SynthDriver):
 		self._assigned = {}
 		self._queued = deque()  # (words, first natural part) of what NVDA has yet to hand over
 		super().__init__()
-		self._player = _engine.player = _Player(_engine.player)
+		self._player = _engine.player = _Player(_engine.player, _engine.espeakDLL)
 		if NATURAL:
 			try:
 				self._startNatural()

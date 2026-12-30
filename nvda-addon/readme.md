@@ -29,7 +29,7 @@ Beside NVDA's own eSpeak settings there are these, all off or neutral until you 
 
 ## Better pronunciation
 
-Voice settings has a **Better pronunciation** checkbox, off by default. When it is on, Dutch, Swedish, Polish, Lithuanian, Finnish, Belarusian, Persian, Pashto, Haitian Creole, French, Turkish, Oromo and Russian use newer word fixes from eSpeak NG contributors. When it is off, every voice reads exactly as NVDA's built-in eSpeak NG.
+Voice settings has a **Better pronunciation** checkbox, off by default. When it is on, Amharic, Arabic, Belarusian, Dutch, English, Finnish, French, German, Greek, Haitian Creole, Hebrew, Kazakh, Lithuanian, Oromo, Pashto, Persian, Polish, Russian, Spanish, Swedish and Turkish use newer word fixes from eSpeak NG contributors. When it is off, every voice reads exactly as NVDA's built-in eSpeak NG.
 
 ## Natural voices (64-bit NVDA)
 

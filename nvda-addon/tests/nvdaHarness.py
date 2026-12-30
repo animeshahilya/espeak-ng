@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import traceback
+import weakref
 
 import controlTypes
 import core
@@ -414,6 +415,29 @@ def checkNoSoundDevice(driver):
 		check(f"speech goes on after a lost sound device, {name}", r["done"] and r["first"] and not driver._failed, r)
 
 
+def checkNewSoundDevice(driver):
+	"""Another sound device while NVDA speaks and while it is silent: the stream on the old one is closed."""
+	player, dll = driver._player, driver._player._dll
+	if not dll:  # NVDA 2024 with WASAPI off
+		return
+	for speaks in (True, True, False):
+		ended = threading.Event()
+		if speaks:
+			onMain(speech.speak, ["This is a long sentence that is still being read when the headphones come back. " * 2, CallbackCommand(ended.set)])
+			time.sleep(0.4)
+		old = weakref.ref(player.real)
+		silence = nvwave.WavePlayer._silenceDevice
+		start = time.perf_counter()
+		dll.nv_output_changed()
+		while old() is not None and time.perf_counter() < start + 5:
+			time.sleep(0.001)
+		took = round(1000 * (time.perf_counter() - start))
+		ends = not speaks or ended.wait(20)
+		r = say("Heard on the new one")
+		check(f"a new sound device, {'speaking' if speaks else 'silent'}", old() is None and ends and r["done"] and r["first"]
+			and nvwave.WavePlayer._silenceDevice == silence, (f"old one closed after {took} ms", ends, r))
+
+
 def checkPageWithoutDriver(panelModule):
 	"""Under another synthesizer the page says what to do, and fills in once ours is chosen."""
 	dialog = gui.settingsDialogs.NVDASettingsDialog
@@ -520,6 +544,7 @@ def run():
 			checkPanelAndUpdate(driver, panelModule)
 			checkFailureIsSaid(driver)
 			checkNoSoundDevice(driver)
+		checkNewSoundDevice(driver)
 		checkEveryLanguage(driver)
 		checkSwitches(panelModule)
 		checkPageWithoutDriver(panelModule)
