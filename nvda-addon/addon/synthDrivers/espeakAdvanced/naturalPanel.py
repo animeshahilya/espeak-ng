@@ -360,7 +360,7 @@ WHEN_MIXED_CHOICES = (
 SCRIPT_CHOICES = (
 	("latin", lambda: _("Latin script"), (("en-gb", "English (GB)"), ("en-in", "English (India)"), ("en-us", "English (US)"))),
 	("hi", lambda: _("Devanagari"), (("hi", "Hindi"), ("mr", "Marathi"), ("ne", "Nepali"), ("kok", "Konkani"))),
-	("bn", lambda: _("Bengali"), (("bn", "Bengali"), ("as", "Assamese"), ("bpy", "Bishnupriya Manipuri"))),
+	("bn", lambda: _("Bengali"), (("bn", "Bengali"), ("as", "Assamese"), ("bpy", "Bishnupriya Manipuri"), ("mni", "Manipuri"))),
 	("ar", lambda: _("Arabic"), (("ar", "Arabic"), ("ur", "Urdu"), ("fa", "Persian"), ("ps", "Pashto"), ("sd", "Sindhi"), ("ckb", "Central Kurdish"), ("ug", "Uyghur"))),
 	("cyr", lambda: _("Cyrillic"), (("ru", "Russian"), ("uk", "Ukrainian"), ("be", "Belarusian"), ("bg", "Bulgarian"), ("mk", "Macedonian"), ("sr", "Serbian"))),
 	("el", lambda: _("Greek"), (("el", "Greek"), ("grc", "Ancient Greek"))),

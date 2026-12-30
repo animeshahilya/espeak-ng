@@ -15,13 +15,17 @@ import org.junit.Test;
 
 public class TinyIndicTest {
     private static PiperVoiceConfig hindi() throws Exception {
-        return PiperVoiceConfig.parse("hi_IN-tiny_voca_indic-medium", new String(Files.readAllBytes(
-                Paths.get("test/resources/tiny_voca_indic_hi.onnx.json")), StandardCharsets.UTF_8));
+        return config("hi");
+    }
+
+    private static PiperVoiceConfig config(String lang) throws Exception {
+        return PiperVoiceConfig.parse(lang + "_IN-tiny_voca_indic-medium", new String(Files.readAllBytes(
+                Paths.get("test/resources/tiny_voca_indic_" + lang + ".onnx.json")), StandardCharsets.UTF_8));
     }
 
     /**
-     * 200 chunks of the app's eSpeak IPA in eight languages (scratch/voice-eval
-     * tinyindic_cases.py) give the ids sherpa-onnx-respin-syspin build_tinyindic.tokenize
+     * 275 chunks of the app's eSpeak IPA in eleven languages (scratch/voice-eval
+     * tinyindic_cases.py, tinyindic_cases2.py; Sindhi and Manipuri have their own tables) give the ids sherpa-onnx-respin-syspin build_tinyindic.tokenize
      * gives, the tokenizer the voice was graded with.
      */
     @Test
@@ -29,6 +33,7 @@ public class TinyIndicTest {
         final PiperVoiceConfig c = hindi();
         assertNotNull(c.tinyIndic);
         assertTrue(c.kind == VoiceKind.TINY_INDIC && c.kind.usesEspeak());
+        final PiperVoiceConfig sindhi = config("sd"), manipuri = config("mni");
         int n = 0;
         for (String line : Files.readAllLines(Paths.get("test/resources/tiny_indic_cases.tsv"), StandardCharsets.UTF_8)) {
             if (line.startsWith("#")) {
@@ -40,10 +45,11 @@ public class TinyIndicTest {
             for (int i = 0; i < want.length; i++) {
                 expected[i] = Long.parseLong(want[i]);
             }
-            assertArrayEquals(f[0] + " " + f[1], expected, TinyIndic.ids(f[1], c, null));
+            assertArrayEquals(f[0] + " " + f[1], expected, TinyIndic.ids(f[1],
+                    f[0].equals("sd") ? sindhi : f[0].equals("mni") ? manipuri : c, null));
             n++;
         }
-        assertEquals(200, n);
+        assertEquals(275, n);
     }
 
     @Test

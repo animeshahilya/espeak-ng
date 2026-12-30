@@ -1720,7 +1720,7 @@ public final class VoiceImport {
     /** Languages without a two-letter code that a voice may speak (Android has no such list). */
     public static final List<String> THREE_LETTER_LANGUAGES = java.util.Collections.unmodifiableList(
             java.util.Arrays.asList("bho", "bpy", "brx", "chr", "ckb", "crh", "doi", "hak", "haw", "hne",
-                    "kaa", "kok", "ltg", "mag", "mai", "nog", "pap", "quc", "shn", "yue"));
+                    "kaa", "kok", "ltg", "mag", "mai", "mni", "nog", "pap", "quc", "shn", "yue"));
 
     /**
      * Whether {@code code} names a language ("en", "hin"), not a voice. Android

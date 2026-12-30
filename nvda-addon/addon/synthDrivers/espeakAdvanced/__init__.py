@@ -757,6 +757,7 @@ class SynthDriver(_driver.SynthDriver):
 				for _ in range(i + 1):
 					self._queued.popleft()
 				return
+		self._queued.clear()  # NVDA cut its texts up differently: what is noted would never come
 
 	def _upcoming(self, parts, at, entry):
 		"""The natural text after entry number entry of parts[at], as Engine.prepare() takes it, or None."""

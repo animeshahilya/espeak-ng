@@ -67,7 +67,7 @@ public final class ScriptLanguages {
     public static final Script[] SCRIPTS = {
             new Script("latin", "en-gb", new String[] {"en-in", "en-us"}, UnicodeScript.LATIN),
             new Script("hi", "hi", new String[] {"mr", "ne", "kok"}, UnicodeScript.DEVANAGARI),
-            new Script("bn", "bn", new String[] {"as", "bpy"}, UnicodeScript.BENGALI),
+            new Script("bn", "bn", new String[] {"as", "bpy", "mni"}, UnicodeScript.BENGALI),
             new Script("ar", "ar", new String[] {"ur", "fa", "ps", "sd", "ckb", "ug"}, UnicodeScript.ARABIC),
             new Script("cyr", null, new String[] {"ru", "uk", "be", "bg", "mk", "sr", "kk", "ky", "tt",
                     "ba", "cv", "mn", "tg"}, UnicodeScript.CYRILLIC),

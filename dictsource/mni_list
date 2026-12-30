@@ -1,0 +1,178 @@
+// Manipuri word list. This file is UTF-8 encoded.
+
+// Numbers (words after AI4Bharat indic-numtowords, MIT)
+_0	p#un	// ꯐꯨꯟ
+_1	VmV	// ꯑꯃ
+_2	Vni	// ꯑꯅꯤ
+_3	Vhum	// ꯑꯍꯨꯝ
+_4	mVri	// ꯃꯔꯤ
+_5	mVNa	// ꯃꯉꯥ
+_6	tVruk	// ꯇꯔꯨꯛ
+_7	tVret	// ꯇꯔꯦꯠ
+_8	nipan	// ꯅꯤꯄꯥꯟ
+_9	mapVn	// ꯃꯥꯄꯟ
+_10	tVra	// ꯇꯔꯥ
+_11	tVra||mat#oI	// ꯇꯔꯥ ꯃꯥꯊꯣꯏ
+_12	tVra||nit#oI	// ꯇꯔꯥ ꯅꯤꯊꯣꯏ
+_13	tVra||humdoI	// ꯇꯔꯥ ꯍꯨꯝꯗꯣꯏ
+_14	tVra||mVri	// ꯇꯔꯥ ꯃꯔꯤ
+_15	tVra||mVNa	// ꯇꯔꯥ ꯃꯉꯥ
+_16	tVra||tVruk	// ꯇꯔꯥ ꯇꯔꯨꯛ
+_17	tVra||tVret	// ꯇꯔꯥ ꯇꯔꯦꯠ
+_18	tVra||nipan	// ꯇꯔꯥ ꯅꯤꯄꯥꯟ
+_19	tVra||mapVn	// ꯇꯔꯥ ꯃꯥꯄꯟ
+_20	kun	// ꯀꯨꯟ
+_21	kun||mat#oI	// ꯀꯨꯟ ꯃꯥꯊꯣꯏ
+_22	kun||nit#oI	// ꯀꯨꯟ ꯅꯤꯊꯣꯏ
+_23	kun||humdoI	// ꯀꯨꯟ ꯍꯨꯝꯗꯣꯏ
+_24	kun||mVri	// ꯀꯨꯟ ꯃꯔꯤ
+_25	kun||mVNa	// ꯀꯨꯟ ꯃꯉꯥ
+_26	kun||tVruk	// ꯀꯨꯟ ꯇꯔꯨꯛ
+_27	kun||tVret	// ꯀꯨꯟ ꯇꯔꯦꯠ
+_28	kun||nipan	// ꯀꯨꯟ ꯅꯤꯄꯥꯟ
+_29	kun||mapVn	// ꯀꯨꯟ ꯃꯥꯄꯟ
+_30	kunt#ra	// ꯀꯨꯟꯊ꯭ꯔꯥ
+_31	kunt#ra||mat#oI	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯃꯥꯊꯣꯏ
+_32	kunt#ra||nit#oI	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯅꯤꯊꯣꯏ
+_33	kunt#ra||humdoI	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯍꯨꯝꯗꯣꯏ
+_34	kunt#ra||mVri	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯃꯔꯤ
+_35	kunt#ra||mVNa	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯃꯉꯥ
+_36	kunt#ra||tVruk	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯇꯔꯨꯛ
+_37	kunt#ra||tVret	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯇꯔꯦꯠ
+_38	kunt#ra||nipan	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯅꯤꯄꯥꯟ
+_39	kunt#ra||mapVn	// ꯀꯨꯟꯊ꯭ꯔꯥ ꯃꯥꯄꯟ
+_40	nip#u	// ꯅꯤꯐꯨ
+_41	nip#u||mat#oI	// ꯅꯤꯐꯨ ꯃꯥꯊꯣꯏ
+_42	nip#u||nit#oI	// ꯅꯤꯐꯨ ꯅꯤꯊꯣꯏ
+_43	nip#u||humdoI	// ꯅꯤꯐꯨ ꯍꯨꯝꯗꯣꯏ
+_44	nip#u||mVri	// ꯅꯤꯐꯨ ꯃꯔꯤ
+_45	nip#u||mVNa	// ꯅꯤꯐꯨ ꯃꯉꯥ
+_46	nip#u||tVruk	// ꯅꯤꯐꯨ ꯇꯔꯨꯛ
+_47	nip#u||tVret	// ꯅꯤꯐꯨ ꯇꯔꯦꯠ
+_48	nip#u||nipan	// ꯅꯤꯐꯨ ꯅꯤꯄꯥꯟ
+_49	nip#u||mapVn	// ꯅꯤꯐꯨ ꯃꯥꯄꯟ
+_50	jaNk#@I	// ꯌꯥꯡꯈꯩ
+_51	jaNk#@I||mat#oI	// ꯌꯥꯡꯈꯩ ꯃꯥꯊꯣꯏ
+_52	jaNk#@I||nit#oI	// ꯌꯥꯡꯈꯩ ꯅꯤꯊꯣꯏ
+_53	jaNk#@I||humdoI	// ꯌꯥꯡꯈꯩ ꯍꯨꯝꯗꯣꯏ
+_54	jaNk#@I||mVri	// ꯌꯥꯡꯈꯩ ꯃꯔꯤ
+_55	jaNk#@I||mVNa	// ꯌꯥꯡꯈꯩ ꯃꯉꯥ
+_56	jaNk#@I||tVruk	// ꯌꯥꯡꯈꯩ ꯇꯔꯨꯛ
+_57	jaNk#@I||tVret	// ꯌꯥꯡꯈꯩ ꯇꯔꯦꯠ
+_58	jaNk#@I||nipan	// ꯌꯥꯡꯈꯩ ꯅꯤꯄꯥꯟ
+_59	jaNk#@I||mapVn	// ꯌꯥꯡꯈꯩ ꯃꯥꯄꯟ
+_60	hump#u	// ꯍꯨꯝꯐꯨ
+_61	hump#u||mat#oI	// ꯍꯨꯝꯐꯨ ꯃꯥꯊꯣꯏ
+_62	hump#u||nit#oI	// ꯍꯨꯝꯐꯨ ꯅꯤꯊꯣꯏ
+_63	hump#u||humdoI	// ꯍꯨꯝꯐꯨ ꯍꯨꯝꯗꯣꯏ
+_64	hump#u||mVri	// ꯍꯨꯝꯐꯨ ꯃꯔꯤ
+_65	hump#u||mVNa	// ꯍꯨꯝꯐꯨ ꯃꯉꯥ
+_66	hump#u||tVruk	// ꯍꯨꯝꯐꯨ ꯇꯔꯨꯛ
+_67	hump#u||tVret	// ꯍꯨꯝꯐꯨ ꯇꯔꯦꯠ
+_68	hump#u||nipan	// ꯍꯨꯝꯐꯨ ꯅꯤꯄꯥꯟ
+_69	hump#u||mapVn	// ꯍꯨꯝꯐꯨ ꯃꯥꯄꯟ
+_70	humdra	// ꯍꯨꯝꯗ꯭ꯔꯥ
+_71	humdra||mat#oI	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯃꯥꯊꯣꯏ
+_72	humdra||nit#oI	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯅꯤꯊꯣꯏ
+_73	humdra||humdoI	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯍꯨꯝꯗꯣꯏ
+_74	humdra||mVri	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯃꯔꯤ
+_75	humdra||mVNa	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯃꯉꯥ
+_76	humdra||tVruk	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯇꯔꯨꯛ
+_77	humdra||tVret	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯇꯔꯦꯠ
+_78	humdra||nipan	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯅꯤꯄꯥꯟ
+_79	humdra||mapVn	// ꯍꯨꯝꯗ꯭ꯔꯥ ꯃꯥꯄꯟ
+_80	mVrVp#u	// ꯃꯔꯐꯨ
+_81	mVrVp#u||mat#oI	// ꯃꯔꯐꯨ ꯃꯥꯊꯣꯏ
+_82	mVrVp#u||nit#oI	// ꯃꯔꯐꯨ ꯅꯤꯊꯣꯏ
+_83	mVrVp#u||humdoI	// ꯃꯔꯐꯨ ꯍꯨꯝꯗꯣꯏ
+_84	mVrVp#u||mVri	// ꯃꯔꯐꯨ ꯃꯔꯤ
+_85	mVrVp#u||mVNa	// ꯃꯔꯐꯨ ꯃꯉꯥ
+_86	mVrVp#u||tVruk	// ꯃꯔꯐꯨ ꯇꯔꯨꯛ
+_87	mVrVp#u||tVret	// ꯃꯔꯐꯨ ꯇꯔꯦꯠ
+_88	mVrVp#u||nipan	// ꯃꯔꯐꯨ ꯅꯤꯄꯥꯟ
+_89	mVrVp#u||mapVn	// ꯃꯔꯐꯨ ꯃꯥꯄꯟ
+_90	m@Udra	// ꯃꯧꯗ꯭ꯔꯥ
+_91	m@Udra||mat#oI	// ꯃꯧꯗ꯭ꯔꯥ ꯃꯥꯊꯣꯏ
+_92	m@Udra||nit#oI	// ꯃꯧꯗ꯭ꯔꯥ ꯅꯤꯊꯣꯏ
+_93	m@Udra||humdoI	// ꯃꯧꯗ꯭ꯔꯥ ꯍꯨꯝꯗꯣꯏ
+_94	m@Udra||mVri	// ꯃꯧꯗ꯭ꯔꯥ ꯃꯔꯤ
+_95	m@Udra||mVNa	// ꯃꯧꯗ꯭ꯔꯥ ꯃꯉꯥ
+_96	m@Udra||tVruk	// ꯃꯧꯗ꯭ꯔꯥ ꯇꯔꯨꯛ
+_97	m@Udra||tVret	// ꯃꯧꯗ꯭ꯔꯥ ꯇꯔꯦꯠ
+_98	m@Udra||nipan	// ꯃꯧꯗ꯭ꯔꯥ ꯅꯤꯄꯥꯟ
+_99	m@Udra||mapVn	// ꯃꯧꯗ꯭ꯔꯥ ꯃꯥꯄꯟ
+
+// Hundreds: alone, and before the rest of the number (chama, but chama-ga ani)
+_1C0	tSammV
+_1C	tSammVgV
+_2C0	tSVni
+_2C	tSVnigV
+_3C0	tSVhum
+_3C	tSVhumgV
+_4C0	tSVmri
+_4C	tSVmrigV
+_5C0	tSVmNa
+_5C	tSVmNagV
+_6C0	tSVtruk
+_6C	tSVtrukkV
+_7C0	tSVtret
+_7C	tSVtretkV
+_8C0	tSVnipan
+_8C	tSVnipangV
+_9C0	tSVmapVn
+_9C	tSVmapVngV
+
+// The scale comes before its number: lising ani, 2000
+_0M1	lisiN
+_0M2	lak
+_0M3	kror
+_0and	gV
+_dpt	_dVsVmik_
+
+// Names of the letters
+_ꯀ	kok
+_ꯁ	sam
+_ꯂ	laI
+_ꯃ	mit
+_ꯄ	pa
+_ꯅ	na
+_ꯆ	tSil
+_ꯇ	til
+_ꯈ	k#@U
+_ꯉ	N@U
+_ꯊ	t#@U
+_ꯋ	waI
+_ꯌ	jaN
+_ꯍ	huk
+_ꯎ	un
+_ꯏ	i
+_ꯐ	p#am
+_ꯑ	Vtija
+_ꯒ	gok
+_ꯓ	J#am
+_ꯔ	raI
+_ꯕ	ba
+_ꯖ	dZil
+_ꯗ	dil
+_ꯘ	g#@U
+_ꯙ	d#@U
+_ꯚ	b#am
+_ꯛ	kok||lonsum
+_ꯜ	laI||lonsum
+_ꯝ	mit||lonsum
+_ꯞ	pa||lonsum
+_ꯟ	na||lonsum
+_ꯠ	til||lonsum
+_ꯡ	N@U||lonsum
+_ꯢ	i||lonsum
+_ꯣ	otnap
+_ꯤ	inap
+_ꯥ	atap
+_ꯦ	jetnap
+_ꯧ	sounap
+_ꯨ	unap
+_ꯩ	tSeInap
+_ꯪ	nuN
+_꯭	Vpun||ijek
+_꯬	lum||ijek
+_꯫	tSeIk#eI

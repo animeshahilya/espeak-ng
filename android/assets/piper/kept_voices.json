@@ -143,6 +143,7 @@
   "gu_IN-tiny_voca_indic-medium",
   "gu_IN-nita-medium",
   "gu_IN-google-medium",
+  "gu_IN-ninada_m-medium",
   "gu_IN-jay-medium"
  ],
  "hi": [
@@ -216,6 +217,9 @@
   "ml_IN-arjun-medium",
   "ml_IN-meera-medium"
  ],
+ "mni": [
+  "mni_IN-tiny_voca_indic-medium"
+ ],
  "mr": [
   "mr_IN-tiny_voca_indic-medium",
   "mr_IN-mrunal-medium",
@@ -233,12 +237,16 @@
   "no_NO-talesyntese-medium"
  ],
  "or": [
+  "or_IN-tiny_voca_indic-medium",
+  "or_IN-ninada_m-medium",
+  "or_IN-ninada_f-medium",
   "or_IN-ananya-medium"
  ],
  "pa": [
   "pa_IN-tiny_voca_indic-medium",
-  "pa_IN-simran-medium",
-  "pa_IN-harpreet-medium"
+  "pa_IN-ninada_m-medium",
+  "pa_IN-harpreet-medium",
+  "pa_IN-simran-medium"
  ],
  "pl": [
   "pl_PL-mc_speech-medium",
@@ -272,7 +280,11 @@
   "ru_RU-tiny_vanya_m-medium"
  ],
  "sa": [
-  "sa_IN-vedant-medium"
+  "sa_IN-vedant-medium",
+  "sa_IN-ninada_f-medium"
+ ],
+ "sd": [
+  "sd_IN-tiny_voca_indic-medium"
  ],
  "si": [
   "si_LK-google-medium",

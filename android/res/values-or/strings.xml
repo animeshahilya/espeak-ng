@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Odia sample: the system's TTS settings "Play" and Test voice (an Odia letter voice cannot read the English one). -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <string name="sample_text" tools:ignore="StringFormatCount">ଏହା ଓଡ଼ିଆରେ କୁହାଯାଇଥିବା ପାଠର ଏକ ନମୁନା।</string>
+</resources>

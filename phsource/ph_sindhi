@@ -197,5 +197,28 @@ endphoneme
 
 
 
+// Implosives: ٻ ڏ ڄ ڳ
+//====================
+
+phoneme b<
+  CALL base1/b
+  ipa ɓ
+endphoneme
+
+phoneme d<
+  CALL hi_base/d.
+  ipa ɗ
+endphoneme
+
+phoneme J<
+  CALL hi_base/J
+  ipa ʄ
+endphoneme
+
+phoneme g<
+  CALL hi_base/g
+  ipa ɠ
+endphoneme
+
 //====================================================
 // The rest Phonemes are inherted from Hindi.

@@ -7188,5 +7188,221 @@
         "md5_digest": "8c84f43d63107f4389be8a1c30534c74"
       }
     }
+  },
+  "or_IN-ninada_m-medium": {
+    "key": "or_IN-ninada_m-medium",
+    "name": "ninada_m",
+    "language": {
+      "code": "or_IN",
+      "family": "or",
+      "region": "IN",
+      "name_native": "ଓଡ଼ିଆ",
+      "name_english": "Odia",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gnumanth/ninada (trained on AI4Bharat Rasa)",
+    "license": "CC BY 4.0",
+    "files": {
+      "ninada-v1/or_IN-ninada_m-medium.onnx": {
+        "size_bytes": 22793296,
+        "md5_digest": "283adda632c588e6eeacf3ec7984f042"
+      },
+      "ninada-v1/or_IN-ninada_m-medium.onnx.json": {
+        "size_bytes": 2578,
+        "md5_digest": "dc53e317822a681950ca2cb464ed2e00"
+      }
+    }
+  },
+  "or_IN-ninada_f-medium": {
+    "key": "or_IN-ninada_f-medium",
+    "name": "ninada_f",
+    "language": {
+      "code": "or_IN",
+      "family": "or",
+      "region": "IN",
+      "name_native": "ଓଡ଼ିଆ",
+      "name_english": "Odia",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gnumanth/ninada (trained on AI4Bharat Rasa)",
+    "license": "CC BY 4.0",
+    "files": {
+      "ninada-v1/or_IN-ninada_f-medium.onnx": {
+        "size_bytes": 22793296,
+        "md5_digest": "4f5c7db7b2d4092b7a7085c669f8f7eb"
+      },
+      "ninada-v1/or_IN-ninada_f-medium.onnx.json": {
+        "size_bytes": 2578,
+        "md5_digest": "dc53e317822a681950ca2cb464ed2e00"
+      }
+    }
+  },
+  "sa_IN-ninada_f-medium": {
+    "key": "sa_IN-ninada_f-medium",
+    "name": "ninada_f",
+    "language": {
+      "code": "sa_IN",
+      "family": "sa",
+      "region": "IN",
+      "name_native": "संस्कृतम्",
+      "name_english": "Sanskrit",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gnumanth/ninada (trained on AI4Bharat Rasa)",
+    "license": "CC BY 4.0",
+    "files": {
+      "ninada-v1/sa_IN-ninada_f-medium.onnx": {
+        "size_bytes": 22803151,
+        "md5_digest": "4b413547c90040aaf2e47cfd97c85c4e"
+      },
+      "ninada-v1/sa_IN-ninada_f-medium.onnx.json": {
+        "size_bytes": 3467,
+        "md5_digest": "b327d9ed436aaf9005014f352487ff01"
+      }
+    }
+  },
+  "gu_IN-ninada_m-medium": {
+    "key": "gu_IN-ninada_m-medium",
+    "name": "ninada_m",
+    "language": {
+      "code": "gu_IN",
+      "family": "gu",
+      "region": "IN",
+      "name_native": "ગુજરાતી",
+      "name_english": "Gujarati",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gnumanth/ninada (trained on AI4Bharat Rasa)",
+    "license": "CC BY 4.0",
+    "files": {
+      "ninada-v1/gu_IN-ninada_m-medium.onnx": {
+        "size_bytes": 22799207,
+        "md5_digest": "9dc26d297f2f5cd1e3a187c080be2664"
+      },
+      "ninada-v1/gu_IN-ninada_m-medium.onnx.json": {
+        "size_bytes": 3120,
+        "md5_digest": "88a238ad9e0635fe08ca19c738565986"
+      }
+    }
+  },
+  "pa_IN-ninada_m-medium": {
+    "key": "pa_IN-ninada_m-medium",
+    "name": "ninada_m",
+    "language": {
+      "code": "pa_IN",
+      "family": "pa",
+      "region": "IN",
+      "name_native": "ਪੰਜਾਬੀ",
+      "name_english": "Punjabi",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "gnumanth/ninada (trained on AI4Bharat Rasa)",
+    "license": "CC BY 4.0",
+    "files": {
+      "ninada-v1/pa_IN-ninada_m-medium.onnx": {
+        "size_bytes": 22791521,
+        "md5_digest": "5a8732809e42827f3cfcc4656bf5c7e7"
+      },
+      "ninada-v1/pa_IN-ninada_m-medium.onnx.json": {
+        "size_bytes": 2386,
+        "md5_digest": "cbf4d9e422812b03d4c95b81063ef3ec"
+      }
+    }
+  },
+  "or_IN-tiny_voca_indic-medium": {
+    "key": "or_IN-tiny_voca_indic-medium",
+    "name": "tiny_voca_indic",
+    "language": {
+      "code": "or_IN",
+      "family": "or",
+      "region": "IN",
+      "name_native": "ଓଡ଼ିଆ",
+      "name_english": "Odia",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
+    "license": "CC-BY-4.0",
+    "files": {
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
+      },
+      "tinyindic-v2/or_IN-tiny_voca_indic-medium.onnx.json": {
+        "size_bytes": 5694,
+        "md5_digest": "b9b743bf9348cf91246d18f55e8c2665"
+      }
+    }
+  },
+  "sd_IN-tiny_voca_indic-medium": {
+    "key": "sd_IN-tiny_voca_indic-medium",
+    "name": "tiny_voca_indic",
+    "language": {
+      "code": "sd_IN",
+      "family": "sd",
+      "region": "IN",
+      "name_native": "سنڌي",
+      "name_english": "Sindhi",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
+    "license": "CC-BY-4.0",
+    "files": {
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
+      },
+      "tinyindic-v2/sd_IN-tiny_voca_indic-medium.onnx.json": {
+        "size_bytes": 5871,
+        "md5_digest": "d76612cb41fe07f60f69fe0490a0946d"
+      }
+    }
+  },
+  "mni_IN-tiny_voca_indic-medium": {
+    "key": "mni_IN-tiny_voca_indic-medium",
+    "name": "tiny_voca_indic",
+    "language": {
+      "code": "mni_IN",
+      "family": "mni",
+      "region": "IN",
+      "name_native": "ꯃꯤꯇꯩꯂꯣꯟ",
+      "name_english": "Manipuri",
+      "country_english": "India"
+    },
+    "quality": "medium",
+    "num_speakers": 1,
+    "base_url": "https://github.com/animeshahilya/sherpa-onnx-respin-syspin/releases/download/",
+    "source": "RL10x/tiny-voca-indic-30m (trained on AI4Bharat Rasa)",
+    "license": "CC-BY-4.0",
+    "files": {
+      "fast-v1/tiny-voca-indic.onnx": {
+        "size_bytes": 31312919,
+        "md5_digest": "4c07cbf815699b283d479ff67a7891ff"
+      },
+      "tinyindic-v2/mni_IN-tiny_voca_indic-medium.onnx.json": {
+        "size_bytes": 5880,
+        "md5_digest": "7e8d1c8003354a4aec5108653cec7e6a"
+      }
+    }
   }
 }

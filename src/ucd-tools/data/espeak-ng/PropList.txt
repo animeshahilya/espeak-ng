@@ -40,6 +40,7 @@
 A4FF          ; Full_Stop # Po       LISU PUNCTUATION FULL STOP
 A60E          ; Full_Stop # Po       VAI FULL STOP
 A6F3          ; Full_Stop # Po       BAMUM FULL STOP
+ABEB          ; Full_Stop # Po       MEETEI MAYEK CHEIKHEI
 FE12          ; Full_Stop # Po       PRESENTATION FORM FOR VERTICAL IDEOGRAPHIC FULL STOP
 FE52          ; Full_Stop # Po       SMALL FULL STOP
 FF0E          ; Full_Stop # Po       FULLWIDTH FULL STOP
@@ -50,7 +51,7 @@ FF61          ; Full_Stop # Po       HALFWIDTH IDEOGRAPHIC FULL STOP
 1F100         ; Full_Stop # No       DIGIT ZERO FULL STOP
 E002E         ; Full_Stop # Cf       TAG FULL STOP
 
-# Total code points: 49
+# Total code points: 50
 
 # ================================================
 
@@ -199,13 +200,14 @@ FE31..FE32    ; Extended_Dash # Pd   [2] PRESENTATION FORM FOR VERTICAL EM DASH.
 0DF4          ; Optional_Space_After # Po       SINHALA PUNCTUATION KUNDDALIYA
 0F0D          ; Optional_Space_After # Po       TIBETAN MARK SHAD
 3001..3002    ; Optional_Space_After # Po   [2] IDEOGRAPHIC COMMA..IDEOGRAPHIC FULL STOP
+ABEB          ; Optional_Space_After # Po       MEETEI MAYEK CHEIKHEI
 FF01          ; Optional_Space_After # Po       FULLWIDTH EXCLAMATION MARK
 FF0C          ; Optional_Space_After # Po       FULLWIDTH COMMA
 FF0E          ; Optional_Space_After # Po       FULLWIDTH FULL STOP
 FF1A..FF1B    ; Optional_Space_After # Po   [2] FULLWIDTH COLON..FULLWIDTH SEMICOLON
 FF1F          ; Optional_Space_After # Po       FULLWIDTH QUESTION MARK
 
-# Total code points: 14
+# Total code points: 15
 
 # ================================================
 

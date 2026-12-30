@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 # Languages with natural text voices (SYSPIN/Rasa) that CLDR covers.
-LANGUAGES = ["bn", "gu", "hi", "kn", "ml", "mr", "ne", "pa", "ta", "te"]
+LANGUAGES = ["bn", "gu", "hi", "kn", "ml", "mr", "ne", "or", "pa", "ta", "te"]
 
 
 def fetch(tag, lang):

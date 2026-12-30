@@ -458,7 +458,7 @@ _PHRASE_HI = frozenset({
 	"और", "लेकिन", "परन्तु", "परंतु", "किन्तु", "मगर", "कि", "क्योंकि",
 	"जो", "जब", "जहाँ", "जहां", "तो", "अगर", "यदि", "ताकि", "जबकि",
 })
-_PAUSE_CHARS = ",.;:!?।॥"
+_PAUSE_CHARS = ",.;:!?।॥꯫"
 
 
 def phrase_pauses(text, lang):
@@ -539,7 +539,7 @@ class HinglishReader:
 	_grammar = frozenset()
 	_lock = threading.Lock()
 	_GLUE = frozenset("0123456789_@/\\#=&")
-	_SENT_RE = re.compile(r"[^.!?\r\n।॥؟۔。？！‽]+[.!?\r\n।॥؟۔。？！‽]?")
+	_SENT_RE = re.compile(r"[^.!?\r\n।॥꯫؟۔。？！‽]+[.!?\r\n।॥꯫؟۔。？！‽]?")
 	_WORD_RE = re.compile(r"[A-Za-z]+")
 
 	@classmethod

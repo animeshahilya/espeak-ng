@@ -65,10 +65,10 @@ public final class TextPreprocessor {
     // Multi-script punctuation marks (Arabic, Urdu, Indic, CJK, Khmer, Tibetan, fullwidth)
     // that require a trailing space to prevent merging with subsequent words.
     private static final Pattern SCRIPT_PUNCTUATION_BOUNDARY = Pattern.compile(
-            "([।॥،؛؟۔。、།༎។៕！？，．]+)([^\\s\\p{Pe}\\p{Pf}\"\'”’।॥،؛؟۔。、།༎។៕！？，．])");
+            "([।॥꯫،؛؟۔。、།༎។៕！？，．]+)([^\\s\\p{Pe}\\p{Pf}\"\'”’।॥꯫،؛؟۔。、།༎។៕！？，．])");
 
     public static boolean isScriptPunctuation(char c) {
-        return c == '।' || c == '॥' || c == '\u060C' || c == '\u061B' || c == '\u061F'
+        return c == '।' || c == '॥' || c == '꯫' || c == '\u060C' || c == '\u061B' || c == '\u061F'
                 || c == '\u06D4' || c == '\u3002' || c == '\u3001' || c == '\u0F0D'
                 || c == '\u0F0E' || c == '\u17D4' || c == '\u17D5' || c == '\uFF01'
                 || c == '\uFF1F' || c == '\uFF0C' || c == '\uFF0E';

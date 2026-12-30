@@ -251,6 +251,9 @@ int IsAlpha(unsigned int c)
 	if ((c >= 0xf40) && (c <= 0xfbc))
 		return 1; // tibetan
 
+	if (((c >= 0xabe3) && (c <= 0xabea)) || (c == 0xabec) || (c == 0xabed) || ((c >= 0xaaeb) && (c <= 0xaaef)) || (c == 0xaaf5) || (c == 0xaaf6))
+		return 1; // Meetei Mayek vowel signs and marks
+
 	if ((c >= 0x1100) && (c <= 0x11ff))
 		return 1; // Korean jamo
 

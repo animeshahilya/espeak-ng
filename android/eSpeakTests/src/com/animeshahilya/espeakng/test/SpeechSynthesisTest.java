@@ -210,7 +210,7 @@ import static org.hamcrest.Matchers.*;
             return true;
         }
         String[] coreCodes = {
-            "hi", "bn", "mr", "gu", "pa", "ur", "ne", "or", "as", "sd", "si", "kok", "bpy",
+            "hi", "bn", "mr", "gu", "pa", "ur", "ne", "or", "as", "sd", "si", "kok", "bpy", "mni",
             "ta", "te", "kn", "ml"
         };
         for (String prefix : coreCodes) {

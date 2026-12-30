@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(251, voices.size()); // 229 + Kale, Ada, four English styles, German (twice) and Kazakh
+        assertEquals(259, voices.size()); // 229 + Kale, Ada, four English styles, German (twice) and Kazakh
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -162,6 +162,10 @@ public class PiperCatalogTest {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
                     assertEquals(v.key, "ckb-v1/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("ninada-v1/")) {
+                    // Ninada: letter voices, one model and config each
+                    assertEquals(v.key, "ninada-v1/" + v.key + ".onnx", v.modelPath);
+                    assertEquals(v.key, v.modelPath + ".json", v.configPath);
                 } else if (v.key.contains("-kokoro_")) {
                     // Kokoro: one model for American and British voices
                     assertEquals(v.key, "kitten-v3/kokoro-turbo.onnx", v.modelPath);
@@ -290,7 +294,7 @@ public class PiperCatalogTest {
         // RL10x Indic (tinyindic-v1, 2026-12-08), IndicConformer in one run with each language's
         // voices, two rounds: ta 1.1/1.4% vs Rasa female 2.3/3.7, kn 1.0 vs Chetan 1.7, bn 3.4/2.3
         // vs Anirban 3.1/9.6; first in te ta kn ml gu mr pa bn, the Rasa voices after it.
-        for (String lang : new String[] {"te", "ta", "kn", "ml", "gu", "mr", "pa", "bn"}) {
+        for (String lang : new String[] {"te", "ta", "kn", "ml", "gu", "mr", "pa", "bn", "or", "sd", "mni"}) {
             assertTrue(lang, keptAsset().get(lang).iterator().next().endsWith("-tiny_voca_indic-medium"));
         }
         assertTrue(keptAsset().get("ta").contains("ta_IN-rasa_male-medium"));
@@ -376,7 +380,7 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(73, (int) counts.get("tiny_voca"));
+        assertEquals(76, (int) counts.get("tiny_voca"));
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));

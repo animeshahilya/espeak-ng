@@ -225,27 +225,32 @@ class ConfigAndStoreTests(unittest.TestCase):
 		self.assertEqual([0, 156, 43, 17, 16, 57, 0], voice.ids("ˈã o"))
 
 	def test_tiny_indic_ids_match_android(self):
-		"""The RL10x Indic front end gives Android's TinyIndicTest ids for its 200 cases."""
+		"""The RL10x Indic front end gives Android's TinyIndicTest ids for its 275 cases."""
 		res = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "test", "resources")
 		config = natural.Config("hi_IN-tiny_voca_indic-medium", os.path.join(res, "tiny_voca_indic_hi.onnx.json"))
 		self.assertIsNotNone(config.indic)
+		own = {
+			lang: natural.Config(lang + "_IN-tiny_voca_indic-medium", os.path.join(res, f"tiny_voca_indic_{lang}.onnx.json"))
+			for lang in ("sd", "mni")
+		}
 		n = 0
 		with open(os.path.join(res, "tiny_indic_cases.tsv"), encoding="utf-8") as f:
 			for line in f:
 				if line.startswith("#"):
 					continue
 				lang, ipa, packed = line.rstrip("\n").split("\t")
-				tokens, nasal = natural.tiny_indic_ids(ipa, config.indic, config.ids)
+				c = own.get(lang, config)
+				tokens, nasal = natural.tiny_indic_ids(ipa, c.indic, c.ids)
 				self.assertEqual([int(x) for x in packed.split()], [t | m << 16 for t, m in zip(tokens, nasal)], lang + " " + ipa)
 				n += 1
-		self.assertEqual(200, n)
+		self.assertEqual(275, n)
 
 	def test_store_catalog_new_voices_and_extra_files(self):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(67, len(store.languages))
-			self.assertEqual(270, len(store.voices))
+			self.assertEqual(69, len(store.languages))
+			self.assertEqual(278, len(store.voices))
 			self.assertIn("en_US-emma_f2-medium", store.languages["en"])
 			self.assertIn("en_US-emma_m2-medium", store.languages["en"])
 			self.assertIn("ru_RU-emma-medium", store.languages["ru"])
@@ -290,7 +295,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 73, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 76, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -707,10 +712,11 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		drv._handedOver([cmds.IndexCommand(5), "Two"])  # One was dropped by NVDA
 		key, text, speed, *_rest = drv._upcoming([playing], 0, 2)
 		self.assertEqual(("Three", 2.0), (text, speed))
-		drv._handedOver(["Something else"])
-		self.assertEqual(1, len(drv._queued))
 		drv.cancel()
 		self.assertIsNone(drv._upcoming([playing], 0, 2))
+		drv._onSpeechQueued(["Four and five"])
+		drv._handedOver(["Four"])  # NVDA cut it in two: it would never come as it was noted
+		self.assertEqual(0, len(drv._queued))
 
 	def test_plan_preserves_prosody_across_natural_and_espeak(self):
 		import types

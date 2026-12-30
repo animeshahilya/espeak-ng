@@ -62,6 +62,7 @@
 #define OFFSET_ETHIOPIC 0x1200
 #define OFFSET_COPTIC   0x2c80
 #define OFFSET_CJK      0x3100
+#define OFFSET_MEETEI   0xab80
 #define OFFSET_SHAVIAN  0x10450
 
 // character ranges must be listed in ascending unicode order
@@ -95,7 +96,11 @@ static const ALPHABET alphabets[] = {
 	{ "_braille", 0x2800,        0x2800, 0x28ff, 0, AL_NO_SYMBOL },
 	{ "_ja",    0x3040,          0x3040, 0x30ff, 0, AL_NOT_CODE },
 	{ "_zh",    OFFSET_CJK,      0x3100, 0x9fff, 0, AL_NOT_CODE | AL_IDEOGRAPHS },
-	{ "_ko",    0xa700,          0xa700, 0xd7ff, L('k', 'o'), AL_NOT_CODE | AL_WORDS },
+	{ "_ko",    0xa700,          0xa700, 0xaadf, L('k', 'o'), AL_NOT_CODE | AL_WORDS },
+	{ "_mtei",  OFFSET_MEETEI,   0xaae0, 0xaaff, L3('m', 'n', 'i'), AL_WORDS },
+	{ "_ko",    0xa700,          0xab00, 0xabbf, L('k', 'o'), AL_NOT_CODE | AL_WORDS },
+	{ "_mtei",  OFFSET_MEETEI,   0xabc0, 0xabff, L3('m', 'n', 'i'), AL_WORDS },
+	{ "_ko",    0xa700,          0xac00, 0xd7ff, L('k', 'o'), AL_NOT_CODE | AL_WORDS },
 	{ "_shaw",  OFFSET_SHAVIAN,  0x10450, 0x1047F, L('e', 'n'), 0 },
 	{ NULL, 0, 0, 0, 0, 0 }
 };
@@ -1096,6 +1101,18 @@ Translator *SelectTranslator(const char *name)
 			static const char gurmukhi_nukta[] = { 0x3c, 0 };
 			SetLetterBits(tr, LETTERGP_C, gurmukhi_nukta);
 		}
+	}
+		break;
+	case L3('m', 'n', 'i'): // Manipuri, in Meetei Mayek or Bengali letters
+	{
+		SetupTranslator(tr, stress_lengths_equal, stress_amps_equal);
+		tr->letter_bits_offset = OFFSET_MEETEI;
+		tr->langopts.param[LOPT_UNPRONOUNCABLE] = 1; // disable check for unpronouncable words
+		tr->langopts.stress_rule = STRESSPOSN_1L;
+		tr->langopts.numbers = NUM_THOUSAND_AND | NUM_AND_HUNDRED;
+		tr->langopts.numbers2 = NUM2_SWAP_THOUSANDS;
+		tr->langopts.break_numbers = BREAK_LAKH;
+		tr->langopts.max_digits = 9; // up to the crore (kror)
 	}
 		break;
 	case L('h', 'r'): // Croatian

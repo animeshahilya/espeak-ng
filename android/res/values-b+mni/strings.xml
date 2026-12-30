@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manipuri sample: the system's TTS settings "Play" and Test voice. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <string name="sample_text" tools:ignore="StringFormatCount">ꯃꯁꯤ ꯃꯤꯇꯩꯂꯣꯟꯗ ꯉꯥꯡꯂꯤꯕ ꯋꯥꯍꯩ ꯄꯔꯦꯡꯒꯤ ꯈꯨꯗꯝ ꯑꯃꯅꯤ꯫</string>
+</resources>

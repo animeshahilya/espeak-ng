@@ -25,6 +25,7 @@
 
 ଡ଼	ଡ଼	// can be ଡ plus nukta
 ଢ଼	ଢ଼	// can be ଢ plus nukta
+ୱ	ଵ	// the usual letter for wa (ଦ୍ୱାରା, ୱାଟ); ଵ is in the consonant range
 
 
 // Vowels
@@ -292,7 +293,7 @@
 	C)ଳ	l-O:
 
 .group ଵ
-	ଵ	wV
+	ଵ	wO
 	ଵ (B	w
 
 .group ଶ

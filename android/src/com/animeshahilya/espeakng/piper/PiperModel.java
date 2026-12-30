@@ -523,10 +523,12 @@ public final class PiperModel implements Closeable {
                 }
             }
         }
-        if (pad == null || bos == null || eos == null || vowel == null) {
+        final boolean noEnds = config.kind == VoiceKind.TEXT && bos == null && eos == null; // Ninada
+        if (pad == null || vowel == null || !noEnds && (bos == null || eos == null)) {
             return;
         }
-        final long[] ids = {bos[0], pad[0], vowel[0], pad[0], vowel[0], pad[0], eos[0]};
+        final long[] ids = noEnds ? new long[] {pad[0], vowel[0], pad[0], vowel[0], pad[0]}
+                : new long[] {bos[0], pad[0], vowel[0], pad[0], vowel[0], pad[0], eos[0]};
         infer(ids, Manner.normal(config), null);
     }
 

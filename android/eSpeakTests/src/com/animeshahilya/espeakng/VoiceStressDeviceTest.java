@@ -47,7 +47,7 @@ public class VoiceStressDeviceTest {
     private static final String[] ODD = {"", " ", "...", "?!", "😀", "👍🏽 OK", "1234567890123456789", "3.14", "50%", "10:45",
             "2026-12-26", "https://example.com/a?b=1&c=2", "a_b@c.org", "\u200b\u200d", "<b>&amp;</b>", "Wi-Fi 6E", "A", "ß",
             "नमस्ते", "مرحبا", "漢字かな", "\n\n\t", "−5 °C", "€20,50", "①②③", "\uD83D", "x²+y²=z²", "((((", "-----------------"};
-    private static final Map<String, String[]> OWN = Map.of(
+    private static final Map<String, String[]> OWN = new java.util.HashMap<>(Map.of(
             "ko", new String[] {"버튼", "오후 3시 45분", "2026년 12월 26일", "전화 010-1234-5678", "사과 3개", "ㅋㅋㅋ", "ㄱ", "Wi-Fi 연결됨", "大韓民國"},
             "zh", new String[] {"按钮", "下午3点45分", "2026年12月26日", "电话13812345678", "一点儿", "重新启动", "3个苹果", "Wi-Fi已连接", "鬱龘", "銀行"},
             "id", new String[] {"tombol", "pukul 15.45", "26 Desember 2026", "Rp1.500.000", "dll.", "Wi-Fi tersambung"},
@@ -57,7 +57,17 @@ public class VoiceStressDeviceTest {
             "kk", new String[] {"түйме", "сағат 15:45", "2026 жылғы 26 желтоқсан", "1500 теңге", "ң", "Wi-Fi қосылды"},
             "pt", new String[] {"botão", "15:45", "26 de dezembro de 2026", "1.500,50 €", "Wi-Fi ligado", "ã"},
             "en", new String[] {"button", "3:45 PM", "December 26, 2026", "OK"},
-            "hi", new String[] {"बटन", "3:45 बजे", "26 दिसंबर 2026", "₹500", "ठीक है"});
+            "hi", new String[] {"बटन", "3:45 बजे", "26 दिसंबर 2026", "₹500", "ठीक है"}));
+
+    static {
+        OWN.putAll(Map.of(
+                "or", new String[] {"ବଟନ", "ଦ୍ୱାରା", "26 ଡିସେମ୍ବର 2026", "₹500", "ଠିକ୍ ଅଛି", "୩୪୫"},
+                "sa", new String[] {"पिञ्जः", "संस्कृतम्", "26 दिसम्बर 2026", "नमो नमः।", "ज्ञानम्"},
+                "sd", new String[] {"بٽڻ", "سنڌي ٻولي", "26 ڊسمبر 2026", "ٺيڪ آهي", "ڳولا"},
+                "mni", new String[] {"ꯃꯤꯇꯩꯂꯣꯟ", "ꯃꯅꯤꯄꯨꯔ꯫", "মৈতৈলোন", "26 2026", "ꯑ"},
+                "pa", new String[] {"ਬਟਨ", "ਘਰ", "26 ਦਸੰਬਰ 2026", "₹500", "ਠੀਕ ਹੈ"},
+                "gu", new String[] {"બટન", "ઘર", "26 ડિસેમ્બર 2026", "₹500", "બરાબર છે"}));
+    }
 
     private final ConcurrentHashMap<String, CountDownLatch> mDone = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, String> mEnd = new ConcurrentHashMap<>();

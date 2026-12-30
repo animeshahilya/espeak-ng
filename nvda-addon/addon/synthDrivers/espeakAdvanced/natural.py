@@ -320,7 +320,7 @@ class Config:
 		# As TinyVoca.java: a config's own list, even empty, replaces English's
 		self.fallback = tv["fallback"] if isinstance(tv.get("fallback"), dict) else _TINY_VOCA_FALLBACK
 		self.hissy = key in _HISSY
-		self.final_stop = key in _FINAL_STOP
+		self.final_stop = key in _FINAL_STOP or bool(c.get("final_stop"))
 		self.short_chunks = key in _SHORT_CHUNKS
 		self.normal_speed_short_input = key in _NORMAL_SPEED_SHORT_INPUT
 		self.tashkeel = key in _TASHKEEL
@@ -339,7 +339,7 @@ _ABBREVIATIONS = frozenset({
 })
 _CLOSERS = "\"')]}»”’」』"
 _CLAUSE_MARKS = ",;:–—،、，"
-_HARD_SENTENCE_MARKS = "\n।॥。！？؟"
+_HARD_SENTENCE_MARKS = "\n।॥꯫。！？؟"
 _SOFT_SENTENCE_MARKS = ".!?…"
 
 
@@ -906,9 +906,9 @@ class PiperVoice(Voice):
 	def warm_up(self):
 		ids, tok = self.config.ids, self._warmup_token()
 		pad, bos, eos = ids.get("_"), ids.get("^"), ids.get("$")
-		if pad and bos and eos and tok:
+		if pad and tok and (bos and eos or self.config.reads_letters):  # Ninada's letters have no start and end marks
 			sound = ids[tok][0]
-			self._run_ids([bos[0], pad[0], sound, pad[0], sound, pad[0], eos[0]], 1.0)
+			self._run_ids([*(bos or [])[:1], pad[0], sound, pad[0], sound, pad[0], *(eos or [])[:1]], 1.0)
 
 	def chunks(self, text, model_speed=1.0):
 		c = self.config
@@ -1863,7 +1863,7 @@ class _Ahead:
 class _Utterance(_Reading):
 	"""One text spoken with one voice: model audio -> level, trims and pauses -> libsonic -> player."""
 
-	SENTENCE_END = tuple(".!?…।॥۔؟。！？")
+	SENTENCE_END = tuple(".!?…।॥꯫۔؟。！？")
 
 	def __init__(self, engine, voice, text, out_rate, speed, pitch, volume, feed, stopped, pause_scale, tone=None, upcoming=None):
 		super().__init__(engine, voice, text, speed)

@@ -1,0 +1,541 @@
+// Spelling rules for Manipuri (Meiteilon).
+// This file is UTF-8 encoded.
+//
+// Manipuri is written in Meetei Mayek, and also in Bengali letters. Meetei Mayek
+// spells each sound: a letter has the vowel [V] unless a vowel sign or the
+// apun (꯭) follows, and a consonant that closes a syllable has its own letter.
+// Bengali spelling leaves out that a consonant has no vowel, so it is guessed.
+
+// Meetei Mayek vowel signs and apun
+.L01 ꯣ ꯤ ꯥ ꯦ ꯧ ꯨ ꯩ ꯭ ꫫ ꫬ ꫭ ꫮ ꫯ ꫶
+// Consonants that start a suffix after a closed syllable
+.L05 ꯕ ꯅ ꯗ ꯒ ꯁ ꯔ ꯃ
+// Bengali vowel signs and hasanta
+.L02 া ি ু ৃ ে ৈ ো ৌ ্
+// Bengali vowel signs and vowel letters
+.L03 া ি ু ৃ ে ৈ ো ৌ অ আ ই উ এ ঐ ও ঔ
+// Bengali consonants
+.L04 ক খ গ ঘ ঙ চ জ ঝ ত থ দ ধ ন প ফ ব ভ ম য র ল স হ ৱ
+
+.replace
+ ꯰	0
+ ꯱	1
+ ꯲	2
+ ꯳	3
+ ꯴	4
+ ꯵	5
+ ꯶	6
+ ꯷	7
+ ꯸	8
+ ꯹	9
+ ০	0
+ ১	1
+ ২	2
+ ৩	3
+ ৪	4
+ ৫	5
+ ৬	6
+ ৭	7
+ ৮	8
+ ৯	9
+ ো	ো	// two signs written for one
+ ৌ	ৌ
+ ড়	র	// letters that sound the same
+ ঢ়	র
+ ৰ	র
+ ী	ি
+ ূ	ু
+ ঈ	ই
+ ঊ	উ
+ ষ	স
+ শ	স
+ ণ	ন
+ ঞ	ন
+ ট	ত
+ ঠ	থ
+ ড	দ
+ ঢ	ধ
+ ছ	চ
+
+// Meetei Mayek
+
+.group ꯀ
+	ꯀ	kV
+	ꯀ (L01	k
+
+.group ꯁ
+	ꯁ	sV
+	ꯁ (L01	s
+	L01) ꯁ (_	s	// ꯀ꯭ꯂꯥꯁ: loan words end in letters with no closing form
+
+.group ꯂ
+	ꯂ	lV
+	ꯂ (L01	l
+
+.group ꯃ
+	ꯃ	mV
+	ꯃ (L01	m
+
+.group ꯄ
+	ꯄ	pV
+	ꯄ (L01	p
+
+.group ꯅ
+	ꯅ	nV
+	ꯅ (L01	n
+
+.group ꯆ
+	ꯆ	tSV
+	ꯆ (L01	tS
+	L01) ꯆ (_	tS
+
+.group ꯇ
+	ꯇ	tV
+	ꯇ (L01	t
+
+.group ꯈ
+	ꯈ	k#V
+	ꯈ (L01	k#
+
+.group ꯉ
+	ꯉ	NV
+	ꯉ (L01	N
+
+.group ꯊ
+	ꯊ	t#V
+	ꯊ (L01	t#
+
+.group ꯋ
+	ꯋ	wV
+	ꯋ (L01	w
+
+.group ꯌ
+	ꯌ	jV
+	ꯌ (L01	j
+	ꯥ) ꯌ (L05	I	// ꯍꯥꯌꯕ
+	ꯣ) ꯌ (L05	I
+
+.group ꯍ
+	ꯍ	hV
+	ꯍ (L01	h
+
+.group ꯐ
+	ꯐ	p#V
+	ꯐ (L01	p#
+	L01) ꯐ (_	p#
+
+.group ꯒ
+	ꯒ	gV
+	ꯒ (L01	g
+
+.group ꯓ
+	ꯓ	J#V
+	ꯓ (L01	J#
+
+.group ꯔ
+	ꯔ	rV
+	ꯔ (L01	r
+	L01) ꯔ (_	r
+
+.group ꯕ
+	ꯕ	bV
+	ꯕ (L01	b
+
+.group ꯖ
+	ꯖ	dZV
+	ꯖ (L01	dZ
+	L01) ꯖ (_	dZ
+
+.group ꯗ
+	ꯗ	dV
+	ꯗ (L01	d
+
+.group ꯘ
+	ꯘ	g#V
+	ꯘ (L01	g#
+
+.group ꯙ
+	ꯙ	d#V
+	ꯙ (L01	d#
+
+.group ꯚ
+	ꯚ	b#V
+	ꯚ (L01	b#
+	L01) ꯚ (_	b#
+
+.group ꯛ
+	ꯛ	k
+
+.group ꯜ
+	ꯜ	l
+
+.group ꯝ
+	ꯝ	m
+
+.group ꯞ
+	ꯞ	p
+
+.group ꯟ
+	ꯟ	n
+
+.group ꯠ
+	ꯠ	t
+
+.group ꯡ
+	ꯡ	N
+
+.group ꯣ
+	ꯣ	o
+
+.group ꯤ
+	ꯤ	i
+
+.group ꯥ
+	ꯥ	a
+
+.group ꯦ
+	ꯦ	e
+
+.group ꯧ
+	ꯧ	@U
+
+.group ꯨ
+	ꯨ	u
+
+.group ꯩ
+	ꯩ	@I
+
+.group ꯢ
+	ꯢ	I
+
+.group ꯑ
+	ꯑ	V
+	ꯑ (L01
+
+.group ꯎ
+	ꯎ	u
+	L01) ꯎ	U
+	ꯎ (L01	w
+
+.group ꯏ
+	ꯏ	i
+	L01) ꯏ	I
+	ꯏ (L01	j
+
+.group ꯪ
+	ꯪ	N
+
+.group ꯬
+	꯬
+
+.group ꯭
+	꯭
+
+// Meetei Mayek Extensions: older and loan-word letters
+
+.group ꫢ
+	ꫢ	c#V
+	ꫢ (L01	c#
+
+.group ꫣ
+	ꫣ	nV
+	ꫣ (L01	n
+
+.group ꫤ
+	ꫤ	tV
+	ꫤ (L01	t
+
+.group ꫥ
+	ꫥ	t#V
+	ꫥ (L01	t#
+
+.group ꫦ
+	ꫦ	dV
+	ꫦ (L01	d
+
+.group ꫧ
+	ꫧ	d#V
+	ꫧ (L01	d#
+
+.group ꫨ
+	ꫨ	nV
+	ꫨ (L01	n
+
+.group ꫩ
+	ꫩ	sV
+	ꫩ (L01	s
+
+.group ꫪ
+	ꫪ	sV
+	ꫪ (L01	s
+
+.group ꫠ
+	ꫠ	e
+
+.group ꫡ
+	ꫡ	o
+
+.group ꫫ
+	ꫫ	i
+
+.group ꫬ
+	ꫬ	u
+
+.group ꫭ
+	ꫭ	aI
+
+.group ꫮ
+	ꫮ	@U
+
+.group ꫯ
+	ꫯ	aU
+
+.group ꫵ
+	ꫵ	h
+
+.group ꫶
+	꫶
+
+// Bengali letters
+
+.group ক
+	ক	kV
+	ক (L02	k
+	ক (_	k
+	্) ক (_	kV
+	L03) ক (L04L02	k
+
+.group খ
+	খ	k#V
+	খ (L02	k#
+	খ (_	k#
+	্) খ (_	k#V
+	L03) খ (L04L02	k#
+
+.group গ
+	গ	gV
+	গ (L02	g
+	L03) গ (L04L02	g
+
+.group ঘ
+	ঘ	g#V
+	ঘ (L02	g#
+	ঘ (_	g#
+	্) ঘ (_	g#V
+	L03) ঘ (L04L02	g#
+
+.group ঙ
+	ঙ	N
+	ঙ (L02	N
+
+.group চ
+	চ	tSV
+	চ (L02	tS
+	চ (_	tS
+	্) চ (_	tSV
+	L03) চ (L04L02	tS
+
+.group জ
+	জ	dZV
+	জ (L02	dZ
+	জ (_	dZ
+	্) জ (_	dZV
+	L03) জ (L04L02	dZ
+
+.group ঝ
+	ঝ	J#V
+	ঝ (L02	J#
+	ঝ (_	J#
+	্) ঝ (_	J#V
+	L03) ঝ (L04L02	J#
+
+.group ত
+	ত	tV
+	ত (L02	t
+	ত (_	t
+	্) ত (_	tV
+	L03) ত (L04L02	t
+
+.group থ
+	থ	t#V
+	থ (L02	t#
+	থ (_	t#
+	্) থ (_	t#V
+	L03) থ (L04L02	t#
+
+.group দ
+	দ	dV
+	দ (L02	d
+	L03) দ (L04L02	d
+
+.group ধ
+	ধ	d#V
+	ধ (L02	d#
+	ধ (_	d#
+	্) ধ (_	d#V
+	L03) ধ (L04L02	d#
+
+.group ন
+	ন	nV
+	ন (L02	n
+	ন (_	n
+	্) ন (_	nV
+	L03) ন (L04L02	n
+
+.group প
+	প	pV
+	প (L02	p
+	প (_	p
+	্) প (_	pV
+	L03) প (L04L02	p
+
+.group ফ
+	ফ	p#V
+	ফ (L02	p#
+	ফ (_	p#
+	্) ফ (_	p#V
+	L03) ফ (L04L02	p#
+
+.group ব
+	ব	bV
+	ব (L02	b
+	L03) ব (L04L02	b
+	্) ব	wV
+	ম্) ব	bV
+	র্) ব	bV
+	্) ব (L02	w
+	ম্) ব (L02	b
+	র্) ব (L02	b
+
+.group ভ
+	ভ	b#V
+	ভ (L02	b#
+	ভ (_	b#
+	্) ভ (_	b#V
+	L03) ভ (L04L02	b#
+
+.group ম
+	ম	mV
+	ম (L02	m
+	ম (_	m	// খোম
+	্) ম (_	mV
+	L03) ম (L04L02	m
+
+.group য
+	য	dZV
+	য (L02	dZ
+	য (_	dZ
+	্) য (_	dZV
+	L03) য (L04L02	dZ
+	্) য (L02	j
+	্) য	jV
+	য়	jV
+	য় (L02	j
+	য় (_	I
+	L03) য় (L04	I
+
+.group র
+	র	rV
+	র (L02	r
+	র (_	r
+	্) র (_	rV
+	L03) র (L04L02	r
+
+.group ল
+	ল	lV
+	ল (L02	l
+	ল (_	l
+	্) ল (_	lV
+	L03) ল (L04L02	l
+
+.group স
+	স	sV
+	স (L02	s
+	স (_	s
+	্) স (_	sV
+	L03) স (L04L02	s
+
+.group হ
+	হ	hV
+	হ (L02	h
+	হ (_	h
+	্) হ (_	hV
+	L03) হ (L04L02	h
+
+.group ৱ
+	ৱ	wV
+	ৱ (L02	w
+	ৱ (_	w
+	্) ৱ (_	wV
+	L03) ৱ (L04L02	w
+
+.group া
+	া	a
+
+.group ি
+	ি	i
+
+.group ু
+	ু	u
+
+.group ৃ
+	ৃ	ri
+
+.group ে
+	ে	e
+
+.group ৈ
+	ৈ	@I
+
+.group ো
+	ো	o
+
+.group ৌ
+	ৌ	@U
+
+.group অ
+	অ	V
+
+.group আ
+	আ	a
+
+.group ই
+	ই	i
+	L03) ই	I
+
+.group উ
+	উ	u
+	L03) উ	U
+
+.group ঋ
+	ঋ	ri
+
+.group এ
+	এ	e
+
+.group ঐ
+	ঐ	@I
+
+.group ও
+	ও	o
+
+.group ঔ
+	ঔ	@U
+
+.group ৎ
+	ৎ	t
+
+.group ং
+	ং	N
+
+.group ঃ
+	ঃ	h
+
+.group ঁ
+	ঁ
+
+.group ্
+	্
+
+.group ়
+	়

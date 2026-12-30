@@ -93,7 +93,7 @@ public final class LanguageTags {
             case "te": case "tel":
             case "sa": case "san":
             case "ks": case "kas":
-            case "kok": case "bpy":
+            case "kok": case "bpy": case "mni":
             case "bho": case "mai": case "hne": case "mag":
                 return true;
             default:

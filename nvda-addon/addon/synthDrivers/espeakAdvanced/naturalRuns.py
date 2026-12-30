@@ -22,7 +22,7 @@ _SCRIPTS = (
 	(0x0B80, 0x0BFF, "Taml"), (0x0C00, 0x0C7F, "Telu"), (0x0C80, 0x0CFF, "Knda"), (0x0D00, 0x0D7F, "Mlym"),
 	(0x0D80, 0x0DFF, "Sinh"), (0x0E00, 0x0E7F, "Thai"), (0x1000, 0x109F, "Mymr"), (0x10A0, 0x10FF, "Geor"),
 	(0x1100, 0x11FF, "Hang"), (0x1200, 0x137F, "Ethi"), (0x1C90, 0x1CBF, "Geor"), (0x1E00, 0x1EFF, "Latn"),
-	(0x3040, 0x30FF, "Jpan"), (0x4E00, 0x9FFF, "Hani"), (0xAC00, 0xD7AF, "Hang"), (0xFB50, 0xFDFF, "Arab"),
+	(0x3040, 0x30FF, "Jpan"), (0x4E00, 0x9FFF, "Hani"), (0xAAE0, 0xAAFF, "Mtei"), (0xABC0, 0xABFF, "Mtei"), (0xAC00, 0xD7AF, "Hang"), (0xFB50, 0xFDFF, "Arab"),
 	(0xFE70, 0xFEFF, "Arab"),
 )
 # The script each language is written in (Latin when not listed).
@@ -37,13 +37,13 @@ LANGUAGE_SCRIPT = {
 	"ka": "Geor", "am": "Ethi", "ti": "Ethi", "ko": "Hang", "zh": "Hani", "yue": "Hani", "hak": "Hani",
 	"ja": "Jpan",
 }
-ALSO_WRITTEN_IN = {"ja": {"Hani"}, "ko": {"Hani"}, "sr": {"Latn"}}
+ALSO_WRITTEN_IN = {"mni": {"Mtei"}, "ja": {"Hani"}, "ko": {"Hani"}, "sr": {"Latn"}}
 # A script's language when it is not the speaking language's own (as eSpeak switches).
 SCRIPT_LANGUAGE = {
 	"Latn": "en", "Deva": "hi", "Beng": "bn", "Guru": "pa", "Gujr": "gu", "Orya": "or", "Taml": "ta",
 	"Telu": "te", "Knda": "kn", "Mlym": "ml", "Sinh": "si", "Thai": "th", "Mymr": "my", "Arab": "ar",
 	"Hebr": "he", "Cyrl": "ru", "Grek": "el", "Armn": "hy", "Geor": "ka", "Ethi": "am", "Hang": "ko",
-	"Hani": "zh", "Jpan": "ja",
+	"Hani": "zh", "Jpan": "ja", "Mtei": "mni",
 }
 _FAMILY_ALIASES = {"nb": "no", "nn": "no", "cmn": "zh", "in": "id", "iw": "he", "fil": "tl"}
 
@@ -67,7 +67,7 @@ _ANDROID_SCRIPT_KEYS = {
 	"latin": "Latn", "hi": "Deva", "bn": "Beng", "ar": "Arab", "cyr": "Cyrl", "he": "Hebr",
 	"el": "Grek", "te": "Telu", "or": "Orya", "zh": "Hani", "ja": "Jpan", "eth": "Ethi",
 }
-_SENTENCE_BOUNDARY_CHARS = frozenset(".?!\n\r\u0964\u0965\u061f\u06d4\u3002")
+_SENTENCE_BOUNDARY_CHARS = frozenset(".?!\n\r\u0964\u0965\uabeb\u061f\u06d4\u3002")
 
 
 def _count_words(text, max_count):
@@ -90,7 +90,7 @@ _LINKS = re.compile(
 	r"(?i)(?<![\w@./-])(?:https?://|www\.)[^\s<>\"'\u00ab\u00bb\u201c\u201d\u2018\u2019]+"
 	r"|(?<![\w@./-])[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b")
 _OPENING = frozenset("\"'\u00a1\u00bf\u00ab\u2039@#")
-_SENTENCE = re.compile(r".*?(?:\n|[.?!\u06d4\u061f\u0964\u0965\u0589](?=\s|$)|$)\s*", re.S)
+_SENTENCE = re.compile(r".*?(?:\n|[.?!\u06d4\u061f\u0964\u0965\uabeb\u0589](?=\s|$)|$)\s*", re.S)
 _WORD = re.compile(r"[^\W\d_]+")
 _WORD_AND_MARKS = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f\u0610-\u061a\u064b-\u065f\u0670])*")
 

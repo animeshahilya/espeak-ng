@@ -57,6 +57,42 @@ public class PiperPhonemesTest {
         }
     }
 
+    /**
+     * Ninada (Odia) has no start and end marks, only a blank around every
+     * letter, and its config asks for a full stop after a lone word; the danda
+     * it has no letter for is read as one.
+     */
+    @Test
+    public void ninadaHasBlanksAndAFinalStop() throws Exception {
+        final PiperVoiceConfig c = PiperVoiceConfig.parse("or_IN-ninada_m-medium", new String(
+                java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("test", "resources", "ninada_or.onnx.json")),
+                java.nio.charset.StandardCharsets.UTF_8));
+        assertTrue(c.isSupported()); // it has no start and end marks, and was refused for it
+        assertTrue(c.finalStop);
+        final long blank = c.phonemeIdMap.get("_")[0];
+        for (String text : new String[] {"ଘର", "ଘର।"}) {
+            final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(
+                    PiperPhonemes.textClauses(text, null, 0), 60, 220, c.finalStop, 400);
+            assertEquals(1, chunks.size());
+            assertArrayEquals(text, new long[] {blank, c.phonemeIdMap.get("ଘ")[0], blank, c.phonemeIdMap.get("ର")[0],
+                    blank, c.phonemeIdMap.get(".")[0], blank},
+                    PiperPhonemes.toIds(PiperPhonemes.tokenize(chunks.get(0).ipa, c), c, null, null));
+        }
+    }
+
+    @Test
+    public void longLetterTextIsCutBetweenWords() {
+        final String text = "ਬਟਨ, ਘਰ, ".repeat(300).trim();
+        final List<PiperPhonemes.Chunk> chunks = PiperPhonemes.chunk(PiperPhonemes.textClauses(text, null, 0),
+                60, 220, true, VoiceKind.TEXT.maxChunkPhonemes);
+        final StringBuilder all = new StringBuilder();
+        for (PiperPhonemes.Chunk chunk : chunks) {
+            assertTrue(chunk.ipa.length() <= 271); // and the last one's "."
+            all.append(all.length() > 0 ? " " : "").append(chunk.ipa);
+        }
+        assertEquals(text, all.toString());
+    }
+
     private static final String AMY_SUBSET = "{"
             + "\"audio\": {\"sample_rate\": 16000, \"quality\": \"low\"},"
             + "\"espeak\": {\"voice\": \"en-us\"},"

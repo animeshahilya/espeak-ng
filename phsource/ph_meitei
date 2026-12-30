@@ -1,0 +1,69 @@
+//====================================================
+//  Manipuri (Meiteilon), inherits from Hindi's base
+//====================================================
+// Six vowels without a length contrast, and no vowel is dropped or reduced:
+// the spelling says which consonants have none.
+
+phoneme V
+  vwl starttype #@ endtype #@
+  length 150
+  ipa ə
+  FMT(vowel/@_bck)
+endphoneme
+
+phoneme a
+  vwl starttype #a endtype #a
+  length 210
+  FMT(vowel/a_3)
+endphoneme
+
+phoneme i
+  vwl starttype #i endtype #i
+  length 170
+  IfNextVowelAppend(;)
+  FMT(vowel/i)
+endphoneme
+
+phoneme e
+  vwl starttype #e endtype #e
+  length 190
+  FMT(vowel/e)
+endphoneme
+
+phoneme o
+  vwl starttype #o endtype #o
+  length 190
+  FMT(vowel/o_mid)
+endphoneme
+
+phoneme u
+  vwl starttype #u endtype #u
+  length 170
+  FMT(vowel/u_bck)
+endphoneme
+
+phoneme @I
+  vwl starttype #@ endtype #i
+  length 240
+  ipa əɪ
+  FMT(vdiph/@i)
+endphoneme
+
+phoneme @U
+  vwl starttype #@ endtype #u
+  length 240
+  ipa əʊ
+  FMT(vdiph/@u)
+endphoneme
+
+phoneme aI
+  vwl starttype #a endtype #i
+  length 240
+  FMT(vdiph/ai)
+endphoneme
+
+phoneme aU
+  vwl starttype #a endtype #u
+  length 240
+  FMT(vdiph/au)
+endphoneme

@@ -917,16 +917,22 @@ deleted to free space.
   inputs: `nasal` in stress's place, `langs` (the config's language id per token),
   `style` 0, and speed/pitch as 0-d scalars. `TinyIndic` ports the model's own eSpeak
   front end (text_m22.canon_espeak; its tables ride in the config's `tiny_voca.indic`
-  block), pinned to `build_tinyindic.tokenize` on 200 corpus chunks in 8 languages
+  block), pinned to `build_tinyindic.tokenize` on 275 corpus chunks in 11 languages
   (`TinyIndicTest`, resources `tiny_indic_cases.tsv` from voice-eval
-  tinyindic_cases.py); NVDA's natural.py has the same port (`tiny_indic_ids`, parity
+  tinyindic_cases.py, tinyindic_cases2.py); NVDA's natural.py has the same port (`tiny_indic_ids`, parity
   test). IndicConformer, voice-eval grade_tinyindic.py, two rounds where a second corpus
   exists: hi 4.3/2.0 vs Rohan 6.9/8.9, Priyamvada 10.5/3.8; te 1.4 vs Padmavathi 2.6; ta
   1.1/1.4 vs Rasa F 2.3/3.7, M 3.2/4.1; kn 1.0 vs Chetan 1.7; ml 2.2/3.1 vs Arjun 4.9/5.3;
   bn 3.4/2.3 vs Anirban 3.1/9.6; gu 2.4/5.3 vs Nita 9.7/20.1; mr 2.2 vs Mrunal 3.5; pa
   2.2 vs Simran 5.9. First in kept_voices for te ta kn ml gu mr pa bn; Hindi second,
-  after Kitten Ananya (never graded in one run). Not added: sa (4.6 vs Vedant 4.2), or
-  (the judge fails on Odia: every voice ~45%), ur (not graded against tiny-urdu). The
+  after Kitten Ananya (never graded in one run). Not added: sa (4.6 vs Vedant 4.2),
+  ur (not graded against tiny-urdu). **Odia, Sindhi, Manipuri** (2026-12-30, release
+  `tinyindic-v2`, configs only, the model is fast-v1's): Odia 5.2 vs Ninada 8.9 and 9.6,
+  Ananya 20.0, after eSpeak's ୱ fix (18.2 before); first in kept_voices. Manipuri 3.8 in
+  Meetei Mayek, 6.1 in Bengali letters, with the new eSpeak language `mni`. Sindhi 10.7 by its
+  consonants (the judge writes Devanagari), after the work on `sd_rules` and `sd_list`: 451 of
+  584 Wiktionary words exact, 165 before; no Sindhi speaker has heard it. Sindhi and Manipuri
+  have their own `canon` and `split` in the config (`VOWELS` in build_tinyindic.py). The
   Rasa voices stay: male voices, and as brx doi mai ne they are the only ones.
   **Pace** (`TinyIndic.pace`, Pixel 11 Pro through the TTS framework, Tamil, voice-eval
   device_kitten.py): at ~175 wpm 1.1% vs Rasa male 1.9%; at the phone's 450 wpm it kept
@@ -957,6 +963,24 @@ deleted to free space.
   22.4/18.6%, without 14.3/15.0%, speaker 1 27.7/26.8%, eSpeak ckb 28.7/29.2%. Speaker 0
   is the config's. `values-b+ckb` has a Sorani `sample_text` (a letter voice cannot read
   the English one). `PiperPhonemesTest.letterVoiceFoldsArabicKeyboardLetters`.
+  **Ninada** (2026-12-30, user: more Indian voices; keys `or_IN-ninada_m`, `or_IN-ninada_f`,
+  `sa_IN-ninada_f`, `gu_IN-ninada_m`, `pa_IN-ninada_m`, release `ninada-v1`): gnumanth/ninada
+  v5.1.2 (CC BY 4.0, trained on AI4Bharat Rasa; its SYSPIN start is MIT, no Meta weights), 24 kHz
+  letter voices, 22 MB, `build_ninada.py` (same sound, Piper's inputs, an `If` the slim
+  runtime lacks at opset 17 replaced). The mobile files: PC, 2 threads, 4.8x real time (Rasa's Vedant
+  4.1); the full ones only 1.1 to 1.7x and graded about the same. IndicConformer on the PC
+  (voice-eval indic_judge.py, `ind30_grade.py`), wrong characters in 100: Odia 8.7 man, 9.4 woman
+  (Ananya 18.9), Sanskrit woman 5.1 (Vedant 4.5), Punjabi man 7.0 (Harpreet 7.8, Simran 9.5),
+  Gujarati man 14.7 (Google 11.5, Jay 17.9). New config key `"final_stop": true`
+  (`PiperVoiceConfig.finalStop`, the add-on's `final_stop`): lone words with a "." after them, Odia
+  man 18.4 -> 8.3 to 13.1, Sanskrit 11.6 -> 8.5, Gujarati 42.6 -> 32.7 to 35.2; `text_fold` reads the
+  danda as one. Odia numbers in words: CLDR rules (`data/numbers/or.txt`); `values-or` has the
+  Odia `sample_text`. `PiperPhonemesTest.ninadaHasBlanksAndAFinalStop`. Its map has no "^" and
+  "$" (blanks only): `isSupported` refused the download for that until the phone test found it
+  (2026-12-30), so TEXT asks for both or neither. The same test: letter voices had no limit on one
+  model run (eSpeak does not cut their text), 3100 letters without a full stop took 12 to 14 s to the
+  first sound on the S25; `VoiceKind.TEXT` now takes 270 at most, the add-on's number.
+  `longLetterTextIsCutBetweenWords`.
   **Kitten Nano Hindi** (2026-11-30, `"phoneme_type": "kitten"`, keys
   `hi_IN-kitten_<ananya|priya|arjun|vikram>-medium`, release `kitten-v1`):
   KittenML/kitten-tts-2-nano (Apache-2.0, StyleTTS 2 student, 24 kHz), the

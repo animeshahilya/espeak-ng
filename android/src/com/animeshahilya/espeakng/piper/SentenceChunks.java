@@ -122,7 +122,7 @@ final class SentenceChunks {
         int start = 0;
         for (int i = 0; i < cps.length; i++) {
             final int c = cps[i];
-            boolean end = c == '\n' || c == '।' || c == '॥' || c == '。' || c == '！' || c == '？' || c == '؟';
+            boolean end = c == '\n' || c == '।' || c == '॥' || c == '꯫' || c == '。' || c == '！' || c == '？' || c == '؟';
             if (!end && (c == '.' || c == '!' || c == '?' || c == '…')) {
                 final int next = i + 1 < cps.length ? cps[i + 1] : ' ';
                 end = (isSpace(next) || CLOSERS.indexOf(next) >= 0) && !(c == '.' && abbreviationBefore(cps, start, i));
@@ -275,7 +275,7 @@ final class SentenceChunks {
     }
 
     private static boolean isSentenceMark(int c) {
-        return c == '.' || c == '!' || c == '?' || c == '…' || c == '।' || c == '॥' || c == '。' || c == '؟'
+        return c == '.' || c == '!' || c == '?' || c == '…' || c == '।' || c == '॥' || c == '꯫' || c == '。' || c == '؟'
                 || c == '！' || c == '？' || CLOSERS.indexOf(c) >= 0;
     }
 }

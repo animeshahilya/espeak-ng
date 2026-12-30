@@ -2043,6 +2043,9 @@ include ph_oriya
 phonemetable bpy bn
 include ph_manipuri
 
+phonemetable mni hi_base
+include ph_meitei
+
 phonemetable sk pl
 include ph_slovak
 

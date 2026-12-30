@@ -29,8 +29,11 @@ import ai.onnxruntime.OrtException;
 public enum VoiceKind {
     /** Piper's VITS voices, read from eSpeak's IPA. */
     PIPER("espeak", PiperEngine.MAX_MODEL_SPEED, 0, s -> s, VoiceKind::piperIds),
-    /** VITS voices that read letters (SYSPIN, Rasa, MMS). */
-    TEXT("text", PiperEngine.MAX_MODEL_SPEED, 0, s -> s, VoiceKind::piperIds),
+    /**
+     * VITS voices that read letters (SYSPIN, Rasa, Ninada). At most 270 in one run, as in the add-on:
+     * eSpeak does not cut their text, and 3100 letters without a full stop took 12 s to the first sound.
+     */
+    TEXT("text", PiperEngine.MAX_MODEL_SPEED, 270, s -> s, VoiceKind::piperIds),
     /**
      * piper1-gpl's Lithuanian voices: eSpeak's IPA per word with the stress
      * moved to the dictionary's syllable and pitch accent ({@link LithuanianPhonemes}).

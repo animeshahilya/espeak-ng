@@ -74,6 +74,7 @@ public final class LanguageRuns {
         SCRIPT_LANGUAGE.put(UnicodeScript.GURMUKHI, "pan");
         SCRIPT_LANGUAGE.put(UnicodeScript.ORIYA, "ori");
         SCRIPT_LANGUAGE.put(UnicodeScript.SINHALA, "sin");
+        SCRIPT_LANGUAGE.put(UnicodeScript.MEETEI_MAYEK, "mni");
         SCRIPT_LANGUAGE.put(UnicodeScript.ARABIC, "ara");
         SCRIPT_LANGUAGE.put(UnicodeScript.CYRILLIC, "rus");
         SCRIPT_LANGUAGE.put(UnicodeScript.GREEK, "ell");
@@ -877,7 +878,7 @@ public final class LanguageRuns {
             i += Character.charCount(c);
             cp++;
             final boolean end = c == '\n' || ((c == '.' || c == '?' || c == '!' || c == '۔'
-                    || c == '؟' || c == '।' || c == '॥' || c == '։')
+                    || c == '؟' || c == '।' || c == '॥' || c == '꯫' || c == '։')
                     && (i == t.length() || Character.isWhitespace(t.codePointAt(i))));
             if (!end) {
                 continue;

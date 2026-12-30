@@ -624,7 +624,7 @@ public final class PiperPhonemes {
             // number, not "3." and "5" spelled out as two.
             final boolean spaceNext = i >= text.length() || Character.isWhitespace(text.codePointAt(i));
             final boolean sentenceEnd = ((c == '.' || c == '!' || c == '?') && spaceNext) || c == '\n'
-                    || c == '।' || c == '。' || c == '॥' || c == '؟';
+                    || c == '।' || c == '。' || c == '॥' || c == '꯫' || c == '؟';
             if (sentenceEnd || i >= text.length()) {
                 final String piece = text.substring(start, i);
                 if (!piece.trim().isEmpty()) {

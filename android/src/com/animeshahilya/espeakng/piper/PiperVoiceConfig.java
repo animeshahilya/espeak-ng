@@ -68,7 +68,10 @@ public final class PiperVoiceConfig {
      * voices, 2026-10-07, Parakeet, each lone word its own call, two renders
      * (68 words, 17 screen-reader phrases): lone words right HFC Female
      * 108 -> 121 of 136, Amy 102 -> 115, Rahul 46 -> 56 (his '.' becomes ','
-     * in {@link PiperPhonemes#englishChunkEnd}); phrases unchanged.
+     * in {@link PiperPhonemes#englishChunkEnd}); phrases unchanged. A voice's
+     * own config can ask for it with "final_stop": true (Ninada, 2026-12-30:
+     * lone words' wrong characters in 100, Odia man 18 -> 8 to 13, Sanskrit
+     * woman 12 -> 9, Gujarati man 43 -> 33 to 35).
      */
     private static final java.util.Set<String> FINAL_STOP = new java.util.HashSet<>(Arrays.asList(
             "el_GR-rapunzelina-medium", "en_US-hfc_female-medium", "en_US-amy-medium",
@@ -247,7 +250,7 @@ public final class PiperVoiceConfig {
         maxClusterLength = max;
         oldEspeak = b.oldEspeak;
         hissy = HISSY.contains(key);
-        finalStop = FINAL_STOP.contains(key);
+        finalStop = b.finalStop || FINAL_STOP.contains(key);
         shortChunks = SHORT_CHUNKS.contains(key);
         normalSpeedShortInput = NORMAL_SPEED_SHORT_INPUT.contains(key);
         tashkeel = TASHKEEL.contains(key);
@@ -287,7 +290,8 @@ public final class PiperVoiceConfig {
         final boolean ends = has(PAD) && has(BOS) && has(EOS);
         return switch (kind) {
             case PIPER, LITHUANIAN -> ends && espeakVoice != null;
-            case TEXT -> ends;
+            // Ninada was trained with neither end mark, only blanks
+            case TEXT -> has(PAD) && has(BOS) == has(EOS);
             // TinyVoca.ids()/TinyIndic.ids() dereference these without a
             // null check (a missing token NPE'd the synth thread); refuse
             // the voice at parse instead. "<sp>"/"." always, "<unk>" only
@@ -578,6 +582,7 @@ public final class PiperVoiceConfig {
         }
         putReplace(b, root.optJSONObject("text_fold"));
         b.leadIn = root.optBoolean("lead_in", true);
+        b.finalStop = root.optBoolean("final_stop");
         return new PiperVoiceConfig(b);
     }
 
@@ -642,6 +647,7 @@ public final class PiperVoiceConfig {
         float tinyVocaPitchOffset;
         TinyIndic.Frontend tinyIndic;
         boolean leadIn = true;
+        boolean finalStop;
     }
 }
 

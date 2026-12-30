@@ -35,7 +35,7 @@ public final class PhrasePauses {
             "जो", "जब", "जहाँ", "जहां", "तो", "अगर", "यदि", "ताकि", "जबकि"
     ));
 
-    private static final String PAUSE_CHARS = ",.;:!?।॥";
+    private static final String PAUSE_CHARS = ",.;:!?।॥꯫";
     private static final char NEWLINE = 10;
 
     public static boolean supports(String languageTag) {
