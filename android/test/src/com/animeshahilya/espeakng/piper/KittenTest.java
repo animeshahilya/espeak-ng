@@ -46,6 +46,20 @@ public class KittenTest {
         assertFalse(ModelInputs.KITTEN.matches(new HashSet<>(Arrays.asList("input", "input_lengths", "scales"))));
     }
 
+    /** A new voice is announced before its style pack is downloaded: it must not load until then. */
+    @Test
+    public void aVoiceWaitsForItsStylePack() throws Exception {
+        final java.nio.file.Path dir = Files.createTempDirectory("kitten");
+        try {
+            assertFalse(config().companionsIn(dir.toFile()));
+            Files.createFile(dir.resolve(Kitten.STYLE));
+            assertTrue(config().companionsIn(dir.toFile()));
+        } finally {
+            Files.deleteIfExists(dir.resolve(Kitten.STYLE));
+            Files.delete(dir);
+        }
+    }
+
     private static PiperVoiceConfig config(String key, String file) throws Exception {
         return PiperVoiceConfig.parse(key, new String(Files.readAllBytes(
                 Paths.get("test", "resources", file)), StandardCharsets.UTF_8));

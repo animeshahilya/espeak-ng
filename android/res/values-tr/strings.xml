@@ -279,7 +279,7 @@
   <string name="setting_punctuation_sounds">Ayraç ve tırnaklar için ad yerine ses</string>
   <string name="setting_smooth_harmonics">Daha yumuşak ses</string>
   <string name="setting_better_pronunciation">Daha iyi söyleniş</string>
-  <string name="setting_better_pronunciation_summary">13 dil için yeni sözcük düzeltmeleri. Kapalıyken tam NVDA gibi okur.</string>
+  <string name="setting_better_pronunciation_summary">21 dil için yeni sözcük düzeltmeleri. Kapalıyken tam NVDA gibi okur.</string>
   <string name="setting_read_kanji">Japonca kanjileri oku</string>
   <string name="setting_read_kanji_summary">eSpeak “Chinese letter” demek yerine Japonca sözcükleri okur. 14 MB’lık bir sözlük indirir.</string>
   <string name="kanji_downloading">Japonca sözlük indiriliyor</string>

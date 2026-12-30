@@ -283,7 +283,7 @@
   <string name="setting_punctuation_sounds">Sons para colchetes e aspas, em vez dos nomes</string>
   <string name="setting_smooth_harmonics">Som mais suave</string>
   <string name="setting_better_pronunciation">Pronúncia melhorada</string>
-  <string name="setting_better_pronunciation_summary">Correções mais recentes de palavras em 13 idiomas. Desativada, lê exatamente como o NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Correções mais recentes de palavras em 21 idiomas. Desativada, lê exatamente como o NVDA.</string>
   <string name="setting_read_kanji">Ler kanji japoneses</string>
   <string name="setting_read_kanji_summary">O eSpeak lê as palavras japonesas em vez de dizer “Chinese letter”. Baixa um dicionário de 14 MB.</string>
   <string name="kanji_downloading">Baixando o dicionário japonês</string>

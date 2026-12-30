@@ -423,6 +423,11 @@ public final class PiperEngine {
         if (failedAt != null && System.currentTimeMillis() - failedAt < 60_000L) {
             return;
         }
+        if (!config.companionsIn(onnx.getParentFile())) {
+            // Still downloading: their arrival is announced, and loads it then. Trying before
+            // built its optimized copy only to fail, and sent a problem report (realme RMX3830).
+            return;
+        }
         final Load load = new Load();
         load.guess = guess;
         load.place = place;

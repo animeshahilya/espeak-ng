@@ -287,7 +287,7 @@
   <string name="setting_punctuation_sounds">Звуки вместо названий скобок и кавычек</string>
   <string name="setting_smooth_harmonics">Более мягкий звук</string>
   <string name="setting_better_pronunciation">Улучшенное произношение</string>
-  <string name="setting_better_pronunciation_summary">Новые исправления слов для 13 языков. Если выключено, чтение точно как в NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Новые исправления слов для 21 языка. Если выключено, чтение точно как в NVDA.</string>
   <string name="setting_read_kanji">Читать японские кандзи</string>
   <string name="setting_read_kanji_summary">eSpeak читает японские слова вместо «Chinese letter». Загружается словарь, 14 МБ.</string>
   <string name="kanji_downloading">Загружается японский словарь</string>

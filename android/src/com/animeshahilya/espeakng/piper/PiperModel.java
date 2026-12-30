@@ -307,7 +307,7 @@ public final class PiperModel implements Closeable {
                 model.warmUp();
             } catch (IOException e) {
                 model.close();
-                throw new OrtException("No voice files for " + onnx.getParent() + ": " + e);
+                throw noFiles("No voice files for " + onnx.getParent(), e);
             } catch (OrtException | RuntimeException e) {
                 model.close();
                 throw e;
@@ -802,6 +802,13 @@ public final class PiperModel implements Closeable {
         }
     }
 
+    /** With its cause: ProblemReporter tells trouble with a file from a fault of the app by it. */
+    private static OrtException noFiles(String what, java.io.IOException cause) {
+        final OrtException e = new OrtException(what + ": " + cause);
+        e.initCause(cause);
+        return e;
+    }
+
     /** A Kitten voice's style pack. */
     Kitten.Style kittenStyle() throws OrtException {
         Kitten.Style s = kittenStyle;
@@ -812,7 +819,7 @@ public final class PiperModel implements Closeable {
                     try {
                         s = new Kitten.Style(new File(file.getParentFile(), Kitten.STYLE));
                     } catch (java.io.IOException e) {
-                        throw new OrtException("Kitten style pack unavailable: " + e.getMessage());
+                        throw noFiles("Kitten style pack unavailable", e);
                     }
                     kittenStyle = s;
                 }

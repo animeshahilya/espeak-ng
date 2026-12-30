@@ -283,7 +283,7 @@
   <string name="setting_punctuation_sounds">Sonidos para corchetes y comillas, en vez de nombres</string>
   <string name="setting_smooth_harmonics">Sonido más suave</string>
   <string name="setting_better_pronunciation">Mejor pronunciación</string>
-  <string name="setting_better_pronunciation_summary">Correcciones más recientes de palabras en 13 idiomas. Desactivada, lee exactamente como NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Correcciones más recientes de palabras en 21 idiomas. Desactivada, lee exactamente como NVDA.</string>
   <string name="setting_read_kanji">Leer kanji japoneses</string>
   <string name="setting_read_kanji_summary">eSpeak lee las palabras japonesas en lugar de decir «Chinese letter». Descarga un diccionario de 14 MB.</string>
   <string name="kanji_downloading">Descargando el diccionario japonés</string>

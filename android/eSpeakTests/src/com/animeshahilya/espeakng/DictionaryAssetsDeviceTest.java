@@ -78,6 +78,49 @@ public class DictionaryAssetsDeviceTest {
         android.util.Log.i("DictionaryAssets", "dictionary load (median): " + log);
     }
 
+    /** The languages a listener switches between keep their dictionaries: only the first switch loads one. */
+    @Test
+    public void goingBackToALanguageIsQuick() {
+        final StringBuilder log = new StringBuilder();
+        for (String lang : new String[] {"ru", "cmn", "hi"}) {
+            final long[] us = new long[21];
+            for (int i = 0; i < us.length; i++) {
+                mEngine.phonemizeForPiper("en", "a");
+                final long t = System.nanoTime();
+                mEngine.phonemizeForPiper(lang, "a");
+                us[i] = (System.nanoTime() - t) / 1000;
+            }
+            log.append(lang).append(" first ").append(us[0]);
+            java.util.Arrays.sort(us);
+            log.append(", then ").append(us[10]).append(" us; ");
+        }
+        android.util.Log.i("DictionaryAssets", "going back (median of 21): " + log);
+    }
+
+    /** ARM's char has no sign: words with a letter of another language were partly spelled there, unlike NVDA. */
+    @Test
+    public void aWordWithAForeignLetterIsReadAsAWord() {
+        final String ipa = mEngine.phonemizeForPiper("en", "t\u0161ellom\u00e4ngija").trim();
+        assertTrue(ipa, ipa.endsWith("ts\u02c8\u025bl\u0259m\u02cc\u025b\u014b\u0261\u026ad\u0292\u0259")); // after its span marks
+    }
+
+    /** Better pronunciation's dictionaries are in the APK, and it is off until asked for. */
+    @Test
+    public void betterPronunciationHasItsDictionaries() {
+        final String[][] words = {{"nl", "irritant"}, {"en", "scissors dissolve"}, {"es", "VIH"}, {"kk", "50%"},
+                {"fr", "m\u00e9thane \u00e9ther"}, {"ar", "\u062c\u064e\u0622\u0621\u064e"}};
+        for (String[] w : words) {
+            final String off = mEngine.phonemizeForPiper(w[0], w[1]);
+            try {
+                mEngine.Options.setValue(2);
+                org.junit.Assert.assertNotEquals(w[0], off, mEngine.phonemizeForPiper(w[0], w[1]));
+            } finally {
+                mEngine.Options.setValue(0);
+            }
+            assertEquals(w[0], off, mEngine.phonemizeForPiper(w[0], w[1]));
+        }
+    }
+
     /** Better pronunciation reads Russian typed with е for ё from ru-yo_dict, which is in the APK too. */
     @Test
     public void russianYoComesBackWithBetterPronunciation() {

@@ -279,7 +279,7 @@
   <string name="setting_punctuation_sounds">Töne für Klammern und Anführungszeichen statt Namen</string>
   <string name="setting_smooth_harmonics">Weicherer Klang</string>
   <string name="setting_better_pronunciation">Bessere Aussprache</string>
-  <string name="setting_better_pronunciation_summary">Neuere Wortkorrekturen für 13 Sprachen. Aus liest genau wie NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Neuere Wortkorrekturen für 21 Sprachen. Aus liest genau wie NVDA.</string>
   <string name="setting_read_kanji">Japanische Kanji lesen</string>
   <string name="setting_read_kanji_summary">eSpeak liest japanische Wörter, statt „Chinese letter“ zu sagen. Lädt ein Wörterbuch von 14 MB herunter.</string>
   <string name="kanji_downloading">Das japanische Wörterbuch wird heruntergeladen</string>

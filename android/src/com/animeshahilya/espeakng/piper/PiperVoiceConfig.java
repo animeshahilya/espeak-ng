@@ -320,6 +320,16 @@ public final class PiperVoiceConfig {
         return !companionFiles.isEmpty();
     }
 
+    /** All of them are in {@code voiceDir}: a new voice is there, and announced, before they are downloaded. */
+    boolean companionsIn(File voiceDir) {
+        for (String name : companionFiles.keySet()) {
+            if (!new File(voiceDir, name).isFile()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     boolean hasDictionary() {
         return companionFiles.containsKey(JAPANESE);
     }

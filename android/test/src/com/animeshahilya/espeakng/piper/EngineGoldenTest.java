@@ -578,6 +578,7 @@ public class EngineGoldenTest {
         Files.write(new File(dir, Pocket.META).toPath(), meta.toString().getBytes(StandardCharsets.UTF_8));
         Files.copy(Paths.get("test", "resources", "pocket_tokenizer.json"), new File(dir, Pocket.TOKENIZER).toPath());
         Files.write(new File(dir, Pocket.VOICE).toPath(), new byte[] {0, 0x3c, 0, 0x40, 0, 0x3c, 0, 0x42});
+        Files.createFile(new File(dir, Pocket.DECODER).toPath()); // its config lists it, and it loads with all or not at all
         OrtEnvironment.MODELS.put("model.onnx", graph(Arrays.asList("tokens", "latent", "noise", "past", "offset"),
                 Arrays.asList("next", "eos", "present"), in -> {
                     final int positions = (int) in.get("past").getInfo().getShape()[3];

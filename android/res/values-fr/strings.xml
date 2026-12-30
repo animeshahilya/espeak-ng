@@ -283,7 +283,7 @@
   <string name="setting_punctuation_sounds">Des sons pour les crochets et guillemets, pas leur nom</string>
   <string name="setting_smooth_harmonics">Son plus doux</string>
   <string name="setting_better_pronunciation">Meilleure prononciation</string>
-  <string name="setting_better_pronunciation_summary">Corrections récentes de mots pour 13 langues. Désactivée, la lecture est exactement celle de NVDA.</string>
+  <string name="setting_better_pronunciation_summary">Corrections récentes de mots pour 21 langues. Désactivée, la lecture est exactement celle de NVDA.</string>
   <string name="setting_read_kanji">Lire les kanji japonais</string>
   <string name="setting_read_kanji_summary">eSpeak lit les mots japonais au lieu de dire « Chinese letter ». Télécharge un dictionnaire de 14 Mo.</string>
   <string name="kanji_downloading">Téléchargement du dictionnaire japonais</string>

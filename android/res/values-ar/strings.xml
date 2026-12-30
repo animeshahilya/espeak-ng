@@ -295,7 +295,7 @@
   <string name="setting_punctuation_sounds">أصوات للأقواس وعلامات الاقتباس بدل أسمائها</string>
   <string name="setting_smooth_harmonics">صوت أنعم</string>
   <string name="setting_better_pronunciation">نطق أفضل</string>
-  <string name="setting_better_pronunciation_summary">تصحيحات أحدث للكلمات في 13 لغة. عند الإيقاف تكون القراءة مثل NVDA تمامًا.</string>
+  <string name="setting_better_pronunciation_summary">تصحيحات أحدث للكلمات في 21 لغة. عند الإيقاف تكون القراءة مثل NVDA تمامًا.</string>
   <string name="setting_read_kanji">قراءة الكانجي اليابانية</string>
   <string name="setting_read_kanji_summary">يقرأ eSpeak الكلمات اليابانية بدلًا من قول «Chinese letter». يُنزَّل قاموس حجمه 14 ميغابايت.</string>
   <string name="kanji_downloading">جارٍ تنزيل القاموس الياباني</string>
