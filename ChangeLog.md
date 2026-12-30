@@ -12,6 +12,7 @@ The espeak-ng project is a fork of the espeak project.
 *  **Natural voices**:
    *  42 Phonon voices for English, good for long reading: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. The list says what each one sounds like. They share one download of about 65 MB, and "Voice engines" can turn them off. In the Android app only for now.
    *  Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.
+   *  New voices for six Indian languages. Odia gets two women and a man, all much clearer than the voice it had. Manipuri and Sindhi get their first natural voice, a woman each. Sanskrit gets its first woman, and Punjabi and Gujarati get a new man. Each is a download of 22 to 30 MB.
    *  Pocket voices start sentences sooner and read long texts about twice as fast. Voices you already have update by themselves, a download of about 25 MB. In the Android app only.
    *  "Import natural voices" also takes Phonon voices (.safetensors files). It knows a voice by what is in the file, whatever its name, and says what kind of voice it is.
    *  After an import, "Open voice" takes you straight to the voice, to hear it or choose it.
@@ -20,13 +21,20 @@ The espeak-ng project is a fork of the espeak project.
    *  Natural voices could start to spell everything letter by letter, which sounded like gibberish, often right after you typed something. They now always read words as words.
    *  Text between < and >, such as an email address, was sometimes left out by natural voices. It is now always read.
    *  A voice you just downloaded could fail once because some of its files were still on their way. The app now waits for them.
+   *  In the Android app, many voices for Indian languages took many seconds to start a very long text without a full stop. They now start much sooner.
 *  **eSpeak voices**:
    *  "Better pronunciation" now covers 21 languages in place of 13. New are Amharic, Arabic, English, German, Greek, Hebrew, Kazakh and Spanish, and Dutch, French and Turkish got more fixes.
+   *  New language: Manipuri (Meiteilon), in Meetei Mayek and in Bengali letters, with its numbers. Text in Meetei Mayek is also read inside other languages.
+   *  Sindhi: the short vowels that are not written, the letters ٻ, ڏ, ڄ, ڳ and ٿ, and many common words are now said much closer to how they are spoken. No Sindhi speaker has checked it yet, so please tell us what still sounds wrong.
+   *  Odia: words with the letter ୱ, such as ଦ୍ୱାରା, were spelled out letter by letter. They are now read as words.
    *  Dutch: long words made of several words now have the stress in the right place.
    *  Texts that mix languages start sooner, above all with Russian.
    *  In the Android app, words with a letter from another language, such as tšellomängija, were partly spelled out. They are now read as words, as in NVDA.
    *  The end of a long sentence could be spoken in the voice or language of the text after it. It now keeps its own.
    *  Very long words that are spelled out no longer lose their last letters.
+   *  A Punjabi word inside Cantonese or Hakka text could make speech crash. It no longer does.
+   *  After a capitalized word in another alphabet, such as a Russian name in English text, everything that followed was spoken too high. The pitch now goes back to normal.
+   *  Single letters of another alphabet, such as a Bengali letter in Russian text, were often said wrong. They now sound as in their own language.
 *  **NVDA add-on**:
    *  On some computers, NVDA and other programs stayed silent when you plugged your headphones in again. This add-on now closes the old connection first, so the sound comes back. We have not tried it with real headphones yet, so more testers are needed: please unplug yours and plug them in again while NVDA speaks, and tell us on GitHub whether the sound comes back.
    *  Natural voices read on from line to line without a gap. Before, the bigger ones, such as Kokoro, were silent for about half a second after every line.

@@ -33,9 +33,13 @@ With "Keep single letters on eSpeak" off, the natural voice now reads the letter
 Natural voices sometimes left out text between < and >, such as an email address. They now always read it.
 Natural voices use about a quarter less processor time on computers whose processor has 12 or more threads, and speak almost as fast as before.
 Three new voices for German, a woman and two men. They are the clearest German voices we have tested, and a very small download: about 2 MB for all three.
+New voices for six Indian languages: two women and a man for Odia, a woman each for Manipuri, Sindhi and Sanskrit, and a man each for Punjabi and Gujarati.
+eSpeak now reads Manipuri, in Meetei Mayek and in Bengali letters, and reads Sindhi much better.
 Voices that share one model file, imported together, are now all kept. Before, only the last one stayed.
 "Better pronunciation" now covers 21 languages in place of 13. New are Amharic, Arabic, English, German, Greek, Hebrew, Kazakh and Spanish.
 Dutch: long words made of several words now have the stress in the right place.
+A Punjabi word inside Cantonese or Hakka text could make NVDA crash. It no longer does.
+After a capitalized word in another alphabet, such as a Russian name in English text, everything that followed was spoken too high. The pitch now goes back to normal.
 Texts that mix languages start sooner, above all with Russian."""),
 	# Author(s)
 	addon_author="animeshahilya",

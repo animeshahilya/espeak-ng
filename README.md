@@ -129,7 +129,7 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 **The voices**
 
 - [Piper](https://huggingface.co/rhasspy/piper-voices) voices for dozens of languages.
-- Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download.
+- Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download. Odia, Manipuri, Sindhi, Sanskrit, Punjabi and Gujarati have small new voices of 22 to 30 MB.
 - Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
@@ -173,6 +173,7 @@ The only changes that go beyond NVDA by default are here, and they apply to Indi
 
 - **Indian English (`en-in`):** retroflex `t` and `d`, dental `th`, a merged `w` and `v`, single vowels in "face" and "goat", a clear `l`, and a full `r`.
 - **Hindi, Urdu, Bengali, Kannada and related languages:** pronunciation fixes, including word-final vowel length, symbols named in the language itself instead of in English, and Urdu digits read aloud.
+- **Manipuri (Meiteilon):** read in Meetei Mayek and in Bengali letters.
 - **Indian numbering:** see [Numbers](#reading).
 
 ---
