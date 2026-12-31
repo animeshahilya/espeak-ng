@@ -974,3 +974,22 @@ NV_API void nv_audio_opt_close(void *handle)
 {
 	if (handle) free(handle);
 }
+
+/* Row-wise argmax for [1, seq, cls] float32 logits (used by ja_yomi decoding). 0 on success. */
+NV_API int nv_argmax_rows(const float *data, int seq, int cls, int *out)
+{
+	if (!data || !out || seq <= 0 || cls <= 0) return -1;
+	for (int i = 0; i < seq; i++) {
+		const float *row = data + (size_t)i * (size_t)cls;
+		int best = 0;
+		float bv = row[0];
+		for (int j = 1; j < cls; j++) {
+			if (row[j] > bv) {
+				bv = row[j];
+				best = j;
+			}
+		}
+		out[i] = best;
+	}
+	return 0;
+}

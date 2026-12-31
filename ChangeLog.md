@@ -10,8 +10,9 @@ The espeak-ng project is a fork of the espeak project.
 ### Unreleased (Android and NVDA add-on)
 
 *  **Natural voices**:
-   *  40 new small Tiny Voca voices across Polish, Dutch, Finnish, English, Russian, Spanish, Turkish and Uzbek, including the first Tiny Voca voices for Polish (12), Dutch (2) and Finnish (2). They share small downloads of about 6 to 20 MB per voice group.
-   *  Four new open-license HD voices: Jessica HD and Adam HD (English), and Raya HD and Iseke HD (Kazakh), about 19 MB per pair.
+   *  Two new Japanese voices (Professor and Sae) now top the Japanese list and read articles and longer sentences more clearly. They share a small 10 MB helper download only when you pick either one, so app size stays the same for everyone else. The two older Japanese voices remain alongside them for speed.
+   *  Natural voices use less memory and do less work per phrase: the NVDA add-on fits about twice as many saved phrases in the same space, and the Android app and new Japanese voices start faster and use less battery.
+   *  44 new tested small Tiny Voca voices across English (12, including five ultra-small quick voices and two crisp 48 kHz voices), Russian (1), Polish (7), Dutch (2), Finnish (2), Spanish (8), Uzbek (4), Kazakh (1), Bengali (2), Sinhala (2), Gujarati (2) and Malayalam (1), including the first Tiny Voca voices for Polish, Dutch, Finnish, Bengali and Sinhala and two richer HD voices (Adam HD for English and Raya HD for Kazakh). The best ones now top their language lists: Latin American M2 for Spanish, Gosia for Polish, Lumo Bekzod for Uzbek, Swara M for Bengali, Yash for Gujarati, and Sinhala gets a huge clarity jump. Weaker and incompatible candidates were left out after testing.
    *  In the Android app, permission-only and non-commercial voices (Emma, Phoebe HD, Russian Phoebe, John, Anastasia, Denis and Nastya) are now in their own group, hidden until you turn on "Personal and non-commercial voices" in Natural voices. They stay out of the NVDA add-on.
 
 ### 2.22 (Android and NVDA add-on)

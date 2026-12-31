@@ -203,6 +203,56 @@ class ConfigAndStoreTests(unittest.TestCase):
 			tokens, places = natural.read_ids(sounds, config)
 			self.assertEqual(packed, [t | p << 16 for t, p in zip(tokens, places)])
 
+	def test_ja_yomi_encode_and_read_ids(self):
+		"""ja_yomi encodes pitch 0..3 as A..D, aliases moraic N to ɴ, and uses none=0."""
+		with tempfile.TemporaryDirectory() as d:
+			cfg_path = os.path.join(d, "ja.onnx.json")
+			with open(cfg_path, "w", encoding="utf-8") as f:
+				json.dump({
+					"audio": {"sample_rate": 24000, "quality": "medium"},
+					"espeak": {"voice": "ja"},
+					"phoneme_type": "tiny_voca",
+					"language": {"code": "ja_JP", "family": "ja"},
+					"phoneme_id_map": {
+						"_": [0], "^": [1], "$": [2], "<sp>": [4], ".": [5], ",": [5],
+						"k": [10], "o": [11], "N": [12], "ɴ": [12], "n": [13], "i": [14], "ch": [15], "w": [16], "a": [17],
+					},
+					"tiny_voca": {"reader": "ja_yomi", "stress": False, "files": {
+						"reading.onnx": {"path": "community-v7/reading.onnx", "size_bytes": 1, "md5_digest": "0" * 32},
+						"accent.onnx": {"path": "community-v7/accent.onnx", "size_bytes": 1, "md5_digest": "0" * 32},
+						"yomi.json": {"path": "community-v7/yomi.json", "size_bytes": 1, "md5_digest": "0" * 32},
+					}},
+				}, f)
+			config = natural.Config("ja_JP-tiny_voca_professor-medium", cfg_path)
+		self.assertEqual("ja_yomi", config.voice_reader)
+		encoded = natural._ja_encode_layer1(
+			"こんにちは、",
+			["コ", "ン", "ニ", "チ", "ワ"],
+			[0, 0, 0, 0, 0],
+			[0, 0, 0, 0, 2],
+			[False] * 5,
+			["", "/", "_"],
+		)
+		self.assertIn("ɴ", encoded)
+		self.assertNotIn("N", encoded)
+		self.assertTrue(encoded.endswith("."))
+		tokens, pitch = natural.read_ids(encoded, config)
+		self.assertEqual(config.ids["^"][0], tokens[0])
+		self.assertEqual(0, pitch[0])
+		self.assertIn(12, tokens)  # moraic N mapped via lowercase ɴ
+		self.assertEqual(5, tokens[-2])  # closing mark
+		self.assertEqual(0, pitch[-2])
+		self.assertEqual(config.ids["$"][0], tokens[-1])
+		self.assertEqual(0, pitch[-1])
+		# Phrase break '_' becomes ", " -> close id 5
+		broken = natural._ja_encode_layer1(
+			"コン。ワ", ["コ", "ン", "ワ"], [0, 1, 0], [0, 2, 0], [False] * 3, ["", "/", "_"],
+		)
+		self.assertIn(", ", broken)
+		btok, bpitch = natural.read_ids(broken, config)
+		self.assertIn(5, btok[:-2])
+		self.assertEqual(3, bpitch[btok.index(12)])  # odaka fall -> pitch 3
+
 	def test_paradee_ids_and_config(self):
 		self.assertIs(natural.KINDS["paradee"], natural.ParadeeVoice)
 		with tempfile.TemporaryDirectory() as d:
@@ -250,7 +300,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(69, len(store.languages))
-			self.assertEqual(319, len(store.voices))
+			self.assertEqual(321, len(store.voices))
 			personal_path = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "assets", "piper", "personal_voices.json")
 			with open(personal_path, encoding="utf-8") as f:
 				personal = json.load(f)
@@ -262,10 +312,10 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual(["ckb_IQ-vekol-medium"], store.languages["ckb"])
 			self.assertEqual(
 				[
-					"uz_UZ-tiny_voca_nilufar-medium", "uz_UZ-tiny_voca_bekzod-medium", "uz_UZ-cv30fd02-medium",
-					"uz_UZ-tiny_voca_lumo_bekzod-medium", "uz_UZ-tiny_voca_lumo_jasur-medium",
-					"uz_UZ-tiny_voca_lumo_madina-medium", "uz_UZ-tiny_voca_lumo_nilufar-medium",
-					"uz_UZ-tiny_voca_navoiy_m-medium",
+					"uz_UZ-tiny_voca_lumo_bekzod-medium", "uz_UZ-tiny_voca_bekzod-medium",
+					"uz_UZ-tiny_voca_lumo_jasur-medium", "uz_UZ-tiny_voca_lumo_nilufar-medium",
+					"uz_UZ-tiny_voca_lumo_madina-medium", "uz_UZ-tiny_voca_nilufar-medium",
+					"uz_UZ-cv30fd02-medium",
 				],
 				store.languages["uz"],
 			)
@@ -285,7 +335,8 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual("vi_VN-tiny_voca_m-medium", store.recommended("vi"))
 			self.assertEqual("ru_RU-tiny_vanya_f-medium", store.languages["ru"][0])
 			self.assertEqual("ar_JO-tiny_voca_assistant_f-medium", store.languages["ar"][0])
-			self.assertEqual("si_LK-google-medium", store.languages["si"][0])
+			self.assertEqual("ja_JP-tiny_voca_professor-medium", store.languages["ja"][0])
+			self.assertEqual("si_LK-tiny_voca_f-medium", store.languages["si"][0])
 			self.assertEqual("en_US-tiny_voca_assistant_m-medium", store.recommended("en"))
 			self.assertEqual("en_US-kitten_vincent-medium", store.recommended("en", ["tiny_voca", "kale"]))
 			self.assertIsNone(store.recommended("ckb", ["piper"]))
@@ -304,7 +355,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 117, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 30, "tiny_voca": 119, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -485,14 +536,14 @@ class PhraseCacheTests(unittest.TestCase):
 		_shape, _type, ptr, count = first.info()
 		self.assertEqual(3, count)
 		first.buf[0] = 9.0  # the treble cut changes audio in place
-		self.assertAlmostEqual(0.1, cache.get(key).buf[0], places=6)
+		self.assertAlmostEqual(0.1, cache.get(key).buf[0], places=4)
 		self.assertEqual((2, 1), (cache.hits, cache.misses))
 
 	def test_long_chunks_are_not_kept_and_old_ones_go_first(self):
 		cache = natural.PhraseCache()
 		cache.put(("v", 0, 1.0, (1, 1), "long"), self.FakeTensor([0.0] * 400), 100)  # 4 s at 100 Hz
 		self.assertIsNone(cache.get(("v", 0, 1.0, (1, 1), "long")))
-		cache.MAX_BYTES = 4 * 250
+		cache.MAX_BYTES = 2 * 250
 		for i in range(3):
 			cache.put(("v", 0, 1.0, (1, 1), str(i)), self.FakeTensor([0.0] * 100), 100)
 		self.assertIsNone(cache.get(("v", 0, 1.0, (1, 1), "0")))
@@ -500,7 +551,7 @@ class PhraseCacheTests(unittest.TestCase):
 		cache.put(("w", 0, 1.0, (1, 1), "x"), self.FakeTensor([0.0] * 10), 100)
 		cache.forget("v")
 		self.assertEqual([("w", 0, 1.0, (1, 1), "x")], list(cache.entries))
-		self.assertEqual(40, cache.size)
+		self.assertEqual(20, cache.size)
 
 	def test_speaker_names_and_default(self):
 		with tempfile.TemporaryDirectory() as d:

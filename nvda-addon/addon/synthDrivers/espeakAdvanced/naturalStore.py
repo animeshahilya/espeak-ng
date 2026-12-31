@@ -846,9 +846,15 @@ class Store:
 			raise naturalImport.Problem("unsupported", "no pocket block")
 		if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
 			raise naturalImport.Problem("unsupported", "no kitten block")
-		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja" \
-				and "japanese.dic" not in naturalImport.companions(cfg):
-			raise naturalImport.Problem("missing_file", file="japanese.dic")
+		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja":
+			comps = naturalImport.companions(cfg)
+			reader = (cfg.get("tiny_voca") or {}).get("reader")
+			if reader == "ja_yomi":
+				for req in ("reading.onnx", "accent.onnx", "yomi.json"):
+					if req not in comps:
+						raise naturalImport.Problem("missing_file", file=req)
+			elif "japanese.dic" not in comps:
+				raise naturalImport.Problem("missing_file", file="japanese.dic")
 		stem = os.path.basename(onnx_src or "voice.onnx")[:-5]
 		lang_code = cfg.get("language", {}).get("code", "local") if isinstance(cfg.get("language"), dict) else "local"
 		raw_key = found.key or (stem if "-" in stem else f"{lang_code}-{stem}-medium")

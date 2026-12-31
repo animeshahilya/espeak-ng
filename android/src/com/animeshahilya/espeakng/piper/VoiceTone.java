@@ -137,12 +137,12 @@ public final class VoiceTone {
 
     double next(double sample) {
         double y = sample;
-        for (int f = 0; f < 5; f++) {
-            final double x = y;
-            y = b0[f] * x + s1[f];
-            s1[f] = b1[f] * x - a1[f] * y + s2[f];
-            s2[f] = b2[f] * x - a2[f] * y;
-        }
+        // Unrolled 5-biquad cascade to eliminate loop/index overhead on every audio sample.
+        double x = y; y = b0[0] * x + s1[0]; s1[0] = b1[0] * x - a1[0] * y + s2[0]; s2[0] = b2[0] * x - a2[0] * y;
+        x = y; y = b0[1] * x + s1[1]; s1[1] = b1[1] * x - a1[1] * y + s2[1]; s2[1] = b2[1] * x - a2[1] * y;
+        x = y; y = b0[2] * x + s1[2]; s1[2] = b1[2] * x - a1[2] * y + s2[2]; s2[2] = b2[2] * x - a2[2] * y;
+        x = y; y = b0[3] * x + s1[3]; s1[3] = b1[3] * x - a1[3] * y + s2[3]; s2[3] = b2[3] * x - a2[3] * y;
+        x = y; y = b0[4] * x + s1[4]; s1[4] = b1[4] * x - a1[4] * y + s2[4]; s2[4] = b2[4] * x - a2[4] * y;
         final double size = Math.abs(y);
         envelope += (size > envelope ? rise : fall) * (size - envelope);
         if (until-- == 0) {

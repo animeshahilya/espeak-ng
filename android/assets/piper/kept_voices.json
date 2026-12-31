@@ -21,6 +21,8 @@
   "bg_BG-dimitar-medium"
  ],
  "bn": [
+  "bn_IN-tiny_voca_swara_m-medium",
+  "bn_IN-tiny_voca_swara_f-medium",
   "bn_IN-tiny_voca_indic-medium",
   "bn_IN-anirban-medium",
   "bn_IN-tithi-medium"
@@ -64,7 +66,19 @@
  ],
  "en": [
   "en_US-tiny_voca_assistant_m-medium",
+  "en_US-tiny_voca_fiato_m-medium",
+  "en_US-tiny_voca_micro_story_m-medium",
+  "en_US-tiny_voca_micro_story_f-medium",
+  "en_US-tiny_voca_micro_news_m-medium",
+  "en_US-tiny_voca_adam_hd-medium",
+  "en_US-tiny_voca_hd48_m2-medium",
+  "en_US-tiny_voca_fiato_f-medium",
+  "en_US-tiny_voca_parlando_m1-medium",
+  "en_US-tiny_voca_micro_assistant_f-medium",
+  "en_US-tiny_voca_parlando_f2-medium",
+  "en_US-tiny_voca_micro_assistant_m-medium",
   "en_US-tiny_voca_assistant_f-medium",
+  "en_US-tiny_voca_hd48_f2-medium",
   "en_US-kale_earl_jazz-medium",
   "en_US-tiny_voca_promo_m-medium",
   "en_US-kale_frankie_detective-medium",
@@ -97,8 +111,6 @@
   "en_US-kitten_edith-medium",
   "en_US-kitten_iris-medium",
   "en_US-pocket_azelma-medium",
-  "en_US-emma_f2-medium",
-  "en_US-emma_m2-medium",
   "en_US-hfc_female-medium",
   "en_US-amy-medium",
   "en_IN-rahul-medium",
@@ -110,10 +122,18 @@
   "en_GB-kokoro_fable-medium"
  ],
  "es": [
-  "es_ES-tiny_voca_f-medium",
+  "es_US-tiny_voca_latam_m2-medium",
   "es_ES-tiny_voca_m-medium",
-  "es_MX-claude-high",
-  "es_ES-sharvard-medium"
+  "es_ES-tiny_voca_mv_f2-medium",
+  "es_ES-tiny_voca_mv_f1-medium",
+  "es_US-tiny_voca_latam_f2-medium",
+  "es_ES-tiny_voca_mv_m1-medium",
+  "es_ES-tiny_voca_mv_m2-medium",
+  "es_ES-tiny_voca_f-medium",
+  "es_MX-tiny_voca_mx1-medium",
+  "es_US-tiny_voca_latam_f-medium",
+  "es_ES-sharvard-medium",
+  "es_MX-claude-high"
  ],
  "et": [
   "et_EE-news-medium"
@@ -129,7 +149,8 @@
   "fa_IR-ganji-medium"
  ],
  "fi": [
-  "fi_FI-harri-medium"
+  "fi_FI-harri-medium",
+  "fi_FI-tiny_voca_m-medium"
  ],
  "fr": [
   "fr_FR-tiny_voca_light_f-medium",
@@ -140,9 +161,11 @@
   "fr_FR-siwis-medium"
  ],
  "gu": [
+  "gu_IN-tiny_voca_yash-medium",
   "gu_IN-tiny_voca_indic-medium",
   "gu_IN-nita-medium",
   "gu_IN-google-medium",
+  "gu_IN-tiny_voca_jahnavi-medium",
   "gu_IN-ninada_m-medium",
   "gu_IN-jay-medium"
  ],
@@ -179,6 +202,8 @@
   "it_IT-paola-medium"
  ],
  "ja": [
+  "ja_JP-tiny_voca_professor-medium",
+  "ja_JP-tiny_voca_sae-medium",
   "ja_JP-tiny_voca_f-medium",
   "ja_JP-tiny_voca_m-medium"
  ],
@@ -187,8 +212,9 @@
  ],
  "kk": [
   "kk_KZ-tiny_voca_f-medium",
-  "kk_KZ-tiny_voca_m-medium",
-  "kk_KZ-issai-high"
+  "kk_KZ-tiny_voca_raya_hd-medium",
+  "kk_KZ-issai-high",
+  "kk_KZ-tiny_voca_m-medium"
  ],
  "kn": [
   "kn_IN-tiny_voca_indic-medium",
@@ -215,6 +241,7 @@
  "ml": [
   "ml_IN-tiny_voca_indic-medium",
   "ml_IN-arjun-medium",
+  "ml_IN-tiny_voca_jahnavi-medium",
   "ml_IN-meera-medium"
  ],
  "mni": [
@@ -230,8 +257,10 @@
   "ne_NP-chitwan-medium"
  ],
  "nl": [
+  "nl_NL-tiny_voca_f-medium",
+  "nl_NL-pim-medium",
   "nl_BE-nathalie-medium",
-  "nl_NL-pim-medium"
+  "nl_NL-tiny_voca_m-medium"
  ],
  "no": [
   "no_NO-talesyntese-medium"
@@ -249,7 +278,14 @@
   "pa_IN-simran-medium"
  ],
  "pl": [
+  "pl_PL-tiny_voca_gosia-medium",
+  "pl_PL-tiny_voca_celina-medium",
+  "pl_PL-tiny_voca_ewa-medium",
+  "pl_PL-tiny_voca_fela-medium",
+  "pl_PL-tiny_voca_mc-medium",
   "pl_PL-mc_speech-medium",
+  "pl_PL-tiny_voca_iza-medium",
+  "pl_PL-tiny_voca_agata-medium",
   "pl_PL-gosia-medium"
  ],
  "pt": [
@@ -274,9 +310,9 @@
   "ru_RU-natasha-medium",
   "ru_RU-irina-medium",
   "ru_RU-ruslan-medium",
+  "ru_RU-tiny_voca_elena_soboleva-medium",
   "ru_RU-tiny_voca_f-medium",
   "ru_RU-tiny_voca_m-medium",
-  "ru_RU-emma-medium",
   "ru_RU-tiny_vanya_m-medium"
  ],
  "sa": [
@@ -287,6 +323,8 @@
   "sd_IN-tiny_voca_indic-medium"
  ],
  "si": [
+  "si_LK-tiny_voca_f-medium",
+  "si_LK-tiny_voca_m-medium",
   "si_LK-google-medium",
   "si_LK-dilu-medium",
   "si_LK-sinhala-medium"
@@ -345,8 +383,12 @@
   "ur_PK-tiny_urdu-medium"
  ],
  "uz": [
-  "uz_UZ-tiny_voca_nilufar-medium",
+  "uz_UZ-tiny_voca_lumo_bekzod-medium",
   "uz_UZ-tiny_voca_bekzod-medium",
+  "uz_UZ-tiny_voca_lumo_jasur-medium",
+  "uz_UZ-tiny_voca_lumo_nilufar-medium",
+  "uz_UZ-tiny_voca_lumo_madina-medium",
+  "uz_UZ-tiny_voca_nilufar-medium",
   "uz_UZ-cv30fd02-medium"
  ],
  "vi": [

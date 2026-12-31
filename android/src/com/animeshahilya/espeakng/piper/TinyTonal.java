@@ -163,7 +163,8 @@ final class TinyTonal {
      */
     static long[] readIds(String sounds, PiperVoiceConfig config, List<Integer> wordStarts) {
         final Map<String, int[]> map = config.phonemeIdMap;
-        final long none = (long) (PiperVoiceConfig.KAZAKH.equals(config.tinyVocaReader) ? 0 : NONE) << TinyVoca.STRESS_SHIFT;
+        final long none = (long) (PiperVoiceConfig.KAZAKH.equals(config.tinyVocaReader)
+                || PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader) ? 0 : NONE) << TinyVoca.STRESS_SHIFT;
         final List<Long> out = new ArrayList<>();
         out.add(map.get(PiperVoiceConfig.BOS)[0] | none);
         boolean afterSound = false;

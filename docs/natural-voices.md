@@ -791,31 +791,85 @@ deleted to free space.
   first frame's click, the maker's 10 ms fade out. Neutral style only. Wrong characters in 100, app's engine, 12 lists, one
   run: m12 (M2) 6.6, f02 (F2) 7.5, s10 (M3) 6.5, m16 7.5, f16 8.6, Kitten Mia 10.0; INT8 as good as full size (7.5/7.4,
   7.5/7.7). S25: first sound 30-60 ms, a sentence 60-100, 15-50 times real time.
-  **TinyVocaAndroid v1.7.0 scan** (2026-12-30, release `community-v4`, `builders/build_community4.py`):
-  40 clean-license, eSpeak-compatible voices over 19 INT8 models (5.6-19.8 MB each, `fast_tinyvoca` +
-  `small_tinyvoca`, `short_pause` 4/4, `ReduceMin` rewritten as `Neg(ReduceMax(Neg(x)))`,
-  `ScatterElements` and `AveragePool` rewritten exactly; seeded diff `0.0e+00`, all pass `check_ops`):
-  Polish (first tiny-voca voices: `pl-glosy2` MC, `pl-glosy2-cv` 10 Common Voice speakers, `pl-mikolai` poziomka),
-  Dutch (`nl-dennis` F/M), Finnish (`fi-tinyvoca` F/M), English (`en-fiato`, `en-parlando`, `en-heart`,
-  `en-fenrir`, `en-lj`, `en-mx1`, `en-sarah`), Russian (`ru-elena-soboleva`, GPL-3.0, RHVoice recordings with
-  permission), Spanish (`es-minivoz` 4v ES, `es-419` LatAm, `es-mx1` MX), Turkish (`tr-zerre` A/B), and Uzbek
-  (`uz-lumo` 4v under `tiny_voca_lumo_*`, `uz-navoiy`). Added to `extra_voices.json` and `naturalVoices.json`
-  without changing existing ASR-graded `kept_voices.json` rankings. Skipped: custom-G2P-helper packages
-  (`ja-yomi`, `ar-diacritizer`, `de-g2p`, `fa-g2p`, `be-g2p`, `he-g2p`, `arz-g2p`, `da-g2p`, `sr-accents`),
-  non-eSpeak letter models (`pt-broca`, `pt-voco`, `es-alpa`), and NC/no-license/restricted packages
-  (`small_tts`, `en-phoebe`, `en-phoebe-hd1..5`, `en-john-anastasia`, `ru-denis-nastya`, `be-advanced`, `ku-badini`,
-  `pl-glosy` v1, `en-little`, `ar-jata`, `ru-voca`).
-  **Phoebe & personal catalog** (2026-12-30, releases `phoebe-v1`, `personal-v1`, `community-v5`):
+  **TinyVocaAndroid v1.7.0 scan & ASR grading** (2026-12-30/31, releases `community-v4`, `community-v5`):
+  44 clean-license, eSpeak-compatible voices were converted to slim-ORT INT8 (5.6-19.8 MB each,
+  `fast_tinyvoca` + `small_tinyvoca`, `short_pause` 4/4, `ReduceMin` rewritten as `Neg(ReduceMax(Neg(x)))`,
+  `ScatterElements` and `AveragePool` rewritten exactly; seeded diff `0.0e+00`, all pass `check_ops`),
+  then graded apples-to-apples via `espeak-ng.dll` (`build-nvda/data`) + `natural.py` (`TinyVocaVoice.ids`,
+  including `reader: "kazakh"`) with `asr_light` (Parakeet for EN/RU/PL/NL/ES, Omnilingual for FI/TR/UZ/KK)
+  against each language's current baselines on `voice-eval/corpus/<lang>.json`:
+  - **28 kept** (26 `community-v4` + 2 `community-v5`), ranked into `kept_voices.json` and measured in `voice_tone.json`:
+    - **English** (5): `fiato_m` (1.9%, #2 EN behind `assistant_m` 1.7% / `ada` 1.8%), `adam_hd` (2.4%, 19.3 MB Vocos),
+      `fiato_f` (2.6%), `parlando_m1` (2.8%), `parlando_f2` (2.9%). Dropped: `sarah` (3.8%), `mx1` (4.3%),
+      `parlando_f1` (4.5%), `heart` (4.6%), `jessica_hd` (5.9%), `fenrir` (6.4%), `lj` (6.4%).
+    - **Russian** (1): `elena_soboleva` (4.7%, #1 open-license RU vs `tiny_voca_f` 5.2%, `irina` 5.6%, `natasha` 5.7%;
+      raw audio runs hot at -9.6 dB, tamed by `voice_tone.json` loudness -1.7 dB / EQ).
+    - **Polish** (7, first tiny-voca voices): `gosia` (6.6%, new #1 PL vs `mc_speech` 7.4%, `gosia-medium` 8.4%),
+      `celina` (7.0%), `ewa` (7.2%), `fela` (7.3%), `mc` (7.4%), `iza` (7.6%), `agata` (7.7%). Dropped:
+      `daria` (8.1%), `bogna` (8.2%), `jola` (8.8%), `zosia` (9.2%), `poziomka` (9.3%).
+    - **Dutch** (2, first tiny-voca voices): `f` (11.2%, 30.8x, tied #1 with `pim` 11.2% at 3.5x speed), `m` (12.7%).
+    - **Finnish** (2, first tiny-voca voices): `m` (15.5% vs `harri` 15.0%, promoted to `kept_voices.json`),
+      `f` (19.1%, kept in `extra_voices.json` as Finnish's only female natural voice, shared model).
+    - **Spanish** (6): `mv_f2` (3.0%), `mv_f1` (3.1%), `mv_m1` (3.4%), `mv_m2` (3.6%), `es_MX-mx1` (3.7% vs
+      `claude-high` 6.2%), `es_US-latam_f` (3.7%). All beat `sharvard` (5.9%) and `claude-high` (6.2%).
+    - **Uzbek** (4): `lumo_bekzod` (9.3%, new #1 UZ vs old `bekzod` 11.4%, `nilufar`/`cv30fd02` 14.1%),
+      `lumo_jasur` (12.1%), `lumo_nilufar` (12.2%), `lumo_madina` (12.9%). Dropped: `navoiy_m` (37.6%, broken).
+    - **Kazakh** (1): `raya_hd` (9.8%, 19.5 MB Vocos, `reader: "kazakh"`, #2 behind `tiny_voca_f` 8.8%, ahead of
+      `issai-high` 10.3%). Dropped: `iseke_hd` (13.9%).
+    - **Turkish** (0): dropped `zerre_a` (18.1%) and `zerre_b` (18.1%) vs `clarvia_m` (10.8%) / `clarvia_f` (11.1%).
+  - Skipped during scan: custom-G2P-helper packages (`ja-yomi`, `ar-diacritizer`, `de-g2p`, `fa-g2p`, `be-g2p`,
+    `he-g2p`, `arz-g2p`, `da-g2p`, `sr-accents`), non-eSpeak letter models (`pt-broca`, `pt-voco`, `es-alpa`), and
+    NC/no-license/restricted packages (`small_tts`, `en-phoebe`, `en-phoebe-hd1..5`, `be-advanced`, `ku-badini`,
+    `pl-glosy` v1, `en-little`, `ar-jata`, `ru-voca`).
+  **TinyVocaAndroid round 2 (`community-v6`, 2026-12-31, `builders/build_community6.py`)**:
+  Remaining 16 compatible single-model clean-license packages graded against baselines (Parakeet, Omnilingual,
+  IndicConformer-CTC). **16 winners across 8 slim-ORT INT8 models kept (42.2 MB total, `diff=0.0e+00`, all pass
+  `check_ops`, all measured in `voice_tone.json` with 0 peaks > 1)**:
+  - **English** (7): `en-micro` (`3.4 MB`, Apache-2.0): `micro_story_m` (2.1%), `micro_story_f` (2.3%, 46.7x),
+    `micro_news_m` (2.4%, 31.0x), `micro_assistant_f` (2.9%), `micro_assistant_m` (3.0%); `en-hd48` (`8.2 MB`,
+    48 kHz, Apache-2.0): `hd48_m2` (2.5%), `hd48_f2` (3.2%). Dropped: `micro nf2` (4.1%), `en-sobbie` (9.7-10.3%),
+    `en-hansda` (11.2%).
+  - **Spanish** (2): `es-latam` (`5.6 MB`, Apache-2.0): `latam_m2` (2.6%, new #1 ES), `latam_f2` (3.3%).
+    Dropped GPL `ae-F1` (10.4%) / `ae-M1` (6.5%).
+  - **Bengali** (2): `bn-swara` (`5.6 MB`, Apache-2.0): `swara_m` (3.5%, 12.9x, new #1 BN), `swara_f` (3.9%,
+    13.3x) vs `anirban` (4.6%, 2.2x).
+  - **Sinhala** (2): `si-tinyvoca` (`5.6 MB`, GPL-3.0): `f` (26.0%, sentences 8.0%, 19.0x, new #1 SI), `m`
+    (44.2%, sentences 15.5%) vs `google` (52.6%, sentences 44.2%) / `dilu` (57.3%).
+  - **Gujarati** (2): `gu-voca` (`5.6 MB`, CC BY-SA 4.0, fixed palatal/aspiration map): `yash` (9.2%, new #1 GU)
+    vs `nita` (10.0%) / `google` (10.2%); `gu-hansda` (`4.6 MB`, Apache-2.0): `jahnavi` (10.6%, 8.6x).
+  - **Malayalam** (1): `ml-hansda` (`4.6 MB`, Apache-2.0): `jahnavi` (5.8%, 11.4x, female) vs `arjun` (5.1%).
+  - Dropped: `nl-tinyvoca` (15.8% vs 11.1%), `pt-semfence` (9.2-9.8% vs 2.5-4.7%), `hi-tinyvoca`/`hi-voca10m`
+    (13.8% fixed vs `priyamvada` 9.0% / `rohan` 9.2%), `hi-hansda` (24.7%), `ml-tui` (`F2` 10.4%, `M2` 98.6%).
+  - Skipped incompatible architectures/frontends: `en-aula-emma`, `en-aula-george`, `es-aula`, `pt-aula` (custom
+    3-input), `sa-alpa` (SLP1 + `weight`), `bn-shobdo` (ASCII schema), `te-tinyvoca` (no `<bos>/<eos>`),
+    `it-lorenzo-chiara` (8 inputs), `uz-gapiring` (Latin letters).
+  **Japanese `chibi-yomi` on-demand frontend (`community-v7`, 2026-12-31, `builders/build_community7.py`)**:
+  Evaluated all 78 Japanese packages in `TinyVocaAndroid` (`ja-pocket`, `chibi`/`koto`/`jvnv`) using the real
+  `simulacra-inc/chibi-yomi` ONNX frontend (`reading.onnx` + `accent.onnx` + `yomi.json`, Apache-2.0). To avoid
+  APK bloat, the frontend is downloaded on demand as shared `extra_files` / `tiny_voca.files` (**10.3 MB** total
+  slim-ORT INT8: `reading.onnx` 7.8 MB, `accent.onnx` 2.4 MB, `yomi.json` 62 KB; smaller than `japanese.dic`
+  13.8 MB). Dequantized `reading.onnx`'s `Gather -> MatMulInteger` embedding and stripped trailing `ArgMax`
+  outputs so both models pass `check_ops` (`reading.onnx`: `kana_acc=1.000, mem_corr=0.9999`; `accent.onnx`:
+  `accs=[1.0, 1.0, 1.0]`). Kept only the top 2 voices beating shipped `gachimoto` (`f` 38.1%, `m` 40.8%;
+  articles 27.9–28.5%), leaving `gachimoto` beside them for speed (6–8x faster):
+  - `ja_JP-tiny_voca_professor-medium` (`ja-professor.onnx`, 5.6 MB, Apache-2.0, male): **36.6%** CER
+    (articles 24.4%, `diff=0.0e+00`, 17.3x).
+  - `ja_JP-tiny_voca_sae-medium` (`ja-uchinoko.onnx`, 5.6 MB, Apache-2.0, female): **36.9%** CER
+    (articles 23.3%, `diff=0.0e+00`, 11.8x).
+  - Both emit `TinyTonal.readIds` / `natural.read_ids` format (`none=0`, pitch 0..3 as `A..D`, moraic `N`
+    aliased to lowercase `"ɴ"` so `readIds` never confuses it with a pitch marker, `","` and `"."` mapped to
+    `ids["_"]`). Both measured in `voice_tone.json` (`0` peaks > 1, distance `4.81 -> 4.01`).
+  - Dropped: `ja-uchinoko:kai` (38.0%), `ja-koto-m01` (38.5%), `ja-professor-f` (38.7%), `ja-koto-f01` (38.9%),
+    `ja-chibi:yamato` (39.0%), `ja-oneesan` (39.1%), `ja-chibi:mio` (43.3%), `ja-jvnv-*` (92.9–99.6%,
+    incompatible `ja_ms`), `ja-pocket` (92.3–98.7%).
+  **Phoebe & personal catalog** (2026-12-30/31, releases `phoebe-v1`, `personal-v1`):
   - `assets/piper/personal_voices.json` (Android app only, hidden until `piper_show_personal` is turned on,
-    never auto-recommended, grouped under a separate heading when expanded, and never synced to the NVDA
-    add-on): `en_US-emma_f2/m2-medium`, `ru_RU-emma-medium` (`emma-v1`), `en_US-phoebe_hd-medium` (latest
-    `en-phoebe-hd6`, stitched model+Vocos decoder, `19.3 MB` INT8, `dur_exact=True`, `corr=0.9865`),
-    `ru_RU-phoebe-medium` (`5.6 MB` INT8, `diff=0.0e+00`), and `personal-v1` (`en_US-tiny_voca_anastasia/john`,
-    `ru_RU-tiny_voca_nastya/denis`, `5.6 MB` each, `diff=0.0e+00`). Separate from the app's GPL license.
-  - `community-v5` (clean open-license HD voices in `extra_voices.json` and NVDA): `en_US-tiny_voca_jessica_hd`
-    / `adam_hd` (`19.3 MB` INT8, Apache-2.0) and `kk_KZ-tiny_voca_raya_hd` / `iseke_hd` (`19.5 MB` INT8,
-    CC BY 4.0, `reader: "kazakh"`), stitched single-graph INT8 with `DynamicQuantizeLinear`/`MatMulInteger`
-    dequantized.
+    never auto-recommended, grouped under a separate heading when expanded, removed from `kept_voices.json`, and
+    never synced to the NVDA add-on): `en_US-emma_f2/m2-medium` (4.5%), `ru_RU-emma-medium` (5.7%, `emma-v1`),
+    `en_US-phoebe_hd-medium` (3.5%, latest `en-phoebe-hd6`, stitched model+Vocos decoder, `19.3 MB` INT8),
+    `ru_RU-phoebe-medium` (5.8%, `5.6 MB` INT8), and `personal-v1`: `en_US-tiny_voca_anastasia` (3.0%),
+    `en_US-tiny_voca_john` (2.8%), `ru_RU-tiny_voca_nastya` (4.1%), `ru_RU-tiny_voca_denis` (5.2%). All 6 new
+    personal voices have `voice_tone.json` entries. Separate from the app's GPL license.
   **Community tiny-voca** (2026-12-08, release `tinyvc-v1`, one shared model per
   language `tiny-voca-<family>.onnx`, a config per voice; sherpa-onnx-respin-syspin
   `build_tinyvc.py`, build_tinyvoca's rewrites plus GreaterOrEqual -> Not(Less), 48 runs

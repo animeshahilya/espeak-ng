@@ -143,16 +143,23 @@ public final class PiperAudio {
         final int speechSamples;
         /** Pauses shortened inside: (model sample index, samples removed) pairs, in order. */
         final int[] cuts;
+        /** Measured speech power of the audio (for passage leveling & noteLevel without rescanning). */
+        final double speechPower;
 
         Pcm(short[] samples, int trimmedLead, int speechSamples) {
-            this(samples, trimmedLead, speechSamples, new int[0]);
+            this(samples, trimmedLead, speechSamples, new int[0], 0);
         }
 
         Pcm(short[] samples, int trimmedLead, int speechSamples, int[] cuts) {
+            this(samples, trimmedLead, speechSamples, cuts, 0);
+        }
+
+        Pcm(short[] samples, int trimmedLead, int speechSamples, int[] cuts, double speechPower) {
             this.samples = samples;
             this.trimmedLead = trimmedLead;
             this.speechSamples = speechSamples;
             this.cuts = cuts;
+            this.speechPower = speechPower;
         }
     }
 
@@ -200,13 +207,26 @@ public final class PiperAudio {
     static Pcm process(float[] audio, float volume, int sampleRate, boolean trimLead,
                        boolean trimTail, int maxPauseMs, double level, boolean quietStart,
                        VoiceTone tone) {
+        return processWithPassage(audio, volume, sampleRate, trimLead, trimTail, maxPauseMs,
+                level, 0, quietStart, tone);
+    }
+
+    /**
+     * Same as {@link #process}, but applies {@link #passageLevel} in the same single
+     * {@link #framePowers} pass when {@code level <= 0}, returning the measured speech power
+     * on {@link Pcm#speechPower} so callers avoid scanning the buffer 2–3 times.
+     */
+    static Pcm processWithPassage(float[] audio, float volume, int sampleRate, boolean trimLead,
+                                  boolean trimTail, int maxPauseMs, double level, double passage,
+                                  boolean quietStart, VoiceTone tone) {
         if (audio == null || audio.length == 0) {
             return new Pcm(new short[0], 0, 0);
         }
         final int frame = frameSize(sampleRate);
         final double[] power = framePowers(audio, frame);
         final int frames = power.length;
-        final double speech = level > 0 ? level : speech(power);
+        final double own = level > 0 ? level : speech(power);
+        final double speech = passageLevel(passage, own);
         if (speech <= 0) {
             return new Pcm(new short[0], 0, 0);
         }
@@ -286,7 +306,7 @@ public final class PiperAudio {
         if (to < audio.length && finalOut.length > 0) {
             fade(finalOut, sampleRate * EDGE_FADE_MS / 1000, false);
         }
-        return new Pcm(finalOut, from, finalOut.length, cuts);
+        return new Pcm(finalOut, from, finalOut.length, cuts, own);
     }
 
     /**

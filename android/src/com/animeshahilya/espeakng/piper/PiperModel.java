@@ -848,6 +848,9 @@ public final class PiperModel implements Closeable {
         if (config.tashkeel) {
             Tashkeel.close(file.getParentFile());
         }
+        if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
+            JaYomi.close(file.getParentFile());
+        }
     }
 }
 

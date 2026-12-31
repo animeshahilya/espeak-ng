@@ -201,7 +201,9 @@ public final class PiperVoiceConfig {
     final String tinyVocaReader;
     /** Not a tone language: what goes with a sound is its stress. */
     static final String KAZAKH = "kazakh";
-    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin", KAZAKH);
+    /** On-demand Japanese reading and pitch-accent frontend (simulacra-inc/chibi-yomi). */
+    static final String JA_YOMI = "ja_yomi";
+    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin", KAZAKH, JA_YOMI);
     /**
      * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
      * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.
@@ -299,7 +301,8 @@ public final class PiperVoiceConfig {
             // Japanese without its dictionary would skip every kanji.
             case TINY_VOCA, TINY_INDIC -> ends && has("<sp>") && has(".") && espeakVoice != null
                     && (kind == VoiceKind.TINY_VOCA || has("<unk>"))
-                    && (!"ja".equals(espeakVoice) || hasDictionary())
+                    && (!"ja".equals(espeakVoice) || hasDictionary()
+                            || (JA_YOMI.equals(tinyVocaReader) && companionFiles.keySet().containsAll(JaYomi.FILES)))
                     && (tinyVocaReader == null || READERS.contains(tinyVocaReader));
             // Kitten.ids(): every map lookup is null-checked there.
             case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);

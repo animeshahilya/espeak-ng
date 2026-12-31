@@ -965,6 +965,9 @@ public final class PiperEngine {
                     config.shortChunks ? PiperPhonemes.SHORT_CHUNK : 0);
         }
         final File folder = model.file.getParentFile();
+        if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
+            return JaYomi.clauses(folder, text);
+        }
         final Tashkeel.Result vowelled = config.tashkeel ? Tashkeel.apply(folder, text) : null;
         final String said = vowelled != null ? vowelled.text
                 : config.tinyVocaTones != null ? TinyTonal.respell(text) : text;
@@ -1280,7 +1283,10 @@ public final class PiperEngine {
     private final Map<String, Double> mSamplesPerChar = new ConcurrentHashMap<>();
 
     private void noteLevel(PiperModel model, float[] whole) {
-        final double p = PiperAudio.speechPower(whole, model.config.sampleRate);
+        noteLevelValue(model, PiperAudio.speechPower(whole, model.config.sampleRate));
+    }
+
+    private void noteLevelValue(PiperModel model, double p) {
         if (p <= 0) {
             return;
         }
@@ -1351,8 +1357,13 @@ public final class PiperEngine {
                     model.usesStyle() ? how.noiseW() : 1f);
             final PiperPhraseCache.Entry cached = mCache.get(cacheKey);
             if (cached != null) {
-                noteLevel(model, cached.audio);
-                return whole(job, cached.audio, cached.durations, passage);
+                final Rendered r = whole(job, cached.audio, cached.durations, passage);
+                if (model.config.hissy) {
+                    noteLevel(model, cached.audio);
+                } else {
+                    noteLevelValue(model, r.ownLevel);
+                }
+                return r;
             }
             final Double voiceLevel = mVoiceLevel.get(model.config.key);
             if (split && voiceLevel != null && model.streamsFrames()) {
@@ -1407,11 +1418,17 @@ public final class PiperEngine {
             noteLevel(model, audio);
         }
 
-        /** A chunk just made in one go, remembered and ready to play. */
+        /** A chunk just made in one go, remembered and ready to play (single speechPower scan for non-hissy voices). */
         private Rendered made(Job job, float[] audio, float[] durations, PiperPhraseCache.Key cacheKey,
                               double passage) {
-            keep(cacheKey, audio, durations);
-            return whole(job, audio, durations, passage);
+            mCache.offer(cacheKey, audio, durations);
+            final Rendered r = whole(job, audio, durations, passage);
+            if (model.config.hissy) {
+                noteLevel(model, audio);
+            } else {
+                noteLevelValue(model, r.ownLevel);
+            }
+            return r;
         }
 
         private Rendered whole(Job job, float[] audio, float[] durations, double passage) {
@@ -1712,10 +1729,10 @@ public final class PiperEngine {
                 if (fx.treble != null) {
                     audio = fx.treble.apply(audio);
                 }
-                level = PiperAudio.passageLevel(passage, level > 0 ? level : PiperAudio.speechPower(audio, rate));
-                final PiperAudio.Pcm pcm = PiperAudio.process(audio, params.volume, rate,
+                final PiperAudio.Pcm pcm = PiperAudio.processWithPassage(audio, params.volume, rate,
                         params.trimSilence && lead, params.trimSilence && tail, maxPauseMs, level,
-                        model.config.hissy, fx.tone);
+                        passage, model.config.hissy, fx.tone);
+                final double appliedLevel = PiperAudio.passageLevel(passage, pcm.speechPower);
                 short[] samples = pcm.samples;
                 if (fx.stretch != null) {
                     final short[] stretched = fx.stretch.write(samples, tail);
@@ -1725,7 +1742,7 @@ public final class PiperEngine {
                 }
                 return new Rendered(PiperAudio.toBytes(samples, samples.length), samples.length,
                         pcm.trimmedLead, pcm.cuts, pcm.speechSamples, durations, wordStarts, wordFrom,
-                        wordTo, level);
+                        wordTo, appliedLevel, pcm.speechPower);
             } finally {
                 // The last piece owns the stream: a successful write(..., true)
                 // already closed it (idempotent), an exception before the
@@ -1752,14 +1769,18 @@ public final class PiperEngine {
         final int wordTo;
         /** Speech power the audio was levelled by; 0 for silence. */
         final double level;
+        /** Measured own speech power before passage clamping (avoids rescanning for noteLevel). */
+        final double ownLevel;
         /** The chunk's next piece, being rendered; null for the last. */
         volatile Future<Rendered> rest;
         /** First piece only: the task rendering the later pieces, awaited before a stop closes the run. */
         volatile Future<?> restTask;
 
         Rendered(byte[] pcm, int samples, int trimmedLead, int[] cuts, int speechSamples,
-                 float[] durations, List<Integer> wordStarts, int wordFrom, int wordTo, double level) {
+                 float[] durations, List<Integer> wordStarts, int wordFrom, int wordTo, double level,
+                 double ownLevel) {
             this.level = level;
+            this.ownLevel = ownLevel;
             this.pcm = pcm;
             this.samples = samples;
             this.trimmedLead = trimmedLead;

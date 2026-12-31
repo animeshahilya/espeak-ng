@@ -559,6 +559,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 return "kokoro kale hide voices";
             case "piper_short_lists":
                 return "show more all voices top best five";
+            case "piper_show_personal":
+                return "personal non-commercial permission emma phoebe john denis nastya anastasia";
             case "espeak_opt_parts":
                 return "warmth clarity buzz loudness limiter distortion clicks";
             case "show_advanced":

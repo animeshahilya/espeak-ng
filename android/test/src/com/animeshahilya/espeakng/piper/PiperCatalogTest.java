@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(300, voices.size()); // clean open-license voices only (personal moved to personal_voices.json)
+        assertEquals(302, voices.size()); // clean open-license, ASR-graded voices only (personal moved to personal_voices.json)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -166,6 +166,14 @@ public class PiperCatalogTest {
                     // Open-license HD tiny-voca + Vocos voices (English, Kazakh)
                     assertTrue(v.key, v.modelPath.matches("community-v5/(kokoro-hd-en|tiny-voca-kk-hd)\\.onnx"));
                     assertEquals(v.key, "community-v5/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v6/")) {
+                    // Round 2 ASR-graded winners from TinyVocaAndroid v1.7.0 (EN micro/48k, ES LatAm, BN, SI, GU, ML)
+                    assertTrue(v.key, v.modelPath.matches("community-v6/[a-z0-9-]+\\.onnx"));
+                    assertEquals(v.key, "community-v6/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v7/")) {
+                    // Japanese chibi-tts winners using on-demand chibi-yomi frontend (reading.onnx + accent.onnx + yomi.json)
+                    assertTrue(v.key, v.modelPath.matches("community-v7/ja-(professor|uchinoko)\\.onnx"));
+                    assertEquals(v.key, "community-v7/" + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("ckb-v1/")) {
                     // Sorani Vekol: a letter voice with its own config
                     assertEquals(v.key, "ckb-v1/vekol-ckb.onnx", v.modelPath);
@@ -302,7 +310,7 @@ public class PiperCatalogTest {
         // RL10x Indic (tinyindic-v1, 2026-12-08), IndicConformer in one run with each language's
         // voices, two rounds: ta 1.1/1.4% vs Rasa female 2.3/3.7, kn 1.0 vs Chetan 1.7, bn 3.4/2.3
         // vs Anirban 3.1/9.6; first in te ta kn ml gu mr pa bn, the Rasa voices after it.
-        for (String lang : new String[] {"te", "ta", "kn", "ml", "gu", "mr", "pa", "bn", "or", "sd", "mni"}) {
+        for (String lang : new String[] {"te", "ta", "kn", "ml", "mr", "pa", "or", "sd", "mni"}) {
             assertTrue(lang, keptAsset().get(lang).iterator().next().endsWith("-tiny_voca_indic-medium"));
         }
         assertTrue(keptAsset().get("ta").contains("ta_IN-rasa_male-medium"));
@@ -324,13 +332,21 @@ public class PiperCatalogTest {
         // them: ar assistant female 7.8% vs ClArTTS 12.3% (with its vowel marks), es F2 4.0%
         // vs Claude 6.2%, fr F1 8.3% vs Siwis 10.5%.
         assertEquals("ar_JO-tiny_voca_assistant_f-medium", keptAsset().get("ar").iterator().next());
-        assertEquals("es_ES-tiny_voca_f-medium", keptAsset().get("es").iterator().next());
+        // 2026-12-31 ASR grading (Parakeet/Omnilingual/IndicConformer): es_US latam_m2 2.6% beats es_ES M 2.9%,
+        // pl tiny_voca_gosia 6.6%, nl tiny_voca_f 11.2% (30.8x), uz lumo_bekzod 9.3%, bn swara_m 3.5%, si f 26.0%, gu yash 9.2%.
+        assertEquals("es_US-tiny_voca_latam_m2-medium", keptAsset().get("es").iterator().next());
+        assertEquals("pl_PL-tiny_voca_gosia-medium", keptAsset().get("pl").iterator().next());
+        assertEquals("nl_NL-tiny_voca_f-medium", keptAsset().get("nl").iterator().next());
+        assertEquals("uz_UZ-tiny_voca_lumo_bekzod-medium", keptAsset().get("uz").iterator().next());
+        assertEquals("bn_IN-tiny_voca_swara_m-medium", keptAsset().get("bn").iterator().next());
+        assertEquals("gu_IN-tiny_voca_yash-medium", keptAsset().get("gu").iterator().next());
+        assertEquals("ja_JP-tiny_voca_professor-medium", keptAsset().get("ja").iterator().next());
         // 2026-12-23, two rounds: fr light F 7.1/9.2% vs tiny-voca F 9.0/10.7; tr Clarvia F 11.8/10.2,
         // M 15.9/8.1 vs DFKI 20.3/13.4; one round: el M 6.3 vs Joy 25.3, ur F 4.4 vs tiny-urdu 10.3.
         assertEquals("fr_FR-tiny_voca_light_f-medium", keptAsset().get("fr").iterator().next());
         assertEquals("el_GR-tiny_voca_m-medium", keptAsset().get("el").iterator().next());
         assertEquals("ur_PK-tiny_voca_f-medium", keptAsset().get("ur").iterator().next());
-        assertEquals("si_LK-google-medium", keptAsset().get("si").iterator().next());
+        assertEquals("si_LK-tiny_voca_f-medium", keptAsset().get("si").iterator().next());
         assertEquals("sw_KE-tiny_voca_f-medium", keptAsset().get("sw").iterator().next());
         assertEquals("tr_TR-tiny_voca_clarvia_f-medium", keptAsset().get("tr").iterator().next());
         // community-v2 (2026-12-26), 40 labels and 40 sentences each: zh F vs Huayan, ko M vs KSS,
@@ -339,7 +355,7 @@ public class PiperCatalogTest {
         assertEquals("ko_KR-tiny_voca_m-medium", keptAsset().get("ko").iterator().next());
         assertEquals("id_ID-tiny_voca_m-medium", keptAsset().get("id").iterator().next());
         assertEquals("bg_BG-glas_m1-medium", keptAsset().get("bg").iterator().next());
-        assertEquals("uz_UZ-tiny_voca_nilufar-medium", keptAsset().get("uz").iterator().next());
+        assertEquals("uz_UZ-tiny_voca_lumo_bekzod-medium", keptAsset().get("uz").iterator().next());
     }
 
     @Test
@@ -405,7 +421,7 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(126, (int) counts.get("tiny_voca")); // 76 + 40 cv4 + 4 cv5 + 2 phoebe-v1 + 4 personal-v1
+        assertEquals(128, (int) counts.get("tiny_voca")); // 76 + 26 cv4 + 2 cv5 + 16 cv6 + 2 cv7 + 2 phoebe-v1 + 4 personal-v1
         assertEquals(30, (int) counts.get("letters"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));

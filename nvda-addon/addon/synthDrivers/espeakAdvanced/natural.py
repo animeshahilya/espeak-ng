@@ -114,6 +114,9 @@ def _bind(dll):
 	for name, (res, args) in sig.items():
 		f = getattr(dll, name)
 		f.restype, f.argtypes = res, args
+	opt_argmax = getattr(dll, "nv_argmax_rows", None)
+	if opt_argmax is not None:
+		opt_argmax.restype, opt_argmax.argtypes = c_int, [c_void_p, c_int, c_int, POINTER(c_int)]
 	return dll
 
 
@@ -1398,8 +1401,8 @@ def tiny_tonal_ids(ipa, c, keys, end_mark="."):
 
 
 def read_ids(sounds, c, end_mark="."):
-	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place, in Kazakh the stress."""
-	none = 0 if c.voice_reader == "kazakh" else 3
+	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place, in Kazakh the stress, in ja_yomi pitch."""
+	none = 0 if c.voice_reader in ("kazakh", "ja_yomi") else 3
 	tokens, extra = [c.ids["^"][0]], [none]
 	after_sound = False
 	for word in sounds.split():
@@ -1427,6 +1430,261 @@ def read_ids(sounds, c, end_mark="."):
 	return tokens + [c.ids["$"][0]], extra + [none]
 
 
+_JA_SMALL = set("ァィゥェォャュョヮ")
+_JA_VOWELS = set("aiueo")
+_JA_ONE = {
+	"ア": ("a",), "イ": ("i",), "ウ": ("u",), "エ": ("e",), "オ": ("o",),
+	"カ": ("k", "a"), "キ": ("k", "i"), "ク": ("k", "u"), "ケ": ("k", "e"), "コ": ("k", "o"),
+	"ガ": ("g", "a"), "ギ": ("g", "i"), "グ": ("g", "u"), "ゲ": ("g", "e"), "ゴ": ("g", "o"),
+	"サ": ("s", "a"), "シ": ("sh", "i"), "ス": ("s", "u"), "セ": ("s", "e"), "ソ": ("s", "o"),
+	"ザ": ("z", "a"), "ジ": ("j", "i"), "ズ": ("z", "u"), "ゼ": ("z", "e"), "ゾ": ("z", "o"),
+	"タ": ("t", "a"), "チ": ("ch", "i"), "ツ": ("ts", "u"), "テ": ("t", "e"), "ト": ("t", "o"),
+	"ダ": ("d", "a"), "ヂ": ("j", "i"), "ヅ": ("z", "u"), "デ": ("d", "e"), "ド": ("d", "o"),
+	"ナ": ("n", "a"), "ニ": ("n", "i"), "ヌ": ("n", "u"), "ネ": ("n", "e"), "ノ": ("n", "o"),
+	"ハ": ("h", "a"), "ヒ": ("h", "i"), "フ": ("f", "u"), "ヘ": ("h", "e"), "ホ": ("h", "o"),
+	"バ": ("b", "a"), "ビ": ("b", "i"), "ブ": ("b", "u"), "ベ": ("b", "e"), "ボ": ("b", "o"),
+	"パ": ("p", "a"), "ピ": ("p", "i"), "プ": ("p", "u"), "ペ": ("p", "e"), "ポ": ("p", "o"),
+	"マ": ("m", "a"), "ミ": ("m", "i"), "ム": ("m", "u"), "メ": ("m", "e"), "モ": ("m", "o"),
+	"ヤ": ("y", "a"), "ユ": ("y", "u"), "ヨ": ("y", "o"),
+	"ラ": ("r", "a"), "リ": ("r", "i"), "ル": ("r", "u"), "レ": ("r", "e"), "ロ": ("r", "o"),
+	"ワ": ("w", "a"), "ヰ": ("i",), "ヱ": ("e",), "ヲ": ("o",), "ン": ("ɴ",), "ッ": ("cl",), "ヴ": ("v", "u"),
+	"ヷ": ("v", "a"), "ヸ": ("v", "i"), "ヹ": ("v", "e"), "ヺ": ("v", "o"),
+	"ァ": ("a",), "ィ": ("i",), "ゥ": ("u",), "ェ": ("e",), "ォ": ("o",),
+	"ャ": ("y", "a"), "ュ": ("y", "u"), "ョ": ("y", "o"), "ヮ": ("w", "a"),
+}
+_JA_TWO = {
+	h + v: (c, p)
+	for h, c in (("キ", "ky"), ("ギ", "gy"), ("シ", "sh"), ("ジ", "j"), ("チ", "ch"), ("ニ", "ny"),
+		("ヒ", "hy"), ("ビ", "by"), ("ピ", "py"), ("ミ", "my"), ("リ", "ry"), ("ヂ", "j"))
+	for v, p in (("ャ", "a"), ("ュ", "u"), ("ョ", "o"), ("ェ", "e"))
+}
+_JA_TWO.update({
+	"ファ": ("f", "a"), "フィ": ("f", "i"), "フェ": ("f", "e"), "フォ": ("f", "o"),
+	"フュ": ("fy", "u"), "フャ": ("fy", "a"), "フョ": ("fy", "o"),
+	"ティ": ("t", "i"), "ディ": ("d", "i"), "トゥ": ("t", "u"), "ドゥ": ("d", "u"),
+	"テュ": ("ty", "u"), "デュ": ("dy", "u"), "テャ": ("ty", "a"), "テョ": ("ty", "o"),
+	"デャ": ("dy", "a"), "デョ": ("dy", "o"),
+	"ウィ": ("w", "i"), "ウェ": ("w", "e"), "ウォ": ("w", "o"),
+	"ヴァ": ("v", "a"), "ヴィ": ("v", "i"), "ヴェ": ("v", "e"), "ヴォ": ("v", "o"),
+	"ツァ": ("ts", "a"), "ツィ": ("ts", "i"), "ツェ": ("ts", "e"), "ツォ": ("ts", "o"),
+	"スィ": ("s", "i"), "ズィ": ("z", "i"), "イェ": ("y", "e"),
+	"クァ": ("kw", "a"), "クィ": ("kw", "i"), "クェ": ("kw", "e"), "クォ": ("kw", "o"), "クヮ": ("kw", "a"),
+	"グァ": ("gw", "a"), "グィ": ("gw", "i"), "グェ": ("gw", "e"), "グォ": ("gw", "o"), "グヮ": ("gw", "a"),
+})
+
+
+def _ja_argmax_rows(t, nv=None):
+	shape, _typ, ptr, count = t.info()
+	if not count or not ptr or len(shape) < 3:
+		return []
+	seq, cls = int(shape[1]), int(shape[2])
+	fn = getattr(nv, "nv_argmax_rows", None) if nv is not None else None
+	if fn is not None:
+		out = (c_int * seq)()
+		if fn(ptr, seq, cls, out) == 0:
+			return list(out)
+	arr = (c_float * (seq * cls)).from_address(ptr)
+	out = []
+	for i in range(seq):
+		off = i * cls
+		row = arr[off:off + cls]
+		out.append(row.index(max(row)))
+	return out
+
+
+def _ja_split_moras(kana):
+	out, i = [], 0
+	while i < len(kana):
+		pair = kana[i:i + 2]
+		if len(pair) == 2 and pair[1] in _JA_SMALL and pair in _JA_TWO:
+			out.append(pair)
+			i += 2
+		else:
+			out.append(kana[i])
+			i += 1
+	return out
+
+
+def _ja_moras_of(plain):
+	out, i = [], 0
+	while i < len(plain):
+		pair = plain[i:i + 2]
+		if len(pair) == 2 and pair[1] in _JA_SMALL and pair in _JA_TWO:
+			out.append(_JA_TWO[pair])
+			i += 2
+			continue
+		ch = plain[i]
+		if ch == "ー":
+			if out and out[-1] == ("ɴ",):
+				out.append(("ɴ",))
+			else:
+				last = next((p for m in reversed(out) for p in reversed(m) if p in _JA_VOWELS), None)
+				if last is not None:
+					out.append((last,))
+		elif ch in _JA_ONE:
+			out.append(_JA_ONE[ch])
+		i += 1
+	return out
+
+
+def _ja_encode_layer1(text, moras, falls, bounds, longs, boundaries):
+	"""Encode chibi-yomi predictions in read_ids format (pitch 0..3 as A..D; moraic N -> lowercase ɴ)."""
+	tok = []
+	for j, m in enumerate(moras):
+		tok.append(m)
+		if j < len(falls) and falls[j]:
+			tok.append("'")
+		if j + 1 < len(moras) and j < len(bounds) and 0 < bounds[j] < len(boundaries):
+			tok.append(boundaries[bounds[j]])
+	phrases, cur = [], []
+	for c in "".join(tok):
+		if c in "/_":
+			phrases.append(("".join(cur), c))
+			cur = []
+		elif c != "？":
+			cur.append(c)
+	phrases.append(("".join(cur), ""))
+	all_moras, high, breaks, falls_end = [], [], [], []
+	for phrase, sep in phrases:
+		plain = phrase.replace("'", "")
+		if not plain:
+			continue
+		these = _ja_moras_of(plain)
+		n = len(these)
+		if not n:
+			continue
+		at = phrase.find("'")
+		nucleus = len(_ja_moras_of(phrase[:at])) if at > 0 else n
+		if nucleus >= n:
+			nucleus = 0
+		for j in range(n):
+			high.append(j == 0 if nucleus == 1 else j > 0 and (nucleus == 0 or j < nucleus))
+			breaks.append("")
+			falls_end.append(False)
+		all_moras.extend(these)
+		if phrase.endswith("'"):
+			falls_end[-1] = True
+		if sep:
+			breaks[-1] = sep
+	if not all_moras:
+		return ""
+	breaks[-1] = ""
+	spoken = []
+	for j, m in enumerate(all_moras):
+		if spoken and j < len(longs) and longs[j] and len(m) == 1:
+			before = next((p for pm in reversed(spoken) for p in reversed(pm) if p in _JA_VOWELS), None)
+			if (before, m[0]) in (("o", "u"), ("e", "i")):
+				m = (before,)
+		spoken.append(m)
+	out = []
+	for j, m in enumerate(spoken):
+		last_of = bool(breaks[j]) or j + 1 == len(spoken)
+		val = 1 if not high[j] else (3 if not last_of and not high[j + 1] else 2)
+		if falls_end[j]:
+			val = 3
+		code = chr(ord("A") + val)
+		for ph in m:
+			out.append(ph + code)
+		if breaks[j] == "/":
+			out.append(" ")
+		elif breaks[j] == "_":
+			out.append(", ")
+	trailing = ""
+	for c in reversed(text.strip()):
+		if c.isalnum() or c == "_":
+			break
+		trailing = c + trailing
+	fin = "?" if "?" in trailing else "!" if "!" in trailing else "." if trailing.strip() else ""
+	if fin:
+		out.append(fin)
+	return "".join(out)
+
+
+class JaYomi:
+	"""On-demand Japanese reading and pitch-accent frontend (simulacra-inc/chibi-yomi, Apache-2.0)."""
+	FILES = ("reading.onnx", "accent.onnx", "yomi.json")
+
+	def __init__(self, nv, reading_path, accent_path, meta_path, threads=2):
+		self.nv = nv
+		self._lock = threading.Lock()
+		with open(meta_path, encoding="utf-8") as f:
+			meta = json.load(f)
+		self.max_chars = int(meta.get("max_chars", 512))
+		self.chars = {}
+		unk_char = 0
+		for i, s in enumerate(meta["chars"]):
+			if len(s) == 1:
+				self.chars[s] = i
+			elif s == "<unk>":
+				unk_char = i
+		self.unk_char = unk_char
+		self.moras = {s: i for i, s in enumerate(meta["moras"])}
+		self.unk_mora = self.moras.get("<unk>", 0)
+		self.tokens = meta["tokens"]
+		self.boundaries = meta["boundaries"]
+		t = max(1, min(4, threads))
+		self.reading = Session(nv, reading_path, t, optimized_copy(reading_path), False)
+		try:
+			self.accent = Session(nv, accent_path, t, optimized_copy(accent_path), False)
+		except BaseException:
+			self.reading.close()
+			raise
+
+	def close(self):
+		for name in ("accent", "reading"):
+			sess = getattr(self, name, None)
+			if sess is not None:
+				sess.close()
+				setattr(self, name, None)
+
+	def _read_sentence(self, raw):
+		norm = unicodedata.normalize("NFKC", raw)[:self.max_chars]
+		if not norm:
+			return ""
+		c_ids = [self.chars.get(ch, self.unk_char) for ch in norm]
+		with self._lock:
+			r_out = self.reading.run({"chars": Tensor.make(self.nv, INT64, c_ids, [1, len(c_ids)])})
+			mem_t = r_out[self.reading.outputs[0]]
+			kana_t = r_out[self.reading.outputs[1]]
+			prev, kana = -1, []
+			for idx in _ja_argmax_rows(kana_t, self.nv):
+				if idx != prev and idx != 0 and idx < len(self.tokens):
+					kana.append(self.tokens[idx])
+				prev = idx
+			mora_list = _ja_split_moras("".join(kana))
+			if not mora_list:
+				return ""
+			m_ids = [self.moras.get(m, self.unk_mora) for m in mora_list]
+			a_out = self.accent.run({
+				"moras": Tensor.make(self.nv, INT64, m_ids, [1, len(m_ids)]),
+				"memory": mem_t,
+			})
+			falls = _ja_argmax_rows(a_out[self.accent.outputs[0]], self.nv)
+			bounds = _ja_argmax_rows(a_out[self.accent.outputs[1]], self.nv)
+			longs = [x != 0 for x in _ja_argmax_rows(a_out[self.accent.outputs[2]], self.nv)]
+		return _ja_encode_layer1(norm, mora_list, falls, bounds, longs, self.boundaries)
+
+	def chunks(self, text):
+		if not text:
+			return []
+		out, start, n = [], 0, len(text)
+		while start < n:
+			end, ends = start, False
+			while end < n:
+				ch = text[end]
+				end += 1
+				if ch in "。？！?!\n":
+					ends = True
+					break
+			piece = text[start:end].strip()
+			if piece:
+				encoded = self._read_sentence(piece)
+				if encoded:
+					out.append((encoded, ends))
+			start = end
+		return out
+
+
 class TinyVocaVoice(Voice):
 	# A sentence 62 -> 48 ms for 15 MB of memory. Indic (218 -> 159) and Vanya (221 -> 175)
 	# take 80-95 MB for it: a setting (Engine.unpack_large).
@@ -1436,6 +1694,7 @@ class TinyVocaVoice(Voice):
 	max_model_speed = 1.25
 	takes_end_mark = True
 	reader = None  # an eSpeak voice, or the path of a dictionary (nv_phonemize)
+	_yomi = None
 	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
 	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
 
@@ -1444,7 +1703,16 @@ class TinyVocaVoice(Voice):
 		self.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
 		self.reader = config.voice_reader or (
 			self.files(config.dictionary) if config.dictionary else config.espeak_voice)
+		if config.voice_reader == "ja_yomi":
+			self._yomi = JaYomi(self.nv, self.files("reading.onnx"), self.files("accent.onnx"),
+				self.files("yomi.json"), threads)
 		super().load(threads)
+
+	def close(self):
+		if self._yomi is not None:
+			self._yomi.close()
+			self._yomi = None
+		super().close()
 
 	def _warmup_token(self):
 		tok = super()._warmup_token()
@@ -1463,6 +1731,8 @@ class TinyVocaVoice(Voice):
 		return speed * (pace[i - 1] + t * (pace[i] - pace[i - 1]))
 
 	def chunks(self, text):
+		if self.config.voice_reader == "ja_yomi":
+			return self._yomi.chunks(text) if self._yomi is not None else []
 		if self.config.tones:
 			text = tiny_tonal_text(text)
 		# A sound of the readers of our own takes twice the room of one of IPA
