@@ -1701,12 +1701,31 @@ class TinyVocaVoice(Voice):
 	def load(self, threads):
 		config = self.config
 		self.keys = sorted((k for k in config.ids if not k.startswith("<") and k not in "_^$"), key=len, reverse=True)
+		self._keys_by_first = self._bucket_keys(self.keys)
+		self._replace_by_first = self._bucket_replace(getattr(config, "replace", ()))
+		self._end_ids = {config.ids[m][0] for m in ",.?!;:" if config.ids.get(m)}
 		self.reader = config.voice_reader or (
 			self.files(config.dictionary) if config.dictionary else config.espeak_voice)
 		if config.voice_reader == "ja_yomi":
 			self._yomi = JaYomi(self.nv, self.files("reading.onnx"), self.files("accent.onnx"),
 				self.files("yomi.json"), threads)
 		super().load(threads)
+
+	@staticmethod
+	def _bucket_keys(keys):
+		buckets = {}
+		for k in keys:
+			if k:
+				buckets.setdefault(k[0], []).append(k)
+		return buckets
+
+	@staticmethod
+	def _bucket_replace(replace):
+		buckets = {}
+		for a, b in replace:
+			if a:
+				buckets.setdefault(a[0], []).append((a, b))
+		return buckets
 
 	def close(self):
 		if self._yomi is not None:
@@ -1747,17 +1766,34 @@ class TinyVocaVoice(Voice):
 			return tiny_tonal_ids(ipa, c, self.keys, end_mark)
 		s = ipa.strip()
 		if c.replace:
+			r_buckets = getattr(self, "_replace_by_first", None)
+			if r_buckets is None:
+				r_buckets = self._bucket_replace(c.replace)
+				self._replace_by_first = r_buckets
 			out, i = [], 0
 			while i < len(s):
-				for a, b in c.replace:
-					if s.startswith(a, i):
-						out.append(b)
-						i += len(a)
-						break
+				bucket = r_buckets.get(s[i])
+				if bucket:
+					for a, b in bucket:
+						if s.startswith(a, i):
+							out.append(b)
+							i += len(a)
+							break
+					else:
+						out.append(s[i])
+						i += 1
 				else:
 					out.append(s[i])
 					i += 1
 			s = "".join(out)
+		k_buckets = getattr(self, "_keys_by_first", None)
+		if k_buckets is None:
+			k_buckets = self._bucket_keys(self.keys)
+			self._keys_by_first = k_buckets
+		end_ids = getattr(self, "_end_ids", None)
+		if end_ids is None:
+			end_ids = {c.ids[m][0] for m in ",.?!;:" if c.ids.get(m)}
+			self._end_ids = end_ids
 		gap = c.ids["<sp>"][0]
 		tokens, stress = [c.ids["^"][0]], [0]
 		pending, in_word, i = 0, False, 0
@@ -1774,7 +1810,8 @@ class TinyVocaVoice(Voice):
 				in_word = False
 				i += 1
 				continue
-			match = next((k for k in self.keys if s.startswith(k, i)), None)
+			bucket = k_buckets.get(ch)
+			match = next((k for k in bucket if s.startswith(k, i)), None) if bucket else None
 			used = len(match) if match else 1
 			if match is None:
 				match = c.fallback.get(ch)
@@ -1792,7 +1829,7 @@ class TinyVocaVoice(Voice):
 		if tokens[-1] == gap:
 			tokens.pop()
 			stress.pop()
-		if not any(c.ids.get(m, [None])[0] == tokens[-1] for m in ",.?!;:"):
+		if tokens[-1] not in end_ids:
 			close = c.ids.get(end_mark) or c.ids["."]
 			tokens.append(close[0])
 			stress.append(0)

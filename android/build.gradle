@@ -253,9 +253,9 @@ android {
     }
 
     // Already compressed (espeakdata.zip, the zstd assets of createPackedAssets);
-    // .zst is also kept stored so the engine maps it instead of inflating a copy
+    // .zst and .zpatch are kept stored so the engine maps them instead of inflating a copy
     androidResources {
-        noCompress += ["espeakdata.zip", "zst"]
+        noCompress += ["espeakdata.zip", "zst", "zpatch"]
     }
 
     bundle {
@@ -365,8 +365,29 @@ abstract class PackedAssets extends DefaultTask {
         }
         def dicts = new File(out, "espeak-dicts")
         dicts.mkdirs()
-        dictDir.get().asFile.listFiles().findAll { it.name.endsWith("_dict") }.each { f ->
-            pack(f, new File(dicts, f.name + ".zst"))
+        def dictFiles = dictDir.get().asFile.listFiles().findAll { it.name.endsWith("_dict") }
+        def byName = dictFiles.collectEntries { [(it.name): it] }
+        dictFiles.each { f ->
+            def raw = f.bytes
+            def plain = com.github.luben.zstd.Zstd.compress(raw, 19)
+            if (f.name.endsWith("-better_dict")) {
+                def base = byName[f.name.replace("-better_dict", "_dict")]
+                if (base != null) {
+                    def ctx = new com.github.luben.zstd.ZstdCompressCtx()
+                    try {
+                        ctx.setLevel(19)
+                        ctx.loadDict(base.bytes)
+                        def patched = ctx.compress(raw)
+                        if (patched.length + 1024 < plain.length) {
+                            new File(dicts, f.name + ".zpatch").bytes = patched
+                            return
+                        }
+                    } finally {
+                        ctx.close()
+                    }
+                }
+            }
+            new File(dicts, f.name + ".zst").bytes = plain
         }
         def text = textDir.get().asFile
         text.eachFileRecurse(groovy.io.FileType.FILES) { f ->

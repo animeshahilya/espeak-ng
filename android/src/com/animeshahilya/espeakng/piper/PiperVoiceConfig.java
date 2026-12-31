@@ -222,6 +222,10 @@ public final class PiperVoiceConfig {
     final java.util.Set<Long> nonSpeechIds;
     /** A tiny-voca voice's phonemes, longest first: sorted once, not for every chunk. */
     final List<String> tinyVocaKeys;
+    /** Same keys bucketed by first char (longest first per bucket) for O(1) lookup. */
+    final Map<Character, String[]> tinyVocaKeysByFirst;
+    /** {@link #ipaReplace} bucketed by first char (longest first per bucket) for O(1) lookup. */
+    final Map<Character, String[][]> ipaReplaceByFirst;
     /** The companion Japanese voices read kanji with (japanese.c). */
     static final String JAPANESE = "japanese.dic";
 
@@ -270,6 +274,8 @@ public final class PiperVoiceConfig {
         leadIn = b.leadIn;
         nonSpeechIds = kind.nonSpeechIds(phonemeIdMap);
         tinyVocaKeys = kind == VoiceKind.TINY_VOCA ? TinyVoca.keys(phonemeIdMap) : Collections.emptyList();
+        tinyVocaKeysByFirst = kind == VoiceKind.TINY_VOCA ? TinyVoca.keysByFirst(tinyVocaKeys) : Collections.emptyMap();
+        ipaReplaceByFirst = TinyVoca.replaceByFirst(this.ipaReplace);
     }
 
     /**

@@ -583,5 +583,22 @@
    "size_bytes": 13782160,
    "md5_digest": "1e50526628fdbfe2c429e13deff1a8d9"
   }
+ },
+ "ja_yomi_files": {
+  "reading.onnx": {
+   "path": "community-v7/reading.onnx",
+   "size_bytes": 8144331,
+   "md5_digest": "949bbc50198778291877bc4170d2cdfa"
+  },
+  "accent.onnx": {
+   "path": "community-v7/accent.onnx",
+   "size_bytes": 2506096,
+   "md5_digest": "defab1651e18a543f4b7bfe239f5ed13"
+  },
+  "yomi.json": {
+   "path": "community-v7/yomi.json",
+   "size_bytes": 62012,
+   "md5_digest": "3774d2e8a7540fcb47467f0c7cc37ffd"
+  }
  }
 }

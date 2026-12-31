@@ -1,6 +1,7 @@
 package com.animeshahilya.espeakng.piper;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -42,7 +43,7 @@ final class TinyTonal {
         int length;
     }
 
-    private static Word read(String word, PiperVoiceConfig config, List<String> keys) {
+    private static Word read(String word, PiperVoiceConfig config, Map<Character, String[]> keysByFirst) {
         final Word w = new Word();
         final StringBuilder plain = new StringBuilder();
         // ɜː is the English vowel of "bird", ɜ alone a tone
@@ -62,23 +63,26 @@ final class TinyTonal {
             String sounds = "";
             int used = 1;
             boolean replaced = false;
-            for (String[] r : config.ipaReplace) {
-                if (p.startsWith(r[0], i)) {
-                    sounds = r[1];
-                    used = r[0].length();
-                    replaced = true;
-                    break;
+            final String[][] bucket = config.ipaReplaceByFirst.get(p.charAt(i));
+            if (bucket != null) {
+                for (String[] r : bucket) {
+                    if (p.startsWith(r[0], i)) {
+                        sounds = r[1];
+                        used = r[0].length();
+                        replaced = true;
+                        break;
+                    }
                 }
             }
             if (!replaced) {
-                final String k = match(p, i, keys);
+                final String k = TinyVoca.matchFirst(p, i, keysByFirst);
                 if (k != null) {
                     sounds = k;
                     used = k.length();
                 }
             }
             for (int j = 0; j < sounds.length(); ) {
-                final String k = match(sounds, j, keys);
+                final String k = TinyVoca.matchFirst(sounds, j, keysByFirst);
                 if (k != null) {
                     w.phones.add(k);
                     w.from.add(i);
@@ -90,31 +94,24 @@ final class TinyTonal {
         return w;
     }
 
-    private static String match(String s, int at, List<String> keys) {
-        for (String k : keys) {
-            if (s.startsWith(k, at)) {
-                return k;
-            }
-        }
-        return null;
-    }
-
     /** As {@link TinyVoca#ids}; every syllable gets a gap before it, as the voice was trained. */
     static long[] ids(String ipa, PiperVoiceConfig config, List<Integer> wordStarts) {
         final Map<String, int[]> map = config.phonemeIdMap;
-        final List<String> keys = config.tinyVocaKeys;
+        final Map<Character, String[]> keysByFirst = config.tinyVocaKeysByFirst;
         final long none = (long) NONE << TinyVoca.STRESS_SHIFT;
         final long gap = map.get(TinyVoca.WORD_GAP)[0] | none;
-        final List<Long> out = new ArrayList<>();
-        out.add(map.get(PiperVoiceConfig.BOS)[0] | none);
+        final String trimmed = ipa.trim();
+        long[] out = new long[Math.max(16, trimmed.length() + 4)];
+        int n = 0;
+        out[n++] = map.get(PiperVoiceConfig.BOS)[0] | none;
         boolean afterSound = false;
         String lastMark = "";
-        for (String word : ipa.trim().split("\\s+")) {
+        for (String word : trimmed.split("\\s+")) {
             int end = word.length();
             while (end > 0 && MARKS.indexOf(word.charAt(end - 1)) >= 0) {
                 end--;
             }
-            final Word w = read(word.substring(0, end), config, keys);
+            final Word w = read(word.substring(0, end), config, keysByFirst);
             final int count = w.phones.size();
             boolean first = true;
             for (int start = 0; start < count; ) {
@@ -130,31 +127,34 @@ final class TinyTonal {
                 }
                 final int tone = v < 0 ? 1 : tone(w, w.from.get(v), next < 0 ? w.length : w.from.get(next));
                 if (afterSound) {
-                    out.add(gap);
+                    if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                    out[n++] = gap;
                 }
                 if (first && wordStarts != null) {
-                    wordStarts.add(out.size());
+                    wordStarts.add(n);
                 }
                 first = false;
                 for (int i = start; i < stop; i++) {
                     final String p = w.phones.get(i);
                     final int place = i == v || i < v && "w".equals(p) ? VOWEL : v < 0 || i < v ? ONSET : CODA;
-                    out.add(map.get(p)[0] | (long) (tone * 4 + place) << TinyVoca.STRESS_SHIFT);
+                    if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                    out[n++] = map.get(p)[0] | (long) (tone * 4 + place) << TinyVoca.STRESS_SHIFT;
                 }
                 afterSound = true;
                 lastMark = "";
                 start = stop;
             }
-            if (end < word.length() && out.size() > 1) {
+            if (end < word.length() && n > 1) {
                 final String mark = word.substring(end, end + 1);
                 if (!mark.equals(lastMark) && map.containsKey(mark)) {
-                    out.add(map.get(mark)[0] | none);
+                    if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                    out[n++] = map.get(mark)[0] | none;
                     lastMark = mark;
                     afterSound = false;
                 }
             }
         }
-        return finish(out, map, afterSound, none);
+        return finish(out, n, map, afterSound, none);
     }
 
     /**
@@ -165,10 +165,12 @@ final class TinyTonal {
         final Map<String, int[]> map = config.phonemeIdMap;
         final long none = (long) (PiperVoiceConfig.KAZAKH.equals(config.tinyVocaReader)
                 || PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader) ? 0 : NONE) << TinyVoca.STRESS_SHIFT;
-        final List<Long> out = new ArrayList<>();
-        out.add(map.get(PiperVoiceConfig.BOS)[0] | none);
+        final String trimmed = sounds.trim();
+        long[] out = new long[Math.max(16, trimmed.length() / 2 + 4)];
+        int n = 0;
+        out[n++] = map.get(PiperVoiceConfig.BOS)[0] | none;
         boolean afterSound = false;
-        for (String word : sounds.trim().split("\\s+")) {
+        for (String word : trimmed.split("\\s+")) {
             int from = 0;
             for (int i = 0; i < word.length(); i++) {
                 final char c = word.charAt(i);
@@ -179,33 +181,38 @@ final class TinyTonal {
                 if (id != null) {
                     if (from == 0) {
                         if (afterSound) {
-                            out.add(map.get(TinyVoca.WORD_GAP)[0] | none);
+                            if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                            out[n++] = map.get(TinyVoca.WORD_GAP)[0] | none;
                         }
                         if (wordStarts != null) {
-                            wordStarts.add(out.size());
+                            wordStarts.add(n);
                         }
                     }
-                    out.add(id[0] | (long) (c - 'A') << TinyVoca.STRESS_SHIFT);
+                    if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                    out[n++] = id[0] | (long) (c - 'A') << TinyVoca.STRESS_SHIFT;
                     afterSound = true;
                 }
                 from = i + 1;
             }
             final int[] mark = from < word.length() ? map.get(word.substring(from, from + 1)) : null;
             if (mark != null && afterSound) {
-                out.add(mark[0] | none);
+                if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+                out[n++] = mark[0] | none;
                 afterSound = false;
             }
         }
-        return finish(out, map, afterSound, none);
+        return finish(out, n, map, afterSound, none);
     }
 
     /** Ends with a full stop, unless a mark is there already, and the end sign. */
-    private static long[] finish(List<Long> out, Map<String, int[]> map, boolean afterSound, long none) {
-        if (afterSound || out.size() == 1) {
-            out.add(map.get(".")[0] | none);
+    private static long[] finish(long[] out, int n, Map<String, int[]> map, boolean afterSound, long none) {
+        if (afterSound || n == 1) {
+            if (n == out.length) out = Arrays.copyOf(out, out.length + 2);
+            out[n++] = map.get(".")[0] | none;
         }
-        out.add(map.get(PiperVoiceConfig.EOS)[0] | none);
-        return out.stream().mapToLong(Long::longValue).toArray();
+        if (n == out.length) out = Arrays.copyOf(out, out.length + 1);
+        out[n++] = map.get(PiperVoiceConfig.EOS)[0] | none;
+        return n == out.length ? out : Arrays.copyOf(out, n);
     }
 
     private static int nextVowel(Word w, int from) {

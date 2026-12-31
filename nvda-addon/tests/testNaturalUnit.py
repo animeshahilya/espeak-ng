@@ -2228,6 +2228,26 @@ class AuditFixTests(unittest.TestCase):
 			self.assertEqual(st.KANJI[1], cfg["tiny_voca"]["files"]["japanese.dic"]["md5_digest"])
 			self.assertTrue(os.path.basename(st._index(key)["japanese.dic"]))
 
+			# chibi-tts Japanese voice (no ".", uses "_") auto-detects ja_yomi and attaches reading/accent/yomi.json.
+			chibi_json = write("chibi.json", json.dumps({
+				"symbols": ["<pad>", "<bos>", "<eos>", "<sp>", "<unk>", "_", "?", "!", "a", "N", "cl", "ky", "ch", "ts"],
+			}))
+			with mock.patch.object(st, "_fetch_published", side_effect=lambda info: st._store_shared(write(os.path.basename(info["path"]), info["path"]))):
+				key, cfg = st.import_voice([model, chibi_json], "ja")
+			self.assertEqual("ja_yomi", cfg["tiny_voca"]["reader"])
+			self.assertFalse(cfg["tiny_voca"]["stress"])
+			self.assertEqual({"reading.onnx", "accent.onnx", "yomi.json"}, set(cfg["tiny_voca"]["files"]))
+			self.assertEqual(cfg["phoneme_id_map"]["N"], cfg["phoneme_id_map"]["ɴ"])
+			self.assertEqual([5], cfg["phoneme_id_map"]["."])
+			self.assertEqual([5], cfg["phoneme_id_map"][","])
+
+			# Separate vocoder.onnx reports unsupported cleanly instead of "several".
+			voc = write("vocoder.onnx", tiny)
+			with self.assertRaises(naturalImport.Problem) as ctx:
+				st.import_voice([model, voc, settings], "en")
+			self.assertEqual("unsupported", ctx.exception.code)
+			self.assertIn("vocoder.onnx", str(ctx.exception))
+
 			# Kitten: every voice of the .npz is a speaker, its table read at its own place.
 			npz = io.BytesIO()
 			head = b"{'descr': '<f4', 'fortran_order': False, 'shape': (3, 256), }\n"

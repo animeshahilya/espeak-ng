@@ -276,6 +276,10 @@ def _speakers(config, names):
 
 # tiny-voca
 
+def is_ja_yomi_symbols(symbols):
+	return {"N", "cl", "ky", "ch", "ts"} <= set(symbols)
+
+
 def tiny_voca_symbols(data):
 	"""A tiny-voca voice's symbol -> id, from any of the ways its makers write them; else None."""
 	ids = None
@@ -291,7 +295,10 @@ def tiny_voca_symbols(data):
 			ids = {s["symbol"]: s["id"] for s in data}
 	if not ids or not all(isinstance(v, int) for v in ids.values()):
 		return None
-	return ids if {"<pad>", "<bos>", "<eos>", "<sp>", "."} <= set(ids) else None
+	s = set(ids)
+	if not {"<pad>", "<bos>", "<eos>", "<sp>"} <= s:
+		return None
+	return ids if ("." in s or ("_" in s and is_ja_yomi_symbols(s))) else None
 
 
 def respell(voice, symbols, maps):
@@ -346,15 +353,28 @@ def _tiny_voca(model, names, jsons, inputs, chosen, languages):
 	family, region, slug = _language(names, [v for f in ("locale", "language", "espeak_voice") for v in said(f)],
 		chosen, languages)
 	voice = _espeak_voice(family, region, "tʃ" in symbols)
-	# Japanese symbols are what the dictionary's kana become (japanese.c): nothing to respell
-	replace, fallback = ({}, {}) if family == "ja" else respell(voice, symbols, _maps())
+	maps = _maps()
 	ids = {s: [i] for s, i in symbols.items()}
+	ja_yomi = family == "ja" and is_ja_yomi_symbols(symbols)
+	if ja_yomi:
+		close_id = ids["_"] if "_" in ids else ids["<sp>"]
+		ids.update({".": close_id, ",": close_id, "ɴ": ids["N"]})
+		tv = {"reader": "ja_yomi", "replace": {}, "fallback": {}, "stress": False, "files": maps["ja_yomi_files"]}
+	elif family == "ja":
+		# Japanese symbols are what the dictionary's kana become (japanese.c): nothing to respell
+		tv = {"replace": {}, "fallback": {}, "stress": True, "files": maps["japanese_files"]}
+	else:
+		replace, fallback = respell(voice, symbols, maps)
+		if "," not in ids and ("_" in ids or "<sp>" in ids):
+			ids[","] = ids.get("_") or ids["<sp>"]
+		tv = {"replace": replace, "fallback": fallback, "stress": True}
+	pitch_offset = next(said("pitch_offset"), None)
+	if isinstance(pitch_offset, (int, float)):
+		tv["pitch_offset"] = float(pitch_offset)
 	ids.update({"_": ids["<pad>"], "^": ids["<bos>"], "$": ids["<eos>"]})
 	config = {"phoneme_type": "tiny_voca", "espeak": {"voice": voice}, "phoneme_id_map": ids,
 		"audio": {"sample_rate": next(said("sample_rate"), 24000)}, "hop_length": next(said("hop"), 256),
-		"tiny_voca": {"replace": replace, "fallback": fallback, "stress": True}}
-	if family == "ja":
-		config["tiny_voca"]["files"] = _maps()["japanese_files"]
+		"tiny_voca": tv}
 	_speakers(config, [str(n) for n in next((v for v in said("voices", "speakers") if isinstance(v, list)), [])])
 	key = _finish(config, family, region, slug, "tiny_voca", languages)
 	return Found(model, config, {}, key)
@@ -639,7 +659,8 @@ def find(paths, picked, folder, languages, chosen=None):
 	if states:
 		return _pocket(states[0], folder)
 	by_name = {os.path.basename(p).lower(): p for p in paths}
-	models = [p for p in paths if p.lower().endswith(".onnx") and os.path.basename(p).lower() != "decoder.onnx"]
+	models = [p for p in paths if p.lower().endswith(".onnx")
+		and os.path.basename(p).lower() not in ("decoder.onnx", "reading.onnx", "accent.onnx")]
 	jsons = {}
 	for p in paths:
 		if p.lower().endswith(".json") and os.path.getsize(p) <= MAX_JSON:
@@ -669,6 +690,8 @@ def find(paths, picked, folder, languages, chosen=None):
 	kitten = {"input_ids", "style", "speed"} == set(inputs)
 	paradee = {"input_ids", "speed"} == set(inputs) - {"voice"}
 	if len(models) > 1 and (kitten or paradee or _TINY_VOCA <= set(inputs)):
+		if _TINY_VOCA <= set(inputs) and "vocoder.onnx" in by_name:
+			raise Problem("unsupported", "separate vocoder.onnx is not supported yet")
 		raise Problem("several")
 	if kitten:
 		return _kitten(model, names, list(jsons.values()), [p for p in paths if p.lower().endswith(".npz")], outputs, chosen, languages, folder)

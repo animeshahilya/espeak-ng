@@ -603,6 +603,9 @@ public final class VoiceImport {
                 hint = hint.orLanguageOf(kittenStyles.getName()); // Mini is one model for every language
             }
             if ((tinyVoca || kittenStyles != null || paradee) && onnxCount(staging) > 1) {
+                if (tinyVoca && new File(staging, "vocoder.onnx").isFile()) {
+                    throw new ImportException(R.string.piper_import_unsupported, "separate vocoder.onnx");
+                }
                 throw new ImportException(R.string.piper_import_several, "several models");
             }
             if (tinyVoca) {
@@ -1146,7 +1149,8 @@ public final class VoiceImport {
                 ids.put(entry != null ? entry.optString("symbol") : symbols.optString(i),
                         entry != null ? entry.optInt("id", -1) : i);
             }
-            if (ids.keySet().containsAll(java.util.Arrays.asList("<pad>", "<bos>", "<eos>", TinyVoca.WORD_GAP, "."))
+            if (ids.keySet().containsAll(java.util.Arrays.asList("<pad>", "<bos>", "<eos>", TinyVoca.WORD_GAP))
+                    && (ids.containsKey(".") || (ids.containsKey("_") && isJaYomiSymbols(ids)))
                     && !ids.containsValue(-1)) {
                 return ids;
             }
@@ -1281,6 +1285,11 @@ public final class VoiceImport {
         return config;
     }
 
+    /** Whether a Japanese tiny-voca symbol table is chibi-tts/ja-yomi layout (not japanese.dic). */
+    static boolean isJaYomiSymbols(Map<String, Integer> symbols) {
+        return symbols.keySet().containsAll(java.util.Arrays.asList("N", "cl", "ky", "ch", "ts"));
+    }
+
     /** A config for a tiny-voca voice as its maker publishes it; each voice in the file is a speaker. */
     static JSONObject configFromTinyVoca(File staging, Hint hint, JSONObject maps) throws JSONException {
         final List<JSONObject> files = jsonObjects(staging);
@@ -1292,12 +1301,34 @@ public final class VoiceImport {
         }
         final Object rate = field(files, "sample_rate");
         final Object hop = field(files, "hop");
+        final Object pitchOffset = field(files, "pitch_offset");
         final String espeakVoice = espeakVoice(hint, symbols.containsKey("t\u0283"));
-        final JSONObject respelled = "ja".equals(hint.family)
-                // Its symbols are what the dictionary's kana become (japanese.c): nothing to respell
-                ? new JSONObject().put("replace", new JSONObject()).put("fallback", new JSONObject()).put("stress", true)
-                        .put("files", new JSONObject(maps.getJSONObject("japanese_files").toString()))
-                : respell(espeakVoice, symbols.keySet(), maps);
+        final boolean jaYomi = "ja".equals(hint.family) && isJaYomiSymbols(symbols);
+        final JSONObject respelled;
+        if (jaYomi) {
+            final int closeId = symbols.containsKey("_") ? symbols.get("_") : symbols.get(TinyVoca.WORD_GAP);
+            symbols.put(".", closeId);
+            symbols.put(",", closeId);
+            symbols.put("\u0274", symbols.get("N")); // lowercase alias so readIds never treats 'N' as a pitch marker
+            respelled = new JSONObject()
+                    .put("reader", PiperVoiceConfig.JA_YOMI)
+                    .put("replace", new JSONObject())
+                    .put("fallback", new JSONObject())
+                    .put("stress", false)
+                    .put("files", new JSONObject(maps.getJSONObject("ja_yomi_files").toString()));
+        } else if ("ja".equals(hint.family)) {
+            // Its symbols are what the dictionary's kana become (japanese.c): nothing to respell
+            respelled = new JSONObject().put("replace", new JSONObject()).put("fallback", new JSONObject()).put("stress", true)
+                    .put("files", new JSONObject(maps.getJSONObject("japanese_files").toString()));
+        } else {
+            respelled = respell(espeakVoice, symbols.keySet(), maps);
+            if (!symbols.containsKey(",") && (symbols.containsKey("_") || symbols.containsKey(TinyVoca.WORD_GAP))) {
+                symbols.put(",", symbols.containsKey("_") ? symbols.get("_") : symbols.get(TinyVoca.WORD_GAP));
+            }
+        }
+        if (pitchOffset instanceof Number) {
+            respelled.put("pitch_offset", ((Number) pitchOffset).doubleValue());
+        }
         symbols.put(PiperVoiceConfig.PAD, symbols.get("<pad>"));
         symbols.put(PiperVoiceConfig.BOS, symbols.get("<bos>"));
         symbols.put(PiperVoiceConfig.EOS, symbols.get("<eos>"));
@@ -1506,13 +1537,15 @@ public final class VoiceImport {
     }
 
     private static int onnxCount(File staging) {
-        final String[] models = staging.list((d, n) -> n.endsWith(ONNX_SUFFIX));
+        final String[] models = staging.list((d, n) -> n.endsWith(ONNX_SUFFIX)
+                && !JaYomi.READING.equalsIgnoreCase(n) && !JaYomi.ACCENT.equalsIgnoreCase(n));
         return models == null ? 0 : models.length;
     }
 
     /** The voice's model: the .onnx with a config beside it, else the largest. */
     static File pickModel(File staging) {
-        final File[] models = staging.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX));
+        final File[] models = staging.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX)
+                && !JaYomi.READING.equalsIgnoreCase(n) && !JaYomi.ACCENT.equalsIgnoreCase(n));
         if (models == null || models.length == 0) {
             return null;
         }

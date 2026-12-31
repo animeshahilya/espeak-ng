@@ -438,12 +438,61 @@ static char *unpackAsset(AAssetManager *assets, const char *path, size_t *size) 
   return data;
 }
 
+static char *unpackAssetWithDict(AAssetManager *assets, const char *path,
+                                 const void *dict, size_t dictSize, size_t *size) {
+  AAsset *asset = AAssetManager_open(assets, path, AASSET_MODE_BUFFER);
+  if (asset == NULL) return NULL;
+  const void *packed = AAsset_getBuffer(asset);
+  const size_t packedSize = (size_t)AAsset_getLength(asset);
+  const unsigned long long length = packed ? ZSTD_getFrameContentSize(packed, packedSize) : 0;
+  char *data = NULL;
+  if (length > 0 && length <= 0x7fffffff) {
+    data = malloc((size_t)length);
+    if (data != NULL) {
+      ZSTD_DCtx *dctx = ZSTD_createDCtx();
+      size_t got = dctx
+          ? ZSTD_decompress_usingDict(dctx, data, (size_t)length, packed, packedSize, dict, dictSize)
+          : (size_t)-1;
+      if (dctx) ZSTD_freeDCtx(dctx);
+      if (ZSTD_isError(got) || got != length) {
+        free(data);
+        data = NULL;
+      }
+    }
+  }
+  AAsset_close(asset);
+  if (data != NULL) *size = (size_t)length;
+  return data;
+}
+
 static char *readDictionaryAsset(const char *name, int *size) {
   if (s_assets == NULL || name == NULL) return NULL;
   char path[96];
   if (snprintf(path, sizeof(path), "espeak-dicts/%s_dict.zst", name) >= (int)sizeof(path)) return NULL;
   size_t length = 0;
   char *data = unpackAsset(s_assets, path, &length);
+  if (data != NULL) {
+    *size = (int)length;
+    return data;
+  }
+  /* *-better_dict may be stored as a zstd raw-content patch against <base>_dict. */
+  const size_t nlen = strlen(name);
+  static const char BETTER[] = "-better";
+  const size_t blen = sizeof(BETTER) - 1;
+  if (nlen <= blen || strcmp(name + nlen - blen, BETTER) != 0) return NULL;
+  char base[64];
+  const size_t baseLen = nlen - blen;
+  if (baseLen >= sizeof(base)) return NULL;
+  memcpy(base, name, baseLen);
+  base[baseLen] = '\0';
+  char basePath[96], patchPath[96];
+  if (snprintf(basePath, sizeof(basePath), "espeak-dicts/%s_dict.zst", base) >= (int)sizeof(basePath)) return NULL;
+  if (snprintf(patchPath, sizeof(patchPath), "espeak-dicts/%s_dict.zpatch", name) >= (int)sizeof(patchPath)) return NULL;
+  size_t dictSize = 0;
+  char *dict = unpackAsset(s_assets, basePath, &dictSize);
+  if (dict == NULL) return NULL;
+  data = unpackAssetWithDict(s_assets, patchPath, dict, dictSize, &length);
+  free(dict);
   if (data != NULL) *size = (int)length;
   return data;
 }

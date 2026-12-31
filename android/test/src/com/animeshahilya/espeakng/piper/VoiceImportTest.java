@@ -411,6 +411,27 @@ public class VoiceImportTest {
         assertTrue(PiperVoiceConfig.parse("ja-x-imported", c.toString()).hasCompanions());
     }
 
+    /** A chibi-tts Japanese voice (no ".", uses "_") auto-detects ja_yomi and attaches its companion files. */
+    @Test
+    public void chibiJapaneseTinyVocaUsesJaYomi() throws Exception {
+        final File dir = staged("ja_yomi", "model.json",
+                "{\"symbols\":[\"<pad>\",\"<bos>\",\"<eos>\",\"<sp>\",\"<unk>\",\"_\",\"?\",\"!\",\"a\",\"N\",\"cl\",\"ky\",\"ch\",\"ts\"]}");
+        final JSONObject c = VoiceImport.configFromTinyVoca(dir,
+                VoiceImport.Hint.of("model.onnx").withFamily("ja"), importMaps());
+        final JSONObject tv = c.getJSONObject("tiny_voca");
+        assertEquals(PiperVoiceConfig.JA_YOMI, tv.getString("reader"));
+        assertFalse(tv.getBoolean("stress"));
+        assertTrue(tv.getJSONObject("files").has(JaYomi.READING));
+        assertTrue(tv.getJSONObject("files").has(JaYomi.ACCENT));
+        assertTrue(tv.getJSONObject("files").has(JaYomi.META));
+        final JSONObject map = c.getJSONObject("phoneme_id_map");
+        assertEquals(map.getJSONArray("N").getInt(0), map.getJSONArray("\u0274").getInt(0));
+        assertEquals(5, map.getJSONArray(".").getInt(0));
+        assertEquals(5, map.getJSONArray(",").getInt(0));
+        final PiperVoiceConfig parsed = PiperVoiceConfig.parse("ja_JP-tiny_voca_test-imported", c.toString());
+        assertTrue(parsed.isSupported());
+    }
+
     private static byte[] npy(int rows, float value) throws Exception {
         final byte[] head = ("{'descr': '<f4', 'fortran_order': False, 'shape': (" + rows + ", 256), }\n")
                 .getBytes(StandardCharsets.US_ASCII);
