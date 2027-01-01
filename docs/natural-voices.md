@@ -1480,6 +1480,25 @@ deleted to free space.
   too. An fp16-stored weight's widening Cast is folded into its
   DequantizeLinear: through the Cast, `PiperSplit` passed every decoder
   weight across the split. INT4 (block-wise, opset 21): 4.3 dB, no size gain.
+  **The rest of Piper's own voices, `int8-v9`** (2027-01-01; `build_piper_rest.py`). Until then only ranked voices
+  were hosted by us; 125 others came from rhasspy at full size. 104 of them are now bundled: 6.7 -> 1.9 GB in all,
+  unranked as before (behind the kept ones). Compared through `voice-eval/piper-all/same.py`: same phonemes, noise
+  scales 0, log-mel always aligned by DTW and floored 60 dB under the peak (`size/compare.py` skips the alignment
+  when both clips have one length, which read as 5 dB where a sound had only moved by a frame). Voices people already
+  use measure 0.55-0.76 dB, worst text 1.21; the bar was 0.78 / 1.3 and timing within 1.5%. A recogniser read both
+  copies of the 39 furthest ones (`clear.py`): 7.9% and 8.1% wrong characters; three that read over 1.5% worse
+  were stored more gently (then level). In the end 81 are INT8, 16 have the text side in fp16 (`HALF_TEXT`) and 7 every weight
+  (`HALF`: five x_low, ryan-high, Ingute; half the size). `quantize` also drops the exporter's stack traces
+  (7-13 MB in old exports).
+  S25 Ultra, 8 of them through the TTS framework: all speak, 3.9 (high) to 34 (x_low) times real time.
+  Left at rhasspy, not ours to re-host (`NOT_OURS`): lessac (Blizzard licence), alan (all rights reserved),
+  magnoliasis, gyro, kareem-low, vi 25hours, huayan x_low (no or unknown licence), xiao_ya (own terms), arctic (11 of 18
+  speakers without one). Left because the app cannot phonemize them: he saspeech, ja, th, zh chaowen and the three
+  `"phoneme_type": "rules"` voices (st, tn, xh). Also `int8-v9`: tiny-urdu-tts 19.8 -> 6.4 MB and the Hansda Jahnavi
+  voices 4.8 -> 2.2 (missed before; 0.34, 0.17 and 0.16 dB, `tiny3.py`), configs unchanged.
+  Samples (same day, a user report): the six Phoebe / John / Anastasia / Denis / Nastya ones had never been uploaded, as
+  `check_release.py` did not read `personal_voices.json` (it does now), and five English Phonon voices have none from
+  Gradium: `sampleUrl` now falls back to ours in `samples-v1`.
 - **Phrase cache** (`PiperPhraseCache`, in `PiperEngine.Pass.render`):
   screen readers repeat short phrases ("Button", "Double-tap to activate"),
   so a chunk's raw model output is kept and replayed through the normal

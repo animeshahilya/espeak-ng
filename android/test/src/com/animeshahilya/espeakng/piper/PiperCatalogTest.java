@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(305, voices.size()); // clean open-license, ASR-graded voices only (personal moved to personal_voices.json)
+        assertEquals(409, voices.size()); // clean open-license, ASR-graded voices only (personal moved to personal_voices.json)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -130,7 +130,8 @@ public class PiperCatalogTest {
                 // Every model is the INT8-weight build (int8-v1; int8-v2 for the
                 // voices rhasspy retrained in 2026-11, int8-v3 for the community voices
                 // added 2026-11-19, int8-v4 for the voices rhasspy retrained again
-                // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains, int8-v8 for the last seven shrunk).
+                // that scored better, 2026-11-26, int8-v5 for the 2026-12-08 retrains, int8-v8 for seven more, int8-v9 for the rest
+                // of Piper's own whose licence allows it).
                 // One version of every voice: no Compact twins listed
                 assertFalse(v.key, PiperCatalog.isCompact(v.quality));
                 assertFalse(v.key, v.modelPath.startsWith("syspin-v2/"));
@@ -139,11 +140,15 @@ public class PiperCatalogTest {
                     assertTrue(v.key, v.key.endsWith("-medium"));
                     assertTrue(v.key, v.modelPath.matches("int8-v1/vits-[^/]+-compact\\.onnx"));
                     assertEquals(v.key, "piper-v2/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.matches("int8-v9/(tiny-urdu-tts|(gu|ml)-hansda)\\.onnx")) {
+                    // tiny-voca voices that were released at full size: a smaller model, the same config
+                    assertTrue(v.key, v.configPath.matches("(tinyurdu-v1|community-v6)/" + java.util.regex.Pattern.quote(v.key)
+                            + "\\.onnx\\.json"));
                 } else if (v.modelPath.startsWith("fast-v1/")) {
                     // tiny-voca and Paradee: the quicker graphs, one model for all of a
                     // family's voices. A voice from before keeps its config in its first release.
                     assertTrue(v.key, v.modelPath.matches(
-                            "fast-v1/((tiny-(voca|urdu-tts|vanya)|emma|paradee)[a-z0-9_-]*|ru_RU-natasha-medium|el_GR-rapunzelina-medium)\\.onnx"));
+                            "fast-v1/((tiny-(voca|vanya)|emma|paradee)[a-z0-9_-]*|ru_RU-natasha-medium|el_GR-rapunzelina-medium)\\.onnx"));
                     assertTrue(v.key, v.configPath.matches("[a-z]+-v\\d/" + java.util.regex.Pattern.quote(v.key)
                             + "\\.onnx\\.json"));
                 } else if (v.modelPath.startsWith("community-v1/")) {
@@ -208,7 +213,7 @@ public class PiperCatalogTest {
                 } else {
                     // A Piper or community voice under its own key, model and
                     // config from the same release
-                    assertTrue(v.key, v.modelPath.matches("int8-v[1-8]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
+                    assertTrue(v.key, v.modelPath.matches("int8-v[1-9]/" + java.util.regex.Pattern.quote(v.key) + "\\.onnx"));
                     assertEquals(v.key, v.modelPath + ".json", v.configPath);
                 }
             } else {
@@ -450,7 +455,8 @@ public class PiperCatalogTest {
             models.add(v.modelMd5);
             names.add(v.displayName());
             assertTrue(v.key, (v.baseUrl + v.modelPath).matches(pinned));
-            assertTrue(v.key, v.sampleUrl() == null || v.sampleUrl().matches(pinned));
+            // Five have no recording by their makers: ours is played
+            assertTrue(v.key, v.sampleUrl().matches(pinned) || v.sampleUrl().equals(PiperCatalog.EXTRA_SAMPLES + v.key + ".mp3"));
             assertFalse(v.key, v.description.isEmpty());
             assertFalse(v.key, PiperDownloads.isRetiredKey(v.key));
             final PiperVoiceConfig c = PiperVoiceConfig.parse(v.key, new String(v.config, "UTF-8"));

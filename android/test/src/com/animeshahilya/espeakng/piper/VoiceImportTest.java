@@ -913,7 +913,7 @@ public class VoiceImportTest {
             assertTrue(v.key, v.personal && "CC BY-NC 4.0".equals(v.license) && "phonon".equals(PiperCatalog.engine(v)));
             assertEquals(v.key, PiperCatalog.phononUrl(v.modelPath), v.baseUrl + v.modelPath);
             assertTrue(v.key, v.description.matches("[A-Z].*(wo)?man.*|[A-Z].*man"));
-            assertTrue(v.key, v.sampleUrl() == null || v.sampleUrl().startsWith("https://huggingface.co/gradium/phonon-voices/"));
+            assertTrue(v.key, v.sampleUrl().startsWith("https://huggingface.co/gradium/phonon-voices/"));
             final PiperVoiceConfig config = PiperVoiceConfig.parse(v.key, new String(v.config, StandardCharsets.UTF_8));
             assertTrue(v.key, config.kind == VoiceKind.PHONON && config.companionFiles.keySet().containsAll(Phonon.FILES));
             languages.add(v.family);

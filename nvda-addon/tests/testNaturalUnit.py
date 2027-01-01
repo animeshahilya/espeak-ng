@@ -359,8 +359,8 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(71, len(store.languages))
-			self.assertEqual(310, len(store.voices))
+			self.assertEqual(73, len(store.languages))
+			self.assertEqual(414, len(store.voices))
 			personal_path = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "assets", "piper", "personal_voices.json")
 			with open(personal_path, encoding="utf-8") as f:
 				personal = json.load(f)

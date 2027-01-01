@@ -149,8 +149,8 @@ public final class PiperCatalog {
         }
 
         public String sampleUrl() {
-            if (config != null) {
-                return sample == null ? null : HUGGING_FACE + sample; // its makers' own recording
+            if (sample != null) {
+                return HUGGING_FACE + sample; // its makers' own recording
             }
             if (baseUrl != null && baseUrl.startsWith("https://huggingface.co/rhasspy/piper-voices/")) {
                 final int slash = modelPath.lastIndexOf('/');
@@ -159,8 +159,8 @@ public final class PiperCatalog {
             }
             if (!REPO_BASE.equals(baseUrl)) {
                 // Only the bundled list sets another base_url; each of its
-                // voices has a recording in EXTRA_SAMPLES (piper-samples only
-                // has Piper's own voices).
+                // voices without its makers' own has a recording in EXTRA_SAMPLES
+                // (piper-samples only has Piper's own voices).
                 return EXTRA_SAMPLES + key + ".mp3";
             }
             final int slash = modelPath.lastIndexOf('/');

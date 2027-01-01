@@ -232,7 +232,7 @@ topic: **read the topic's entry before changing it.** The rules that must hold:
 - **Crash guard.** `PiperCrashGuard` suspends a voice after two native crashes
   in 10 minutes. It is deliberately not reset on success.
 - **No NPU, no NNAPI** (removed on the user's call): one APK, CPU only.
-- **INT8 weights** for every listed model, under the voice's own key.
+- **INT8 weights** for every model we host, under the voice's own key.
 - Not on Wear, and not in the 32-bit Lite build (`-Plite`).
 - Anything about how a voice sounds needs a listen, not only numbers.
 
