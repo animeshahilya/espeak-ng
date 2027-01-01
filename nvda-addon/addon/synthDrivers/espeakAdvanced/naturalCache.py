@@ -136,6 +136,8 @@ class PhraseCache:
 		except Exception:
 			with contextlib.suppress(OSError):
 				os.remove(path)
+			with self.lock:
+				self._on_disk.discard(path)  # so it is written again
 			return None
 
 	def _write_disk_async(self, key, data, lead, scale):

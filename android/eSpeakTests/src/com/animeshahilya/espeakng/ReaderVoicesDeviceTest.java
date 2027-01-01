@@ -92,7 +92,8 @@ public class ReaderVoicesDeviceTest {
         PiperVoiceStore.assign(mPrefs, voice.languageKey(), key);
         mPrefs.edit().commit();
         mTts.setLanguage(locale(key));
-        for (int i = 0; i < 20 && !say(texts(key.substring(0, 2)).get(0)).natural; i++) {
+        for (int i = 0; i < 20 && (!say(texts(key.substring(0, 2)).get(0)).natural
+                || PiperEngine.get().getLoaded(key) == null); i++) {
             Thread.sleep(500);
         }
         assertTrue(key + " never spoke", PiperEngine.get().getLoaded(key) != null);
@@ -137,6 +138,7 @@ public class ReaderVoicesDeviceTest {
             case "he" -> "שלום לכולם, זה משפט לבדיקה של הקול החדש.";
             case "be" -> "Добры дзень, гэта сказ для праверкі новага голасу.";
             case "ja" -> "こんにちは、これは新しい声の確認のための文です。";
+            case "hi" -> "नमस्ते, यह नई आवाज़ की जाँच के लिए एक वाक्य है।";
             case "de" -> "Guten Tag, das ist ein Satz zum Prüfen der neuen Stimme.";
             default -> "Good morning, this is a sentence to check the new voice.";
         };
@@ -156,6 +158,7 @@ public class ReaderVoicesDeviceTest {
                 "“" + sentence + "” (" + bare + ") – " + bare + "…",
                 "‏" + bare + "‎ " + "​" + bare + "\u00a0" + bare + "\uFEFF",
                 "Привет, как дела? مرحبا كيف حالك. नमस्ते, आप कैसे हैं? 你好。" + sentence,
+                "Привет, как дела?", "مرحبا كيف حالك", "नमस्ते", "你好", "Hello", "שלום", "안녕하세요", "½", "€5", // nothing of its own
                 "1", "2027", "A1", "??? " + bare + " !!!", "'" + bare + "'", "́" + bare));
         all.addAll(switch (language) {
             case "he" -> List.of("שָׁלוֹם עֲלֵיכֶם, מַה שְּׁלוֹמְכֶם?", "א", "ת", "צ'יפס וג'ירפה בז'קט", "ב-21 במאי בשעה 10:30 שילמתי 50₪",

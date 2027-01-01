@@ -7,12 +7,14 @@
 
 The espeak-ng project is a fork of the espeak project.
 
-### Unreleased (Android and NVDA add-on)
+### 2.24 (Android and NVDA add-on)
 
 *  **Natural voices**:
    *  104 more Piper voices, in 32 languages, are now a much smaller download and take less space: most went from 63 MB to 17 MB. They sound the same. If you already have one, the smaller copy replaces it by itself.
    *  Tiny Voca Urdu is now about 6 MB instead of 20, and the Gujarati and Malayalam Jahnavi voices about 2 MB instead of 5.
    *  Every natural voice can now be heard before downloading it. In the Android app, Phoebe, John, Anastasia, Denis, Nastya and five English Phonon voices had no sample.
+   *  The Japanese voices Professor and Sae now read single letters and short words in capitals, such as "OK" and "URL". Before, they left many out or read them wrongly. They also read Greek signs such as "β", and letters with accents.
+   *  The Hebrew voice now reads words in other alphabets, such as Russian, inside Hebrew text. Before, it left them out.
 *  **NVDA add-on**:
    *  The same 104 Piper voices can now be downloaded in NVDA too, with the first natural voices there for Lithuanian and Tatar.
 

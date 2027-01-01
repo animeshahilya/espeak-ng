@@ -226,7 +226,9 @@ public final class PiperModel implements Closeable {
             Tashkeel.retain(file.getParentFile());
         }
         reader = readerOf(config, file);
-        if (reader != null) {
+        if (isJapanese()) {
+            JaYomi.use(reader);
+        } else if (reader != null) {
             ReaderModel.use(reader);
         }
     }
@@ -499,7 +501,8 @@ public final class PiperModel implements Closeable {
 
     /** The model that reads the text for this voice, one file for all the voices that link to it; null without one. */
     private static File readerOf(PiperVoiceConfig config, File voice) {
-        final String name = PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader) ? HebrewReader.MODEL
+        final String name = PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader) ? JaYomi.READING
+                : PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader) ? HebrewReader.MODEL
                 : config.wordStress != null ? WordStress.MODEL : null;
         if (name == null) {
             return null;
@@ -512,11 +515,15 @@ public final class PiperModel implements Closeable {
         }
     }
 
+    private boolean isJapanese() {
+        return PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader);
+    }
+
     /** Opens it with the voice: a screen reader must not wait for it at the first sentence. */
     private void openReader() {
         try {
-            if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
-                JaYomi.warmUp(file.getParentFile());
+            if (isJapanese()) {
+                JaYomi.warmUp(reader, file.getParentFile());
             } else if (PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader)) {
                 HebrewReader.warmUp(reader);
             } else if (reader != null) {
@@ -886,10 +893,9 @@ public final class PiperModel implements Closeable {
         if (config.tashkeel) {
             Tashkeel.close(file.getParentFile());
         }
-        if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
-            JaYomi.close(file.getParentFile());
-        }
-        if (reader != null) {
+        if (isJapanese()) {
+            JaYomi.close(reader);
+        } else if (reader != null) {
             ReaderModel.close(reader);
         }
     }

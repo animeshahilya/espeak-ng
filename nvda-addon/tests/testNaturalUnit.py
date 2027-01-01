@@ -301,6 +301,9 @@ class ConfigAndStoreTests(unittest.TestCase):
 				for text, want in wanted.items():
 					self.assertEqual(want, [tuple(c) for c in reader.clauses(text)], text)
 
+			for said, read in rows("ja_plain.txt"):
+				self.assertEqual(read, natural._ja_plain(said), said)
+
 			stress = None
 			for kind, *f in (belarusian := rows("word_stress.txt")):
 				if kind == "W":

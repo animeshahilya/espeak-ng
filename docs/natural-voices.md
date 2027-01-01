@@ -1499,6 +1499,12 @@ deleted to free space.
   Samples (same day, a user report): the six Phoebe / John / Anastasia / Denis / Nastya ones had never been uploaded, as
   `check_release.py` did not read `personal_voices.json` (it does now), and five English Phonon voices have none from
   Gradium: `sampleUrl` now falls back to ours in `samples-v1`.
+- **What the readers leave out** (2.24, 2027-01-01). chibi-yomi gave nothing for 16 lone Latin letters, nor for "URL",
+  and read "OK" as "ko" and "CPU" as "kpa": `JaYomi.plain` (`_ja_plain` in the add-on, shared cases in `ja_plain.txt`)
+  names lone letters, one to three capitals, Greek signs and accented letters in kana first. Words the model knows (USB in
+  a phrase, iPhone, 10GB) stay with it; "Enter" and "TalkBack" are still read poorly. renikud's reader dropped words in a
+  third alphabet: `HebrewReader.other` now takes eSpeak's sounds for them as for English. `JaYomi` counts the loaded voices
+  that use it (`use`/`close`), so closing an old copy of a voice no longer closes the reader under the new one.
 - **Phrase cache** (`PiperPhraseCache`, in `PiperEngine.Pass.render`):
   screen readers repeat short phrases ("Button", "Double-tap to activate"),
   so a chunk's raw model output is kept and replayed through the normal

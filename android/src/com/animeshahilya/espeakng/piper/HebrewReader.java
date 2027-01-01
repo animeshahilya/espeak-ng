@@ -47,7 +47,7 @@ final class HebrewReader {
     private static final Map<Character, String> GERESH = new HashMap<>();
     private static final String[] LETTERS = ("אלף,בית,גימל,דלת,הא,וו,זין,חית,טית,יוד,כף סופית,כף,למד,מם סופית,מם,נון סופית,נון,סמך,עין,"
             + "פא סופית,פא,צדי סופית,צדי,קוף,ריש,שין,תו").split(",");
-    /** English words in Hebrew text: eSpeak's sounds in those of the voice, longest first. */
+    /** Other words in Hebrew text: eSpeak's sounds in those of the voice, longest first. */
     private static final String[][] LATIN = pairs("tʃ=tʃ dʒ=dʒ eɪ=e,j aɪ=a,j ɔɪ=o,j aʊ=a,u oʊ=o əʊ=o ɜː=e,ʁ ɚ=e,ʁ ɝ=e,ʁ θ=t ð=d ŋ=n,ɡ "
             + "ɹ=ʁ r=ʁ ɾ=d ɫ=l g=ɡ x=χ æ=e ʌ=a ɐ=a ɑ=a ɒ=o ɔ=o ə=e ɛ=e ɪ=i ᵻ=i ʊ=u");
     private static final String SIGNS = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
@@ -56,7 +56,8 @@ final class HebrewReader {
     private static final Pattern CLAUSE = Pattern.compile("[^\\n]*?(?:[,;:.?!…—]+[\"')\\]]*(?=\\s|$)|\\n|$)");
     private static final Pattern ENDS = Pattern.compile("[.?!…][,;:.?!…—]*[\"')\\]\\s]*$");
     private static final Pattern WORD = Pattern.compile("\\S+");
-    private static final Pattern LATIN_WORD = Pattern.compile("[a-z]+(?:'[a-z]+)?");
+    /** A word that is not Hebrew. */
+    private static final Pattern OTHER_WORD = Pattern.compile("[\\p{L}&&[^א-ת]]+(?:'[a-z]+)?");
     private static final String NUMBER = "[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]+)*";
     private static final Pattern NUMBERS = Pattern.compile(NUMBER);
     private static final Pattern PREFIX = Pattern.compile("(?<=[א-ת])[-־]?(?=[0-9])");
@@ -288,15 +289,12 @@ final class HebrewReader {
             boolean pending = false;
             for (int i = word.start(); i < last; i++) {
                 final char c = text.charAt(i);
-                if (c >= 'a' && c <= 'z') {
-                    final Matcher run = LATIN_WORD.matcher(text).region(i, last);
+                if (!isHebrew(c)) {
+                    final Matcher run = OTHER_WORD.matcher(text).region(i, last);
                     if (run.lookingAt()) {
-                        latin(run.group(), phonemizer, out);
+                        other(run.group(), phonemizer, out);
                         i = run.end() - 1;
                     }
-                    continue;
-                }
-                if (!isHebrew(c)) {
                     continue;
                 }
                 final char after = i + 1 < text.length() ? text.charAt(i + 1) : ' ';
@@ -336,8 +334,8 @@ final class HebrewReader {
         return out.toString();
     }
 
-    /** An English word in the voice's sounds. */
-    private static void latin(String word, PiperEngine.Phonemizer phonemizer, StringBuilder out) {
+    /** An English word, or one in a third alphabet, which eSpeak reads in its language, in the voice's sounds. */
+    private static void other(String word, PiperEngine.Phonemizer phonemizer, StringBuilder out) {
         final StringBuilder b = new StringBuilder();
         for (PiperPhonemes.Clause c : PiperPhonemes.parseRecords(phonemizer.phonemize("en-us", word, false))) {
             b.append(c.ipa);

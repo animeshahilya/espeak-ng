@@ -1,0 +1,23 @@
+Aボタン	エーボタン
+ＯＫ	オーケー
+ON、OFF	オン、オフ
+a	エー
+URL	ユーアールエル
+CPU 3	シーピーユー 3
+10GB	10GB
+256 MB	256 MB
+5G	5G
+This is a pen.	This is a pen.
+I'm fine.	I'm fine.
+Plan B	Plan B
+A B C	エー ビー シー
+NASA	NASA
+Wi-Fi	Wi-Fi
+Ctrl+C	Ctrl+シー
+y=2x	ワイ=2x
+㈱	(株)
+β版	ベータ版
+2πr	2パイアール
+café	cafe
+λόγος	λόγος
+É	イー

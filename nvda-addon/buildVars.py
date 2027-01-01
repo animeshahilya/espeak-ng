@@ -23,18 +23,13 @@ addon_info = AddonInfo(
 On 64-bit NVDA it can also read chosen languages with its own natural voices, downloaded from its settings.
 It works like NVDA's built-in eSpeak NG, which stays available beside it, unchanged."""),
 	# version
-	addon_version="1.6.0",
+	addon_version="1.7.0",
 	# Brief changelog for this version
 	# Translators: what's new content for the add-on version to be shown in the add-on store
-	addon_changelog=_("""43 new small Tiny Voca voices, each tested for clarity: 12 for English, 8 for Spanish, 7 for Polish, 4 for Uzbek, 2 each for Dutch, Bengali, Sinhala and Gujarati, and 1 each for Finnish, Russian, Kazakh and Malayalam.
-First natural voices for Belarusian, a man and a woman, and for Hebrew, a man.
-A new German man, Man 4, reads single words, such as buttons and menus, much more clearly than our other small German voices.
-A new English woman, Pico F: under 3 MB, and one of the clearest.
-Two new Japanese voices, Professor and Sae, read articles and longer sentences more clearly.
-Twice as many short phrases, such as "button", are kept ready in the same space, so more of them are spoken at once.
-"Import voices" also takes Japanese chibi-tts voices.
-Jay (Gujarati), 14 Pocket voices that were often hard to understand, and the three Emma voices are no longer offered. If you already have one, it keeps working.
-Telugu: the t before s, as in "utsavam", can now be heard."""),
+	addon_changelog=_("""104 more Piper voices in 32 languages, with the first natural voices here for Lithuanian and Tatar. Most are a 17 MB download.
+Tiny Voca Urdu is now about 6 MB instead of 20, and the Gujarati and Malayalam Jahnavi voices about 2 MB instead of 5.
+The Japanese voices Professor and Sae now read single letters and short words in capitals, such as "OK" and "URL". Before, they left many out or read them wrongly.
+The Hebrew voice now reads words in other alphabets inside Hebrew text."""),
 	# Author(s)
 	addon_author="animeshahilya",
 	# URL for the add-on documentation support

@@ -7,6 +7,8 @@ import ai.onnxruntime.OrtSession;
 
 import android.util.Log;
 
+import com.animeshahilya.espeakng.text.AsciiUtils;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -20,8 +22,10 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * On-demand Japanese reading and pitch-accent frontend (simulacra-inc/chibi-yomi, Apache-2.0):
@@ -93,13 +97,29 @@ final class JaYomi {
         }
     }
 
-    private static final Map<String, JaYomi> CACHE = new HashMap<>();
-    private static final Map<String, String> FOLDER_KEYS = new HashMap<>();
+    /** Letters alone and short words of capitals, which the reading model leaves out or misreads. */
+    private static final Pattern LETTERS = Pattern.compile(
+            "(?<![0-9A-Za-z'’])(?<![0-9] (?=[A-Z]{2}))(?<![A-Za-z]{2}[ -])([A-Z]{1,3}|[a-z])(?![A-Za-z]|['’][A-Za-z]|[ -][A-Za-z]{2})");
+    private static final String[] LETTER_NAMES = ("エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム "
+            + "エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット").split(" ");
+    /** Greek letters as signs, and Latin ones with accents: it leaves those out too. */
+    private static final Pattern SIGNS = Pattern.compile("[α-ωΔΣΩ](?![Α-ώ])(?<![Α-ώ].)|[À-ɏ]");
+    private static final Map<String, String> NAMES = new HashMap<>();
+
+    static {
+        for (String pair : ("ON=オン OFF=オフ NO=ノー NEW=ニュー TOP=トップ UP=アップ GO=ゴー "
+                + "α=アルファ β=ベータ γ=ガンマ δ=デルタ θ=シータ λ=ラムダ μ=ミュー π=パイ σ=シグマ φ=ファイ ω=オメガ Δ=デルタ Σ=シグマ Ω=オメガ").split(" ")) {
+            NAMES.put(pair.substring(0, pair.indexOf('=')), pair.substring(pair.indexOf('=') + 1));
+        }
+    }
+
+    /** The loaded voices that read with each reading model, and its opened reader: one for all of them. */
+    private static final Map<File, Integer> USERS = new HashMap<>();
+    private static final Map<File, JaYomi> OPEN = new HashMap<>();
 
     private final ReaderModel reading;
     private final ReaderModel accent;
     private final OrtSession.RunOptions runOptions;
-    private int refCount = 1;
     private boolean closed;
     private final Map<Character, Long> chars;
     private final Map<String, Long> moras;
@@ -108,14 +128,6 @@ final class JaYomi {
     private final int maxChars;
     private final long unkChar;
     private final long unkMora;
-
-    private static String canonicalKey(File folder) {
-        try {
-            return new File(folder, READING).getCanonicalPath();
-        } catch (Exception e) {
-            return folder.getAbsolutePath();
-        }
-    }
 
     private JaYomi(File folder) throws Exception {
         final String json = new String(Files.readAllBytes(new File(folder, META).toPath()), StandardCharsets.UTF_8);
@@ -174,26 +186,20 @@ final class JaYomi {
         runOptions = ro;
     }
 
-    private static synchronized JaYomi open(File folder) {
-        final String folderPath = folder.getAbsolutePath();
-        final String existingKey = FOLDER_KEYS.get(folderPath);
-        if (existingKey != null) {
-            final JaYomi cached = CACHE.get(existingKey);
-            if (cached != null) {
-                return cached;
-            }
-        }
-        final String key = canonicalKey(folder);
-        final JaYomi shared = CACHE.get(key);
-        if (shared != null) {
-            shared.refCount++;
-            FOLDER_KEYS.put(folderPath, key);
-            return shared;
+    /** A voice that reads with this model was loaded: {@link #close} belongs to it. */
+    static synchronized void use(File reading) {
+        USERS.merge(reading, 1, Integer::sum);
+    }
+
+    /** Opened at the first reading; null once the last voice was closed, or when it cannot be. */
+    private static synchronized JaYomi open(File reading, File folder) {
+        final JaYomi opened = OPEN.get(reading);
+        if (opened != null || !USERS.containsKey(reading)) {
+            return opened;
         }
         try {
             final JaYomi created = new JaYomi(folder);
-            CACHE.put(key, created);
-            FOLDER_KEYS.put(folderPath, key);
+            OPEN.put(reading, created);
             return created;
         } catch (Throwable t) {
             Log.w(TAG, "ja_yomi unavailable", t);
@@ -202,23 +208,20 @@ final class JaYomi {
     }
 
     /** Opens the models with their voice, not at the first sentence. */
-    static void warmUp(File folder) {
-        clauses(folder, "あ");
+    static void warmUp(File reading, File folder) {
+        clauses(reading, folder, "あ");
     }
 
-    static synchronized void close(File folder) {
-        if (folder == null) {
+    /** With the last voice that uses it, and not while it reads. */
+    static synchronized void close(File reading) {
+        if (USERS.merge(reading, -1, Integer::sum) > 0) {
             return;
         }
-        final String key = FOLDER_KEYS.remove(folder.getAbsolutePath());
-        if (key == null) {
+        USERS.remove(reading);
+        final JaYomi y = OPEN.remove(reading);
+        if (y == null) {
             return;
         }
-        final JaYomi y = CACHE.get(key);
-        if (y == null || --y.refCount > 0) {
-            return;
-        }
-        CACHE.remove(key);
         synchronized (y) {
             y.closed = true;
             y.runOptions.close();
@@ -263,8 +266,25 @@ final class JaYomi {
         return parts;
     }
 
-    static List<PiperPhonemes.Clause> clauses(File folder, String text) {
-        final JaYomi y = open(folder);
+    /** The text as the reading model takes it: plain forms of letters and signs, lone letters by name. */
+    static String plain(String text) {
+        final String signs = AsciiUtils.replaceMatches(SIGNS, Normalizer.normalize(text, Normalizer.Form.NFKC),
+                m -> NAMES.getOrDefault(m.group(), Normalizer.normalize(m.group(), Normalizer.Form.NFD).substring(0, 1)));
+        return AsciiUtils.replaceMatches(LETTERS, signs, m -> {
+            final String word = NAMES.get(m.group());
+            if (word != null) {
+                return word;
+            }
+            final StringBuilder b = new StringBuilder();
+            for (char c : m.group().toUpperCase(Locale.ROOT).toCharArray()) {
+                b.append(LETTER_NAMES[c - 'A']);
+            }
+            return b.toString();
+        });
+    }
+
+    static List<PiperPhonemes.Clause> clauses(File reading, File folder, String text) {
+        final JaYomi y = open(reading, folder);
         if (y == null || text == null || text.isEmpty()) {
             return null;
         }
@@ -282,7 +302,7 @@ final class JaYomi {
                     break;
                 }
             }
-            final String piece = text.substring(start, end).trim();
+            final String piece = plain(text.substring(start, end)).trim();
             if (!piece.isEmpty()) {
                 final List<String> subs = piece.length() <= y.maxChars
                         ? Collections.singletonList(piece) : splitLong(piece, y.maxChars);
@@ -305,11 +325,10 @@ final class JaYomi {
         return out.isEmpty() ? null : out;
     }
 
-    private synchronized String readSentence(String raw) throws OrtException {
+    private synchronized String readSentence(String norm) throws OrtException {
         if (closed) {
             return null;
         }
-        final String norm = Normalizer.normalize(raw, Normalizer.Form.NFKC);
         final int len = Math.min(norm.length(), maxChars);
         if (len == 0) {
             return null;

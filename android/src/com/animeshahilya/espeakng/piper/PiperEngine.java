@@ -966,7 +966,7 @@ public final class PiperEngine {
         }
         final File folder = model.file.getParentFile();
         if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
-            return JaYomi.clauses(folder, text);
+            return JaYomi.clauses(model.reader, folder, text);
         }
         if (PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader)) {
             return HebrewReader.clauses(model.reader, text, phonemizer);

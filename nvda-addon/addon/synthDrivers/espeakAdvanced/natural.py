@@ -1483,6 +1483,23 @@ _JA_TWO.update({
 })
 
 
+# Letters alone and short words of capitals, which the reading model leaves out or misreads
+_JA_LETTERS = re.compile("(?<![0-9A-Za-z'’])(?<![0-9] (?=[A-Z]{2}))(?<![A-Za-z]{2}[ -])([A-Z]{1,3}|[a-z])(?![A-Za-z]|['’][A-Za-z]|[ -][A-Za-z]{2})")
+_JA_LETTER_NAMES = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", (
+	"エー ビー シー ディー イー エフ ジー エイチ アイ ジェー ケー エル エム "
+	"エヌ オー ピー キュー アール エス ティー ユー ブイ ダブリュー エックス ワイ ゼット").split(" ")))
+# Greek letters as signs, and Latin ones with accents: it leaves those out too
+_JA_SIGNS = re.compile("[α-ωΔΣΩ](?![Α-ώ])(?<![Α-ώ].)|[À-ɏ]")
+_JA_NAMES = dict(pair.split("=") for pair in ("ON=オン OFF=オフ NO=ノー NEW=ニュー TOP=トップ UP=アップ GO=ゴー "
+	"α=アルファ β=ベータ γ=ガンマ δ=デルタ θ=シータ λ=ラムダ μ=ミュー π=パイ σ=シグマ φ=ファイ ω=オメガ Δ=デルタ Σ=シグマ Ω=オメガ").split(" "))
+
+
+def _ja_plain(text):
+	"""The text as the reading model takes it: plain forms of letters and signs, lone letters by name."""
+	text = _JA_SIGNS.sub(lambda m: _JA_NAMES.get(m[0]) or unicodedata.normalize("NFD", m[0])[0], unicodedata.normalize("NFKC", text))
+	return _JA_LETTERS.sub(lambda m: _JA_NAMES.get(m[0]) or "".join(_JA_LETTER_NAMES[c] for c in m[0].upper()), text)
+
+
 def _ja_argmax_rows(t, nv=None):
 	shape, _typ, ptr, count = t.info()
 	if not count or not ptr or len(shape) < 3:
@@ -1671,8 +1688,8 @@ class JaYomi:
 			pos = cut
 		return parts
 
-	def _read_sentence(self, raw):
-		norm = unicodedata.normalize("NFKC", raw)[:self.max_chars]
+	def _read_sentence(self, norm):
+		norm = norm[:self.max_chars]
 		if not norm:
 			return ""
 		c_ids = [self.chars.get(ch, self.unk_char) for ch in norm]
@@ -1712,7 +1729,7 @@ class JaYomi:
 				if ch in "。？！?!\n":
 					ends = True
 					break
-			piece = text[start:end].strip()
+			piece = _ja_plain(text[start:end]).strip()
 			if piece:
 				subs = [piece] if len(piece) <= self.max_chars else self._split_long(piece)
 				for i, sub in enumerate(subs):
@@ -1733,13 +1750,14 @@ _HE_GERESH = {"ץ": "tʃ", "צ": "tʃ", "ז": "ʒ", "ג": "dʒ"}
 _HE_LETTERS = dict(pair.split("=") for pair in (
 	"א=אלף;ב=בית;ג=גימל;ד=דלת;ה=הא;ו=וו;ז=זין;ח=חית;ט=טית;י=יוד;כ=כף;ך=כף סופית;ל=למד;מ=מם;ם=מם סופית;נ=נון;ן=נון סופית;"
 	"ס=סמך;ע=עין;פ=פא;ף=פא סופית;צ=צדי;ץ=צדי סופית;ק=קוף;ר=ריש;ש=שין;ת=תו").split(";"))
-# English words in Hebrew text: eSpeak's sounds in those of the voice, longest first
+# Other words in Hebrew text: eSpeak's sounds in those of the voice, longest first
 _HE_LATIN = sorted((pair.split("=") for pair in (
 	"tʃ=tʃ dʒ=dʒ eɪ=e,j aɪ=a,j ɔɪ=o,j aʊ=a,u oʊ=o əʊ=o ɜː=e,ʁ ɚ=e,ʁ ɝ=e,ʁ θ=t ð=d ŋ=n,ɡ ɹ=ʁ r=ʁ ɾ=d ɫ=l g=ɡ x=χ "
 	"æ=e ʌ=a ɐ=a ɑ=a ɒ=o ɔ=o ə=e ɛ=e ɪ=i ᵻ=i ʊ=u").split()), key=lambda p: -len(p[0]))
 _HE_QUOTES = str.maketrans({**dict.fromkeys("׳’‘‚‛`´", "'"), **dict.fromkeys("״“”„‟«»", '"'), "–": "—", "―": "—"})
 _HE_CLAUSE = re.compile(r"[^\n]*?(?:[,;:.?!…—]+[\"')\]]*(?=\s|$)|\n|$)", re.S)
 _HE_ENDS = re.compile(r"[.?!…][,;:.?!…—]*[\"')\]\s]*$")
+_HE_OTHER_WORD = re.compile(r"[^\W\d_א-ת]+(?:'[a-z]+)?")
 _HE_NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)*"
 _HE_MONEY = {"₪": " שקל ", "$": " דולר ", "€": " אירו "}
 
@@ -1805,8 +1823,8 @@ class HebrewReader:
 			})
 			return tuple(out[k].floats() for k in ("consonant_logits", "vowel_logits", "stress_logits"))
 
-	def _latin(self, word):
-		"""An English word in the voice's sounds."""
+	def _other(self, word):
+		"""An English word, or one in a third alphabet, which eSpeak reads in its language, in the voice's sounds."""
 		raw = _phonemize(self.nv, "en-us", word, 0)
 		ipa = "".join(f[3] for f in (r.split(FIELD_SEP) for r in raw.split(RECORD_SEP)) if len(f) >= 4)
 		out, stress, i = [], False, 0
@@ -1835,13 +1853,12 @@ class HebrewReader:
 				ch = text[i]
 				if i < skip:
 					continue
-				if "a" <= ch <= "z":
-					run = re.compile("[a-z]+(?:'[a-z]+)?").match(text, i, m.end())
-					skip = run.end()
-					out.append(self._latin(run[0]))
-					continue
 				allowed = _HE_ALLOWED.get(ch)
 				if allowed is None:
+					run = _HE_OTHER_WORD.match(text, i, m.end())
+					if run:
+						skip = run.end()
+						out.append(self._other(run[0]))
 					continue
 				row = 25 * (i + 1)
 				after = text[i + 1:i + 2]

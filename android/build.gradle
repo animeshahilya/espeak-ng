@@ -130,8 +130,8 @@ android {
     defaultConfig {
         minSdk = 26
         targetSdk = 37
-        versionCode = 48
-        versionName = "2.23"
+        versionCode = 49
+        versionName = "2.24"
         if (lite) {
             versionNameSuffix = "-32bit-beta1" // About, the exported log and problem reports say which app it is
         }
