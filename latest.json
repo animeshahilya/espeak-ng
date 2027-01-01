@@ -1,9 +1,9 @@
 {
-  "versionCode": 47,
-  "versionName": "2.22",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.22/espeak-ng-2.22.apk",
-  "sha256": "aff09894208dbad6ad3035b5ea9065af1b8621279ebb42ee3d3563cf3ab11af4",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.22/espeak-ng-2.22.apk",
-  "snapdragonSha256": "aff09894208dbad6ad3035b5ea9065af1b8621279ebb42ee3d3563cf3ab11af4",
-  "notes": "New natural voices for English, German, Odia, Manipuri, Sindhi, Sanskrit, Punjabi and Gujarati, better pronunciation for 21 languages, Manipuri as a new language, and a fix for natural voices that spelled everything letter by letter."
+  "versionCode": 49,
+  "versionName": "2.24",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.24/espeak-ng-2.24.apk",
+  "sha256": "505f8ee0442e73c1f4b4f37c2a44b07c1fa666985b9f50aec175078ba920f4c5",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.24/espeak-ng-2.24.apk",
+  "snapdragonSha256": "505f8ee0442e73c1f4b4f37c2a44b07c1fa666985b9f50aec175078ba920f4c5",
+  "notes": "43 new small natural voices, first voices for Belarusian and Hebrew, Phonon in 14 more languages, much smaller downloads for 104 Piper voices, a sample for every voice, and a fix for a crash when opening a setting."
 }
