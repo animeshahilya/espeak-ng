@@ -426,7 +426,7 @@ def checkNewSoundDevice(driver):
 			onMain(speech.speak, ["This is a long sentence that is still being read when the headphones come back. " * 2, CallbackCommand(ended.set)])
 			time.sleep(0.4)
 		old = weakref.ref(player.real)
-		silence = nvwave.WavePlayer._silenceDevice
+		silence = getattr(nvwave.WavePlayer, "_silenceDevice", None)  # NVDA 2024.1 has none
 		start = time.perf_counter()
 		dll.nv_output_changed()
 		while old() is not None and time.perf_counter() < start + 5:
@@ -435,7 +435,7 @@ def checkNewSoundDevice(driver):
 		ends = not speaks or ended.wait(20)
 		r = say("Heard on the new one")
 		check(f"a new sound device, {'speaking' if speaks else 'silent'}", old() is None and ends and r["done"] and r["first"]
-			and nvwave.WavePlayer._silenceDevice == silence, (f"old one closed after {took} ms", ends, r))
+			and getattr(nvwave.WavePlayer, "_silenceDevice", None) == silence, (f"old one closed after {took} ms", ends, r))
 
 
 def checkPageWithoutDriver(panelModule):

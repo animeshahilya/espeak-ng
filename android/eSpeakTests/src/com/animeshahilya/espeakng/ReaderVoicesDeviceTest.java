@@ -154,7 +154,7 @@ public class ReaderVoicesDeviceTest {
                 "Settings, " + bare + ", Bluetooth",
                 "-5, 3.14, 1,250.75, 50%, $9.99, 10:30, 31/12/2026, +91 98765 43210",
                 "“" + sentence + "” (" + bare + ") – " + bare + "…",
-                "‏" + bare + "‎ " + "​" + bare + "\u00a0" + bare + "﻿",
+                "‏" + bare + "‎ " + "​" + bare + "\u00a0" + bare + "\uFEFF",
                 "Привет, как дела? مرحبا كيف حالك. नमस्ते, आप कैसे हैं? 你好。" + sentence,
                 "1", "2027", "A1", "??? " + bare + " !!!", "'" + bare + "'", "́" + bare));
         all.addAll(switch (language) {

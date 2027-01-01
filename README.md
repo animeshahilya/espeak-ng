@@ -130,11 +130,11 @@ eSpeak is built for speed: it starts instantly and stays clear at very high rate
 
 - [Piper](https://huggingface.co/rhasspy/piper-voices) voices for dozens of languages.
 - Indian voices from SYSPIN and AI4Bharat Rasa, and one voice that reads nine Indian languages in a single 30 MB download. Odia, Manipuri, Sindhi, Sanskrit, Punjabi and Gujarati have small new voices of 22 to 30 MB.
-- Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (21 voices that start speaking almost at once).
+- Kitten voices for English, German, Portuguese, Italian and Hindi, and Pocket voices for English (7 voices that start speaking almost at once).
 - Ten Kale studio voices with character, eight in American and two in British English: newsreaders, a radio host, a detective, a film trailer narrator and more. They share one download of about 50 MB.
 - Six Kokoro voices for long reading, such as books: four in American and two in British English. They share one download of about 100 MB, and each says "good for long reading" in the list.
-- 42 Phonon voices for long reading, in the Android app only: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. They share one download of about 65 MB.
-- Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Greek, Turkish, Russian, Kazakh, Uzbek, Arabic, Urdu, Swahili, Indonesian, Vietnamese, Chinese, Korean and Japanese, and small voices for Persian.
+- 42 Phonon voices for long reading, in the Android app only: 15 American, 15 British and 12 story characters, such as a pirate, a dragon and a wizard. They share one download of about 65 MB. There are 123 more in 14 other languages, such as Hindi, Arabic, French and Spanish, about 75 MB for each language. Their makers do not allow commercial use, so they show only after you turn on **Personal and non-commercial voices**.
+- Small, quick Tiny Voca voices, most of them under 10 MB, for English, German, French, Spanish, Italian, Portuguese, Dutch, Finnish, Polish, Greek, Turkish, Russian, Belarusian, Kazakh, Uzbek, Hebrew, Arabic, Urdu, Bengali, Gujarati, Malayalam, Sinhala, Swahili, Indonesian, Vietnamese, Chinese, Korean and Japanese, and small voices for Persian.
 - Paradee voices for Tamil and Brazilian Portuguese.
 - Vetted community voices for languages the Piper catalog lacks, such as Tamil, Sinhala, Kurmanji and Latvian.
 
@@ -152,7 +152,7 @@ Every downloaded file is checked against its catalog checksum before it is used,
 
 Japanese voices read kanji with a dictionary (14 MB) that downloads with the voice. Arabic voices that need vowel marks get them from a small file that downloads once.
 
-Some Piper voices cannot be used: Chinese, Japanese, Thai and Hebrew ones that need their own phonemizers instead of eSpeak. The app says so before downloading. Natural voices are not offered on Wear OS.
+Some Piper voices cannot be used: Chinese, Japanese, Thai and Hebrew ones made elsewhere that need their own phonemizers instead of eSpeak. The app says so before downloading. Natural voices are not offered on Wear OS.
 
 ---
 

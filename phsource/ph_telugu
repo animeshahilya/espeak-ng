@@ -106,15 +106,22 @@ phoneme r
 endphoneme
 
 
-// Before [s] ("utsavam") base1's release is so quiet that the [t] was not heard (issue 8)
+// Before [s] ("utsavam") base1's release is so quiet that the [t] was not heard
+// (issue 8). Written out in full: a rule added after import_phoneme replaces the imported ones.
 phoneme t
-  import_phoneme base1/t[
+  vls dnt stp
   voicingswitch d
+  lengthmod 2
+  Vowelin f1=1  f2=1500 -250 250  f3=-100 80  amp=16
+  Vowelout f1=0 f2=1500 -300 250  f3=-100 80  rms=20
+
   IF nextPh(s) THEN
     WAV(ustop/t_dnt, 100)
+  ELIF nextPh(isPause2) THEN
+    WAV(ustop/t_dnt, 35)
   ENDIF
+  WAV(ustop/t_hi, 70)
 endphoneme
-
 
 phoneme t.#
   vls rfx stp
