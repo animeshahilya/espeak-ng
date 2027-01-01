@@ -79,6 +79,8 @@ public final class PiperModel implements Closeable {
     /** Which model bytes these are ({@link #ModelFiles.stamp(File)}): the original may be gone. */
     public final String stamp;
     private final SessionGroup group;
+    /** See {@link #readerOf}. */
+    final File reader;
     /** A Kitten voice's style pack (its companion style.bin), opened at first use. */
     private volatile Kitten.Style kittenStyle;
     private boolean closed;
@@ -223,6 +225,10 @@ public final class PiperModel implements Closeable {
         if (config.tashkeel) {
             Tashkeel.retain(file.getParentFile());
         }
+        reader = readerOf(config, file);
+        if (reader != null) {
+            ReaderModel.use(reader);
+        }
     }
 
     /**
@@ -253,6 +259,7 @@ public final class PiperModel implements Closeable {
         // "cannot switch Kitten voices" report - until that voice was deleted.
         final PiperModel m = new PiperModel(newConfig, voiceFile, group);
         m.speaker = newSpeaker;
+        m.openReader();
         return m;
     }
 
@@ -395,6 +402,7 @@ public final class PiperModel implements Closeable {
         final SessionGroup group = new SessionGroup(session, mapped, decoder, mappedDecoder);
         final PiperModel model = new PiperModel(config, onnx, group);
         try {
+            model.openReader();
             model.warmUp();
         } catch (OrtException | RuntimeException e) {
             model.close();
@@ -487,6 +495,36 @@ public final class PiperModel implements Closeable {
         options.setMemoryPatternOptimization(false);
         options.addConfigEntry("session.force_spinning_stop", "1");
         return options;
+    }
+
+    /** The model that reads the text for this voice, one file for all the voices that link to it; null without one. */
+    private static File readerOf(PiperVoiceConfig config, File voice) {
+        final String name = PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader) ? HebrewReader.MODEL
+                : config.wordStress != null ? WordStress.MODEL : null;
+        if (name == null) {
+            return null;
+        }
+        final File link = new File(voice.getParentFile(), name);
+        try {
+            return link.getCanonicalFile();
+        } catch (IOException e) {
+            return link;
+        }
+    }
+
+    /** Opens it with the voice: a screen reader must not wait for it at the first sentence. */
+    private void openReader() {
+        try {
+            if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
+                JaYomi.warmUp(file.getParentFile());
+            } else if (PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader)) {
+                HebrewReader.warmUp(reader);
+            } else if (reader != null) {
+                WordStress.warmUp(reader);
+            }
+        } catch (OrtException | RuntimeException e) {
+            android.util.Log.w(TAG, "No reader for " + config.key, e); // eSpeak reads instead
+        }
     }
 
     /** A few phonemes through the model: first-run setup off the speech path, and a real test. */
@@ -850,6 +888,9 @@ public final class PiperModel implements Closeable {
         }
         if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
             JaYomi.close(file.getParentFile());
+        }
+        if (reader != null) {
+            ReaderModel.close(reader);
         }
     }
 }

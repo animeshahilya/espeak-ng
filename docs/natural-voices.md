@@ -808,8 +808,9 @@ deleted to free space.
       `celina` (7.0%), `ewa` (7.2%), `fela` (7.3%), `mc` (7.4%), `iza` (7.6%), `agata` (7.7%). Dropped:
       `daria` (8.1%), `bogna` (8.2%), `jola` (8.8%), `zosia` (9.2%), `poziomka` (9.3%).
     - **Dutch** (2, first tiny-voca voices): `f` (11.2%, 30.8x, tied #1 with `pim` 11.2% at 3.5x speed), `m` (12.7%).
-    - **Finnish** (2, first tiny-voca voices): `m` (15.5% vs `harri` 15.0%, promoted to `kept_voices.json`),
-      `f` (19.1%, kept in `extra_voices.json` as Finnish's only female natural voice, shared model).
+    - **Finnish** (1, first tiny-voca voice): `m` (15.5% vs `harri` 15.0%, promoted to `kept_voices.json`),
+      `f` (19.1%) taken out 2027-01-01 by the user: almost no voice pitch (14 in 100 frames voiced), the maker's own
+      file too. Recognition scores do not show this; `librosa.pyin` does.
     - **Spanish** (6): `mv_f2` (3.0%), `mv_f1` (3.1%), `mv_m1` (3.4%), `mv_m2` (3.6%), `es_MX-mx1` (3.7% vs
       `claude-high` 6.2%), `es_US-latam_f` (3.7%). All beat `sharvard` (5.9%) and `claude-high` (6.2%).
     - **Uzbek** (4): `lumo_bekzod` (9.3%, new #1 UZ vs old `bekzod` 11.4%, `nilufar`/`cv30fd02` 14.1%),
@@ -862,6 +863,38 @@ deleted to free space.
   - Dropped: `ja-uchinoko:kai` (38.0%), `ja-koto-m01` (38.5%), `ja-professor-f` (38.7%), `ja-koto-f01` (38.9%),
     `ja-chibi:yamato` (39.0%), `ja-oneesan` (39.1%), `ja-chibi:mio` (43.3%), `ja-jvnv-*` (92.9–99.6%,
     incompatible `ja_ms`), `ja-pocket` (92.3–98.7%).
+  **TinyVocaAndroid v1.8.0, the best of what was new (`community-v8`, 2027-01-01, `builders/build_community8.py`)**:
+  the friend behind it allows all of its voices; only those that beat ours, or open a language, were taken. Wrong
+  characters in 100, scratchpad `grade.py`, our voices in the same run:
+  - **English** `tiny_voca_pico_f` (2.8 MB, Apache-2.0): 2.4, beside Assistant M 1.5, Micro story M 1.8, F2 3.4.
+    Dropped: pico M2 3.8, pico 2 (4.6 / 3.0), pico 3 (4.0 / 3.1), k2-3481 3.4, narrator 2.8 (non-commercial).
+  - **Belarusian** `tiny_voca_m` (ZYHAMONT) and `tiny_voca_f` (BELKORPUS, the only woman), MIT, one 5.6 MB model of seven
+    voices: 2.4 and 3.0 on sentences through the add-on's engine. The judge writes lone words in other alphabets, so the
+    word lists say nothing. Its symbols are eSpeak's Belarusian but for a small `replace`. **Stress**: eSpeak is right for
+    62 of 139 words of two syllables or more in running text, with `WordStress` for 138: a word list in the config
+    (`tiny_voca.word_stress`), else `be_stress.onnx` (StressML, LGPL-3.0, 4.8 MB, 94 in 100 of random dictionary
+    words), a companion file. It takes a word at its own length since `community-v9` (the one in `community-v8` filled
+    every word up to 48 letters): a word of 9 letters 4.6 -> 1.4 ms on the PC, the same places. Spoken and written words are matched by their number of vowels; a number or a foreign
+    word may be any number of spoken ones.
+  - **Hebrew** `tiny_voca_m` (AH, Apache-2.0, 5.6 MB) with `reader: "renikud"`: `HebrewReader` runs `renikud.onnx` (CC BY
+    4.0, 19.8 MB), which gives each letter its consonant, vowel and stress; numbers from CLDR (`data/numbers/he.txt`).
+    9.5 on sentences, the same as with TinyVoca's own reader (20.6 and 20.5 over all lists).
+  - **German** `tiny_voca_m4` (s04 of Kartoffel Nano 0.3.4, CC BY 4.0, 7.8 MB): 5.3, ours 7.9-9.3. The gain is in lone
+    words, which a screen reader says most: 13-17 in three runs, ours 25-31. Of its 74 voices, all screened, the
+    next best (m22, s09) stay at 21-22. Its acoustic model and vocoder became one graph (`build_nano`; 120 dB from
+    the maker's two with the noise off), with Piko's reading of eSpeak's German.
+  - **These readers open with the voice** (`PiperModel.openReader`), not at the first sentence, which waited for them;
+    voices that link to one file share one (`ReaderModel.use`, `close`). Text without a mark for 200 letters is read in
+    pieces, each with its own place in the text. `ReaderVoicesDeviceTest` tries hard texts, quick moves and voices
+    dropped while they speak: `-e voices KEY,KEY`.
+  - On the S25 Ultra (450 wpm): first sound after 57-138 ms for a sentence; sentences as good as on the PC. The release
+    build speaks all five.
+  - Companion names must match `[a-z_]+` (`PiperVoiceConfig.putFiles`), or the voice is refused.
+  - Not better, not added: Urdu v2 7.6 / 6.6 (ours 6.3 / 6.1), Malayalam Jahnavi 6.1 (ours, the same voice, 6.2), Japanese
+    40.8-43.6 (ours 36.4 / 37.0), Chinese
+    10.8-19.2 (ours 9.9 / 12.2). Non-commercial: Nepali and English Sakhiya.
+  - **Thai**, open: Kangwan reads well (the judge's errors are mostly spelling) and the app has no Thai natural voice,
+    but eSpeak's Thai cannot feed it: it needs a syllable reader and a word list (0.7 MB) of its own, in app and add-on.
   **Phoebe & personal catalog** (2026-12-30/31, releases `phoebe-v1`, `personal-v1`):
   - `assets/piper/personal_voices.json` (Android app only, hidden until `piper_show_personal` is turned on,
     never auto-recommended, grouped under a separate heading when expanded, removed from `kept_voices.json`, and
@@ -1256,6 +1289,28 @@ deleted to free space.
   - Import takes a voice file on its own (`speaker_wavs`, 512 channels, encoder
     `ba7a5a45@300`): `VoiceImport.prepareState` gives it the catalog's model. A voice
     of another encoder is refused, as the engine would not load it.
+  - **Other languages** (2027-01-01): Gradium's `phonon-40m-<lang>`, 14 languages besides English,
+    123 voices (`assets/piper/phonon_languages.json`, written by `catalog.py`). The models are
+    CC BY-NC 4.0, so the voices are `personal`: hidden until "Personal and non-commercial voices"
+    is on. Hugging Face gives the models only to people who log in and accept the terms; the licence
+    lets anyone pass them on, and they come from ModelScope's open copy (`PiperCatalog.phononUrl`),
+    pinned to a commit and MD5. Its Hindi config.json, tokenizer.json and README are Gradium's byte for
+    byte (git checksums), its models have the same size. The voices are Gradium's own
+    (`phonon-voices`, Apache-2.0, not gated).
+  - **Import** (`PhononImport`): the encoder is the same for every language, so any voice fits any
+    model; the lists say what language a voice's file is for (by MD5), and that language's model is
+    downloaded with it. A file nobody lists asks, among the 15. A model picked with its `config.json` and
+    `tokenizer.json` is used instead (known by what the files hold, opened once to see that it works,
+    moved to the shared store; its configs have no path, so nothing is fetched over it), with Gradium's
+    first woman and man of the language when no voice was picked.
+  - The engine gets the language with every text (`Lang`: how symbols are read); a model with a "lang"
+    conditioner is opened again when the language changes.
+  - Checked 2027-01-01. One woman and one man of each language on the PC, ten sentences (Hindi: all six,
+    13 sentences, IndicConformer; the rest Qwen3-ASR, which guesses fi, nl, no, pl and sv by itself), wrong
+    characters in 100: ko 0, it 0.5, es 0.7, de 1.3, pt 1.6, pl 1.9, ar 1.9, hi 2.0, nl 2.3, no 2.7, fi 2.8,
+    fr 4.9, ja 5.1, sv 6.9. S25 Ultra, downloaded from the list and spoken: hi, ar, no, ko; a Hindi
+    word starts after 27-31 ms (Kitten Ananya 59). Single Hindi words: Siddharth 3.8, Neha 7.5, Ananya 2.5,
+    so Ananya stays first and these are not ranked in kept_voices.
   - Not in the NVDA add-on.
 - **Pocket in Phonon's engine** (2026-12-29, release `pocket-v3`; voices on
   phones move to it by the daily update, checked on the S25).
@@ -1271,6 +1326,10 @@ deleted to free space.
   - S25 Ultra, debug build: first sound of a sentence 36-42 -> 13-22 ms, long text 9 -> 17-27
     times real time. Memory 302 -> about 338 MB; purging the allocator and a smaller cache
     did not lower it.
+  - Pocket's other languages (French, German, Spanish, Italian, Portuguese, Dutch; open licence) are
+    not offered: they exist only at 100M. French, packed the same way, was 129 MB and five
+    times slower than the English 18M on the PC (1.6 against 8.0 times real time, two threads;
+    first sound 570-840 against 30-80 ms). Look again if Kyutai makes an 18M for them.
   - `build_pocket_engine.py ../espeak-ng` writes the app's list. The NVDA add-on has no such engine,
     so it keeps the ONNX files below, listed in its own `nvda-addon/pocket_voices.json`.
 - **Pocket TTS 18M** (2026-12-01, `"phoneme_type": "pocket"`, keys
@@ -1338,8 +1397,9 @@ deleted to free space.
   All 21 graded on the PC (voice-eval `grade_pocket_onnx.py`, INT8, 0.3 s tail,
   refresh/pocket_onnx.json): the seven that beat HFC (6.2%) are merged into English's
   kept list by score - alba 3.1 (second, after Kitten Vincent 2.5), stuart_bell 4.5,
-  eponine 5.3, jane 5.5, caro_davy 5.7, javert 5.8, azelma 5.9; the rest (6.7-16.7%,
-  cosette worst) stay listed after the kept voices.
+  eponine 5.3, jane 5.5, caro_davy 5.7, javert 5.8, azelma 5.9; the other 14 (6.7-16.7%,
+  cosette worst) were taken out 2027-01-01 by the user, with SYSPIN's Gujarati Jay (17.9; lone
+  words 62). Installed copies keep speaking, and the files stay in the releases.
 - **Compact tier** (quality "compact", keys `<lang>-<name>-compact`, release
   `compact-v1` on sherpa-onnx-respin-syspin, made by its `build_compact.py`):
   the same voice with only its HiFi-GAN decoder in INT8 (static QDQ,

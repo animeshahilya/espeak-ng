@@ -196,14 +196,19 @@ public final class PiperVoiceConfig {
     /**
      * Voices whose sounds the app works out itself instead of taking eSpeak's IPA ("reader" in the
      * "tiny_voca" block): Korean "hangul", Chinese "pinyin" and Kazakh (jni hangulPinyin.c, read by
-     * {@link TinyTonal#readIds}). Null for others.
+     * {@link TinyTonal#readIds}); Japanese and Hebrew by a model of their own ({@link JaYomi},
+     * {@link HebrewReader}). Null for others.
      */
     final String tinyVocaReader;
+    /** Where words are stressed, when eSpeak's rules do not know it ("word_stress" in the block), else null. */
+    final WordStress wordStress;
     /** Not a tone language: what goes with a sound is its stress. */
     static final String KAZAKH = "kazakh";
     /** On-demand Japanese reading and pitch-accent frontend (simulacra-inc/chibi-yomi). */
     static final String JA_YOMI = "ja_yomi";
-    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin", KAZAKH, JA_YOMI);
+    /** Hebrew: letters to sounds by a companion model ({@link HebrewReader}). */
+    static final String RENIKUD = "renikud";
+    private static final java.util.List<String> READERS = java.util.Arrays.asList("hangul", "pinyin", KAZAKH, JA_YOMI, RENIKUD);
     /**
      * Tiny Vanya's per-token pitch, log F0 ("pitch_offset" in the "tiny_voca"
      * block): its v0.4 graphs take the voice's pitch there, not in pitch_shift.
@@ -269,6 +274,7 @@ public final class PiperVoiceConfig {
         tinyVocaStress = b.tinyVocaStress;
         tinyVocaTones = b.tinyVocaTones == null ? null : Collections.unmodifiableMap(b.tinyVocaTones);
         tinyVocaReader = b.tinyVocaReader;
+        wordStress = b.wordStress;
         tinyVocaPitchOffset = b.tinyVocaPitchOffset;
         tinyIndic = b.tinyIndic;
         leadIn = b.leadIn;
@@ -309,7 +315,9 @@ public final class PiperVoiceConfig {
                     && (kind == VoiceKind.TINY_VOCA || has("<unk>"))
                     && (!"ja".equals(espeakVoice) || hasDictionary()
                             || (JA_YOMI.equals(tinyVocaReader) && companionFiles.keySet().containsAll(JaYomi.FILES)))
-                    && (tinyVocaReader == null || READERS.contains(tinyVocaReader));
+                    && (tinyVocaReader == null || READERS.contains(tinyVocaReader))
+                    && (!RENIKUD.equals(tinyVocaReader) || companionFiles.keySet().containsAll(HebrewReader.FILES))
+                    && (wordStress == null || companionFiles.containsKey(WordStress.MODEL));
             // Kitten.ids(): every map lookup is null-checked there.
             case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);
             case PARADEE -> has(PAD) && espeakVoice != null;
@@ -563,6 +571,8 @@ public final class PiperVoiceConfig {
             b.tinyVocaStress = tv.optBoolean("stress", true);
             b.tinyVocaPitchOffset = (float) tv.optDouble("pitch_offset", 0);
             b.tinyVocaReader = tv.optString("reader", null);
+            final JSONObject wordStress = tv.optJSONObject("word_stress");
+            b.wordStress = wordStress == null ? null : new WordStress(wordStress);
             b.tinyIndic = TinyIndic.parse(tv.optJSONObject("indic"));
             putFiles(b, tv.optJSONObject("files"));
             putReplace(b, tv.optJSONObject("replace"));
@@ -653,6 +663,7 @@ public final class PiperVoiceConfig {
         boolean tinyVocaStress = true;
         Map<Character, Integer> tinyVocaTones;
         String tinyVocaReader;
+        WordStress wordStress;
         float tinyVocaPitchOffset;
         TinyIndic.Frontend tinyIndic;
         boolean leadIn = true;

@@ -201,7 +201,7 @@ final class TinyVoca {
             out[n++] = map.get(match)[0] | ((long) stress << STRESS_SHIFT);
             i += consumed;
         }
-        if (n > 0 && out[n - 1] == gap) {
+        if (n > 1 && out[n - 1] == gap) {
             n--;
         }
         final long last = out[n - 1] & ID_MASK;

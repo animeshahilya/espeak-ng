@@ -423,8 +423,13 @@ static char *unpackAsset(AAssetManager *assets, const char *path, size_t *size) 
   AAsset *asset = AAssetManager_open(assets, path, AASSET_MODE_BUFFER);
   if (asset == NULL) return NULL;
   const void *packed = AAsset_getBuffer(asset);
-  const size_t packedSize = (size_t)AAsset_getLength(asset);
-  const unsigned long long length = packed ? ZSTD_getFrameContentSize(packed, packedSize) : 0;
+  const off_t assetLen = AAsset_getLength(asset);
+  if (packed == NULL || assetLen <= 0) {
+    AAsset_close(asset);
+    return NULL;
+  }
+  const size_t packedSize = (size_t)assetLen;
+  const unsigned long long length = ZSTD_getFrameContentSize(packed, packedSize);
   char *data = NULL;
   if (length > 0 && length <= 0x7fffffff) { /* also rules out ZSTD_CONTENTSIZE_* */
     data = malloc((size_t)length);
@@ -443,8 +448,13 @@ static char *unpackAssetWithDict(AAssetManager *assets, const char *path,
   AAsset *asset = AAssetManager_open(assets, path, AASSET_MODE_BUFFER);
   if (asset == NULL) return NULL;
   const void *packed = AAsset_getBuffer(asset);
-  const size_t packedSize = (size_t)AAsset_getLength(asset);
-  const unsigned long long length = packed ? ZSTD_getFrameContentSize(packed, packedSize) : 0;
+  const off_t assetLen = AAsset_getLength(asset);
+  if (packed == NULL || assetLen <= 0) {
+    AAsset_close(asset);
+    return NULL;
+  }
+  const size_t packedSize = (size_t)assetLen;
+  const unsigned long long length = ZSTD_getFrameContentSize(packed, packedSize);
   char *data = NULL;
   if (length > 0 && length <= 0x7fffffff) {
     data = malloc((size_t)length);

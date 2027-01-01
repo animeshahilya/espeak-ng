@@ -675,11 +675,11 @@ public final class PiperDownloads {
     private static final Object EXTRAS_LOCK = new Object();
 
     /**
-     * Where a voice's companion file is: one of our voice releases, or Phonon's from its makers.
+     * Where a voice's companion file is: one of our voice releases, or Phonon's.
      */
     static String sharedUrl(String path) {
-        return (path.startsWith(PiperCatalog.PHONON_PREFIX) ? PiperCatalog.HUGGING_FACE
-                : PiperCatalog.RESPIN_SYSPIN_RELEASES) + path;
+        return path.startsWith(PiperCatalog.PHONON_PREFIX) ? PiperCatalog.phononUrl(path)
+                : PiperCatalog.RESPIN_SYSPIN_RELEASES + path;
     }
 
     /**
@@ -696,11 +696,11 @@ public final class PiperDownloads {
             }
             //noinspection ResultOfMethodCallIgnored
             sharedDir.mkdirs();
-            // Streamed: the kanji dictionary alone is over 50 MB.
+            // Streamed: a Phonon model is 75 MB.
             final File tmp = new File(sharedDir, md5 + ext + ".tmp");
             try {
                 try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    fetchTo(sharedUrl(path), 64L * 1024 * 1024, out);
+                    fetchTo(sharedUrl(path), 128L * 1024 * 1024, out);
                     out.getFD().sync(); // hashed once and then trusted: a power cut must not lose it
                 }
                 if (!md5.equalsIgnoreCase(md5(tmp))) {

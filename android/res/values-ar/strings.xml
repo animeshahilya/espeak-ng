@@ -759,7 +759,7 @@
   <string name="intonation_expressive">معبّر</string>
   <string name="intonation_expressive_questions">معبّر، أسئلة أوضح</string>
   <string name="setting_piper_personal">الأصوات الشخصية وغير التجارية</string>
-  <string name="setting_piper_personal_summary">إظهار الأصوات المتاحة بإذن مثل Emma وPhoebe وJohn وDenis. على أندرويد فقط.</string>
+  <string name="setting_piper_personal_summary">إظهار الأصوات المتاحة بإذن أو لغير الاستخدام التجاري، مثل Emma وPhoebe وJohn وDenis، وPhonon بأربع عشرة لغة. على أندرويد فقط.</string>
   <string name="piper_personal_heading">شخصية وغير تجارية</string>
   <string name="piper_personal_tag">استخدام شخصي</string>
 </resources>

@@ -9,6 +9,8 @@
 
 package com.animeshahilya.espeakng.piper;
 
+import com.animeshahilya.espeakng.util.FileUtils;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -22,7 +24,8 @@ import java.util.List;
 import ai.onnxruntime.OrtException;
 
 /**
- * Gradium's Phonon 31M (English, Apache-2.0) on the CPU, run by its makers' own engine
+ * Gradium's Phonon on the CPU: the English 31M (Apache-2.0) the app downloads, and its models of
+ * other languages the user imports ({@link PhononImport}), run by its makers' own engine
  * (libphonon.so, tools/phonon): 80 ms frames of 24 kHz audio, each handed out as it is made.
  * Text goes in as it is; the engine reads numbers and symbols itself. One model for every
  * voice, 256 KB a voice.
@@ -69,11 +72,21 @@ final class Phonon implements TextRuntime {
         return Library.LOADED;
     }
 
+    /** What the voice in this folder speaks ("fr"): how numbers are read, and what a model of several languages is told. */
+    private static String language(File voiceDir) {
+        try {
+            return new JSONObject(FileUtils.readText(new File(voiceDir, PiperVoiceStore.CONFIG_FILE)))
+                    .getJSONObject("language").getString("family");
+        } catch (IOException | JSONException e) {
+            return "en"; // the model the app downloads
+        }
+    }
+
     static Phonon load(File model, int threads) throws OrtException {
         final File dir = model.getParentFile();
         try {
             return new Phonon(nativeLoad(named(model).getPath(), new File(dir, CONFIG).getPath(),
-                    new File(dir, TOKENIZER).getPath(), Math.min(MAX_THREADS, threads)));
+                    new File(dir, TOKENIZER).getPath(), language(dir), Math.min(MAX_THREADS, threads)));
         } catch (IOException e) {
             throw new OrtException("Phonon did not load: " + e.getMessage());
         }
@@ -96,6 +109,17 @@ final class Phonon implements TextRuntime {
                 ? said.codePoints().asLongStream().toArray() : new long[0];
     }
 
+    /** Whether the model with these settings speaks with the voices this app knows. */
+    static boolean fits(JSONObject settings) {
+        final JSONArray encoders = settings.optJSONArray("embeddings_ext");
+        for (int i = 0; encoders != null && i < encoders.length(); i++) {
+            if (VOICE_ENCODER.equals(encoders.optString(i))) {
+                return true;
+            }
+        }
+        return encoders == null;
+    }
+
     /** Whether a .safetensors file with this header holds a Phonon voice, of this model or another. */
     static boolean isVoice(JSONObject header) {
         return header.has(VOICE_TENSOR);
@@ -103,6 +127,7 @@ final class Phonon implements TextRuntime {
 
     /** What is wrong with a voice file of {@code data} bytes after {@code header}; null when this model can use it. */
     static String voiceProblem(JSONObject header, long data) throws JSONException {
+        // The same encoder for the models of every language (Gradium's voice list, 2026-12-22).
         final JSONObject meta = header.optJSONObject("__metadata__");
         if (meta != null) { // a file that does not say is taken, as the engine does
             final String made = meta.has("sig") && meta.has("epoch")
@@ -135,10 +160,11 @@ final class Phonon implements TextRuntime {
         if (!voice.isFile()) {
             throw new IOException("no " + voice);
         }
+        final String language = language(voiceDir);
         return (ids, run, cancelled, out) -> {
             final List<float[]> made = new ArrayList<>();
             try {
-                final boolean whole = nativeSpeak(handle, voice.getPath(), text(ids), audio -> {
+                final boolean whole = nativeSpeak(handle, voice.getPath(), language, text(ids), audio -> {
                     made.add(audio);
                     return !cancelled.getAsBoolean() && (out == null || out.frame(audio));
                 });
@@ -155,11 +181,12 @@ final class Phonon implements TextRuntime {
         handle = 0;
     }
 
-    private static native long nativeLoad(String model, String config, String tokenizer, int threads)
+    private static native long nativeLoad(String model, String config, String tokenizer, String language, int threads)
             throws IOException;
 
     /** Calls {@code frames} by name (see proguard-rules.pro). */
-    private static native boolean nativeSpeak(long handle, String voice, String text, PiperModel.Frames frames)
+    private static native boolean nativeSpeak(long handle, String voice, String language, String text,
+                                              PiperModel.Frames frames)
             throws IOException;
 
     private static native void nativeFree(long handle);

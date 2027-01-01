@@ -371,7 +371,7 @@ abstract class PackedAssets extends DefaultTask {
             def raw = f.bytes
             def plain = com.github.luben.zstd.Zstd.compress(raw, 19)
             if (f.name.endsWith("-better_dict")) {
-                def base = byName[f.name.replace("-better_dict", "_dict")]
+                def base = byName[f.name.substring(0, f.name.length() - "-better_dict".length()) + "_dict"]
                 if (base != null) {
                     def ctx = new com.github.luben.zstd.ZstdCompressCtx()
                     try {

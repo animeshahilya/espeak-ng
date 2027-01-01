@@ -74,6 +74,7 @@ public final class VoiceImport {
     private static final String ONNX_SUFFIX = ".onnx";
     private static final String NPZ_SUFFIX = ".npz";
     private static final String STATE_SUFFIX = ".safetensors";
+    private static final String GGUF_SUFFIX = PhononImport.MODEL_SUFFIX;
     /** A minute of Pocket's prompt is about 25 MB; its whole model, which is no voice, over 70. */
     private static final long MAX_STATE_BYTES = 32L * 1024 * 1024;
     /** A voice config is a few kB (a multi-speaker one ~100 kB); larger .json files are kept out. */
@@ -83,6 +84,8 @@ public final class VoiceImport {
     public static final class ImportException extends IOException {
         public final int messageRes;
         private final Object[] args;
+        /** With {@code piper_import_language}: the only ones to choose from; null: any. */
+        public List<String> languages;
 
         ImportException(int messageRes, String detail, Object... args) {
             super(detail);
@@ -145,6 +148,7 @@ public final class VoiceImport {
         final Result result = new Result();
         try {
             final long[] budget = {MAX_BYTES};
+            final PhononImport phonon = new PhononImport(appContext);
             final java.util.Map<File, String> voices = new java.util.LinkedHashMap<>(); // folder -> archive's name
             for (int i = 0; i < uris.size(); i++) {
                 final File staging = new File(root, "pick" + i);
@@ -168,8 +172,8 @@ public final class VoiceImport {
                     result.failed.add(new String[] {names.get(i), e.message(appContext)});
                     continue;
                 }
-                if (voiceStates(staging).length > 0
-                        || onnxCount(staging) > 0 && (hasConfig(staging) || kittenVoices(staging) != null)) {
+                if (!PhononImport.hasModel(staging) && (voiceStates(staging).length > 0
+                        || onnxCount(staging) > 0 && (hasConfig(staging) || kittenVoices(staging) != null))) {
                     for (File folder : separate(staging)) {
                         voices.put(folder, names.get(i));
                     }
@@ -177,6 +181,17 @@ public final class VoiceImport {
                     voices.put(staging, names.get(i)); // nothing of a voice in it: said, not passed over
                 } else {
                     moveInto(staging, loose);
+                }
+            }
+            if (PhononImport.hasModel(loose)) {
+                if (!Phonon.isAvailable()) {
+                    throw new ImportException(R.string.piper_import_unsupported, "no Phonon engine");
+                }
+                phonon.takeModel(loose, PiperVoiceStore.sharedDir(storageContext), true);
+                if (voices.isEmpty() && FileUtils.isEmptyDir(loose)) {
+                    for (JSONObject v : phonon.voicesFor(language)) {
+                        fetchPhononVoice(storageContext, v, loose);
+                    }
                 }
             }
             final String[] rest = loose.list();
@@ -192,7 +207,7 @@ public final class VoiceImport {
             ImportException first = null;
             for (java.util.Map.Entry<File, String> v : voices.entrySet()) {
                 try {
-                    ready.add(prepare(appContext, storageContext, v.getKey(), v.getValue(), names, language));
+                    ready.add(prepare(appContext, storageContext, v.getKey(), v.getValue(), names, language, phonon));
                 } catch (ImportException e) {
                     if (e.messageRes == R.string.piper_import_language && language == null) {
                         throw e; // asked before anything is installed, so the retry repeats nothing
@@ -217,7 +232,7 @@ public final class VoiceImport {
             return result;
         } catch (ImportException e) {
             throw e;
-        } catch (IOException | RuntimeException e) {
+        } catch (JSONException | IOException | RuntimeException e) {
             Log.w(TAG, "Import failed", e);
             throw new ImportException(R.string.piper_import_failed, String.valueOf(e));
         } finally {
@@ -476,28 +491,32 @@ public final class VoiceImport {
                 .put("pocket", new JSONObject().put("voice", name).put("model", pocket.getString("model")).put("files", files));
     }
 
-    /**
-     * The config of a Phonon voice from elsewhere: one of the catalog's ({@code published},
-     * any of them) with this name and {@code voice}, its voice.bin.
-     */
-    static JSONObject configFromPhonon(JSONObject published, String name, File voice) throws IOException, JSONException {
-        final JSONObject config = new JSONObject(published.getString("config")).put("dataset", name);
-        config.getJSONObject("audio").put("quality", QUALITY);
-        config.getJSONObject("phonon").getJSONObject("files").put(Phonon.VOICE, new JSONObject().put("path", "")
-                .put("size_bytes", voice.length()).put("md5_digest", PiperDownloads.md5(voice)));
-        return config;
+    /** One of Gradium's voices, for a model that came without any. */
+    private static void fetchPhononVoice(Context storageContext, JSONObject voice, File folder)
+            throws IOException, JSONException {
+        final JSONObject file = PhononImport.fileOf(voice);
+        final File shared;
+        try {
+            shared = PiperDownloads.fetchShared(storageContext, file.getString("path"), file.getString("md5_digest"),
+                    file.getLong("size_bytes"), ".bin");
+        } catch (IOException e) {
+            throw new ImportException(R.string.piper_import_missing_file, String.valueOf(e), "default-voice.safetensors");
+        }
+        java.nio.file.Files.copy(shared.toPath(),
+                new File(folder, Hint.slug(voice.getString("name")) + STATE_SUFFIX).toPath());
     }
 
-    /** One voice that came without its model, which is downloaded here, once for all of them. */
+    /** One voice that came without its model, which was picked too or is downloaded here, once for all of them. */
     private static Ready prepareState(Context appContext, Context storageContext, File staging, File state,
-                                      String archive) throws IOException, JSONException {
+                                      String archive, String language, PhononImport imported)
+            throws IOException, JSONException {
         final JSONObject pocket = maps(appContext).getJSONObject("pocket");
         if (state.length() > MAX_STATE_BYTES) {
             throw new ImportException(R.string.piper_import_pocket_other, state.length() + " bytes",
                     pocket.getString("model"));
         }
         final byte[] made = java.nio.file.Files.readAllBytes(state.toPath());
-        final Hint hint = Hint.named(state.getName());
+        Hint hint = Hint.named(state.getName());
         final boolean phonon = isPhononVoice(made);
         final File voice = new File(staging, phonon ? Phonon.VOICE : Pocket.VOICE);
         FileUtils.write(voice, phonon ? made : pocketState(made, pocket));
@@ -507,11 +526,10 @@ public final class VoiceImport {
             if (!Phonon.isAvailable()) {
                 throw new ImportException(R.string.piper_import_unsupported, "no Phonon engine");
             }
-            final JSONObject catalog = new JSONObject(PiperCatalog.readAsset(appContext, PiperCatalog.PHONON_CATALOG_ASSET));
-            final JSONObject published = catalog.getJSONObject(catalog.keys().next());
-            config = configFromPhonon(published, hint.slug, voice);
-            final String path = published.getJSONObject("files").keys().next();
-            model = published.getJSONObject("files").getJSONObject(path).put("path", path);
+            final PhononImport.Plan plan = imported.plan(PiperDownloads.md5(voice), voice.length(), hint.slug, language);
+            hint = Hint.named(plan.name);
+            config = plan.config;
+            model = plan.model;
         } else {
             config = configFromPocket(pocket, hint.slug, voice);
             model = pocket.getJSONObject("onnx");
@@ -556,11 +574,11 @@ public final class VoiceImport {
 
     /** Checks one voice's files and writes the config it will use. */
     private static Ready prepare(Context appContext, Context storageContext, File staging, String archive,
-                                 List<String> names, String language) throws ImportException {
+                                 List<String> names, String language, PhononImport phonon) throws ImportException {
         try {
             final File[] states = voiceStates(staging);
             if (states.length > 0) { // on its own: separate() saw to it
-                return prepareState(appContext, storageContext, staging, states[0], archive);
+                return prepareState(appContext, storageContext, staging, states[0], archive, language, phonon);
             }
             final File model = pickModel(staging);
             final File json = model == null ? null : pickConfig(staging, model);
@@ -655,7 +673,6 @@ public final class VoiceImport {
         }
     }
 
-    /** Moves a checked voice into the store under a free key. */
     /**
      * The key of the imported voice these files already are: the same model
      * (and Kitten style, and speaker of the model) for the same language. Importing it again used to
@@ -709,6 +726,7 @@ public final class VoiceImport {
                 && (!a.isFile() || PiperDownloads.md5(a).equals(PiperDownloads.md5(b)));
     }
 
+    /** Moves a checked voice into the store under a free key. */
     private static PiperVoiceStore.Installed store(Context appContext, Context storageContext, Ready r)
             throws ImportException {
         final JSONObject config = r.config;
@@ -767,7 +785,7 @@ public final class VoiceImport {
      */
     public static boolean isNaturalVoiceFile(String name, InputStream raw) throws IOException {
         final String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
-        if (n.endsWith(ONNX_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)
+        if (n.endsWith(ONNX_SUFFIX) || n.endsWith(GGUF_SUFFIX) || n.endsWith(JSON_SUFFIX) || n.endsWith(NPZ_SUFFIX) || n.equals(TOKENS)
                 || n.endsWith(STATE_SUFFIX) || n.equals(PiperVoiceConfig.JAPANESE)) {
             return true;
         }
@@ -783,7 +801,7 @@ public final class VoiceImport {
             final ZipInputStream zip = new ZipInputStream(in);
             for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
                 final String entry = e.getName().toLowerCase(Locale.ROOT);
-                if (entry.endsWith(ONNX_SUFFIX) || entry.endsWith(STATE_SUFFIX)) {
+                if (entry.endsWith(ONNX_SUFFIX) || entry.endsWith(STATE_SUFFIX) || entry.endsWith(GGUF_SUFFIX)) {
                     return true;
                 }
             }
@@ -838,7 +856,7 @@ public final class VoiceImport {
         }
     }
 
-    private static final String[] KNOWN = {ONNX_SUFFIX, JSON_SUFFIX, NPZ_SUFFIX, STATE_SUFFIX, ".bin", ".txt", ".dic"};
+    private static final String[] KNOWN = {ONNX_SUFFIX, GGUF_SUFFIX, JSON_SUFFIX, NPZ_SUFFIX, STATE_SUFFIX, ".bin", ".txt", ".dic"};
 
     /**
      * The name of a file picked on its own, with the ending its first bytes call for when it has
@@ -864,6 +882,7 @@ public final class VoiceImport {
                 // ONNX: field 1, the format's version, then the maker's name, version or the graph
                 : n > 2 && head[0] == 8 && head[1] > 0 && head[1] < 32
                         && (head[2] == 0x12 || head[2] == 0x1a || head[2] == 0x3a) ? ONNX_SUFFIX
+                : start.startsWith("GGUF") ? GGUF_SUFFIX
                 : start.startsWith("{") ? JSON_SUFFIX : null;
         if (ending == null || shown.toLowerCase(Locale.ROOT).endsWith(ending)) {
             return shown;
@@ -1003,7 +1022,7 @@ public final class VoiceImport {
         }
         final boolean json = name.endsWith(JSON_SUFFIX);
         if (!(name.endsWith(ONNX_SUFFIX) || json || name.equals(TOKENS) || name.endsWith(NPZ_SUFFIX)
-                || name.endsWith(".bin") || name.toLowerCase(Locale.ROOT).endsWith(STATE_SUFFIX)
+                || name.endsWith(GGUF_SUFFIX) || name.endsWith(".bin") || name.toLowerCase(Locale.ROOT).endsWith(STATE_SUFFIX)
                 || name.equals(PiperVoiceConfig.JAPANESE))
                 || name.startsWith(".")) {
             return; // espeak-ng-data, scripts, model cards: not needed
@@ -1080,7 +1099,7 @@ public final class VoiceImport {
         return false;
     }
 
-    private static File[] jsonFiles(File staging) {
+    static File[] jsonFiles(File staging) {
         final File[] files = staging.listFiles((d, n) -> n.endsWith(JSON_SUFFIX));
         return files != null ? files : new File[0];
     }
@@ -1542,7 +1561,7 @@ public final class VoiceImport {
         return models == null ? 0 : models.length;
     }
 
-    /** The voice's model: the .onnx with a config beside it, else the largest. */
+    /** The voice's model: the .onnx with a config beside it, else the largest (never vocoder.onnx or ja-yomi companions). */
     static File pickModel(File staging) {
         final File[] models = staging.listFiles((d, n) -> n.endsWith(ONNX_SUFFIX)
                 && !JaYomi.READING.equalsIgnoreCase(n) && !JaYomi.ACCENT.equalsIgnoreCase(n));
@@ -1554,11 +1573,14 @@ public final class VoiceImport {
             if (piperConfig(new File(staging, m.getName() + JSON_SUFFIX)) != null) {
                 return m;
             }
+            if ("vocoder.onnx".equalsIgnoreCase(m.getName())) {
+                continue;
+            }
             if (best == null || m.length() > best.length()) {
                 best = m;
             }
         }
-        return best;
+        return best != null ? best : models[0];
     }
 
     /** What {@link Pocket}'s flow model takes; its makers' own exports differ. */

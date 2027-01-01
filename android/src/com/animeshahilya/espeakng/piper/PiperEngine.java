@@ -968,6 +968,9 @@ public final class PiperEngine {
         if (PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader)) {
             return JaYomi.clauses(folder, text);
         }
+        if (PiperVoiceConfig.RENIKUD.equals(config.tinyVocaReader)) {
+            return HebrewReader.clauses(model.reader, text, phonemizer);
+        }
         final Tashkeel.Result vowelled = config.tashkeel ? Tashkeel.apply(folder, text) : null;
         final String said = vowelled != null ? vowelled.text
                 : config.tinyVocaTones != null ? TinyTonal.respell(text) : text;
@@ -979,6 +982,9 @@ public final class PiperEngine {
         List<PiperPhonemes.Clause> clauses = PiperPhonemes.parseRecords(raw);
         if (!config.hasDictionary()) { // whose clauses end where they say
             clauses = PiperPhonemes.alignToText(clauses, said);
+        }
+        if (config.wordStress != null) {
+            clauses = config.wordStress.clauses(model.reader, clauses, said);
         }
         final LithuanianPhonemes lt = config.kind == VoiceKind.LITHUANIAN ? LithuanianPhonemes.shared() : null;
         if (lt != null) {

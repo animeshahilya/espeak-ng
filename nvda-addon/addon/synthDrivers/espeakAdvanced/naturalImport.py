@@ -369,7 +369,7 @@ def _tiny_voca(model, names, jsons, inputs, chosen, languages):
 			ids[","] = ids.get("_") or ids["<sp>"]
 		tv = {"replace": replace, "fallback": fallback, "stress": True}
 	pitch_offset = next(said("pitch_offset"), None)
-	if isinstance(pitch_offset, (int, float)):
+	if isinstance(pitch_offset, (int, float)) and not isinstance(pitch_offset, bool):
 		tv["pitch_offset"] = float(pitch_offset)
 	ids.update({"_": ids["<pad>"], "^": ids["<bos>"], "$": ids["<eos>"]})
 	config = {"phoneme_type": "tiny_voca", "espeak": {"voice": voice}, "phoneme_id_map": ids,
@@ -674,7 +674,8 @@ def find(paths, picked, folder, languages, chosen=None):
 	own = [m for m in models if _is_config(jsons.get(by_name.get(os.path.basename(m).lower() + ".json")))]
 	if len(own) > 1:
 		raise Problem("several")
-	model = own[0] if own else max(models, key=os.path.getsize)
+	model_candidates = [m for m in models if os.path.basename(m).lower() != "vocoder.onnx"] or models
+	model = own[0] if own else max(model_candidates, key=os.path.getsize)
 	configs = [by_name[os.path.basename(model).lower() + ".json"]] if own else [p for p, d in jsons.items() if _is_config(d)]
 	if len(configs) > 1:
 		raise Problem("several")

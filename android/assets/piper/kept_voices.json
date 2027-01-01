@@ -14,6 +14,10 @@
   "as_IN-rituraj-medium",
   "as_IN-bornali-medium"
  ],
+ "be": [
+  "be_BY-tiny_voca_m-medium",
+  "be_BY-tiny_voca_f-medium"
+ ],
  "bg": [
   "bg_BG-glas_m1-medium",
   "bg_BG-glas_m2-medium",
@@ -46,6 +50,7 @@
   "da_DK-talesyntese-medium"
  ],
  "de": [
+  "de_DE-tiny_voca_m4-medium",
   "de_DE-tiny_voca_m2-medium",
   "de_DE-tiny_voca_f2-medium",
   "de_DE-tiny_voca_m3-medium",
@@ -70,6 +75,7 @@
   "en_US-tiny_voca_micro_story_m-medium",
   "en_US-tiny_voca_micro_story_f-medium",
   "en_US-tiny_voca_micro_news_m-medium",
+  "en_US-tiny_voca_pico_f-medium",
   "en_US-tiny_voca_adam_hd-medium",
   "en_US-tiny_voca_hd48_m2-medium",
   "en_US-tiny_voca_fiato_f-medium",
@@ -166,8 +172,10 @@
   "gu_IN-nita-medium",
   "gu_IN-google-medium",
   "gu_IN-tiny_voca_jahnavi-medium",
-  "gu_IN-ninada_m-medium",
-  "gu_IN-jay-medium"
+  "gu_IN-ninada_m-medium"
+ ],
+ "he": [
+  "he_IL-tiny_voca_m-medium"
  ],
  "hi": [
   "hi_IN-kitten_ananya-medium",

@@ -93,7 +93,7 @@ public class SentenceChunksTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.POCKET_CATALOG_ASSET)), StandardCharsets.UTF_8);
         final List<PiperCatalog.CatalogVoice> all = PiperCatalog.parseCatalog(json, true);
-        assertEquals(21, all.size());
+        assertEquals(7, all.size());
         final PiperCatalog.CatalogVoice v = all.get(0);
         assertEquals(new java.util.HashSet<>(Pocket.FILES), v.extraFiles.keySet());
         final long first = v.downloadBytes(new java.util.HashMap<>());

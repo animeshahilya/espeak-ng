@@ -94,7 +94,7 @@ public final class PiperCatalog {
         /** Community voices only: who made it and its license, shown before download. */
         public String source;
         public String license;
-        /** True for voices from {@link #PERSONAL_CATALOG_ASSET} (off by default, Android only). */
+        /** True for voices from {@link #PERSONAL_CATALOG_ASSET} and {@link #PHONON_LANGUAGES_ASSET} (off by default, Android only). */
         public boolean personal;
         /**
          * Files fetched beside model and config (Pocket's, Kitten's companions), name
@@ -150,7 +150,7 @@ public final class PiperCatalog {
 
         public String sampleUrl() {
             if (config != null) {
-                return sample == null ? null : baseUrl + sample; // its makers' own recording
+                return sample == null ? null : HUGGING_FACE + sample; // its makers' own recording
             }
             if (baseUrl != null && baseUrl.startsWith("https://huggingface.co/rhasspy/piper-voices/")) {
                 final int slash = modelPath.lastIndexOf('/');
@@ -213,7 +213,7 @@ public final class PiperCatalog {
                     c.config = config.getBytes(StandardCharsets.UTF_8);
                     c.configMd5 = PiperDownloads.md5(c.config);
                 }
-                if (!(c.baseUrl.startsWith("https://huggingface.co/")
+                if (!(c.baseUrl.startsWith("https://huggingface.co/") || c.baseUrl.equals(MODEL_SCOPE)
                         || c.baseUrl.equals(RESPIN_SYSPIN_RELEASES)) || !c.baseUrl.endsWith("/")) {
                     continue;
                 }
@@ -503,6 +503,11 @@ public final class PiperCatalog {
             } catch (IOException | JSONException e) {
                 Log.w(TAG, "Phonon voices unavailable", e);
             }
+            try {
+                out.addAll(parseCatalog(readAsset(context, PHONON_LANGUAGES_ASSET), true, true));
+            } catch (IOException | JSONException e) {
+                Log.w(TAG, "Phonon voices of other languages unavailable", e);
+            }
         }
         return out;
     }
@@ -519,9 +524,19 @@ public final class PiperCatalog {
      * their makers' repositories, each pinned to a commit.
      */
     public static final String PHONON_CATALOG_ASSET = "piper/phonon_voices.json";
-    /** Its files' paths start with this, on {@link #HUGGING_FACE}. */
+    /** Phonon 40M for 14 more languages: CC BY-NC, so {@link CatalogVoice#personal}. */
+    public static final String PHONON_LANGUAGES_ASSET = "piper/phonon_languages.json";
+    /** Phonon's files' paths start with this, on {@link #HUGGING_FACE}. */
     static final String PHONON_PREFIX = "gradium/";
     static final String HUGGING_FACE = "https://huggingface.co/";
+    /** The models of other languages, which Hugging Face gives only to people who log in. */
+    private static final String PHONON_LANGUAGE_PREFIX = PHONON_PREFIX + "phonon-40m-";
+    static final String MODEL_SCOPE = "https://modelscope.cn/models/";
+
+    /** Where one of Phonon's files is. */
+    static String phononUrl(String path) {
+        return (path.startsWith(PHONON_LANGUAGE_PREFIX) ? MODEL_SCOPE : HUGGING_FACE) + path;
+    }
 
     static String readAsset(Context context, String name) throws IOException {
         try (InputStream in = context.getAssets().open(name)) {

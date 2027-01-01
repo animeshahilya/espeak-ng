@@ -719,7 +719,7 @@
   <string name="intonation_expressive">Выразительная</string>
   <string name="intonation_expressive_questions">Выразительная, вопросы чётче</string>
   <string name="setting_piper_personal">Личные и некоммерческие голоса</string>
-  <string name="setting_piper_personal_summary">Показывать голоса с разрешением, такие как Emma, Phoebe, John и Denis. Только на Android.</string>
+  <string name="setting_piper_personal_summary">Показывать голоса, которым нужно разрешение или которые нельзя использовать в коммерческих целях: Emma, Phoebe, John, Denis и Phonon на 14 языках. Только на Android.</string>
   <string name="piper_personal_heading">Личные и некоммерческие</string>
   <string name="piper_personal_tag">Личное использование</string>
 </resources>

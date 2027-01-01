@@ -252,6 +252,66 @@ class ConfigAndStoreTests(unittest.TestCase):
 		btok, bpitch = natural.read_ids(broken, config)
 		self.assertIn(5, btok[:-2])
 		self.assertEqual(3, bpitch[btok.index(12)])  # odaka fall -> pitch 3
+		# Long unpunctuated sentence splits at max_chars without silently dropping text.
+		y = natural.JaYomi.__new__(natural.JaYomi)
+		y.max_chars = 10
+		parts = y._split_long("あいうえお、かきくけこ、さしすせそ")
+		self.assertGreaterEqual(len(parts), 2)
+		self.assertTrue(all(len(p) <= 10 for p in parts))
+		self.assertIn("さしすせそ", "".join(parts))
+
+	def test_hebrew_and_word_stress_read_as_the_app_does(self):
+		"""The app's tests read the same two files (HebrewReaderTest, WordStressTest)."""
+		android = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android")
+
+		def rows(name):
+			with open(os.path.join(android, "test", "resources", name), encoding="utf-8") as f:
+				return [line.rstrip("\n").split("\t") for line in f]
+
+		scores = lambda values: types.SimpleNamespace(floats=lambda: values)
+
+		class Model:
+			said = {}
+
+			def run(self, feeds):
+				return self.said[tuple((feeds.get("input_ids") or feeds.get("ids")))]
+
+		with mock.patch.object(natural.Tensor, "make", lambda nv, kind, values, shape: list(values)), \
+				mock.patch.object(natural, "Session", lambda *a: Model()), \
+				mock.patch.object(natural, "optimized_copy", lambda model: None):
+			hebrew, english, wanted, text = rows("hebrew_reader.txt"), {}, {}, None
+			for kind, *f in hebrew:
+				if kind == "T":
+					wanted[text := f[0]] = []
+				elif kind == "E":
+					english[f[0]] = natural.FIELD_SEP.join(("S", "0", "1", f[1]))
+				elif kind == "O":
+					wanted[text].append((int(f[0]), int(f[1]), f[3], f[2] == "1"))
+				else:
+					ids, consonants, vowels, stress = (x.split(" ") for x in f)
+					one = lambda best, width: [float(k == int(b)) for b in best for k in range(width)]
+					Model.said[tuple(map(int, ids))] = {
+						"consonant_logits": scores(one(consonants, 25)), "vowel_logits": scores(one(vowels, 6)),
+						"stress_logits": scores([x for s in stress for x in (0.0, float(s))])}
+			words = natural.naturalText.number_words
+			data = os.path.join(android, "data")
+			with mock.patch.object(natural, "_phonemize", lambda nv, voice, word, tie: english[word]), \
+					mock.patch.object(natural.naturalText, "number_words", lambda lang, d=None: words(lang, data)):
+				reader = natural.HebrewReader(None, "renikud.onnx")
+				for text, want in wanted.items():
+					self.assertEqual(want, [tuple(c) for c in reader.clauses(text)], text)
+
+			stress = None
+			for kind, *f in (belarusian := rows("word_stress.txt")):
+				if kind == "W":
+					stress = natural.WordStress(None, "be_stress.onnx", dict(zip(("letters", "vowels", "stressed", "words"), f)))
+				elif kind == "R":
+					Model.said[tuple(map(int, f[0].split(" ")))] = {"logits": scores([float(x) for x in f[1].split(" ")])}
+			for kind, *f in belarusian:
+				if kind == "T":
+					text = f[0]
+				elif kind == "O":
+					self.assertEqual(f[3], stress.apply(f[2], text[int(f[0]):int(f[1])]), text)
 
 	def test_paradee_ids_and_config(self):
 		self.assertIs(natural.KINDS["paradee"], natural.ParadeeVoice)
@@ -299,8 +359,8 @@ class ConfigAndStoreTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as d:
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
-			self.assertEqual(69, len(store.languages))
-			self.assertEqual(321, len(store.voices))
+			self.assertEqual(71, len(store.languages))
+			self.assertEqual(310, len(store.voices))
 			personal_path = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "assets", "piper", "personal_voices.json")
 			with open(personal_path, encoding="utf-8") as f:
 				personal = json.load(f)
@@ -355,7 +415,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 30, "tiny_voca": 119, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 21},
+				{"letters": 29, "tiny_voca": 123, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 7},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
@@ -1622,7 +1682,7 @@ class ParityFeaturesTests(unittest.TestCase):
 			pocket = json.load(f)
 		with open(naturalStore.CATALOG, encoding="utf-8") as f:
 			nv = json.load(f)
-		for key in ("en_US-pocket_alba-medium", "en_US-pocket_george-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
+		for key in ("en_US-pocket_alba-medium", "en_US-pocket_jane-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
 			self.assertIn(key, nv["voices"])
 		# The app's Pocket files are for an engine the add-on does not have.
 		self.assertFalse([p for v in nv["voices"].values() for p in v["files"] if p.endswith(".gguf")])
@@ -2241,8 +2301,8 @@ class AuditFixTests(unittest.TestCase):
 			self.assertEqual([5], cfg["phoneme_id_map"]["."])
 			self.assertEqual([5], cfg["phoneme_id_map"][","])
 
-			# Separate vocoder.onnx reports unsupported cleanly instead of "several".
-			voc = write("vocoder.onnx", tiny)
+			# Separate vocoder.onnx reports unsupported cleanly even when vocoder.onnx is larger than model.onnx.
+			voc = write("vocoder.onnx", onnx(("mel",), ("audio",)) + b"\x00" * 1024)
 			with self.assertRaises(naturalImport.Problem) as ctx:
 				st.import_voice([model, voc, settings], "en")
 			self.assertEqual("unsupported", ctx.exception.code)
@@ -2371,7 +2431,7 @@ class AuditFixTests(unittest.TestCase):
 			def render(self, chunk, model_speed, end_mark="."):
 				rendered.append(self.keys)
 
-		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "voice_reader": None, "espeak_voice": "en-us"})()
+		config = type("C", (), {"ids": {"_": [0], "a": [3], "ab": [4]}, "speaker": 0, "dictionary": None, "voice_reader": None, "word_stress": None, "espeak_voice": "en-us"})()
 		session = type("S", (), {"close": lambda self: None})
 		opened = []
 

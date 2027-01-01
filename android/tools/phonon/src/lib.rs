@@ -6,17 +6,28 @@ use jni::JNIEnv;
 use jni::objects::{JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jint, jlong};
 use ptts::checkpoint::read_config;
-use ptts::preprocess::Lang;
+use ptts::preprocess::{Lang, Normalize};
 use ptts::synth::{DeviceKind, Quant, SpeechOptions, Synth, SynthBuilder};
 use std::collections::HashSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Mutex;
+use xn::quantized::{GgmlDType, gguf_file};
 
 type Failure = Box<dyn std::error::Error>;
 
+/// Where a model came from, to open it again in another language.
+struct Source {
+    model: String,
+    config: String,
+    tokenizer: String,
+}
+
 struct Engine {
     synth: Synth,
+    source: Source,
+    /// The language the model was told it speaks, for one of several languages that must be told.
+    told: Option<String>,
     /// Voice files already read, by path, which is also their name in `synth`.
     voices: HashSet<String>,
 }
@@ -46,11 +57,25 @@ fn start_threads(threads: usize) {
     });
 }
 
-fn load(model: &str, config: &str, tokenizer: &str, threads: usize) -> Result<Engine, Failure> {
-    start_threads(threads.max(1));
-    let synth = SynthBuilder::new(read_config(config)?, model, Lang::En)
-        .tokenizer_file(tokenizer)
-        .quant(Quant::Q80)
+/// How numbers and symbols are read; a language the engine does not know (a model somebody
+/// trained further) gets its text as it is.
+fn reading(language: &str) -> Normalize {
+    language.parse::<Lang>().map_or(Normalize::OFF, Normalize::for_lang)
+}
+
+/// The 8 bits Gradium's model.q8.gguf has, or the 4 of its model.q4k.gguf.
+fn bits(model: &str) -> Result<Quant, Failure> {
+    let content = gguf_file::Content::read(&mut std::io::BufReader::new(std::fs::File::open(model)?))?;
+    let small = content.tensor_infos.values().any(|t| t.ggml_dtype == GgmlDType::Q4K);
+    Ok(if small { Quant::Q4k } else { Quant::Q80 })
+}
+
+fn build(source: &Source, language: &str) -> Result<(Synth, Option<String>), Failure> {
+    let config = read_config(&source.config)?;
+    let told = config.conditioners.iter().any(|c| c.name() == "lang").then(|| language.to_string());
+    let synth = SynthBuilder::new(config, &source.model, reading(language))
+        .tokenizer_file(&source.tokenizer)
+        .quant(bits(&source.model)?)
         .device(DeviceKind::Cpu)
         // Galaxy S25 Ultra, one core: first sound of a word 112 -> 42 ms, 190 -> 143 MB;
         // the audio differs by 33 dB below the speech, and is understood as well.
@@ -58,7 +83,13 @@ fn load(model: &str, config: &str, tokenizer: &str, threads: usize) -> Result<En
         .inline_decode(true)
         .temperature(0.3)
         .build()?;
-    Ok(Engine { synth, voices: HashSet::new() })
+    Ok((synth, told))
+}
+
+fn load(source: Source, language: &str, threads: usize) -> Result<Engine, Failure> {
+    start_threads(threads.max(1));
+    let (synth, told) = build(&source, language)?;
+    Ok(Engine { synth, source, told, voices: HashSet::new() })
 }
 
 #[unsafe(no_mangle)]
@@ -68,13 +99,15 @@ pub extern "system" fn Java_com_animeshahilya_espeakng_piper_Phonon_nativeLoad(
     model: JString,
     config: JString,
     tokenizer: JString,
+    language: JString,
     threads: jint,
 ) -> jlong {
     guarded(&mut env, 0, |env| {
         let model: String = env.get_string(&model)?.into();
         let config: String = env.get_string(&config)?.into();
         let tokenizer: String = env.get_string(&tokenizer)?.into();
-        let engine = load(&model, &config, &tokenizer, threads.max(1) as usize)?;
+        let language: String = env.get_string(&language)?.into();
+        let engine = load(Source { model, config, tokenizer }, &language, threads.max(1) as usize)?;
         Ok(Box::into_raw(Box::new(Mutex::new(engine))) as jlong)
     })
 }
@@ -86,22 +119,28 @@ pub extern "system" fn Java_com_animeshahilya_espeakng_piper_Phonon_nativeSpeak(
     _: JClass,
     handle: jlong,
     voice: JString,
+    language: JString,
     text: JString,
     frames: JObject,
 ) -> jboolean {
     guarded(&mut env, 0, |env| {
         let voice: String = env.get_string(&voice)?.into();
+        let language: String = env.get_string(&language)?.into();
         let text: String = env.get_string(&text)?.into();
         // SAFETY: Phonon.java passes what nativeLoad returned and frees it only after the last call.
         let engine = unsafe { &*(handle as *const Mutex<Engine>) };
         // A panic mid-sentence leaves nothing half done: every call starts its own stream.
         let mut engine = engine.lock().unwrap_or_else(|e| e.into_inner());
+        if engine.told.as_ref().is_some_and(|told| *told != language) {
+            (engine.synth, engine.told) = build(&engine.source, &language)?;
+            engine.voices.clear();
+        }
         if !engine.voices.contains(&voice) {
             engine.synth.add_voice_file(&voice, Path::new(&voice))?;
             engine.voices.insert(voice.clone());
         }
         // The same text sounds the same each time: the app's phrase cache relies on it.
-        let options = SpeechOptions::default().voice(&voice).temperature(0.3).seed(0);
+        let options = SpeechOptions::default().voice(&voice).temperature(0.3).seed(0).normalize(reading(&language));
         for audio in engine.synth.stream_with(&text, &options)? {
             let audio: Vec<f32> = audio?;
             let samples = env.new_float_array(audio.len() as i32)?;

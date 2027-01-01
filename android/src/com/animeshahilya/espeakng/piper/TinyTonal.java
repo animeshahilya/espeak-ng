@@ -159,12 +159,12 @@ final class TinyTonal {
 
     /**
      * As {@link #ids}, from what hangulPinyin.c read: each sound a symbol and a capital letter,
-     * which counts tone * 4 + place from A ("nAiJxAaʊN." is ni3hao3, said ni2hao3), or in Kazakh the stress.
+     * which counts tone * 4 + place from A ("nAiJxAaʊN." is ni3hao3, said ni2hao3), or in Kazakh and Hebrew the stress.
      */
     static long[] readIds(String sounds, PiperVoiceConfig config, List<Integer> wordStarts) {
         final Map<String, int[]> map = config.phonemeIdMap;
-        final long none = (long) (PiperVoiceConfig.KAZAKH.equals(config.tinyVocaReader)
-                || PiperVoiceConfig.JA_YOMI.equals(config.tinyVocaReader) ? 0 : NONE) << TinyVoca.STRESS_SHIFT;
+        final boolean tones = "hangul".equals(config.tinyVocaReader) || "pinyin".equals(config.tinyVocaReader);
+        final long none = (long) (tones ? NONE : 0) << TinyVoca.STRESS_SHIFT;
         final String trimmed = sounds.trim();
         long[] out = new long[Math.max(16, trimmed.length() / 2 + 4)];
         int n = 0;

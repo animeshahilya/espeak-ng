@@ -699,7 +699,7 @@
   <string name="intonation_expressive">Expressiva</string>
   <string name="intonation_expressive_questions">Expressiva, perguntas mais claras</string>
   <string name="setting_piper_personal">Vozes pessoais e não comerciais</string>
-  <string name="setting_piper_personal_summary">Mostrar vozes com permissão como Emma, Phoebe, John e Denis. Apenas no Android.</string>
+  <string name="setting_piper_personal_summary">Mostrar vozes que exigem permissão ou não permitem uso comercial, como Emma, Phoebe, John, Denis e Phonon em 14 idiomas. Apenas no Android.</string>
   <string name="piper_personal_heading">Pessoais e não comerciais</string>
   <string name="piper_personal_tag">Uso pessoal</string>
 </resources>

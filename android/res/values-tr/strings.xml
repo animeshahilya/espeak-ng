@@ -679,7 +679,7 @@
   <string name="intonation_expressive">Canlı</string>
   <string name="intonation_expressive_questions">Canlı, sorular daha belirgin</string>
   <string name="setting_piper_personal">Kişisel ve ticari olmayan sesler</string>
-  <string name="setting_piper_personal_summary">Emma, Phoebe, John ve Denis gibi izinle sunulan sesleri göster. Yalnızca Android.</string>
+  <string name="setting_piper_personal_summary">İzin gerektiren veya ticari kullanıma açık olmayan sesleri göster: Emma, Phoebe, John, Denis ve 14 dilde Phonon. Yalnızca Android.</string>
   <string name="piper_personal_heading">Kişisel ve ticari olmayan</string>
   <string name="piper_personal_tag">Kişisel kullanım</string>
 </resources>

@@ -316,6 +316,7 @@ class Config:
 		tv = c.get("tiny_voca") or {}
 		self.stress = tv.get("stress", True)
 		self.tones = tv.get("tones")  # tone languages (TinyTonal.java)
+		self.word_stress = tv.get("word_stress")  # Belarusian: WordStress
 		self.voice_reader = tv.get("reader")  # Korean "hangul", Chinese "pinyin", "kazakh": hangulPinyin.c in place of eSpeak's IPA
 		self.pitch_offset = float(tv.get("pitch_offset", 0.0))  # Tiny Vanya's per-token pitch
 		self.dictionary = "japanese.dic" if "japanese.dic" in (tv.get("files") or {}) else None  # reads kanji (japanese.c)
@@ -584,24 +585,33 @@ def _clause_texts(records, text):
 	return out
 
 
-def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_transform=None):
-	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget."""
+def phoneme_chunks(nv, voice, text, first=60, later=220, cap=0, tie=0, clause_transform=None, sounds_transform=None):
+	"""eSpeak's clauses, grouped into model runs: sentences, cut at clause ends past a budget.
+	clause_transform(text, ends) gives a clause's sounds itself, sounds_transform(sounds, text) changes eSpeak's."""
 	raw = doubled_stops(voice, _phonemize(nv, voice or "en", text, tie))
-	chunks, ipa = [], ""
 	records = [f for f in (r.split(FIELD_SEP) for r in raw.split(RECORD_SEP)) if len(f) >= 4]
 	texts = None
-	if clause_transform is not None:
+	if clause_transform is not None or sounds_transform is not None:
 		try:
 			texts = _clause_texts(records, text)
 		except ValueError:
 			pass
+	clauses = []
 	for i, fields in enumerate(records):
 		ends, clause = fields[0] == "S", fields[3]
 		if texts is not None:
 			try:
-				clause = clause_transform(texts[i], ends)
+				clause = clause_transform(texts[i], ends) if clause_transform is not None else sounds_transform(clause, texts[i])
 			except Exception:
 				pass
+		clauses.append((clause, ends))
+	return group_clauses(clauses, first, later, cap)
+
+
+def group_clauses(clauses, first, later, cap):
+	"""(sounds, ends a sentence) grouped into model runs."""
+	chunks, ipa = [], ""
+	for clause, ends in clauses:
 		if cap and ipa and len(ipa) + len(clause) > cap:
 			chunks.append((ipa, False))
 			ipa = ""
@@ -1401,8 +1411,8 @@ def tiny_tonal_ids(ipa, c, keys, end_mark="."):
 
 
 def read_ids(sounds, c, end_mark="."):
-	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place, in Kazakh the stress, in ja_yomi pitch."""
-	none = 0 if c.voice_reader in ("kazakh", "ja_yomi") else 3
+	"""TinyTonal.readIds: hangulPinyin.c's sounds, each a symbol and a capital letter for tone * 4 + place, in Kazakh and Hebrew the stress, in ja_yomi pitch."""
+	none = 3 if c.voice_reader in ("hangul", "pinyin") else 0
 	tokens, extra = [c.ids["^"][0]], [none]
 	after_sound = False
 	for word in sounds.split():
@@ -1607,6 +1617,7 @@ class JaYomi:
 	def __init__(self, nv, reading_path, accent_path, meta_path, threads=2):
 		self.nv = nv
 		self._lock = threading.Lock()
+		self._closed = False
 		with open(meta_path, encoding="utf-8") as f:
 			meta = json.load(f)
 		self.max_chars = int(meta.get("max_chars", 512))
@@ -1631,11 +1642,34 @@ class JaYomi:
 			raise
 
 	def close(self):
-		for name in ("accent", "reading"):
-			sess = getattr(self, name, None)
-			if sess is not None:
-				sess.close()
-				setattr(self, name, None)
+		with self._lock:
+			self._closed = True
+			for name in ("accent", "reading"):
+				sess = getattr(self, name, None)
+				if sess is not None:
+					sess.close()
+					setattr(self, name, None)
+
+	def _split_long(self, text):
+		parts, pos, n = [], 0, len(text)
+		while pos < n:
+			if n - pos <= self.max_chars:
+				tail = text[pos:].strip()
+				if tail:
+					parts.append(tail)
+				break
+			cut = -1
+			for i in range(pos + self.max_chars - 1, pos + self.max_chars // 2, -1):
+				if text[i] in "、，,；;" or text[i].isspace():
+					cut = i + 1
+					break
+			if cut < 0:
+				cut = pos + self.max_chars
+			piece = text[pos:cut].strip()
+			if piece:
+				parts.append(piece)
+			pos = cut
+		return parts
 
 	def _read_sentence(self, raw):
 		norm = unicodedata.normalize("NFKC", raw)[:self.max_chars]
@@ -1643,6 +1677,8 @@ class JaYomi:
 			return ""
 		c_ids = [self.chars.get(ch, self.unk_char) for ch in norm]
 		with self._lock:
+			if self._closed or self.reading is None or self.accent is None:
+				return ""
 			r_out = self.reading.run({"chars": Tensor.make(self.nv, INT64, c_ids, [1, len(c_ids)])})
 			mem_t = r_out[self.reading.outputs[0]]
 			kana_t = r_out[self.reading.outputs[1]]
@@ -1678,11 +1714,316 @@ class JaYomi:
 					break
 			piece = text[start:end].strip()
 			if piece:
-				encoded = self._read_sentence(piece)
-				if encoded:
-					out.append((encoded, ends))
+				subs = [piece] if len(piece) <= self.max_chars else self._split_long(piece)
+				for i, sub in enumerate(subs):
+					encoded = self._read_sentence(sub)
+					if encoded:
+						out.append((encoded, ends and i + 1 == len(subs)))
 			start = end
 		return out
+
+
+_HE_CONSONANTS = " b v d h z χ t j k l m n s f p ts tʃ w ʔ ɡ ʁ ʃ ʒ dʒ".split(" ")
+_HE_VOWELS = " a e i o u".split(" ")
+# What each letter can be: indexes of _HE_CONSONANTS, 0 silent
+_HE_ALLOWED = {letter: tuple(map(int, ids.split("/"))) for letter, ids in (pair.split("=") for pair in (
+	"א=19/0 ב=1/2 ג=20/24 ד=3 ה=4/0 ו=2/18/0 ז=5/23 ח=6 ט=7 י=8/0 כ=9/6 ך=9/6 ל=10 מ=11 ם=11 נ=12 ן=12 ס=13 "
+	"ע=19/0 פ=15/14 ף=15/14 צ=16/17 ץ=16/17 ק=9 ר=21 ש=22/13 ת=7").split())}
+_HE_GERESH = {"ץ": "tʃ", "צ": "tʃ", "ז": "ʒ", "ג": "dʒ"}
+_HE_LETTERS = dict(pair.split("=") for pair in (
+	"א=אלף;ב=בית;ג=גימל;ד=דלת;ה=הא;ו=וו;ז=זין;ח=חית;ט=טית;י=יוד;כ=כף;ך=כף סופית;ל=למד;מ=מם;ם=מם סופית;נ=נון;ן=נון סופית;"
+	"ס=סמך;ע=עין;פ=פא;ף=פא סופית;צ=צדי;ץ=צדי סופית;ק=קוף;ר=ריש;ש=שין;ת=תו").split(";"))
+# English words in Hebrew text: eSpeak's sounds in those of the voice, longest first
+_HE_LATIN = sorted((pair.split("=") for pair in (
+	"tʃ=tʃ dʒ=dʒ eɪ=e,j aɪ=a,j ɔɪ=o,j aʊ=a,u oʊ=o əʊ=o ɜː=e,ʁ ɚ=e,ʁ ɝ=e,ʁ θ=t ð=d ŋ=n,ɡ ɹ=ʁ r=ʁ ɾ=d ɫ=l g=ɡ x=χ "
+	"æ=e ʌ=a ɐ=a ɑ=a ɒ=o ɔ=o ə=e ɛ=e ɪ=i ᵻ=i ʊ=u").split()), key=lambda p: -len(p[0]))
+_HE_QUOTES = str.maketrans({**dict.fromkeys("׳’‘‚‛`´", "'"), **dict.fromkeys("״“”„‟«»", '"'), "–": "—", "―": "—"})
+_HE_CLAUSE = re.compile(r"[^\n]*?(?:[,;:.?!…—]+[\"')\]]*(?=\s|$)|\n|$)", re.S)
+_HE_ENDS = re.compile(r"[.?!…][,;:.?!…—]*[\"')\]\s]*$")
+_HE_NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)*"
+_HE_MONEY = {"₪": " שקל ", "$": " דולר ", "€": " אירו "}
+
+
+def _he_numbers(text):
+	"""Numbers, times, percentages and money in words."""
+	if not any(ch.isdigit() or ch in _HE_MONEY for ch in text):
+		return text
+	text = re.sub("(?<=[א-ת])[-־]?(?=\\d)", "", text)  # a prefix letter stays with the number's first word
+	text = re.sub(r"(?<!\S)[-−](?=\d)", "מינוס ", text)
+	text = re.sub(r"\b(\d{1,2}):(\d{2})\b", lambda m: m[1] if m[2] == "00" else f"{m[1]} ו {m[2]}", text)
+	text = re.sub(rf"([₪$€])\s?({_HE_NUMBER})", lambda m: m[2] + _HE_MONEY[m[1]], text)
+	text = re.sub(r"(\d)\s?%", r"\1 אחוז", text)
+	for sign, word in _HE_MONEY.items():
+		text = text.replace(sign, word)
+	words = naturalText.number_words("he")
+	if words is None:
+		return text
+	# Number by number: the spaces around them stay, and a prefix letter joins on
+	return re.sub(_HE_NUMBER, lambda m: words(m[0]).strip(), text)
+
+
+class HebrewReader:
+	"""Hebrew letters to sounds with vowels and stress (renikud, CC BY 4.0). HebrewReader.java."""
+	FILES = ("renikud.onnx",)
+	MOST = 400  # letters a run
+	PIECE = 200  # letters of a clause read and placed as one: without a mark for longer, it is cut at a space
+
+	def __init__(self, nv, model, threads=2):
+		self.nv = nv
+		self._lock = threading.Lock()
+		self.session = Session(nv, model, max(1, min(4, threads)), optimized_copy(model), False)
+
+	def close(self):
+		with self._lock:
+			if self.session is not None:
+				self.session.close()
+				self.session = None
+
+	@staticmethod
+	def letter_id(ch):
+		if "א" <= ch <= "ת":
+			return ord(ch) - ord("א") + 74
+		if "a" <= ch <= "z":
+			return ord(ch) - ord("a") + 5
+		if "0" <= ch <= "9":
+			return ord(ch) - ord("0") + 31
+		if ch.isspace():
+			return 73
+		at = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".find(ch)
+		return 41 + at if at >= 0 else 101 if ch == "־" else 3
+
+	def _letters(self, text):
+		"""For each character its consonant's scores, its vowel and how likely the stress is there."""
+		ids = [1] + [self.letter_id(ch) for ch in text] + [2]
+		n = len(ids)
+		with self._lock:
+			if self.session is None:
+				return None
+			out = self.session.run({
+				"input_ids": Tensor.make(self.nv, INT64, ids, [1, n]),
+				"attention_mask": Tensor.make(self.nv, INT64, [1] * n, [1, n]),
+			})
+			return tuple(out[k].floats() for k in ("consonant_logits", "vowel_logits", "stress_logits"))
+
+	def _latin(self, word):
+		"""An English word in the voice's sounds."""
+		raw = _phonemize(self.nv, "en-us", word, 0)
+		ipa = "".join(f[3] for f in (r.split(FIELD_SEP) for r in raw.split(RECORD_SEP)) if len(f) >= 4)
+		out, stress, i = [], False, 0
+		while i < len(ipa):
+			if ipa[i] == "ˈ":
+				stress = True
+			pair = next((p for p in _HE_LATIN if ipa.startswith(p[0], i)), None)
+			for sound in pair[1].split(",") if pair else [ipa[i]]:
+				if sound in _HE_VOWELS:
+					out.append(sound + ("B" if stress else "A"))
+					stress = False
+				elif sound in _HE_CONSONANTS:
+					out.append(sound + "A")
+			i += len(pair[0]) if pair else 1
+		return "".join(out)
+
+	def _encode(self, text, start, end, scores):
+		"""The words of text[start:end] as read_ids takes them."""
+		consonants, vowels, stresses = scores
+		said = []
+		for m in re.compile(r"\S+").finditer(text, start, end):
+			at = range(m.start(), m.end())
+			stressed = max(at, key=lambda i: stresses[2 * (i + 1) + 1])
+			out, pending, skip = [], False, m.start()
+			for i in at:
+				ch = text[i]
+				if i < skip:
+					continue
+				if "a" <= ch <= "z":
+					run = re.compile("[a-z]+(?:'[a-z]+)?").match(text, i, m.end())
+					skip = run.end()
+					out.append(self._latin(run[0]))
+					continue
+				allowed = _HE_ALLOWED.get(ch)
+				if allowed is None:
+					continue
+				row = 25 * (i + 1)
+				after = text[i + 1:i + 2]
+				consonant = _HE_GERESH.get(ch) if after == "'" else None
+				if consonant is None:
+					consonant = _HE_CONSONANTS[max(allowed, key=lambda c: consonants[row + c])]
+				row = 6 * (i + 1)
+				scored = vowels[row:row + 6]
+				vowel = _HE_VOWELS[scored.index(max(scored))]
+				pending = pending or i == stressed
+				sound = ""
+				if vowel:
+					sound = vowel + ("B" if pending else "A")
+					pending = False
+				if consonant:
+					# "ruach": the a of a last chet comes before it
+					last = ch == "ח" and vowel == "a" and not after.isalpha()
+					sound = sound + consonant + "A" if last else consonant + "A" + sound
+				out.append(sound)
+			mark = next((c for c in reversed(m[0]) if c in ",.?!;:—…"), "") if not m[0][-1].isalnum() else ""
+			said.append("".join(out) + mark)
+		return " ".join(w for w in said if w) + " "
+
+	def _pieces(self, text):
+		for m in _HE_CLAUSE.finditer(text):
+			at, end = m.span()
+			while end - at > self.PIECE:
+				cut = text.rfind(" ", at + 1, at + self.PIECE + 1) + 1 or at + self.PIECE
+				yield at, cut, text[at:cut]
+				at = cut
+			if at < end:
+				yield at, end, text[at:end]
+
+	def clauses(self, text):
+		"""[(start, end, sounds, ends a sentence)]; start and end count in text."""
+		letter = _HE_LETTERS.get(text.strip())
+		if letter:
+			return [(0, len(text), sounds, ends) for _s, _e, sounds, ends in self.clauses(letter)]
+		out, parts, sentence = [], [], ""
+
+		def read():
+			nonlocal parts, sentence
+			read_as = sentence.rstrip()
+			if read_as[-1:].isalnum():
+				read_as += "."  # a lone word is read better so
+			scores = self._letters(read_as) if read_as else None
+			if scores:
+				for start, end, a, b, ends in parts:
+					sounds = self._encode(sentence, a, b, scores)
+					if sounds.strip():
+						out.append((start, end, sounds, ends))
+			parts, sentence = [], ""
+
+		for start, end, raw in self._pieces(text.translate(_HE_QUOTES)):
+			said = "".join(c for c in unicodedata.normalize("NFKD", raw) if unicodedata.category(c) != "Mn")
+			said = _he_numbers(said.lower()).strip()
+			if not said:
+				continue
+			ends = raw[-1] == "\n" or _HE_ENDS.search(raw) is not None
+			while len(said) > self.MOST:
+				cut = said.rfind(" ", 1, self.MOST)
+				cut = cut if cut > 0 else self.MOST
+				read()
+				sentence = said[:cut]
+				parts.append((start, end, 0, cut, False))
+				said = said[cut:].strip()
+			if len(sentence) + len(said) > self.MOST:
+				read()
+			a = len(sentence)
+			sentence += said + " "
+			parts.append((start, end, a, a + len(said), ends))
+			if ends:
+				read()
+		read()
+		return out
+
+	def chunks(self, text):
+		return group_clauses([(sounds, ends) for _s, _e, sounds, ends in self.clauses(text)], 120, 440, 800) if text else []
+
+
+class WordStress:
+	"""Where a word is stressed, for a language whose stress eSpeak's rules do not know (Belarusian: right for half
+	of the words, with this for 19 in 20): a list of words, else a small model. WordStress.java."""
+	FILE = "be_stress.onnx"
+	LONGEST = 48  # letters the model takes, the last ones of a longer word
+	KEEP = 2000
+	MARK = "\u0301"
+	SOUNDS = frozenset("aeiouyɐəɛɔɪɨʊ")
+
+	def __init__(self, nv, model, config, threads=2):
+		self.nv = nv
+		self._letters = {ch: i + 2 for i, ch in enumerate(config["letters"])}
+		self._vowels = frozenset(config["vowels"])
+		self._stressed = frozenset(config["stressed"])  # letters that stand only where the stress is
+		letters = "".join(sorted(self._letters.keys() | self._vowels))
+		self._word = re.compile(f"([{letters}{self.MARK}]+)|[0-9]+|[^\\W\\d_]+|[%№+=&@#$€]")
+		self._places = {}
+		self._listed = {w.replace(self.MARK, ""): self._marked(w) for w in config.get("words", "").split()}
+		self._lock = threading.Lock()
+		self.session = Session(nv, model, max(1, min(4, threads)), optimized_copy(model), False)
+
+	def close(self):
+		with self._lock:
+			if self.session is not None:
+				self.session.close()
+				self.session = None
+
+	def _marked(self, word):
+		"""Which vowel of the word has the mark, from 0; None if it stands before them all."""
+		return sum(ch in self._vowels for ch in word[:word.index(self.MARK)]) - 1 if word[0] != self.MARK else None
+
+	def _place(self, word):
+		"""Which vowel of the word is stressed, from 0; None if that cannot be said."""
+		if self.MARK in word:
+			return self._marked(word)
+		place = self._listed.get(word)
+		if place is not None:
+			return place
+		vowels = [i for i, ch in enumerate(word) if ch in self._vowels]
+		sure = [n for n, i in enumerate(vowels) if word[i] in self._stressed]
+		if len(sure) == 1:
+			return sure[0]
+		with self._lock:
+			if word in self._places:
+				return self._places[word]
+			if self.session is None:
+				return None
+			end = word[-self.LONGEST:]
+			ids = [self._letters.get(ch, 1) for ch in end]
+			out = self.session.run({"ids": Tensor.make(self.nv, INT64, ids, [1, len(ids)])})["logits"].floats()
+			cut = len(word) - len(end)
+			place = max((n for n, i in enumerate(vowels) if i >= cut), key=lambda n: out[vowels[n] - cut], default=None)
+			if len(self._places) >= self.KEEP:
+				self._places.clear()
+			self._places[word] = place
+			return place
+
+	def _match(self, counts, words):
+		"""For each spoken word, by its number of vowels, which word of the text it is, or None. None among the words
+		stands for a number or a foreign word, which may be any number of spoken ones."""
+		n, m = len(counts), len(words)
+		have = [sum(ch in self._vowels for ch in w) if w else 0 for w in words]
+		cost = [[0] * (m + 1) for _ in range(n + 1)]  # words left over from (i, j) to the ends
+		for i in range(n, -1, -1):
+			for j in range(m, -1, -1):
+				if i == n and j == m:
+					continue
+				free = j < m and words[j] is None
+				ways = []
+				if i < n and j < m and counts[i] == have[j]:
+					ways.append(cost[i + 1][j + 1])
+				if i < n:
+					ways.append(cost[i + 1][j] + (0 if free else 1))
+				if j < m:
+					ways.append(cost[i][j + 1] + (0 if free else 1))
+				cost[i][j] = min(ways)
+		out, i, j = [None] * n, 0, 0
+		while i < n and j < m:
+			free = words[j] is None
+			if counts[i] == have[j] and cost[i][j] == cost[i + 1][j + 1]:
+				out[i] = words[j]
+				i, j = i + 1, j + 1
+			elif cost[i][j] == cost[i + 1][j] + (0 if free else 1):
+				i += 1
+			else:
+				j += 1
+		return out
+
+	def apply(self, ipa, text):
+		"""eSpeak's sounds of the text with each word's stress where it belongs."""
+		text = re.sub("['’‘]", "ʼ", unicodedata.normalize("NFC", text.lower()))
+		words = [m[1] for m in self._word.finditer(text)
+			if m[1] is None or any(ch in self._vowels for ch in m[1])]
+		said = ipa.split(" ")
+		vowels = [[i for i, ch in enumerate(sounds) if ch in self.SOUNDS] for sounds in said]
+		spoken = [k for k, v in enumerate(vowels) if v]
+		for k, word in zip(spoken, self._match([len(vowels[k]) for k in spoken], words)):
+			place = self._place(word) if word and len(vowels[k]) > 1 else None
+			if place is not None:
+				i, sounds = vowels[k][place], said[k]
+				said[k] = re.sub("[ˈˌ]", "", sounds[:i]) + "ˈ" + re.sub("[ˈˌ]", "", sounds[i:])
+		return " ".join(said)
 
 
 class TinyVocaVoice(Voice):
@@ -1694,7 +2035,7 @@ class TinyVocaVoice(Voice):
 	max_model_speed = 1.25
 	takes_end_mark = True
 	reader = None  # an eSpeak voice, or the path of a dictionary (nv_phonemize)
-	_yomi = None
+	_reading = None  # JaYomi, HebrewReader or WordStress: a model that reads the text
 	_PACE_AT = (1.0, 1.1, 1.2, 1.3, 1.6, 1.8)
 	_PACE = (0.876, 0.833, 0.808, 0.801, 0.796, 0.772)
 
@@ -1707,9 +2048,19 @@ class TinyVocaVoice(Voice):
 		self.reader = config.voice_reader or (
 			self.files(config.dictionary) if config.dictionary else config.espeak_voice)
 		if config.voice_reader == "ja_yomi":
-			self._yomi = JaYomi(self.nv, self.files("reading.onnx"), self.files("accent.onnx"),
+			self._reading = JaYomi(self.nv, self.files("reading.onnx"), self.files("accent.onnx"),
 				self.files("yomi.json"), threads)
-		super().load(threads)
+		elif config.voice_reader == "renikud":
+			self._reading = HebrewReader(self.nv, self.files("renikud.onnx"), threads)
+		elif config.word_stress:
+			self._reading = WordStress(self.nv, self.files(WordStress.FILE), config.word_stress, threads)
+		try:
+			super().load(threads)
+		except BaseException:
+			if self._reading is not None:
+				self._reading.close()
+				self._reading = None
+			raise
 
 	@staticmethod
 	def _bucket_keys(keys):
@@ -1728,9 +2079,9 @@ class TinyVocaVoice(Voice):
 		return buckets
 
 	def close(self):
-		if self._yomi is not None:
-			self._yomi.close()
-			self._yomi = None
+		if self._reading is not None:
+			self._reading.close()
+			self._reading = None
 		super().close()
 
 	def _warmup_token(self):
@@ -1750,13 +2101,14 @@ class TinyVocaVoice(Voice):
 		return speed * (pace[i - 1] + t * (pace[i] - pace[i - 1]))
 
 	def chunks(self, text):
-		if self.config.voice_reader == "ja_yomi":
-			return self._yomi.chunks(text) if self._yomi is not None else []
+		if self.config.voice_reader in ("ja_yomi", "renikud"):
+			return self._reading.chunks(text) if self._reading is not None else []
 		if self.config.tones:
 			text = tiny_tonal_text(text)
 		# A sound of the readers of our own takes twice the room of one of IPA
 		room = 2 if self.config.voice_reader else 1
-		return phoneme_chunks(self.nv, self.reader, text, first=60 * room, later=220 * room, cap=400 * room)
+		stress = self._reading.apply if self._reading is not None and self.config.word_stress else None
+		return phoneme_chunks(self.nv, self.reader, text, first=60 * room, later=220 * room, cap=400 * room, sounds_transform=stress)
 
 	def ids(self, ipa, end_mark="."):
 		c = self.config
@@ -1826,7 +2178,7 @@ class TinyVocaVoice(Voice):
 			if pending and vowel:
 				pending = 0
 			i += used
-		if tokens[-1] == gap:
+		if len(tokens) > 1 and tokens[-1] == gap:
 			tokens.pop()
 			stress.pop()
 		if tokens[-1] not in end_ids:

@@ -11,7 +11,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.Normalizer;
@@ -97,15 +96,11 @@ final class JaYomi {
     private static final Map<String, JaYomi> CACHE = new HashMap<>();
     private static final Map<String, String> FOLDER_KEYS = new HashMap<>();
 
-    private final OrtSession reading;
-    private final OrtSession accent;
+    private final ReaderModel reading;
+    private final ReaderModel accent;
     private final OrtSession.RunOptions runOptions;
-    // Keep mmap buffers alive for the lifetime of the ORT sessions reading from them.
-    @SuppressWarnings("FieldCanBeLocal")
-    private final ByteBuffer mappedReading;
-    @SuppressWarnings("FieldCanBeLocal")
-    private final ByteBuffer mappedAccent;
     private int refCount = 1;
+    private boolean closed;
     private final Map<Character, Long> chars;
     private final Map<String, Long> moras;
     private final String[] tokens;
@@ -113,29 +108,6 @@ final class JaYomi {
     private final int maxChars;
     private final long unkChar;
     private final long unkMora;
-
-    private static OrtSession openSession(File model, int threads, ByteBuffer[] mappedOut, int slot)
-            throws OrtException {
-        final File ort = Pocket.optimizedCopy(model);
-        if (ort != null && !ort.isFile()) {
-            ModelFiles.saveOptimized(model, ort, threads);
-        }
-        if (ort != null && ort.isFile()) {
-            try {
-                final ByteBuffer bytes = ModelFiles.map(ort);
-                final OrtSession s = PiperModel.open(null, bytes, threads);
-                mappedOut[slot] = bytes;
-                return s;
-            } catch (Exception e) {
-                //noinspection ResultOfMethodCallIgnored
-                ort.delete(); // stale or damaged: rebuilt on next load
-            }
-        }
-        try (OrtSession.SessionOptions opts = PiperModel.options(threads)) {
-            opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
-            return PiperModel.env().createSession(model.getAbsolutePath(), opts);
-        }
-    }
 
     private static String canonicalKey(File folder) {
         try {
@@ -176,29 +148,30 @@ final class JaYomi {
         for (int i = 0; i < bdArr.length(); i++) {
             boundaries[i] = bdArr.getString(i);
         }
-        final int threads = Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors() / 2));
-        final ByteBuffer[] mapped = new ByteBuffer[2];
-        OrtSession r = null;
-        OrtSession a = null;
+        final int threads = ReaderModel.threads();
+        ReaderModel r = null;
+        ReaderModel a = null;
         OrtSession.RunOptions ro = null;
         try {
-            r = openSession(new File(folder, READING), threads, mapped, 0);
-            a = openSession(new File(folder, ACCENT), threads, mapped, 1);
+            r = ReaderModel.open(new File(folder, READING), threads);
+            a = ReaderModel.open(new File(folder, ACCENT), threads);
             ro = new OrtSession.RunOptions();
             ro.addRunConfigEntry("memory.enable_memory_arena_shrinkage", "cpu:0");
         } catch (Throwable t) {
             if (ro != null) {
                 ro.close();
             }
-            PiperModel.closeQuietly(a);
-            PiperModel.closeQuietly(r);
+            if (a != null) {
+                a.close();
+            }
+            if (r != null) {
+                r.close();
+            }
             throw t;
         }
         reading = r;
         accent = a;
         runOptions = ro;
-        mappedReading = mapped[0];
-        mappedAccent = mapped[1];
     }
 
     private static synchronized JaYomi open(File folder) {
@@ -228,6 +201,11 @@ final class JaYomi {
         }
     }
 
+    /** Opens the models with their voice, not at the first sentence. */
+    static void warmUp(File folder) {
+        clauses(folder, "あ");
+    }
+
     static synchronized void close(File folder) {
         if (folder == null) {
             return;
@@ -242,10 +220,47 @@ final class JaYomi {
         }
         CACHE.remove(key);
         synchronized (y) {
+            y.closed = true;
             y.runOptions.close();
-            PiperModel.closeQuietly(y.accent);
-            PiperModel.closeQuietly(y.reading);
+            y.accent.close();
+            y.reading.close();
         }
+    }
+
+    /** Split a sentence piece longer than {@code maxChars} at a comma/space, falling back to a hard cut. */
+    private static List<String> splitLong(String text, int maxChars) {
+        final List<String> parts = new ArrayList<>();
+        int pos = 0;
+        final int len = text.length();
+        while (pos < len) {
+            if (len - pos <= maxChars) {
+                final String tail = text.substring(pos).trim();
+                if (!tail.isEmpty()) {
+                    parts.add(tail);
+                }
+                break;
+            }
+            int cut = -1;
+            for (int i = pos + maxChars - 1; i > pos + maxChars / 2; i--) {
+                final char c = text.charAt(i);
+                if (c == '、' || c == '，' || c == ',' || c == '；' || c == ';' || Character.isWhitespace(c)) {
+                    cut = i + 1;
+                    break;
+                }
+            }
+            if (cut < 0) {
+                cut = pos + maxChars;
+            }
+            if (cut > pos && cut < len && Character.isLowSurrogate(text.charAt(cut))) {
+                cut--;
+            }
+            final String piece = text.substring(pos, cut).trim();
+            if (!piece.isEmpty()) {
+                parts.add(piece);
+            }
+            pos = cut;
+        }
+        return parts;
     }
 
     static List<PiperPhonemes.Clause> clauses(File folder, String text) {
@@ -269,15 +284,20 @@ final class JaYomi {
             }
             final String piece = text.substring(start, end).trim();
             if (!piece.isEmpty()) {
-                try {
-                    final String encoded = y.readSentence(piece);
-                    if (encoded != null && !encoded.isEmpty()) {
-                        final int cpStart = text.codePointCount(0, start);
-                        final int cpEnd = text.codePointCount(0, end);
-                        out.add(new PiperPhonemes.Clause(endsSent, cpStart, cpEnd, encoded));
+                final List<String> subs = piece.length() <= y.maxChars
+                        ? Collections.singletonList(piece) : splitLong(piece, y.maxChars);
+                final int cpStart = text.codePointCount(0, start);
+                final int cpEnd = text.codePointCount(0, end);
+                for (int i = 0; i < subs.size(); i++) {
+                    try {
+                        final String encoded = y.readSentence(subs.get(i));
+                        if (encoded != null && !encoded.isEmpty()) {
+                            out.add(new PiperPhonemes.Clause(endsSent && i + 1 == subs.size(),
+                                    cpStart, cpEnd, encoded));
+                        }
+                    } catch (Throwable t) {
+                        Log.w(TAG, "ja_yomi sentence failed", t);
                     }
-                } catch (Throwable t) {
-                    Log.w(TAG, "ja_yomi sentence failed", t);
                 }
             }
             start = end;
@@ -286,6 +306,9 @@ final class JaYomi {
     }
 
     private synchronized String readSentence(String raw) throws OrtException {
+        if (closed) {
+            return null;
+        }
         final String norm = Normalizer.normalize(raw, Normalizer.Form.NFKC);
         final int len = Math.min(norm.length(), maxChars);
         if (len == 0) {
@@ -302,7 +325,7 @@ final class JaYomi {
         final int[] bounds;
         final boolean[] longs;
         try (OnnxTensor ct = OnnxTensor.createTensor(env, cIds);
-             OrtSession.Result r = reading.run(Collections.singletonMap("chars", ct), runOptions)) {
+             OrtSession.Result r = reading.session.run(Collections.singletonMap("chars", ct), runOptions)) {
             final float[][][] kanaLogits = (float[][][]) r.get(1).getValue();
             final StringBuilder sb = new StringBuilder();
             int prev = -1;
@@ -330,7 +353,7 @@ final class JaYomi {
             try (OnnxTensor mt = OnnxTensor.createTensor(env, mIds)) {
                 accentFeeds.put("moras", mt);
                 accentFeeds.put("memory", (OnnxTensor) r.get(0));
-                try (OrtSession.Result ar = accent.run(accentFeeds, runOptions)) {
+                try (OrtSession.Result ar = accent.session.run(accentFeeds, runOptions)) {
                     falls = argmaxRows(((float[][][]) ar.get(0).getValue())[0]);
                     bounds = argmaxRows(((float[][][]) ar.get(1).getValue())[0]);
                     final int[] lIdx = argmaxRows(((float[][][]) ar.get(2).getValue())[0]);

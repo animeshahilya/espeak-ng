@@ -966,8 +966,8 @@ public final class PiperSettings {
 
     /** "India" in the phone's language, from the voice's region code; "Characters" for those of no country. */
     private static String regionName(Context context, PiperCatalog.CatalogVoice v) {
-        if (v.region.isEmpty()) {
-            return context.getString(R.string.piper_characters);
+        if (v.region.isEmpty()) { // story characters, or Standard Arabic, which is no one country's
+            return "en".equals(v.family) ? context.getString(R.string.piper_characters) : null;
         }
         final String name = countryName(v.region);
         return name == null || name.equals(v.region) ? v.country : name;

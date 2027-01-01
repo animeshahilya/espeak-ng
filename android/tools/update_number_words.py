@@ -18,8 +18,8 @@ import re
 import subprocess
 import sys
 
-# Languages with natural text voices (SYSPIN/Rasa) that CLDR covers.
-LANGUAGES = ["bn", "gu", "hi", "kn", "ml", "mr", "ne", "or", "pa", "ta", "te"]
+# Languages with natural text voices (SYSPIN/Rasa) that CLDR covers; Hebrew for its reader (HebrewReader).
+LANGUAGES = ["bn", "gu", "he", "hi", "kn", "ml", "mr", "ne", "or", "pa", "ta", "te"]
 
 
 def fetch(tag, lang):

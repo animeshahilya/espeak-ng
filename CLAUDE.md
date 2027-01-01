@@ -79,10 +79,10 @@ All from `android/`:
 # Build release APK (signed if android/keystore.properties exists, unsigned otherwise)
 ./gradlew assembleRelease
 
-# Run JVM unit tests (no device required, 67 test classes)
+# Run JVM unit tests (no device required, 69 test classes)
 ./gradlew testDebugUnitTest
 
-# Run on-device instrumentation tests (requires connected device/emulator, 45 classes / ~235 tests)
+# Run on-device instrumentation tests (requires connected device/emulator, 51 classes / ~240 tests)
 ./gradlew connectedAndroidTest
 # On an x86_64 emulator add -Pemulator (as CI does): eSpeak only, natural voices need arm64
 ```
@@ -418,10 +418,10 @@ Rules:
 android/
 ├── src/com/animeshahilya/espeakng/   # Java: 6 root classes + text/ tts/ piper/ ui/ util/ (see Key Classes)
 │   └── ui/preference/                # Custom preference widgets (13 classes)
-├── test/                             # Host JVM unit tests (67 classes)
+├── test/                             # Host JVM unit tests (69 classes)
 │   ├── src/                          # Same subpackages as the sources
 │   └── resources/                    # Fixtures (TSV cases, Devanagari corpus)
-├── eSpeakTests/                      # On-device instrumentation tests (45 classes, ~235 tests)
+├── eSpeakTests/                      # On-device instrumentation tests (51 classes, ~240 tests)
 │   ├── src/                          # Root package plus test/ subpackage
 │   └── res/                          # Test resources
 ├── jni/
@@ -442,7 +442,7 @@ android/
 
 ### JVM Unit Tests
 
-`./gradlew testDebugUnitTest` - 67 classes (~600 tests in total) in `test/src/`, mirroring the source subpackages:
+`./gradlew testDebugUnitTest` - 69 classes (~600 tests in total) in `test/src/`, mirroring the source subpackages:
 - root: `TtsRoutingPreviewTest` (routing preview merge over the planned runs)
 - `text/`: pipeline steps and fuzzing (`TextSanitizeTest`, `TextStepsFuzzTest`, `TextOffsetMapTest`), NVDA symbols/character descriptions, `NumberReadingTest`, `AbbreviationsTest`, `TechWordsNormalizerTest`, `EarconsTest`, `PhrasePausesTest`, language runs/switching, `DevanagariClassifierTest` + `DevanagariCorpusTest`, `ScriptLanguagesTest`, `UserDictionaryTest`, `AsciiUtilsTest`
 - `tts/`: `TtsAudioDispatcherTest` (slice clamping, sample alignment), `AudioOptimizerTest`, `AcousticSampleGeneratorTest`, `PcmResamplerTest`
@@ -462,7 +462,7 @@ regexes, Locale or platform APIs needs a device run.
 
 ### Device Instrumentation Tests
 
-`./gradlew connectedAndroidTest` - 48 classes, ~240 tests, in
+`./gradlew connectedAndroidTest` - 51 classes, ~240 tests, in
 `eSpeakTests/src/com/animeshahilya/espeakng/` (plus its `test/` subpackage):
 voice enumeration, settings and `PreferenceStorageTest`, variant parsing and
 `VoiceVariantCatalogTest` (hardcoded picker vs shipped `voices/!v/` files -

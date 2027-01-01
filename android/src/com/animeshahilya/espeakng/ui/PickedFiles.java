@@ -214,6 +214,7 @@ public final class PickedFiles {
             names.add(getFileNameFromUri(activity, uri));
         }
         final java.util.List<String> imported = new java.util.ArrayList<>();
+        final java.util.List<String> choices = new java.util.ArrayList<>();
         runInBackground(() -> {
             try {
                 final VoiceImport.Result r = VoiceImport.install(app, storage, uris, names, language);
@@ -229,6 +230,9 @@ public final class PickedFiles {
                         : done + " " + activity.getString(R.string.piper_import_turn_on);
             } catch (VoiceImport.ImportException e) {
                 Log.w(TAG, "Voice import refused: " + e.getMessage());
+                if (e.languages != null) {
+                    choices.addAll(e.languages);
+                }
                 return e.messageRes == R.string.piper_import_language && language == null
                         ? null : e.message(activity);
             }
@@ -237,7 +241,7 @@ public final class PickedFiles {
                 return;
             }
             if (message == null) {
-                askLanguage(activity, chosen -> importNaturalVoice(activity, uris, chosen, result, cancelled),
+                askLanguage(activity, choices, chosen -> importNaturalVoice(activity, uris, chosen, result, cancelled),
                         cancelled);
             } else {
                 result.done(message, imported);
@@ -285,10 +289,10 @@ public final class PickedFiles {
     }
 
     /**
-     * The languages a voice may speak, by name; {@code then} gets the
+     * The languages a voice may speak ({@code only} these, if any), by name; {@code then} gets the
      * chosen ISO code, {@code cancelled} (if any) runs when none is chosen.
      */
-    private static void askLanguage(Activity activity, java.util.function.Consumer<String> then,
+    private static void askLanguage(Activity activity, java.util.List<String> only, java.util.function.Consumer<String> then,
                                     Runnable cancelled) {
         final java.util.Locale ui = java.util.Locale.getDefault();
         final java.util.List<String[]> languages = new java.util.ArrayList<>();
@@ -297,6 +301,10 @@ public final class PickedFiles {
                 java.util.Arrays.asList(java.util.Locale.getISOLanguages()));
         codes.removeIf(code -> code.length() != 2);
         codes.addAll(VoiceImport.THREE_LETTER_LANGUAGES);
+        if (!only.isEmpty()) {
+            codes.clear();
+            codes.addAll(only);
+        }
         for (String code : codes) {
             final String name = java.util.Locale.forLanguageTag(code).getDisplayLanguage(ui);
             if (!name.isEmpty() && !name.equalsIgnoreCase(code)) {

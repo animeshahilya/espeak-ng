@@ -49,7 +49,8 @@ class CachedAudio:
 		else:
 			arr = array.array("h")
 			arr.frombytes(data)
-			self.buf = (ctypes.c_float * len(arr))(*(x * scale for x in arr))
+			f32 = array.array("f", (x * scale for x in arr))
+			self.buf = (ctypes.c_float * len(arr)).from_buffer_copy(f32.tobytes())
 		self.lead_samples = lead
 
 	def info(self):
@@ -153,11 +154,11 @@ class PhraseCache:
 
 		def work():
 			trim = False
+			tmp = f"{path}.{threading.get_ident()}.tmp"
 			try:
 				os.makedirs(self.disk_dir, exist_ok=True)
 				hdr = json.dumps({"k": key_hash, "l": lead, "s": scale}, separators=(",", ":")).encode("utf-8")
 				payload = self._MAGIC + hdr + b"\n" + zlib.compress(data, level=3)
-				tmp = f"{path}.{threading.get_ident()}.tmp"
 				with open(tmp, "wb") as out:
 					out.write(payload)
 				with self.lock:
@@ -176,7 +177,8 @@ class PhraseCache:
 				if trim:
 					self._trim_disk()
 			except Exception:
-				pass
+				with contextlib.suppress(OSError):
+					os.remove(tmp)
 			finally:
 				with self.lock:
 					self._pending_disk.discard(path)
@@ -249,15 +251,17 @@ class PhraseCache:
 		to_write = None
 		key_hash = None
 		check_disk = False
+		epoch = 0
 		with self.lock:
 			hit = self.entries.get(key)
 			if hit is None and self.disk_dir:
 				check_disk = True
+				epoch = self._forget_epoch
 		if check_disk:
 			loaded = self._read_disk(key)
 			key_hash_loaded = self._key_hash(key) if loaded is not None else None
 			with self.lock:
-				if loaded is not None:
+				if loaded is not None and self._forget_epoch == epoch:
 					self._on_disk.add(self._disk_path(key, key_hash_loaded))
 					self._keep(key, loaded)
 				hit = self.entries.get(key)
@@ -276,7 +280,11 @@ class PhraseCache:
 					if p not in self._on_disk and p not in self._pending_disk:
 						to_write = hit
 		if to_write is not None:
-			if not os.path.isfile(self._disk_path(key)):
+			p = self._disk_path(key)
+			if os.path.isfile(p):
+				with self.lock:
+					self._on_disk.add(p)
+			else:
 				self._write_disk_async(key, *to_write)
 		return CachedAudio(*hit)
 
@@ -292,18 +300,23 @@ class PhraseCache:
 		if write_disk:
 			self._write_disk_async(key, data, lead, scale)
 
+	@staticmethod
+	def _matches_voice(filename, prefix):
+		return (filename.startswith(prefix) and filename.endswith(".zcache")
+			and len(filename) == len(prefix) + 27)  # 20-char hex hash + ".zcache"
+
 	def forget(self, voice_key=None, disk=True):
 		"""Drop a voice's phrases (every voice's when None). disk=False when the
 		voice is only unloaded: its files stay for the next start."""
 		disk_dir = self.disk_dir if disk else None
+		prefix = None if voice_key is None else re.sub(r"[^A-Za-z0-9_.\-]", "_", str(voice_key)) + "-"
 		with self.lock:
 			if disk:
 				self._forget_epoch += 1
-				if voice_key is None:
+				if prefix is None:
 					self._on_disk.clear()
 				else:
-					prefix = re.sub(r"[^A-Za-z0-9_.\-]", "_", str(voice_key)) + "-"
-					self._on_disk = {p for p in self._on_disk if not os.path.basename(p).startswith(prefix)}
+					self._on_disk = {p for p in self._on_disk if not self._matches_voice(os.path.basename(p), prefix)}
 			for k in [k for k in self.entries if voice_key is None or k[0] == voice_key]:
 				self.size -= len(self.entries.pop(k)[0])
 			for k in [k for k in self._seen if voice_key is None or k[0] == voice_key]:
@@ -311,9 +324,8 @@ class PhraseCache:
 			for k in [k for k in self._hashes if voice_key is None or k[0] == voice_key]:
 				self._hashes.pop(k)
 		if disk_dir and os.path.isdir(disk_dir):
-			prefix = None if voice_key is None else re.sub(r"[^A-Za-z0-9_.\-]", "_", str(voice_key)) + "-"
 			for name in os.listdir(disk_dir):
-				if name.endswith(".zcache") and (prefix is None or name.startswith(prefix)):
+				if name.endswith(".zcache") and (prefix is None or self._matches_voice(name, prefix)):
 					with contextlib.suppress(OSError):
 						os.remove(os.path.join(disk_dir, name))
 

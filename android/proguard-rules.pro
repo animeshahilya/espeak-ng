@@ -38,6 +38,10 @@
 -keepclassmembers class com.animeshahilya.espeakng.piper.Pocket {
     java.nio.ByteBuffer[] mapped;
 }
+# And those of the models that read the text for a voice (Japanese, Hebrew, Belarusian).
+-keepclassmembers class com.animeshahilya.espeakng.piper.ReaderModel {
+    java.nio.ByteBuffer mapped;
+}
 
 # Phonon's and Pocket's engine (tools/phonon/src) calls Frames.frame by name, with no Java call site R8
 # can tie to it. Every implementation is a lambda: the rule names the interface, which holds for

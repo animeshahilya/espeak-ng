@@ -68,6 +68,14 @@ public class NaturalVoiceSetupDeviceTest {
                 java.nio.file.Files.copy(model.toPath(), new File(dir, PiperVoiceStore.MODEL_FILE).toPath());
                 java.nio.file.Files.copy(new File(staged, key + ".onnx.json").toPath(),
                         new File(dir, PiperVoiceStore.CONFIG_FILE).toPath());
+                for (java.util.Map.Entry<String, String[]> e : voice.extraFiles.entrySet()) {
+                    final String name = e.getKey().substring(e.getKey().lastIndexOf('/') + 1);
+                    final File shared = new File(PiperVoiceStore.sharedDir(storage),
+                            e.getValue()[1] + name.substring(name.lastIndexOf('.')));
+                    shared.getParentFile().mkdirs();
+                    java.nio.file.Files.copy(new File(staged, name).toPath(), shared.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
                 PiperVoiceStore.invalidate();
             }
             if (PiperVoiceStore.find(storage, key) == null) {

@@ -151,9 +151,9 @@ public class VoiceImportDeviceTest {
     /** With its region: plain "en" would be read by the US voice. */
     private static long[] speak(Context app, PiperVoiceStore.Installed v) throws Exception {
         final String code = v.config.languageCode;
+        final String family = "no".equals(v.config.languageFamily) ? "nb" : v.config.languageFamily; // as eSpeak has it
         final Locale locale = code != null && code.contains("_")
-                ? new Locale(v.config.languageFamily, code.substring(code.indexOf('_') + 1))
-                : new Locale(v.config.languageFamily);
+                ? new Locale(family, code.substring(code.indexOf('_') + 1)) : new Locale(family);
         // passage.txt beside the voice files: a page to read, for the processor time a voice takes
         final File passage = new File(app.getExternalFilesDir(null), "passage.txt");
         final String text = "en".equals(v.config.languageFamily) && passage.isFile()
@@ -186,6 +186,8 @@ public class VoiceImportDeviceTest {
         TEXTS.put("de", "Heute ist das Wetter schön, deshalb gehen wir zu Fuß zum Markt.");
         TEXTS.put("pt", "Hoje o tempo está bom, então vamos a pé até o mercado.");
         TEXTS.put("sv", "Idag är vädret fint, så vi går till torget tillsammans.");
+        TEXTS.put("no", "I dag er været fint, så vi går til torget sammen.");
+        TEXTS.put("ko", "오늘은 날씨가 좋아서 우리는 시장에 갑니다.");
         TEXTS.put("da", "I dag er vejret godt, så vi går til torvet sammen.");
     }
 

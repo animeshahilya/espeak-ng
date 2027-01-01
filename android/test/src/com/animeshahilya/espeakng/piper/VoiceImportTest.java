@@ -779,17 +779,149 @@ public class VoiceImportTest {
         }
     }
 
+    private static JSONObject asset(String name) throws Exception {
+        return new JSONObject(new String(java.nio.file.Files.readAllBytes(
+                new File("assets/piper/" + name).toPath()), StandardCharsets.UTF_8));
+    }
+
+    /** A model as Gradium publishes it: three files that matter among others. */
+    private PhononImport phononModel(String languages, File folder) throws Exception {
+        final PhononImport out = new PhononImport(asset("phonon_voices.json"), asset("phonon_languages.json"));
+        write(new File(folder, "model.q8.gguf"), "GGUF, the larger one");
+        write(new File(folder, "model.q4k.gguf"), "GGUF");
+        write(new File(folder, "config (1).json"), "{\"flow_lm\":{},\"mimi\":{},\"languages\":[" + languages
+                + "],\"embeddings_ext\":[\"ba7a5a45@300\"]}");
+        write(new File(folder, "tokenizer.5.0.0.json"), "{\"model\":{\"vocab\":[1]}}");
+        write(new File(folder, "tokenizer.json"), "{\"model\":{\"vocab\":[]}}");
+        write(new File(folder, "tokenizer_config.json"), "{\"model\":\"x\"}");
+        return out;
+    }
+
+    private static String md5Of(String key) throws Exception {
+        return PhononImport.fileOf(asset(key.startsWith("en") ? "phonon_voices.json" : "phonon_languages.json")
+                .getJSONObject(key)).getString("md5_digest");
+    }
+
+    private static String languageOf(PhononImport.Plan plan) throws Exception {
+        return plan.config.getJSONObject("language").getString("code");
+    }
+
     @Test
-    public void phononVoiceGetsTheCatalogsModel() throws Exception {
-        final JSONObject catalog = new JSONObject(new String(java.nio.file.Files.readAllBytes(
-                new File("assets/piper/phonon_voices.json").toPath()), StandardCharsets.UTF_8));
-        final File voice = tmp.newFile("voice.bin");
-        java.nio.file.Files.write(voice.toPath(), phononVoice(512, "", 0));
-        final PiperVoiceConfig config = PiperVoiceConfig.parse("en_US-linda-imported", VoiceImport.configFromPhonon(
-                catalog.getJSONObject(catalog.keys().next()), "linda", voice).toString());
+    public void phononSpeaksTheLanguageOfThePickedModel() throws Exception {
+        final File folder = tmp.newFolder("french");
+        final File shared = tmp.newFolder("shared");
+        final PhononImport phonon = phononModel("\"fr\"", folder);
+        assertTrue(PhononImport.hasModel(folder));
+        phonon.takeModel(folder, shared, false);
+        assertEquals(0, folder.list().length);
+        assertEquals(3, shared.list().length);
+        final JSONObject model = phonon.picked.files.getJSONObject(PiperVoiceStore.MODEL_FILE);
+        assertEquals(20, model.getInt("size_bytes"));
+        assertEquals(PiperVoiceStore.sharedFileName(model.getString("md5_digest")),
+                shared.list((d, n) -> n.endsWith(".onnx"))[0]);
+
+        // A woman and a man of Gradium's when no voice was picked with it.
+        final java.util.List<JSONObject> voices = phonon.voicesFor(null);
+        assertEquals(2, voices.size());
+        assertTrue(voices.get(0).getString("description").contains("woman"));
+        assertFalse(voices.get(1).getString("description").contains("woman"));
+        assertEquals("fr", voices.get(0).getJSONObject("language").getString("family"));
+
+        final PhononImport.Plan plan = phonon.plan(md5Of("fr_FR-phonon_noemie-q8"), 256136, "b6fvjaiokjdqiti4", null);
+        final PiperVoiceConfig config = PiperVoiceConfig.parse("fr_FR-noemie-imported", plan.config.toString());
         assertTrue(config.kind == VoiceKind.PHONON);
-        assertEquals("Linda", config.displayName());
+        assertEquals("Noemie", config.displayName());
+        assertEquals("fr", config.languageFamily);
         assertTrue(config.companionFiles.keySet().containsAll(Phonon.FILES));
+        assertEquals("", config.companionFiles.get(Phonon.CONFIG)[0]); // theirs, never fetched over
+        assertEquals("", plan.model.getString("path"));
+        // A voice nobody lists, or one of another language, speaks what the model speaks.
+        assertEquals("fr_FR", languageOf(phonon.plan("none", 1, "mine", null)));
+        assertEquals("fr_FR", languageOf(phonon.plan(md5Of("de_DE-phonon_anton-q8"), 1, "x", null)));
+    }
+
+    @Test
+    public void phononModelOfSeveralLanguagesAsksOnlyWhenItMust() throws Exception {
+        final File folder = tmp.newFolder("many");
+        final PhononImport phonon = phononModel("\"en\",\"fr\",\"uz\"", folder);
+        phonon.takeModel(folder, tmp.newFolder("store"), false);
+        assertEquals("fr_FR", languageOf(phonon.plan(md5Of("fr_FR-phonon_noemie-q8"), 1, "x", null)));
+        assertEquals("uz", languageOf(phonon.plan("none", 1, "mine", "uz"))); // not one of Gradium's
+        assertEquals("en", phonon.voicesFor("en").get(0).getJSONObject("language").getString("family"));
+        for (String language : new String[] {null, "ja"}) {
+            try {
+                phonon.plan("none", 1, "mine", language);
+                fail("no language, or one the model has not");
+            } catch (VoiceImport.ImportException e) {
+                assertEquals(language == null ? com.animeshahilya.espeakng.R.string.piper_import_language
+                        : com.animeshahilya.espeakng.R.string.piper_import_unsupported, e.messageRes);
+                assertEquals(language == null ? 3 : 0, e.languages == null ? 0 : e.languages.size());
+            }
+        }
+    }
+
+    @Test
+    public void phononVoiceAloneGetsTheModelOfItsLanguage() throws Exception {
+        final PhononImport phonon = new PhononImport(asset("phonon_voices.json"), asset("phonon_languages.json"));
+        final PhononImport.Plan hindi = phonon.plan(md5Of("hi_IN-phonon_neha-q8"), 256136, "sqgpizx5a9sgawkg", null);
+        assertEquals("neha", hindi.name);
+        assertEquals("hi_IN", languageOf(hindi));
+        assertTrue(PiperDownloads.sharedUrl(hindi.model.getString("path"))
+                .startsWith("https://modelscope.cn/models/gradium/phonon-40m-hi/resolve/"));
+        final PhononImport.Plan english = phonon.plan(md5Of("en_GB-phonon_maeve-q8"), 256136, "x", null);
+        assertEquals("en_GB", languageOf(english));
+        assertTrue(PiperDownloads.sharedUrl(english.model.getString("path"))
+                .startsWith("https://huggingface.co/gradium/phonon-31m-en/resolve/"));
+        // One nobody lists could speak any of them: asked, among those only.
+        try {
+            phonon.plan("none", 256136, "linda", null);
+            fail("guessed the language");
+        } catch (VoiceImport.ImportException e) {
+            assertEquals(com.animeshahilya.espeakng.R.string.piper_import_language, e.messageRes);
+            assertEquals(15, e.languages.size());
+        }
+        final PhononImport.Plan linda = phonon.plan("none", 256136, "linda", "en");
+        assertEquals("Linda", PiperVoiceConfig.parse("en_US-linda-imported", linda.config.toString()).displayName());
+    }
+
+    @Test
+    public void phononModelNeedsItsFiles() throws Exception {
+        for (String missing : new String[] {"config (1).json", "tokenizer"}) {
+            final File folder = tmp.newFolder();
+            final PhononImport phonon = phononModel("\"fr\"", folder);
+            for (File f : folder.listFiles((d, n) -> n.startsWith(missing))) {
+                assertTrue(f.delete());
+            }
+            try {
+                phonon.takeModel(folder, tmp.newFolder(), false);
+                fail("taken without " + missing);
+            } catch (VoiceImport.ImportException e) {
+                assertEquals(com.animeshahilya.espeakng.R.string.piper_import_missing_file, e.messageRes);
+            }
+            assertTrue(new File(folder, "model.q8.gguf").isFile());
+        }
+    }
+
+    @Test
+    public void phononVoicesOfOtherLanguagesAreListedRight() throws Exception {
+        final String json = asset("phonon_languages.json").toString();
+        final java.util.List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true, true);
+        assertEquals(asset("phonon_languages.json").length(), voices.size()); // none refused
+        final java.util.Set<String> languages = new java.util.TreeSet<>();
+        final java.util.Set<String> models = new java.util.TreeSet<>();
+        for (PiperCatalog.CatalogVoice v : voices) {
+            assertTrue(v.key, v.personal && "CC BY-NC 4.0".equals(v.license) && "phonon".equals(PiperCatalog.engine(v)));
+            assertEquals(v.key, PiperCatalog.phononUrl(v.modelPath), v.baseUrl + v.modelPath);
+            assertTrue(v.key, v.description.matches("[A-Z].*(wo)?man.*|[A-Z].*man"));
+            assertTrue(v.key, v.sampleUrl() == null || v.sampleUrl().startsWith("https://huggingface.co/gradium/phonon-voices/"));
+            final PiperVoiceConfig config = PiperVoiceConfig.parse(v.key, new String(v.config, StandardCharsets.UTF_8));
+            assertTrue(v.key, config.kind == VoiceKind.PHONON && config.companionFiles.keySet().containsAll(Phonon.FILES));
+            languages.add(v.family);
+            models.add(v.family + v.modelMd5);
+        }
+        assertEquals("[ar, de, es, fi, fr, hi, it, ja, ko, nl, no, pl, pt, sv]", languages.toString());
+        assertEquals(14, models.size());
+        assertEquals("model.gguf", called("model", "GGUFx".getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test

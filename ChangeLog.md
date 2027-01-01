@@ -10,12 +10,24 @@ The espeak-ng project is a fork of the espeak project.
 ### Unreleased (Android and NVDA add-on)
 
 *  **Natural voices**:
+   *  First natural voices for Belarusian, a man and a woman. They put the stress of a word in the right place far more often than eSpeak's own Belarusian does. About 11 MB each.
+   *  First natural voice for Hebrew, a man. He works out the vowels that are not written, and reads numbers, times and prices as words. About 27 MB.
+   *  A new German man, Man 4, now tops the German list. He reads single words, such as buttons and menus, much more clearly than our other small German voices. About 8 MB.
+   *  A new English woman, Pico F. At under 3 MB it is our smallest English voice, and one of the clearest.
    *  Two new Japanese voices (Professor and Sae) now top the Japanese list and read articles and longer sentences more clearly. They share a small 10 MB helper download only when you pick either one, so app size stays the same for everyone else. The two older Japanese voices remain alongside them for speed.
    *  Natural voices use less memory and do less work per phrase: the NVDA add-on fits about twice as many saved phrases in the same space, and the Android app and new Japanese voices start faster and use less battery.
    *  The Android app download is about 1.8 MB smaller by packing the improved pronunciation dictionaries as small patches over the base ones.
    *  "Import natural voices" can now import Japanese chibi-tts voices directly, fetching the shared Japanese helper files on demand, and gives a clearer message for voices split with a separate vocoder file.
-   *  44 new tested small Tiny Voca voices across English (12, including five ultra-small quick voices and two crisp 48 kHz voices), Russian (1), Polish (7), Dutch (2), Finnish (2), Spanish (8), Uzbek (4), Kazakh (1), Bengali (2), Sinhala (2), Gujarati (2) and Malayalam (1), including the first Tiny Voca voices for Polish, Dutch, Finnish, Bengali and Sinhala and two richer HD voices (Adam HD for English and Raya HD for Kazakh). The best ones now top their language lists: Latin American M2 for Spanish, Gosia for Polish, Lumo Bekzod for Uzbek, Swara M for Bengali, Yash for Gujarati, and Sinhala gets a huge clarity jump. Weaker and incompatible candidates were left out after testing.
+   *  43 new tested small Tiny Voca voices across English (12, including five ultra-small quick voices and two crisp 48 kHz voices), Russian (1), Polish (7), Dutch (2), Finnish (1), Spanish (8), Uzbek (4), Kazakh (1), Bengali (2), Sinhala (2), Gujarati (2) and Malayalam (1), including the first Tiny Voca voices for Polish, Dutch, Finnish, Bengali and Sinhala and two richer HD voices (Adam HD for English and Raya HD for Kazakh). The best ones now top their language lists: Latin American M2 for Spanish, Gosia for Polish, Lumo Bekzod for Uzbek, Swara M for Bengali, Yash for Gujarati, and Sinhala gets a huge clarity jump. Weaker and incompatible candidates were left out after testing.
+   *  Phonon in 14 more languages, 123 voices: Arabic, Dutch, Finnish, French, German, Hindi, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Spanish and Swedish. Turn on "Personal and non-commercial voices" in Natural voices to see them: their makers do not allow commercial use. The voices of a language share one download of about 75 MB. In the Android app only.
+   *  "Import natural voices" now knows which language a Phonon voice speaks and downloads what it needs. Before, every Phonon voice was added as an English one. A Phonon model you already have can be imported too: pick model.q8.gguf, config.json and tokenizer.json together.
+   *  Jay (Gujarati) and 14 Pocket voices (Anna, Bill Boerst, Charles, Cosette, Eve, Fantine, George, Jean, Marius, Mary, Michael, Paul, Peter Yearsley and Vera) are no longer offered, as they were often hard to understand. If you already have one, it keeps working.
    *  In the Android app, permission-only and non-commercial voices (Emma, Phoebe HD, Russian Phoebe, John, Anastasia, Denis and Nastya) are now in their own group, hidden until you turn on "Personal and non-commercial voices" in Natural voices. They stay out of the NVDA add-on.
+
+*  **eSpeak voices**:
+   *  Telugu: the t before s, as in "utsavam", can now be heard.
+*  **Settings**:
+   *  The Android app could crash when a page changed just as you opened one of its settings. It no longer does, and a quick second tap no longer opens the same window twice.
 
 ### 2.22 (Android and NVDA add-on)
 

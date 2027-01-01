@@ -111,7 +111,7 @@ public class PiperCatalogTest {
         final String json = new String(java.nio.file.Files.readAllBytes(
                 java.nio.file.Paths.get("assets", PiperCatalog.EXTRA_CATALOG_ASSET)), "UTF-8");
         final List<PiperCatalog.CatalogVoice> voices = PiperCatalog.parseCatalog(json, true);
-        assertEquals(302, voices.size()); // clean open-license, ASR-graded voices only (personal moved to personal_voices.json)
+        assertEquals(305, voices.size()); // clean open-license, ASR-graded voices only (personal moved to personal_voices.json)
         // Every bundled voice stays listed, except Urdu's beside tiny-urdu-tts
         // (ONLY_KEPT): Aegis and Fasih stay bundled for installed copies.
         final List<PiperCatalog.CatalogVoice> listed = PiperCatalog.keptFirst(voices, keptAsset());
@@ -170,6 +170,11 @@ public class PiperCatalogTest {
                     // Round 2 ASR-graded winners from TinyVocaAndroid v1.7.0 (EN micro/48k, ES LatAm, BN, SI, GU, ML)
                     assertTrue(v.key, v.modelPath.matches("community-v6/[a-z0-9-]+\\.onnx"));
                     assertEquals(v.key, "community-v6/" + v.key + ".onnx.json", v.configPath);
+                } else if (v.modelPath.startsWith("community-v8/")) {
+                    // Belarusian and Hebrew (each with a model that reads for it) and the smallest English voice
+                    assertTrue(v.key, v.modelPath.matches("community-v8/(be-smallbe|he-ah|en-pico|kartoffel-nano-de)\\.onnx"));
+                    // The Belarusian configs name a faster word-stress model, released after
+                    assertEquals(v.key, (v.key.startsWith("be_") ? "community-v9/" : "community-v8/") + v.key + ".onnx.json", v.configPath);
                 } else if (v.modelPath.startsWith("community-v7/")) {
                     // Japanese chibi-tts winners using on-demand chibi-yomi frontend (reading.onnx + accent.onnx + yomi.json)
                     assertTrue(v.key, v.modelPath.matches("community-v7/ja-(professor|uchinoko)\\.onnx"));
@@ -319,8 +324,8 @@ public class PiperCatalogTest {
         assertEquals("hi_IN-kitten_ananya-medium", keptAsset().get("hi").iterator().next());
         // Kitten Nano kitten-v2 graded first (PC, 2026-11-30): en Vincent 2.5% vs HFC 6.2%,
         // pt Juliana 3.3% vs Faber 9.3%, it Davide 5.7% vs Serena 6.8%.
-        // Kartoffel (2026-12-29): 6.6% vs Kitten Mia 10.0
-        assertEquals("de_DE-tiny_voca_m2-medium", keptAsset().get("de").iterator().next());
+        // Kartoffel Nano s04 (2027-01-01): 5.3% vs Kartoffel Piko 7.9-9.3
+        assertEquals("de_DE-tiny_voca_m4-medium", keptAsset().get("de").iterator().next());
         assertEquals("pt_BR-kitten_juliana-medium", keptAsset().get("pt").iterator().next());
         assertTrue(keptAsset().get("it").contains("it_IT-kitten_davide-medium"));
         assertEquals("it_IT-tiny_voca_f-medium", keptAsset().get("it").iterator().next());
@@ -412,7 +417,7 @@ public class PiperCatalogTest {
         final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
         final List<PiperCatalog.CatalogVoice> voices = new java.util.ArrayList<>();
         for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.PERSONAL_CATALOG_ASSET,
-                PiperCatalog.POCKET_CATALOG_ASSET, PiperCatalog.PHONON_CATALOG_ASSET}) {
+                PiperCatalog.POCKET_CATALOG_ASSET, PiperCatalog.PHONON_CATALOG_ASSET, PiperCatalog.PHONON_LANGUAGES_ASSET}) {
             voices.addAll(PiperCatalog.parseCatalog(new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("assets", asset)), "UTF-8"), true,
                     PiperCatalog.PERSONAL_CATALOG_ASSET.equals(asset)));
@@ -421,13 +426,14 @@ public class PiperCatalogTest {
             counts.merge(PiperCatalog.engine(v), 1, Integer::sum);
         }
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
-        assertEquals(128, (int) counts.get("tiny_voca")); // 76 + 26 cv4 + 2 cv5 + 16 cv6 + 2 cv7 + 2 phoebe-v1 + 4 personal-v1
-        assertEquals(30, (int) counts.get("letters"));
+        assertEquals(132, (int) counts.get("tiny_voca")); // 76 + 25 cv4 + 2 cv5 + 16 cv6 + 2 cv7 + 5 cv8 + 2 phoebe-v1 + 4 personal-v1
+        assertEquals(29, (int) counts.get("letters"));
+        assertEquals(7, (int) counts.get("pocket"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));
         assertEquals(10, (int) counts.get("kale"));
-        assertEquals(42, (int) counts.get("phonon"));
-        assertEquals(6 + 42, voices.stream().filter(PiperCatalog::isForLongReading).count());
+        assertEquals(42 + 123, (int) counts.get("phonon"));
+        assertEquals(6 + 42 + 123, voices.stream().filter(PiperCatalog::isForLongReading).count());
     }
 
     /** Phonon's voices come from their makers: every address pinned to a commit, one model for all. */
