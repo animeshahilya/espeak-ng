@@ -352,6 +352,42 @@ public class SettingsTalkBackTest {
         await(withText(R.string.category_piper_languages));
     }
 
+    /** GitHub issue 7: the page changed between the tap on a row and its dialog. A second tap opens no second dialog. */
+    @Test
+    public void dialogOfARowThatIsGoneStaysClosed() {
+        final androidx.fragment.app.FragmentActivity activity = (androidx.fragment.app.FragmentActivity) mActivity;
+        final androidx.fragment.app.FragmentManager fragments = activity.getSupportFragmentManager();
+        final int[] open = new int[3];
+        mInstrumentation.runOnMainSync(() -> {
+            final SettingsFragment settings = settings(fragments);
+            final androidx.preference.PreferenceScreen page = settings.getPreferenceScreen();
+            final androidx.preference.Preference row = settings.findPreference("espeak_rate");
+            final androidx.preference.PreferenceScreen other = settings.getPreferenceManager().createPreferenceScreen(activity);
+            settings.onDisplayPreferenceDialog(row); // the page changes before the next message
+            settings.onDisplayPreferenceDialog(row);
+            settings.setPreferenceScreen(other);
+            fragments.executePendingTransactions();
+            open[0] = dialogs(fragments);
+            fragments.getFragments().stream().filter(f -> f instanceof androidx.fragment.app.DialogFragment)
+                    .forEach(f -> ((androidx.fragment.app.DialogFragment) f).dismissNow());
+            settings.onDisplayPreferenceDialog(row); // the tap came after the page had changed
+            fragments.executePendingTransactions();
+            open[1] = dialogs(fragments);
+            settings.setPreferenceScreen(page);
+            settings.onDisplayPreferenceDialog(row);
+            open[2] = dialogs(fragments);
+        });
+        assertEquals("[1, 0, 1]", java.util.Arrays.toString(open));
+    }
+
+    private static SettingsFragment settings(androidx.fragment.app.FragmentManager fragments) {
+        return (SettingsFragment) fragments.getFragments().stream().filter(f -> f instanceof SettingsFragment).findFirst().get();
+    }
+
+    private static int dialogs(androidx.fragment.app.FragmentManager fragments) {
+        return (int) fragments.getFragments().stream().filter(f -> f instanceof androidx.fragment.app.DialogFragment).count();
+    }
+
     /** Android ended the app behind an open dialog: coming back must not crash. */
     @Test
     public void openDialogSurvivesTheActivityBeingRemade() {

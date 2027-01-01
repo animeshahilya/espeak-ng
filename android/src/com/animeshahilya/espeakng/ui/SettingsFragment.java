@@ -939,6 +939,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onDisplayPreferenceDialog(Preference preference) {
+        final androidx.fragment.app.FragmentManager fragments = getParentFragmentManager();
+        if (preference.getKey() == null || findPreference(preference.getKey()) == null
+                || fragments.isStateSaved() || fragments.findFragmentByTag(DIALOG_FRAGMENT_TAG) != null) {
+            return; // the page was left with the tap still on its way, or a second tap: a dialog without its row crashes
+        }
         if (preference instanceof VoiceVariantPreference) {
             showDialogTargeted(VoiceVariantDialogFragment.newInstance(preference.getKey()));
             return;
@@ -985,11 +990,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     // Single choke point for the custom dialogs above. setTargetFragment
     // is deprecated in general (see the comment on this fragment), but it
     // is the documented mechanism for PreferenceDialogFragmentCompat,
-    // which resolves its preference through the target.
+    // which resolves its preference through the target: at once, while the
+    // row is there. Shown later, it crashed when the page changed meanwhile.
     @SuppressWarnings("deprecation")
     private void showDialogTargeted(DialogFragment fragment) {
         fragment.setTargetFragment(this, 0);
-        fragment.show(getParentFragmentManager(), DIALOG_FRAGMENT_TAG);
+        fragment.showNow(getParentFragmentManager(), DIALOG_FRAGMENT_TAG);
     }
 
     @Override
