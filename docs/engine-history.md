@@ -242,6 +242,14 @@ Wikibooks, larger numbers were not. Verbs outside the listed forms get final str
 Status `testing` until a speaker has listened. NVDA has no Tajik symbol file, so
 symbols ("%") are named in English, as in Uzbek. Tests: `tests/language-pronunciation.test`.
 
+### Telugu t before s (2027-01-01, GitHub issue 8)
+
+In త్స ("utsavam") the phonemes were right, but base1's release of [t] before [s] was nearly
+inaudible. `ph_telugu` has its own `t`: before [s] the release is `ustop/t_dnt` at 100, about
+9 dB louder; elsewhere it is unchanged, and no other language changes. The issue's second
+point, a final న్ heard as మ్, is open: [n] and [m] measure clearly apart (second formant
+1800 and 1080 Hz), and moving the vowel's end towards [n] changed little. Needs Telugu ears.
+
 ### Upstream and open pull requests (2026-12-30)
 
 Everything merged upstream was here already except Dutch compound stress (2648, merged

@@ -106,6 +106,16 @@ phoneme r
 endphoneme
 
 
+// Before [s] ("utsavam") base1's release is so quiet that the [t] was not heard (issue 8)
+phoneme t
+  import_phoneme base1/t[
+  voicingswitch d
+  IF nextPh(s) THEN
+    WAV(ustop/t_dnt, 100)
+  ENDIF
+endphoneme
+
+
 phoneme t.#
   vls rfx stp
   lengthmod 2
