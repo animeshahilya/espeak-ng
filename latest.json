@@ -1,9 +1,9 @@
 {
-  "versionCode": 48,
-  "versionName": "2.23",
-  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.23/espeak-ng-2.23.apk",
-  "sha256": "a7b60f53aa3163e43b9d9b4f19ab4f8c0494cd61dcce4071866a562bdbc301e6",
-  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.23/espeak-ng-2.23.apk",
-  "snapdragonSha256": "a7b60f53aa3163e43b9d9b4f19ab4f8c0494cd61dcce4071866a562bdbc301e6",
-  "notes": "43 new small voices, the first natural voices for Belarusian and Hebrew, Phonon in 14 more languages, clearer German and Japanese voices, and a fix for a crash in settings."
+  "versionCode": 47,
+  "versionName": "2.22",
+  "apkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.22/espeak-ng-2.22.apk",
+  "sha256": "aff09894208dbad6ad3035b5ea9065af1b8621279ebb42ee3d3563cf3ab11af4",
+  "snapdragonApkUrl": "https://github.com/animeshahilya/espeak-ng/releases/download/v2.22/espeak-ng-2.22.apk",
+  "snapdragonSha256": "aff09894208dbad6ad3035b5ea9065af1b8621279ebb42ee3d3563cf3ab11af4",
+  "notes": "New natural voices for English, German, Odia, Manipuri, Sindhi, Sanskrit, Punjabi and Gujarati, better pronunciation for 21 languages, Manipuri as a new language, and a fix for natural voices that spelled everything letter by letter."
 }
