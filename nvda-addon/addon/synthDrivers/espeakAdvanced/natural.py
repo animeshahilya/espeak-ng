@@ -2248,7 +2248,14 @@ def _phonon_model_path(model_path):
 			os.link(model_path, gguf)
 		except OSError:
 			import shutil
-			shutil.copy2(model_path, gguf)
+			tmp = gguf + ".tmp"
+			try:
+				shutil.copy2(model_path, tmp)
+				os.replace(tmp, gguf)
+			except BaseException:
+				with contextlib.suppress(OSError):
+					os.remove(tmp)
+				raise
 	return gguf
 
 

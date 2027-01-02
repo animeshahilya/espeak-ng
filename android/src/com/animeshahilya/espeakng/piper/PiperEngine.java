@@ -927,8 +927,9 @@ public final class PiperEngine {
         final int lead = needsLeadIn(model) ? LEAD_IN : 0;
         final List<String> missing = new ArrayList<>();
         final List<Job> jobs = new ArrayList<>(chunks.size());
+        final boolean readsText = kind.readsText();
         for (PiperPhonemes.Chunk chunk : chunks) {
-            final List<Integer> wordStarts = new ArrayList<>();
+            final List<Integer> wordStarts = readsText ? Collections.emptyList() : new ArrayList<>();
             final long[] ids = model.ids(chunk.ipa, missing, wordStarts);
             if (kind.hasSpeech(ids, config)) {
                 jobs.add(new Job(chunk, withLeadIn(ids, config, lead, wordStarts), wordStarts, lead,

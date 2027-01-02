@@ -9,6 +9,10 @@ The espeak-ng project is a fork of the espeak project.
 
 ### Unreleased (Android and NVDA add-on)
 
+*  **Natural voices**:
+   *  Pocket TTS voices have been removed from the Android app and NVDA add-on. On Android, already-installed Pocket voice files are cleaned up automatically and any language using one switches to your best remaining voice (or eSpeak).
+   *  Phonon voices use less memory when switching between voices, respond faster while speaking, and take less space in the Android app.
+   *  Faster startup, smoother streaming, and lower overhead for natural voices and text preparation.
 *  **About**:
    *  New button in the Android app to join the Telegram channel for app news.
 

@@ -490,6 +490,8 @@ public class PiperCatalogTest {
     public void retiredVoicesAndNpuLeftoversAreRecognised() {
         assertTrue(PiperDownloads.isRetiredKey("en_US-phonon_easton-medium"));
         assertTrue(PiperDownloads.isRetiredKey("hi_IN-supertonic_female_1-medium"));
+        assertTrue(PiperDownloads.isRetiredKey("en_US-pocket_alba-medium"));
+        assertFalse(PiperDownloads.isRetiredKey("en_US-pocket_custom-imported"));
         assertFalse(PiperDownloads.isRetiredKey("en_US-amy-medium"));
         for (String npu : new String[] {"npu.onnx", "npu.onnx.md5", "npudec.onnx.size", "npuenc.onnx",
                 "model.1.30.0.npuenc.4521.ctx.onnx", "model.1.30.0.npuenc.4521.ctx_qnn.bin",

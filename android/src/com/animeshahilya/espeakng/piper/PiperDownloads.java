@@ -273,13 +273,13 @@ public final class PiperDownloads {
     }
 
     /**
-     * Voices of the engines removed with the Snapdragon build (2026-12-01):
-     * Gradium Phonon (NPU only; today's CPU voices of it end in "-q8") and Supertone Supertonic
-     * (a beta that needed the NPU to keep up). Their folders hold a config no runtime reads any more,
-     * which {@link PiperVoiceStore#list} already skips.
+     * Voices of removed engines: Snapdragon NPU-only Phonon ("-medium"; today's CPU voices end
+     * in "-q8"), Supertone Supertonic, and Kyutai Pocket TTS. Their folders hold a config no runtime
+     * reads any more, which {@link PiperVoiceStore#list} already skips.
      */
     static boolean isRetiredKey(String key) {
-        return (key.contains("-phonon_") && key.endsWith("-medium")) || key.contains("-supertonic_");
+        return (key.contains("-phonon_") && key.endsWith("-medium")) || key.contains("-supertonic_")
+                || (key.contains("-pocket_") && key.endsWith("-medium"));
     }
 
     /**
@@ -294,17 +294,17 @@ public final class PiperDownloads {
     }
 
     /** Set once the retired-voice cleanup below has run to completion. */
-    private static final String PREF_RETIRED_CLEANED = "piper_retired_cleaned_v1";
+    private static final String PREF_RETIRED_CLEANED = "piper_retired_cleaned_v2";
     /** Set once reconcile's shared-model dedup has run to completion. */
     private static final String PREF_DEDUP_SHARED_DONE = "piper_dedup_shared_v1";
 
     /**
-     * Once after the update that removed QNN, then cheap: deletes Phonon and
-     * Supertonic voices (a language one of them spoke moves to the best other
-     * installed voice of that language - kept_voices order - or to eSpeak),
-     * Phonon's compiled model folder and every voice's NPU files. Shared
-     * files only they used go with {@link PiperVoiceStore#delete}'s
-     * collection. Off the main thread.
+     * Once after an update that removes an engine, then cheap: deletes retired
+     * voices (a language one of them spoke moves to the best other installed
+     * voice of that language - kept_voices order - or to eSpeak), Phonon's old
+     * compiled model folder and every voice's NPU files. Shared files only
+     * they used go with {@link PiperVoiceStore#delete}'s collection. Off the
+     * main thread.
      */
     public static void removeRetiredVoices(Context appContext, Context storageContext) {
         final File voicesDir = PiperVoiceStore.voicesDir(storageContext);
@@ -378,7 +378,7 @@ public final class PiperDownloads {
             PiperVoiceStore.invalidate();
             broadcastChanged(appContext, null, null);
         }
-        settings.edit().putBoolean(PREF_RETIRED_CLEANED, true).apply();
+        settings.edit().remove("piper_retired_cleaned_v1").putBoolean(PREF_RETIRED_CLEANED, true).apply();
     }
 
     /**
