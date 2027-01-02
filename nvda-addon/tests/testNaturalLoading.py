@@ -520,7 +520,7 @@ class DriverTests(unittest.TestCase):
 
 class ReadingVoice(FakeVoice):
 	"""Renders a text in one chunk, when the test lets it."""
-	pocket = takes_end_mark = False
+	streams = takes_end_mark = False
 	pace = None
 
 	def __init__(self, key):

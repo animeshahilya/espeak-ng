@@ -150,11 +150,10 @@ _IMPORT_PROBLEMS = {
 	"only_config": lambda: _("This is only the voice's settings file. Pick its .onnx file together with it."),
 	"no_config": lambda: _("{file} needs its settings file, {file}.json (or tokens.txt). Pick both files together."),
 	"several": lambda: _("These files hold more than one voice, and it is not clear which files belong together. Import them one voice at a time."),
-	"other_kind": lambda: _("{kind} voices can't be used here. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices can."),
-	"unsupported": lambda: _("This kind of voice is not supported. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices are."),
+	"other_kind": lambda: _("{kind} voices can't be used here. Piper, Coqui VITS, MMS, Tiny Voca, Paradee and Kitten TTS 2 voices can."),
+	"unsupported": lambda: _("This kind of voice is not supported. Piper, Coqui VITS, MMS, Tiny Voca, Paradee and Kitten TTS 2 voices are."),
 	"kitten_voices": lambda: _("A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together."),
 	"missing_file": lambda: _("The voice needs {file} beside its model. Pick both files together."),
-	"pocket_other": lambda: _("This is not a voice for the Pocket model used here. Export it with Pocket TTS for the model {model}."),
 }
 
 
@@ -459,7 +458,7 @@ class _EnginesDialog(wx.Dialog):
 			# Translators: help in the voice engines dialog. The names are voice engines.
 			"Voices of an engine you turn off leave the voice list. Voices you already have keep "
 			"speaking. Piper has the most languages. Tiny Voca and Paradee are quick and clear. "
-			"Kitten and Pocket sound more expressive but start slower. Kokoro is for long reading, "
+			"Kitten sounds more expressive but starts slower. Kokoro is for long reading, "
 			"such as books: natural, but a big download and slower to start. Kale has studio voices "
 			"with character, such as newsreaders and a film trailer narrator. SYSPIN and Rasa are for "
 			"Indian languages.",
@@ -1250,7 +1249,7 @@ def _totalInstalledBytes(store, keys):
 			md5 = info.get("md5_digest")
 			if md5:
 				seen.setdefault(md5, info.get("size_bytes", 0))
-		# Companions the installed config names (Pocket's decoder/tokenizer,
+		# Companions the installed config names (Kitten's style, Phonon's voice state,
 		# Kitten's style) may not be in the catalog entry's extra_files.
 		try:
 			import json as _json

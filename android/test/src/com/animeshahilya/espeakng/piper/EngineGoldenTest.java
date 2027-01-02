@@ -68,7 +68,7 @@ public class EngineGoldenTest {
 
     // ---- the models ------------------------------------------------------------------
 
-    /** What the models were fed since the last look: a sum, as Pocket makes two chunks at a time. */
+    /** What the models were fed since the last look: a sum, as streaming engines make two chunks at a time. */
     private final java.util.concurrent.atomic.AtomicLong fed = new java.util.concurrent.atomic.AtomicLong();
 
     private volatile Runnable duringRun = () -> { };
@@ -373,20 +373,6 @@ public class EngineGoldenTest {
         everyWay("paradee", model(paradee, whole("input_ids", 600, false, "speed"), null));
         everyWay("paradee voices", model(letters("pt_BR-paradee_all-medium", "paradee", 24000, 2),
                 whole("input_ids", 600, false, "speed", "voice"), null));
-        // A passage's second chunk renders while its first is still streamed: it sounds the same
-        // whether that stream is done at once or slow, as on a phone.
-        engine = new PiperEngine();
-        everyWay("pocket", pocket());
-        final Map<String, String> atOnce = new LinkedHashMap<>(results);
-        duringRun = () -> {
-            if ("piper-stream".equals(Thread.currentThread().getName())) {
-                java.util.concurrent.locks.LockSupport.parkNanos(8_000_000L);
-            }
-        };
-        engine = new PiperEngine();
-        everyWay("pocket", pocket());
-        assertEquals(atOnce, results);
-
         final StringBuilder now = new StringBuilder();
         for (Map.Entry<String, String> e : results.entrySet()) {
             now.append(e.getKey()).append(": ").append(e.getValue()).append('\n');
@@ -396,44 +382,6 @@ public class EngineGoldenTest {
         Files.write(new File(build, "engine_golden.log").toPath(), LOG.toString().getBytes(StandardCharsets.UTF_8));
         assertEquals(new String(Files.readAllBytes(Paths.get("test", "resources", "engine_golden.txt")),
                 StandardCharsets.UTF_8).replace("\r", ""), now.toString());
-    }
-
-    /** Every model run is under the crash guard, a Pocket chunk played while it is made too. */
-    @Test
-    public void everyRunIsGuarded() throws Exception {
-        final PiperEngine engine = new PiperEngine();
-        final java.util.concurrent.atomic.AtomicInteger open = new java.util.concurrent.atomic.AtomicInteger();
-        final java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
-        engine.setNativeGuard(new PiperEngine.NativeGuard() {
-            @Override
-            public void enter(String key) {
-                open.incrementAndGet();
-                runs.incrementAndGet();
-            }
-
-            @Override
-            public void exit(String key) {
-                open.decrementAndGet();
-            }
-        });
-        final PiperModel model = pocket();
-        final PiperEngine.Output out = new PiperEngine.Output() {
-            @Override
-            public void word(int position, int length, int frame) {
-            }
-
-            @Override
-            public boolean audio(byte[] pcm) {
-                return true;
-            }
-        };
-        // The first chunk renders whole and teaches the voice's level; the second streams.
-        for (int i = 1; i <= 2; i++) {
-            assertTrue(engine.synthesize(model, "Sentence number " + i + ".", PHONEMIZER, null,
-                    new PiperEngine.Params(), out) > 0);
-            assertEquals(i, runs.get());
-            assertEquals(0, open.get());
-        }
     }
 
     /** "Fuller voice sound" changes the sound and nothing else: length, trims and word times stay, faster speech too. */
@@ -500,113 +448,5 @@ public class EngineGoldenTest {
         final CountDownLatch done = new CountDownLatch(1);
         engine.runOnLoader(done::countDown);
         assertTrue(done.await(10, TimeUnit.SECONDS));
-    }
-
-    /** A second Pocket voice says a sentence as it loads; a request for the first must not wait for that. */
-    @Test
-    public void loadingAVoiceDoesNotHoldUpSpeech() throws Exception {
-        final PiperEngine engine = new PiperEngine();
-        final File[] models = {pocketFiles(), pocketFiles()};
-        for (File model : models) { // the same model bytes: one runtime for both
-            Files.write(new File(model.getParentFile(), PiperVoiceStore.SOURCE_FILE).toPath(),
-                    "0123456789abcdef0123456789abcdef\n".getBytes(StandardCharsets.UTF_8));
-        }
-        final PiperModel first = engine.loadNow("a", models[0],
-                fixture("en_US-pocket_alba-medium", "pocket_alba.onnx.json"));
-        final CountDownLatch running = new CountDownLatch(1);
-        final CountDownLatch go = new CountDownLatch(1);
-        duringRun = () -> {
-            running.countDown();
-            try {
-                go.await(10, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        };
-        engine.preload("b", models[1], fixture("en_US-pocket_other-medium", "pocket_alba.onnx.json"));
-        assertTrue(running.await(10, TimeUnit.SECONDS));
-        final PiperModel asked = CompletableFuture.supplyAsync(() -> engine.getLoaded("a"))
-                .get(3, TimeUnit.SECONDS);
-        go.countDown();
-        assertSame(first, asked);
-        final PiperModel second = engine.awaitLoaded("b", 10_000, null);
-        assertTrue(second.sharesSessionWith(first));
-    }
-
-    /** A phone that keeps one voice: another one loading does not take away the piece prepared to speak next. */
-    @Test
-    public void aPreparedPieceKeepsItsVoice() throws Exception {
-        final PiperEngine engine = new PiperEngine();
-        engine.setMaxLoaded(1);
-        final PiperVoiceConfig config = fixture("en_US-pocket_alba-medium", "pocket_alba.onnx.json");
-        final PiperModel first = engine.loadNow("a", pocketFiles(), config);
-        final int[] bytes = {0};
-        final PiperEngine.Output out = new PiperEngine.Output() {
-            @Override
-            public void word(int position, int length, int frame) {
-            }
-
-            @Override
-            public boolean audio(byte[] pcm) {
-                bytes[0] += pcm.length;
-                return true;
-            }
-        };
-        final PiperEngine.Prepared next = engine.prepare(first, LONG, PHONEMIZER, null, new PiperEngine.Params());
-        engine.loadNow("b", pocketFiles(), config);
-        final int frames = engine.play(next, out, null);
-        assertTrue(frames > 0);
-        assertEquals(2 * frames, bytes[0]);
-        assertEquals(frames, engine.synthesize(first, LONG, PHONEMIZER, null, new PiperEngine.Params(), out));
-        // Spoken or dropped, it no longer holds its place.
-        engine.discard(engine.prepare(first, LONG, PHONEMIZER, null, new PiperEngine.Params()));
-        engine.loadNow("c", pocketFiles(), config);
-        assertTrue(first.isClosed());
-    }
-
-    /** The Pocket runtime over small graphs: a flow that counts its steps and a decoder that carries its state. */
-    private PiperModel pocket() throws Exception {
-        return PiperModel.load(pocketFiles(), fixture("en_US-pocket_alba-medium", "pocket_alba.onnx.json"), 1);
-    }
-
-    private File pocketFiles() throws Exception {
-        final File dir = folder.newFolder();
-        final org.json.JSONObject meta = new org.json.JSONObject(new String(Files.readAllBytes(
-                Paths.get("test", "resources", "pocket_meta.json")), StandardCharsets.UTF_8));
-        meta.put("layers", 1).put("kv_heads", 1).put("head_dim", 2);
-        meta.getJSONObject("stream_decoder").put("state_size", 4);
-        Files.write(new File(dir, Pocket.META).toPath(), meta.toString().getBytes(StandardCharsets.UTF_8));
-        Files.copy(Paths.get("test", "resources", "pocket_tokenizer.json"), new File(dir, Pocket.TOKENIZER).toPath());
-        Files.write(new File(dir, Pocket.VOICE).toPath(), new byte[] {0, 0x3c, 0, 0x40, 0, 0x3c, 0, 0x42});
-        Files.createFile(new File(dir, Pocket.DECODER).toPath()); // its config lists it, and it loads with all or not at all
-        OrtEnvironment.MODELS.put("model.onnx", graph(Arrays.asList("tokens", "latent", "noise", "past", "offset"),
-                Arrays.asList("next", "eos", "present"), in -> {
-                    final int positions = (int) in.get("past").getInfo().getShape()[3];
-                    final int tokens = (int) in.get("tokens").getInfo().getShape()[1];
-                    final int more = Math.max(1, tokens);
-                    final float[] past = in.get("past").getFloatBuffer().array();
-                    final float[] present = new float[2 * 2 * (positions + more)];
-                    System.arraycopy(past, 0, present, 0, 4);
-                    present[2] = tokens > 0 ? 6 + 2 * tokens : past[2] - 1; // frames left to say
-                    final float[] next = in.get("noise").getFloatBuffer().array();
-                    next[0] = present[2];
-                    return Arrays.asList(floats(next, 1, 32), floats(new float[] {present[2] > 0 ? -9 : 9}, 1, 1),
-                            floats(present, 1, 2, 1, positions + more, 1, 2));
-                }));
-        OrtEnvironment.MODELS.put(Pocket.DECODER, graph(Arrays.asList("latents", "state", "offset"),
-                Arrays.asList("audio", "state_out"), in -> {
-                    final int n = (int) in.get("latents").getInfo().getShape()[1];
-                    final float[] latents = in.get("latents").getFloatBuffer().array();
-                    final float[] state = in.get("state").getFloatBuffer().array();
-                    final float[] audio = new float[n * 1920];
-                    for (int f = 0; f < n; f++) {
-                        frame(audio, f * 1920, 1920, Math.max(0, latents[f * 32]) + state[0] % 3);
-                        state[0]++;
-                    }
-                    return Arrays.asList(floats(audio, 1, 1, audio.length), floats(state, 1, 4));
-                }));
-        final File onnx = new File(dir, "model.onnx");
-        Files.write(onnx.toPath(), new byte[16]);
-        return onnx;
     }
 }

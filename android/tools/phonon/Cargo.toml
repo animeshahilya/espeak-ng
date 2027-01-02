@@ -1,5 +1,5 @@
-# libphonon.so: Gradium's runtime (ptts, MIT or Apache-2.0), which runs Phonon and Pocket,
-# behind the JNI of piper/Phonon.java and piper/Pocket.java. Built by build.sh; the result is committed in android/libs/phonon.
+# libphonon.so: Gradium's runtime (ptts, MIT or Apache-2.0), which runs Phonon,
+# behind the JNI of piper/Phonon.java. Built by build.sh; the result is committed in android/libs/phonon.
 [package]
 name = "phonon"
 version = "0.1.0"
@@ -14,9 +14,11 @@ crate-type = ["cdylib"]
 ptts = { version = "=0.10.2", features = ["hf"] }
 xn = "=0.2.16"
 half = "2"
+serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 libc = "0.2"
-serde_json = "1"
 
 [profile.release]
 opt-level = 3

@@ -21,7 +21,6 @@ import com.animeshahilya.espeakng.text.NvdaCharacterDescriptions;
 import com.animeshahilya.espeakng.text.HinglishReader;
 import com.animeshahilya.espeakng.text.IndianText;
 import com.animeshahilya.espeakng.text.NvdaEmoji;
-import com.animeshahilya.espeakng.tts.ImportedVariants;
 import com.animeshahilya.espeakng.text.NvdaSymbolProcessor;
 import com.animeshahilya.espeakng.text.TextPreprocessor;
 import com.animeshahilya.espeakng.text.UserDictionaryManager;
@@ -405,10 +404,11 @@ public class EspeakApp extends Application {
             IndianText.normalizeIndicDigits(""); // and these
             final String systemTag = java.util.Locale.getDefault().toLanguageTag();
             NvdaSymbolProcessor.warmup(systemTag);
-            NvdaCharacterDescriptions.warmup(systemTag);
             UserDictionaryManager.getInstance(storageContext);
-            NvdaEmoji.warmup(systemTag);
-            ImportedVariants.refresh(storageContext); // the voice picker lists them
+            if (!VoiceSettings.EMOJI_IGNORE.equals(
+                    settings.getString(VoiceSettings.PREF_EMOJI_PROCESSING, VoiceSettings.EMOJI_ANNOUNCE))) {
+                NvdaEmoji.warmup(systemTag);
+            }
             if (settings.getBoolean(VoiceSettings.PREF_HINGLISH, false)) {
                 HinglishReader.warmup();
             }

@@ -344,6 +344,55 @@ public final class PiperAudio {
     }
 
     /**
+     * Same as {@link #speechPower(float[], int)} over consecutive parts without
+     * allocating a concatenated copy.
+     */
+    static double speechPower(List<float[]> parts, int sampleRate) {
+        if (parts == null || parts.isEmpty()) {
+            return 0;
+        }
+        if (parts.size() == 1) {
+            return speechPower(parts.get(0), sampleRate);
+        }
+        int total = 0;
+        for (float[] p : parts) {
+            total += p.length;
+        }
+        if (total == 0) {
+            return 0;
+        }
+        final int frame = frameSize(sampleRate);
+        final double[] power = new double[(total + frame - 1) / frame];
+        int f = 0;
+        int inFrame = 0;
+        double sum = 0;
+        for (float[] part : parts) {
+            for (float v : part) {
+                sum += v * (double) v;
+                if (++inFrame == frame) {
+                    power[f++] = sum / frame;
+                    inFrame = 0;
+                    sum = 0;
+                }
+            }
+        }
+        if (inFrame > 0) {
+            power[f] = sum / inFrame;
+        }
+        return speech(power);
+    }
+
+    /** Threshold for a frame's mean power to count as speech for trimming at {@code level}. */
+    static double silenceThreshold(double level) {
+        return level * SILENCE_FACTOR;
+    }
+
+    /** Frame size in samples ({@link #FRAME_MS}) at {@code sampleRate}. */
+    static int speechFrameSize(int sampleRate) {
+        return frameSize(sampleRate);
+    }
+
+    /**
      * Samples [start, end) from the first to the last 10 ms frame of the
      * first {@code length} samples that {@link #process} would not trim as
      * silence for speech at {@code level}, end with the trim margin; null

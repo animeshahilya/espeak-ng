@@ -422,7 +422,7 @@ public class PiperCatalogTest {
         final java.util.Map<String, Integer> counts = new java.util.HashMap<>();
         final List<PiperCatalog.CatalogVoice> voices = new java.util.ArrayList<>();
         for (String asset : new String[] {PiperCatalog.EXTRA_CATALOG_ASSET, PiperCatalog.PERSONAL_CATALOG_ASSET,
-                PiperCatalog.POCKET_CATALOG_ASSET, PiperCatalog.PHONON_CATALOG_ASSET, PiperCatalog.PHONON_LANGUAGES_ASSET}) {
+                PiperCatalog.PHONON_CATALOG_ASSET, PiperCatalog.PHONON_LANGUAGES_ASSET}) {
             voices.addAll(PiperCatalog.parseCatalog(new String(java.nio.file.Files.readAllBytes(
                     java.nio.file.Paths.get("assets", asset)), "UTF-8"), true,
                     PiperCatalog.PERSONAL_CATALOG_ASSET.equals(asset)));
@@ -433,7 +433,6 @@ public class PiperCatalogTest {
         assertEquals(new java.util.HashSet<>(java.util.Arrays.asList(PiperCatalog.ENGINES)), counts.keySet());
         assertEquals(132, (int) counts.get("tiny_voca")); // 76 + 25 cv4 + 2 cv5 + 16 cv6 + 2 cv7 + 5 cv8 + 2 phoebe-v1 + 4 personal-v1
         assertEquals(29, (int) counts.get("letters"));
-        assertEquals(7, (int) counts.get("pocket"));
         assertEquals(9, (int) counts.get("paradee"));
         assertEquals(6, (int) counts.get("kokoro"));
         assertEquals(10, (int) counts.get("kale"));
@@ -491,7 +490,6 @@ public class PiperCatalogTest {
     public void retiredVoicesAndNpuLeftoversAreRecognised() {
         assertTrue(PiperDownloads.isRetiredKey("en_US-phonon_easton-medium"));
         assertTrue(PiperDownloads.isRetiredKey("hi_IN-supertonic_female_1-medium"));
-        assertFalse(PiperDownloads.isRetiredKey("en_US-pocket_alba-medium"));
         assertFalse(PiperDownloads.isRetiredKey("en_US-amy-medium"));
         for (String npu : new String[] {"npu.onnx", "npu.onnx.md5", "npudec.onnx.size", "npuenc.onnx",
                 "model.1.30.0.npuenc.4521.ctx.onnx", "model.1.30.0.npuenc.4521.ctx_qnn.bin",
@@ -501,7 +499,7 @@ public class PiperCatalogTest {
         }
         for (String kept : new String[] {"model.onnx", "model.onnx.json", "source", "model.1.30.0.enc.ort",
                 "model.1.30.0.dec.ort", "model.1.30.0.whole.ort", "decoder.onnx", "voice.bin", "style.bin",
-                "tokenizer.json", "pocket.json"}) {
+                "tokenizer.json"}) {
             assertFalse(kept, PiperDownloads.isNpuLeftover(kept));
         }
     }

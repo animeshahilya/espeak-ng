@@ -270,14 +270,14 @@ msgstr "आवाज़ के इंजन"
 #: addon/synthDrivers/espeakAdvanced/naturalPanel.py
 msgid ""
 "Voices of an engine you turn off leave the voice list. Voices you already have keep speaking. "
-"Piper has the most languages. Tiny Voca and Paradee are quick and clear. Kitten and Pocket sound "
-"more expressive but start slower. Kokoro is for long reading, such as books: natural, but a big "
+"Piper has the most languages. Tiny Voca and Paradee are quick and clear. Kitten sounds more "
+"expressive but starts slower. Kokoro is for long reading, such as books: natural, but a big "
 "download and slower to start. Kale has studio voices with character, such as newsreaders and a "
 "film trailer narrator. SYSPIN and Rasa are for Indian languages."
 msgstr ""
 "जिस इंजन को आप बंद करते हैं, उसकी आवाज़ें सूची से हट जाती हैं। जो आवाज़ें आपके पास हैं, वे बोलती "
-"रहेंगी। Piper में सबसे ज़्यादा भाषाएँ हैं। Tiny Voca और Paradee तेज़ और साफ़ हैं। Kitten और "
-"Pocket ज़्यादा भावपूर्ण हैं, पर देर से शुरू होती हैं। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ "
+"रहेंगी। Piper में सबसे ज़्यादा भाषाएँ हैं। Tiny Voca और Paradee तेज़ और साफ़ हैं। Kitten "
+"ज़्यादा भावपूर्ण है, पर देर से शुरू होती है। Kokoro किताबों जैसे लंबे पाठ के लिए है: आवाज़ "
 "स्वाभाविक है, पर डाउनलोड बड़ा है और शुरू होने में देर लगती है। Kale में स्टूडियो जैसी ख़ास अंदाज़ वाली "
 "आवाज़ें हैं, जैसे समाचार वाचक और फ़िल्म ट्रेलर का वाचक। SYSPIN और Rasa भारतीय भाषाओं के लिए हैं।"
 
@@ -682,11 +682,11 @@ msgid "These files hold more than one voice, and it is not clear which files bel
 msgstr "इन फ़ाइलों में एक से ज़्यादा आवाज़ें हैं, और यह साफ़ नहीं है कि कौन-सी फ़ाइलें साथ की हैं। एक बार में एक आवाज़ इंपोर्ट करें।"
 
 #, python-brace-format
-msgid "{kind} voices can't be used here. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices can."
-msgstr "{kind} आवाज़ें यहाँ काम नहीं करतीं। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।"
+msgid "{kind} voices can't be used here. Piper, Coqui VITS, MMS, Tiny Voca, Paradee and Kitten TTS 2 voices can."
+msgstr "{kind} आवाज़ें यहाँ काम नहीं करतीं। Piper, Coqui VITS, MMS, Tiny Voca, Paradee और Kitten TTS 2 की आवाज़ें काम करती हैं।"
 
-msgid "This kind of voice is not supported. Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 and Pocket TTS voices are."
-msgstr "इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, Tiny Voca, Paradee, Kitten TTS 2 और Pocket TTS की आवाज़ें काम करती हैं।"
+msgid "This kind of voice is not supported. Piper, Coqui VITS, MMS, Tiny Voca, Paradee and Kitten TTS 2 voices are."
+msgstr "इस तरह की आवाज़ यहाँ काम नहीं करती। Piper, Coqui VITS, MMS, Tiny Voca, Paradee और Kitten TTS 2 की आवाज़ें काम करती हैं।"
 
 msgid "A Kitten voice needs its voices file (its name starts with voices_ and ends with .npz). Pick both files together."
 msgstr "Kitten आवाज़ के साथ उसकी आवाज़ों वाली फ़ाइल चाहिए (नाम voices_ से शुरू और .npz पर ख़त्म होता है)। दोनों फ़ाइलें एक साथ चुनें।"
@@ -694,7 +694,3 @@ msgstr "Kitten आवाज़ के साथ उसकी आवाज़ो�
 #, python-brace-format
 msgid "The voice needs {file} beside its model. Pick both files together."
 msgstr "इस आवाज़ को अपने मॉडल के साथ {file} भी चाहिए। दोनों फ़ाइलें एक साथ चुनें।"
-
-#, python-brace-format
-msgid "This is not a voice for the Pocket model used here. Export it with Pocket TTS for the model {model}."
-msgstr "यह आवाज़ यहाँ के Pocket मॉडल के लिए नहीं है। इसे Pocket TTS से {model} मॉडल के लिए एक्सपोर्ट करें।"

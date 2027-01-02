@@ -127,7 +127,8 @@ final class PhononImport {
                         throw new IOException("Cannot link " + part[0]);
                     }
                 }
-                Phonon.load(new File(trial, PiperVoiceStore.MODEL_FILE), 1).close();
+                Phonon.load(new File(trial, PiperVoiceStore.MODEL_FILE),
+                        Math.min(Phonon.MAX_THREADS, PiperEngine.inferenceThreads())).close();
             } catch (ai.onnxruntime.OrtException e) { // another program's .gguf has other tables
                 throw new ImportException(R.string.piper_import_unsupported, String.valueOf(e));
             } finally {

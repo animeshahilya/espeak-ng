@@ -111,9 +111,11 @@ static void free_unicode_string(wchar_t *str)
  * sequences for astral plane code points, exactly as expected by eSpeak's utf8_in.
  * Releases the pinned jchar buffer immediately upon transcoding.
  */
-static char *utf16_to_utf8(JNIEnv *env, jstring str, size_t *out_len)
+static char *utf16_to_utf8_buf(JNIEnv *env, jstring str, char *stack_buf, size_t stack_cap,
+                               size_t *out_len, int *out_allocated)
 {
   if (out_len) *out_len = 0;
+  if (out_allocated) *out_allocated = 0;
   if (str == NULL) return NULL;
 
   const jsize len = (*env)->GetStringLength(env, str);
@@ -126,30 +128,39 @@ static char *utf16_to_utf8(JNIEnv *env, jstring str, size_t *out_len)
     return NULL;
   }
 
-  // First pass: compute exact standard UTF-8 byte count
-  size_t utf8_len = 0;
-  for (jsize i = 0; i < len; i++) {
-    jchar c = chars[i];
-    if (c < 0x80) {
-      utf8_len += 1;
-    } else if (c < 0x800) {
-      utf8_len += 2;
-    } else if (c >= 0xD800 && c <= 0xDBFF && (i + 1) < len &&
-               chars[i + 1] >= 0xDC00 && chars[i + 1] <= 0xDFFF) {
-      utf8_len += 4;
-      i++;
-    } else {
-      utf8_len += 3;
+  char *utf8;
+  int allocated = 0;
+  const size_t max_bytes = (size_t)len * 3 + 1;
+  if (stack_buf != NULL && max_bytes <= stack_cap) {
+    /* Single pass into the caller's stack buffer: avoids a second scan and malloc/free. */
+    utf8 = stack_buf;
+  } else {
+    // First pass: compute exact standard UTF-8 byte count
+    size_t utf8_len = 0;
+    for (jsize i = 0; i < len; i++) {
+      jchar c = chars[i];
+      if (c < 0x80) {
+        utf8_len += 1;
+      } else if (c < 0x800) {
+        utf8_len += 2;
+      } else if (c >= 0xD800 && c <= 0xDBFF && (i + 1) < len &&
+                 chars[i + 1] >= 0xDC00 && chars[i + 1] <= 0xDFFF) {
+        utf8_len += 4;
+        i++;
+      } else {
+        utf8_len += 3;
+      }
     }
+
+    utf8 = (char *)malloc(utf8_len + 1);
+    if (utf8 == NULL) {
+      (*env)->ReleaseStringChars(env, str, chars);
+      return NULL;
+    }
+    allocated = 1;
   }
 
-  char *utf8 = (char *)malloc(utf8_len + 1);
-  if (utf8 == NULL) {
-    (*env)->ReleaseStringChars(env, str, chars);
-    return NULL;
-  }
-
-  // Second pass: encode standard UTF-8
+  // Encode standard UTF-8
   size_t dst = 0;
   for (jsize i = 0; i < len; i++) {
     jchar c = chars[i];
@@ -176,7 +187,13 @@ static char *utf16_to_utf8(JNIEnv *env, jstring str, size_t *out_len)
 
   (*env)->ReleaseStringChars(env, str, chars);
   if (out_len) *out_len = dst;
+  if (out_allocated) *out_allocated = allocated;
   return utf8;
+}
+
+static char *utf16_to_utf8(JNIEnv *env, jstring str, size_t *out_len)
+{
+  return utf16_to_utf8_buf(env, str, NULL, 0, out_len, NULL);
 }
 
 //@}
@@ -752,10 +769,12 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSynthesize(
    * into surrogate pairs), utf16_to_utf8 encodes true 4-byte UTF-8 sequences
    * and unpins the Java string characters immediately before the synchronous
    * espeak_Synth call runs. A null jstring synthesizes as empty. */
+  char stack_text[3073];
+  int text_allocated = 0;
   char *c_text = NULL;
   size_t c_length = 0;
   if (text != NULL) {
-    c_text = utf16_to_utf8(env, text, &c_length);
+    c_text = utf16_to_utf8_buf(env, text, stack_text, sizeof(stack_text), &c_length, &text_allocated);
     if (c_text == NULL) {
       return JNI_FALSE;
     }
@@ -794,7 +813,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativeSynthesize(
                &unique_identifier, object);
   espeak_Synchronize();
 
-  free(c_text);
+  if (text_allocated) free(c_text);
 
   const int stopped =
       atomic_load(&stop_generation) != atomic_load(&current_synthesis_generation);
@@ -860,7 +879,9 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
   if (voice == NULL || text == NULL) return NULL;
   const char *c_voice = (*env)->GetStringUTFChars(env, voice, NULL);
   if (c_voice == NULL) return NULL; /* OOM: exception pending */
-  char *c_text = utf16_to_utf8(env, text, NULL);
+  char stack_text[3073];
+  int text_allocated = 0;
+  char *c_text = utf16_to_utf8_buf(env, text, stack_text, sizeof(stack_text), NULL, &text_allocated);
   if (c_text == NULL) {
     (*env)->ReleaseStringUTFChars(env, voice, c_voice);
     return NULL;
@@ -869,7 +890,7 @@ JNICALL Java_com_animeshahilya_espeakng_SpeechSynthesis_nativePhonemizeForPiper(
   char *records = natural_phonemize(c_voice, c_text, (int)tie);
   if (records == NULL && DEBUG) LOGE("natural_phonemize failed for voice %s", c_voice);
   (*env)->ReleaseStringUTFChars(env, voice, c_voice);
-  free(c_text);
+  if (text_allocated) free(c_text);
   if (records == NULL) return NULL;
 
   /* Records are real UTF-8 (IPA is all BMP, separators are ASCII controls),

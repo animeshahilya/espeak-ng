@@ -39,7 +39,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Phonon's native engine through the TTS API, silently (to files). Skipped unless two Phonon
  * voices are installed (NaturalVoiceSetupDeviceTest installs them), or run on the installed
- * voices of "-e voices KEY,KEY" (a Pocket voice's engine is the same). Times go to logcat ("Phonon").
+ * voices of "-e voices KEY,KEY". Times go to logcat ("Phonon").
  * With "-e items FILE" (lines of kind, tab, text) every text is kept as external files
  * phonon/NAME/NN.wav, for the clarity judge.
  */

@@ -238,7 +238,7 @@ public final class PiperModel implements Closeable {
      * weights with a new voice configuration (e.g. different speaker id and phoneme map
      * over the same multi-speaker model).
      *
-     * @param voiceFile the new voice's own model.onnx: a Pocket voice's state is read beside it
+     * @param voiceFile the new voice's own model.onnx: a Phonon voice's state is read beside it
      */
     PiperModel withConfig(PiperVoiceConfig newConfig, File voiceFile) {
         TextRuntime.Speaker newSpeaker = null;
@@ -255,7 +255,7 @@ public final class PiperModel implements Closeable {
             }
         }
         // The new voice's own file, not the loaded one's: per-voice companions
-        // live beside it (a Kitten voice's style.bin, Pocket's voice state
+        // live beside it (a Kitten voice's style.bin, Phonon's voice state
         // above, the Tashkeel model). Keeping the first voice's file made a
         // switched-to Kitten voice speak with the first voice's style - the
         // "cannot switch Kitten voices" report - until that voice was deleted.

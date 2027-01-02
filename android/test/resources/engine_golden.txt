@@ -105,10 +105,3 @@ paradee voices passage: 503040 samples 360949125429fdbe, 26 words 741ecdfd3791ff
 paradee voices quicker, second speaker, calm: 439789 samples b087d43088440c9, 26 words 38b3f83104ad5523, fed de989470c6ab1922
 paradee voices fastest, higher, softer: 229440 samples 75ea608321de808, 26 words 1ea13c997d34c6db, fed fc83f64e9c28a338
 paradee voices slow, untrimmed: 502200 samples d8e6cf3232e0b676, 26 words a313be5be9c875c5, fed de98937c659239ba
-pocket label: 29280 samples ffffffffde6e461b, 2 words 174639974, fed beb99f82effaab81
-pocket label again: 29280 samples ffffffffd7863c5e, 2 words 174639974, fed 0
-pocket marks only: 0 samples 7, 0 words 7, fed 0
-pocket passage: 204000 samples df76de7a9617d10, 26 words a5861bd76cd69c12, fed d2d3393e3f5e48f5
-pocket quicker, second speaker, calm: 136000 samples f5f220d314f0ccd9, 26 words 9ddd591f2763ee2c, fed 46314fd4853d3e3b
-pocket fastest, higher, softer: 68720 samples b70ff0bb485d19d9, 26 words 3a1f9ba7c30172e0, fed 5dd13787cedd1874
-pocket slow, untrimmed: 430560 samples 727869e7fefc6d67, 26 words d990a1082666f6b6, fed df79c08601452db9

@@ -215,9 +215,13 @@ void japanese_close(void *japanese) {
 /* ---- the word trie: nodes breadth first, siblings in character order ---- */
 
 static uint32_t count_ones(uint32_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+  return (uint32_t)__builtin_popcount(x);
+#else
   x -= x >> 1 & 0x55555555u;
   x = (x & 0x33333333u) + (x >> 2 & 0x33333333u);
   return ((x + (x >> 4)) & 0x0F0F0F0Fu) * 0x01010101u >> 24;
+#endif
 }
 
 static int bit(const bits_t *b, uint32_t i) {

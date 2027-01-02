@@ -1265,7 +1265,8 @@ static int LookupNum2(Translator *tr, int value, int thousandplex, const int con
 	if (tr->langopts.numbers & NUM_SINGLE_STRESS_L) {
 		// only one primary stress, on the first part (tens)
 		found = 0;
-		for (ix = 0; ix < (signed)strlen(ph_out); ix++) {
+		int ph_len = (signed)strlen(ph_out);
+		for (ix = 0; ix < ph_len; ix++) {
 			if (ph_out[ix] == phonSTRESS_P) {
 				if (found)
 					ph_out[ix] = phonSTRESS_3;

@@ -363,7 +363,7 @@ class ConfigAndStoreTests(unittest.TestCase):
 			store = naturalStore.Store(d)
 			self.assertEqual("Assamese", store.language_name("as"))
 			self.assertEqual(73, len(store.languages))
-			self.assertEqual(414, len(store.voices))
+			self.assertEqual(407, len(store.voices))
 			personal_path = os.path.join(os.path.dirname(os.path.dirname(HERE)), "android", "assets", "piper", "personal_voices.json")
 			with open(personal_path, encoding="utf-8") as f:
 				personal = json.load(f)
@@ -406,8 +406,8 @@ class ConfigAndStoreTests(unittest.TestCase):
 			self.assertEqual([], store.offered("ckb", ["piper"]))
 			self.assertEqual(store.voice_keys("en"), store.offered("en", []))
 			with mock.patch.object(store, "is_installed", lambda key: key == "en_US-kitten_max-medium"):
-				listed = store.offered("en", ["kitten", "pocket"])
-			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k or "pocket" in k])
+				listed = store.offered("en", ["kitten"])
+			self.assertEqual(["en_US-kitten_max-medium"], [k for k in listed if "kitten" in k])
 			english = store.voice_keys("en")
 			with mock.patch.object(store, "is_installed", lambda key: key == english[-1]):
 				self.assertEqual(english[:5] + english[-1:], store.short_list(english))
@@ -418,19 +418,12 @@ class ConfigAndStoreTests(unittest.TestCase):
 				self.assertEqual([], store.short_list([], "GB"))
 			kinds = [naturalStore.engine(k, v) for k, v in store.voices.items()]
 			self.assertEqual(
-				{"letters": 29, "tiny_voca": 123, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9, "pocket": 7},
+				{"letters": 29, "tiny_voca": 123, "kitten": 26, "kokoro": 6, "kale": 10, "paradee": 9},
 				{e: kinds.count(e) for e in naturalStore.ENGINES if e != "piper"})
 			books = [k for k in store.voices if naturalStore.is_for_long_reading(k)]
 			self.assertEqual(6, len(books))
 			self.assertIn("samples-v1/af_ZA-google-medium.mp3", store.voices["af_ZA-google-medium"]["sample_url"])
 			self.assertIn("samples-v1/ku_TR-berfin_renas-medium.mp3", store.voices["ku_TR-berfin_renas-medium"]["sample_url"])
-			pocket = next((k for k, v in store.voices.items() if v.get("extra_files") and "pocket" in k), None)
-			self.assertIsNotNone(pocket)
-			entry = store.voices[pocket]
-			files_sum = sum(i["size_bytes"] for i in entry["files"].values())
-			extras_sum = sum(i["size_bytes"] for i in entry["extra_files"].values())
-			expected = files_sum + extras_sum + naturalStore.ORT_AT[1]
-			self.assertEqual(expected, store.download_bytes(pocket))
 
 	def test_fuller_sound_matches_android(self):
 		"""nv_voice_tone gives VoiceToneTest's numbers, in one piece or two, and nothing of a chunk stays plain."""
@@ -1198,10 +1191,6 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 		self.assertAlmostEqual(natural.slow_above_normal(1.5), kv.target_speed(1.5), places=6)
 		self.assertAlmostEqual(1.25, kv.model_speed(1.5), places=6)
 
-		pv = natural.PocketVoice.__new__(natural.PocketVoice)
-		self.assertAlmostEqual(0.6, pv.target_speed(0.6), places=6)
-		self.assertAlmostEqual(1.0, pv.model_speed(0.6), places=6)
-
 		sonic_calls = []
 		fake_nv = type("FakeNv", (), {
 			"nv_sonic_open": staticmethod(lambda rate, speed, pitch, ratio, vol: sonic_calls.append((rate, speed, pitch, ratio, vol)) or 1),
@@ -1641,13 +1630,6 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 			h3.close()
 			self.assertEqual(2, len(closed))
 
-		# Pocket punctuation-only skip & continuing comma punctuation
-		pv = natural.PocketVoice.__new__(natural.PocketVoice)
-		pv.meta = {"append_terminal_punctuation": True, "capitalize_first_letter": True}
-		pv.replace = {}
-		self.assertEqual((None, 0), pv.prepare("..."))
-		self.assertEqual(("Look at,", 5), pv.prepare("look at", end_mark=","))
-
 		# Inline prosody split triggers continuation=True on consecutive text entries in _speakNatural
 		mod, cmds, _ = self._load_package_modules()
 		drv = object.__new__(mod.SynthDriver)
@@ -1676,20 +1658,16 @@ class DriverPlanAndPanelTests(unittest.TestCase):
 
 
 class ParityFeaturesTests(unittest.TestCase):
-	def test_catalog_matches_android_extra_and_pocket_voices(self):
+	def test_catalog_matches_android_extra_voices(self):
 		root = os.path.dirname(os.path.dirname(HERE))
 		assets = os.path.join(root, "android", "assets", "piper")
 		with open(os.path.join(assets, "extra_voices.json"), encoding="utf-8") as f:
 			extra = json.load(f)
-		with open(os.path.join(assets, "pocket_voices.json"), encoding="utf-8") as f:
-			pocket = json.load(f)
 		with open(naturalStore.CATALOG, encoding="utf-8") as f:
 			nv = json.load(f)
-		for key in ("en_US-pocket_alba-medium", "en_US-pocket_jane-medium", "hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
+		for key in ("hi_IN-kitten_ananya-medium", "de_DE-thorsten_emotional-medium"):
 			self.assertIn(key, nv["voices"])
-		# The app's Pocket files are for an engine the add-on does not have.
-		self.assertFalse([p for v in nv["voices"].values() for p in v["files"] if p.endswith(".gguf")])
-		missing = (set(extra) | set(pocket)) - set(nv["voices"])
+		missing = set(extra) - set(nv["voices"])
 		self.assertEqual({"ur_PK-aegis_female-medium", "ur_PK-fasih-medium"}, missing)
 		with open(os.path.join(assets, "personal_voices.json"), encoding="utf-8") as f:
 			personal = json.load(f)
@@ -1813,66 +1791,6 @@ class ParityFeaturesTests(unittest.TestCase):
 		tail_n = nv.nv_audio_opt_finish(ao, tail, 64)
 		self.assertEqual(64, tail_n)
 		nv.nv_audio_opt_close(ao)
-
-	def test_exported_pocket_voices_import(self):
-		"""A voice from Pocket's own export: the filled part of each layer's table, and the model fetched once."""
-		import hashlib, struct
-		import naturalImport
-		model = naturalImport._maps()["pocket"]
-
-		def export(layers=8, heads=8, positions=5, used=3):
-			size = positions * heads * 64
-			head, data = {}, struct.pack("<q", used)
-			for i in range(layers):
-				name = f"transformer.layers.{i}.self_attn/"
-				head[name + "offset"] = {"dtype": "I64", "shape": [1], "data_offsets": [0, 8]}
-				table = [i * 100 + kv * 10 + p if p < used else float("nan")
-					for kv in range(2) for p in range(positions) for _d in range(heads * 64)]
-				head[name + "cache"] = {"dtype": "F32", "shape": [2, 1, positions, heads, 64],
-					"data_offsets": [len(data), len(data) + size * 8]}
-				data += struct.pack(f"<{size * 2}f", *table)
-			text = json.dumps(head).encode()
-			return struct.pack("<Q", len(text)) + text + data
-
-		state = naturalImport.pocket_state(export(), model)
-		values = struct.unpack(f"<{len(state) // 2}e", state)
-		self.assertEqual(8 * 2 * 3 * 512, len(values))
-		self.assertEqual((2, 10, 712), (values[2 * 512], values[3 * 512], values[-1]))
-		for bad in (export(layers=6, heads=16), export(heads=2), export(used=0), export(used=6), export()[:9000], b"", b"x" * 99):
-			with self.assertRaisesRegex(ValueError, model["model"]):
-				naturalImport.pocket_state(bad, model)
-		with tempfile.TemporaryDirectory() as d:
-			st = naturalStore.Store(d)
-			fetched = []
-
-			def fetch(url, md5, size, progress, cancel, **kw):
-				fetched.append(url)
-				os.makedirs(st.shared_dir, exist_ok=True)
-				path = os.path.join(st.shared_dir, md5)
-				open(path, "wb").close()
-				return path
-
-			picked = []
-			for name in ("My German friend", "anna"):
-				picked.append(os.path.join(d, name + ".safetensors"))
-				with open(picked[-1], "wb") as f:
-					f.write(export(used=3 if name == "anna" else 4))
-			with mock.patch.object(st, "_fetch", fetch):
-				done, failed = st.import_voices(picked)
-			self.assertEqual([], failed)
-			self.assertEqual(["en_US-my_german_friend-imported", "en_US-anna-imported"], [k for k, _c in done])
-			self.assertTrue(all(u.startswith(st.RELEASES) for u in fetched))
-			self.assertEqual(hashlib.md5(state).hexdigest(), os.path.basename(st.path("en_US-anna-imported", "voice.bin")))
-			self.assertTrue(st.path("en_US-anna-imported", "decoder.onnx"))
-			with mock.patch.object(st, "_fetch", side_effect=OSError("offline")):
-				_done, failed = st.import_voices(picked[:1] and [picked[0]])
-			self.assertIsInstance(failed[0][1], OSError)  # the page says to check the internet
-
-	def test_pocket_reads_digits_of_every_script(self):
-		self.assertEqual("Room 12, 34 and 56.", natural.ascii_digits("Room १२, ٣٤ and ۵۶."))
-		self.assertEqual("x² é", natural.ascii_digits("x² é"))
-		voice = natural.PocketVoice.__new__(natural.PocketVoice)
-		self.assertIn("12", "".join(str(c) for c in voice.chunks("Room १२.")))
 
 	def test_store_import_voice_and_driver_plan_digits(self):
 		import types, zipfile
@@ -2539,6 +2457,114 @@ class AuditFixTests(unittest.TestCase):
 		plan = drv._plan(["Hello", cmds.PitchCommand(50), " ", "world"])
 		self.assertEqual(1, len(plan.parts))
 		self.assertEqual(["Hello ", "world"], [e[1] for e in plan.parts[0][1] if e[0] == "text"])
+
+
+class PhononBindingTests(unittest.TestCase):
+	def test_phonon_kind_and_store_lookup(self):
+		self.assertIn("phonon", naturalStore.SUPPORTED_KINDS)
+		self.assertIn("phonon", natural.KINDS)
+		with tempfile.TemporaryDirectory() as d:
+			store = naturalStore.Store(d)
+			self.assertIsNone(store.find_phonon_runtime())
+			dll = os.path.join(d, "phonon.dll")
+			with open(dll, "wb") as f:
+				f.write(b"MZ")
+			self.assertEqual(dll, store.find_phonon_runtime())
+
+	def test_phonon_handle_streams_and_stops(self):
+		import ctypes
+		import naturalPhonon
+		freed = []
+		sample_buf = (ctypes.c_float * 2)(0.25, -0.5)
+
+		class FakeDll:
+			def phonon_abi_version(self):
+				return 1
+
+			def phonon_has_avx2(self):
+				return 0
+
+			def phonon_load(self, model, config, tok, lang, threads, err, err_len):
+				self.loaded = (model, config, tok, lang, threads)
+				return 123
+
+			def phonon_speak(self, handle, voice, lang, text, cb, user, err, err_len):
+				if cb(ctypes.cast(sample_buf, ctypes.c_void_p).value, 2, None) == 0:
+					return 0
+				return 1
+
+			def phonon_free(self, handle):
+				freed.append(handle)
+
+		fake = FakeDll()
+		with mock.patch.object(naturalPhonon, "_load_dll", return_value=fake):
+			h = naturalPhonon.PhononHandle("p.dll", "m.gguf", "c.json", "t.json", "hi", 4)
+			self.assertEqual((b"m.gguf", b"c.json", b"t.json", b"hi", 4), fake.loaded)
+			seen = []
+			self.assertTrue(h.speak("v.bin", "hi", "namaste", lambda ptr, n: (seen.append(n) or True)))
+			self.assertEqual([2], seen)
+			self.assertFalse(h.speak("v.bin", "hi", "stop", lambda ptr, n: False))
+			h.close()
+			h.close()
+		self.assertEqual([123], freed)
+
+	def test_phonon_voice_uses_family_and_skips_ort_runtime(self):
+		import ctypes
+		import naturalPhonon
+		with tempfile.TemporaryDirectory() as d:
+			cfg_path = os.path.join(d, "model.onnx.json")
+			with open(cfg_path, "w", encoding="utf-8") as f:
+				json.dump({"phoneme_type": "phonon", "language": {"family": "hi"}, "audio": {"sample_rate": 24000}}, f)
+			dll_path = os.path.join(d, "phonon.dll")
+			with open(dll_path, "wb") as f:
+				f.write(b"MZ")
+			model_path = os.path.join(d, "model.onnx")
+			with open(model_path, "wb") as f:
+				f.write(b"GGUF")
+			store = types.SimpleNamespace(
+				root=d, runtime=os.path.join(d, "ort.dll"),
+				config_path=lambda k: cfg_path,
+				path=lambda k, n: os.path.join(d, n),
+				optional_path=lambda k, n: os.path.join(d, n),
+				find_phonon_runtime=lambda: dll_path,
+			)
+			with mock.patch.object(natural, "_bind", lambda dll: dll):
+				eng = natural.Engine(types.SimpleNamespace(), store, keep_phrases=False)
+			eng.load_runtime = mock.Mock(side_effect=AssertionError("Phonon must not load ONNX Runtime"))
+			calls = []
+
+			class FakeHandle:
+				def __init__(self, path, model, cfg, tok, lang, threads):
+					calls.append(("load", os.path.basename(model), lang, threads))
+
+				def speak(self, voice, lang, text, on_frame):
+					calls.append(("speak", lang, text))
+					buf = (ctypes.c_float * 4)(0.1, 0.2, 0.3, 0.4)
+					return on_frame(ctypes.cast(buf, ctypes.c_void_p).value, 4)
+
+				def close(self):
+					calls.append(("close",))
+
+			with mock.patch.object(naturalPhonon, "PhononHandle", FakeHandle):
+				voice = eng._open_voice("hi_IN-phonon_siddharth-q8")
+				emitted = []
+				voice.render_stream("नमस्ते", lambda span, first: emitted.append((span.count, first)), lambda: False)
+				voice.close()
+			eng.load_runtime.assert_not_called()
+			self.assertTrue(os.path.isfile(model_path + ".gguf"))
+			self.assertEqual([("load", "model.onnx.gguf", "hi", eng.threads), ("speak", "hi", "Hi."), ("speak", "hi", "नमस्ते"), ("close",)], calls)
+			self.assertEqual([(4, True)], emitted)
+
+	def test_phonon_dll_cache_reuses_handle(self):
+		import naturalPhonon
+		fake = types.SimpleNamespace(phonon_abi_version=lambda: 1, phonon_has_avx2=lambda: 0)
+		with mock.patch.dict(naturalPhonon._DLL_CACHE, {}, clear=True), \
+				mock.patch.object(naturalPhonon.ctypes, "CDLL", return_value=fake) as cdll, \
+				mock.patch.object(naturalPhonon, "_bind", return_value=fake):
+			first = naturalPhonon._load_dll("phonon.dll")
+			second = naturalPhonon._load_dll("phonon.dll")
+			self.assertIs(first, second)
+			self.assertEqual(1, cdll.call_count)
 
 
 if __name__ == "__main__":

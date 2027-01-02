@@ -14,7 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Where a text-in voice's text ({@link Pocket}) is cut into model runs: whole
+ * Where a text-in voice's text ({@link Phonon}) is cut into model runs: whole
  * sentences, several to a run up to a budget, as such models read best. Before
  * (2026-10-14), every '.' ended a sentence ("3.5", "Dr.", "1.9.7" and "U.S."
  * each became two or three runs, each read as a sentence of its own) and a long
@@ -277,5 +277,20 @@ final class SentenceChunks {
     private static boolean isSentenceMark(int c) {
         return c == '.' || c == '!' || c == '?' || c == '…' || c == '।' || c == '॥' || c == '꯫' || c == '。' || c == '؟'
                 || c == '！' || c == '？' || CLOSERS.indexOf(c) >= 0;
+    }
+
+    /** Digits of other scripts as 0-9, one for one. */
+    static String asciiDigits(String text) {
+        StringBuilder out = null;
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (c > 0x7f && Character.isDigit(c)) {
+                if (out == null) {
+                    out = new StringBuilder(text);
+                }
+                out.setCharAt(i, (char) ('0' + Character.digit(c, 10)));
+            }
+        }
+        return out == null ? text : out.toString();
     }
 }

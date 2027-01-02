@@ -154,6 +154,8 @@ final class Phonon implements TextRuntime {
         return out.toString();
     }
 
+    private static final float[] EMPTY = new float[0];
+
     @Override
     public Speaker speaker(File voiceDir) throws IOException {
         final File voice = new File(voiceDir, VOICE);
@@ -162,13 +164,20 @@ final class Phonon implements TextRuntime {
         }
         final String language = language(voiceDir);
         return (ids, run, cancelled, out) -> {
-            final List<float[]> made = new ArrayList<>();
+            // When streaming (out != null), PiperModel.streamFrames ignores the returned array and
+            // PiperEngine accumulates frames itself; skip a duplicate list and concat.
+            final List<float[]> made = out == null ? new ArrayList<>() : null;
             try {
                 final boolean whole = nativeSpeak(handle, voice.getPath(), language, text(ids), audio -> {
-                    made.add(audio);
+                    if (made != null) {
+                        made.add(audio);
+                    }
                     return !cancelled.getAsBoolean() && (out == null || out.frame(audio));
                 });
-                return whole ? PiperAudio.concat(made) : null;
+                if (!whole) {
+                    return null;
+                }
+                return made != null ? PiperAudio.concat(made) : EMPTY;
             } catch (IOException e) {
                 throw new OrtException("Phonon: " + e.getMessage());
             }

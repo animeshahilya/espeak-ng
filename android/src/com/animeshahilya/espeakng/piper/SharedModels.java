@@ -244,7 +244,7 @@ public final class SharedModels {
             } else if (PiperCatalog.isMd5(source[0])) {
                 referenced.add(source[0].toLowerCase(Locale.ROOT));
             }
-            // Pocket's and Kitten's companion files (decoder, style pack...) live in the store too.
+            // Phonon's and Kitten's companion files (voice state, style pack...) live in the store too.
             if (v.config != null && v.config.hasCompanions()) {
                 for (String[] f : v.config.companionFiles.values()) {
                     if (PiperCatalog.isMd5(f[2])) {

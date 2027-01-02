@@ -18,6 +18,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Iterator;
@@ -112,6 +113,7 @@ public final class PiperPhraseCache {
         final short[] audio;
         final float scale;
         final float[] durations;
+        volatile boolean onDisk;
 
         Stored(float[] audio, float[] durations) {
             float peak = 1e-9f;
@@ -138,10 +140,11 @@ public final class PiperPhraseCache {
             this.durations = durations == null ? null : durations.clone();
         }
 
-        Stored(short[] audio, float scale, float[] durations) {
+        Stored(short[] audio, float scale, float[] durations, boolean onDisk) {
             this.audio = audio;
             this.scale = scale;
             this.durations = durations;
+            this.onDisk = onDisk;
         }
 
         Entry toEntry() {
@@ -164,8 +167,15 @@ public final class PiperPhraseCache {
     private final Map<Key, Stored> entries = new LinkedHashMap<>(64, 0.75f, true);
     /** How often recent chunks were seen; bounded, access-ordered. */
     private final Map<Key, Integer> seen;
-    private static final java.util.regex.Pattern SANITIZE =
-            java.util.regex.Pattern.compile("[^A-Za-z0-9_.\\-]");
+    /** Known .pcm filenames in {@link #diskDir}; null until scanned once. */
+    private volatile Set<String> diskFiles;
+    /** Cached sanitized voice-key prefixes (avoids regex work per lookup). */
+    private final Map<String, String> sanitizedPrefixes = new LinkedHashMap<String, String>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > 64;
+        }
+    };
     /**
      * One process-wide writer for the storage tier: a write is a file stream
      * plus rename (and every 20th a folder scan), none of which may stall the
@@ -213,10 +223,58 @@ public final class PiperPhraseCache {
         diskDir = dir;
         diskMaxBytes = maxBytes;
         diskAdmitAfter = admitAfter;
+        diskFiles = null;
         if (dir != null) {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
         }
+    }
+
+    private Set<String> ensureDiskFiles(File dir) {
+        Set<String> files = diskFiles;
+        if (files != null) {
+            return files;
+        }
+        files = ConcurrentHashMap.newKeySet();
+        final String[] names = dir.list((d, n) -> n.endsWith(".pcm"));
+        if (names != null) {
+            for (String n : names) {
+                files.add(n);
+            }
+        }
+        diskFiles = files;
+        return files;
+    }
+
+    private static String sanitizePrefix(String voiceKey) {
+        final int n = voiceKey.length();
+        StringBuilder sb = null;
+        for (int i = 0; i < n; i++) {
+            final char c = voiceKey.charAt(i);
+            final boolean ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+                    || (c >= '0' && c <= '9') || c == '_' || c == '.' || c == '-';
+            if (!ok) {
+                if (sb == null) {
+                    sb = new StringBuilder(n);
+                    sb.append(voiceKey, 0, i);
+                }
+                sb.append('_');
+            } else if (sb != null) {
+                sb.append(c);
+            }
+        }
+        return sb != null ? sb.toString() : voiceKey;
+    }
+
+    private String voicePrefix(String voice) {
+        final int bar = voice.indexOf('|');
+        final String voiceKey = bar > 0 ? voice.substring(0, bar) : voice;
+        String cached = sanitizedPrefixes.get(voiceKey);
+        if (cached == null) {
+            cached = sanitizePrefix(voiceKey);
+            sanitizedPrefixes.put(voiceKey, cached);
+        }
+        return cached;
     }
 
     /** A copy of the cached run for {@code key} (the caller's processing may alter it), or null. */
@@ -232,7 +290,7 @@ public final class PiperPhraseCache {
             return null;
         }
         // A hit is a sighting too: once heard often enough, it goes to storage.
-        if (diskDir != null) {
+        if (diskDir != null && !e.onDisk) {
             final Integer n = seen.get(key);
             final int count = n == null ? 1 : n + 1;
             seen.put(key, count);
@@ -256,7 +314,7 @@ public final class PiperPhraseCache {
             e = new Stored(audio, durations);
             put(key, e);
         }
-        if (diskDir != null && count >= diskAdmitAfter) {
+        if (diskDir != null && !e.onDisk && count >= diskAdmitAfter) {
             writeDiskAsync(key, e);
         }
     }
@@ -265,16 +323,22 @@ public final class PiperPhraseCache {
     private void writeDiskAsync(Key key, Stored e) {
         final File dir = diskDir;
         final long maxBytes = diskMaxBytes;
-        if (dir == null) {
+        if (dir == null || e.onDisk) {
             return;
         }
-        final String name = diskFile(dir, key).getName();
+        final File file = diskFile(dir, key);
+        final String name = file.getName();
+        final Set<String> known = ensureDiskFiles(dir);
+        if (known.contains(name)) {
+            e.onDisk = true;
+            return;
+        }
         if (!PENDING_DISK_WRITES.add(name)) {
             return;
         }
         DISK_WRITER.execute(() -> {
             try {
-                writeDisk(dir, maxBytes, key, e);
+                writeDisk(dir, file, known, maxBytes, key, e);
             } finally {
                 PENDING_DISK_WRITES.remove(name);
             }
@@ -302,28 +366,37 @@ public final class PiperPhraseCache {
     }
 
     /** "<voice key>-<hash of the whole key>.pcm": a voice's files share its key's prefix. */
-    private static File diskFile(File dir, Key key) {
-        final String voiceKey = key.voice.indexOf('|') > 0 ? key.voice.substring(0, key.voice.indexOf('|'))
-                : key.voice;
+    private File diskFile(File dir, Key key) {
         final MessageDigest md = FileUtils.digest("SHA-1");
         md.update(key.voice.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        final byte[] idBytes = new byte[key.ids.length * 8];
+        int p = 0;
         for (long id : key.ids) {
             for (int b = 0; b < 8; b++) {
-                md.update((byte) (id >>> (8 * b)));
+                idBytes[p++] = (byte) (id >>> (8 * b));
             }
         }
+        md.update(idBytes);
         md.update((key.speaker + ":" + key.lengthScale + ":" + key.noise + ":" + key.noiseW)
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         final String hex = FileUtils.hex(md.digest()).substring(0, 20);
-        return new File(dir, SANITIZE.matcher(voiceKey).replaceAll("_") + "-" + hex + ".pcm");
+        return new File(dir, voicePrefix(key.voice) + "-" + hex + ".pcm");
+    }
+
+    private static void readFully(DataInputStream in, byte[] dst) throws IOException {
+        in.readFully(dst);
     }
 
     private Stored readDisk(Key key) {
-        final File f = diskFile(diskDir, key);
-        if (!f.isFile()) {
+        final Set<String> known = ensureDiskFiles(diskDir);
+        if (known.isEmpty()) {
             return null;
         }
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+        final File f = diskFile(diskDir, key);
+        if (!known.contains(f.getName())) {
+            return null;
+        }
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f), 8192))) {
             if (in.readInt() != MAGIC) {
                 throw new IOException("Invalid cache magic in " + f);
             }
@@ -336,10 +409,10 @@ public final class PiperPhraseCache {
             if (nIds < 0 || nIds > 10_000) {
                 throw new IOException("Corrupt nIds (" + nIds + ") in " + f);
             }
+            final byte[] idBuf = new byte[nIds * 8];
+            readFully(in, idBuf);
             final long[] ids = new long[nIds];
-            for (int i = 0; i < ids.length; i++) {
-                ids[i] = in.readLong();
-            }
+            ByteBuffer.wrap(idBuf).asLongBuffer().get(ids);
             if (!Arrays.equals(ids, key.ids)) {
                 return null; // a hash collision: never play another phrase
             }
@@ -347,11 +420,14 @@ public final class PiperPhraseCache {
             if (nd > 50_000 || nd < -1) {
                 throw new IOException("Corrupt durations count (" + nd + ") in " + f);
             }
-            final float[] durations = nd < 0 ? null : new float[nd];
-            if (durations != null) {
-                for (int i = 0; i < nd; i++) {
-                    durations[i] = in.readFloat();
-                }
+            final float[] durations;
+            if (nd < 0) {
+                durations = null;
+            } else {
+                durations = new float[nd];
+                final byte[] dBuf = new byte[nd * 4];
+                readFully(in, dBuf);
+                ByteBuffer.wrap(dBuf).asFloatBuffer().get(durations);
             }
             final float scale = in.readFloat();
             final int audioLen = in.readInt();
@@ -359,13 +435,12 @@ public final class PiperPhraseCache {
                 throw new IOException("Corrupt audioLen (" + audioLen + ") in " + f);
             }
             final short[] audio = new short[audioLen];
-            for (int i = 0; i < audio.length; i++) {
-                audio[i] = in.readShort();
-            }
-            //noinspection ResultOfMethodCallIgnored
-            f.setLastModified(System.currentTimeMillis()); // recently used: kept longer
-            return new Stored(audio, scale, durations);
+            final byte[] aBuf = new byte[audioLen * 2];
+            readFully(in, aBuf);
+            ByteBuffer.wrap(aBuf).asShortBuffer().get(audio);
+            return new Stored(audio, scale, durations, true);
         } catch (Throwable e) {
+            known.remove(f.getName());
             //noinspection ResultOfMethodCallIgnored
             f.delete(); // damaged
             return null;
@@ -373,13 +448,13 @@ public final class PiperPhraseCache {
     }
 
     /** Runs on the disk writer: stream + rename, then the periodic cap trim. */
-    private void writeDisk(File dir, long maxBytes, Key key, Stored e) {
-        final File f = diskFile(dir, key);
-        if (f.isFile()) {
+    private void writeDisk(File dir, File f, Set<String> known, long maxBytes, Key key, Stored e) {
+        if (known.contains(f.getName())) {
+            e.onDisk = true;
             return;
         }
         final File tmp = new File(dir, f.getName() + ".tmp");
-        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp), 8192))) {
             out.writeInt(MAGIC);
             out.writeUTF(key.voice);
             out.writeInt(key.speaker);
@@ -387,20 +462,20 @@ public final class PiperPhraseCache {
             out.writeFloat(key.noise);
             out.writeFloat(key.noiseW);
             out.writeInt(key.ids.length);
-            for (long id : key.ids) {
-                out.writeLong(id);
-            }
+            final byte[] idBuf = new byte[key.ids.length * 8];
+            ByteBuffer.wrap(idBuf).asLongBuffer().put(key.ids);
+            out.write(idBuf);
             out.writeInt(e.durations == null ? -1 : e.durations.length);
             if (e.durations != null) {
-                for (float d : e.durations) {
-                    out.writeFloat(d);
-                }
+                final byte[] dBuf = new byte[e.durations.length * 4];
+                ByteBuffer.wrap(dBuf).asFloatBuffer().put(e.durations);
+                out.write(dBuf);
             }
             out.writeFloat(e.scale);
             out.writeInt(e.audio.length);
-            for (short s : e.audio) {
-                out.writeShort(s);
-            }
+            final byte[] aBuf = new byte[e.audio.length * 2];
+            ByteBuffer.wrap(aBuf).asShortBuffer().put(e.audio);
+            out.write(aBuf);
         } catch (IOException ex) {
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
@@ -411,13 +486,15 @@ public final class PiperPhraseCache {
             tmp.delete();
             return;
         }
+        known.add(f.getName());
+        e.onDisk = true;
         if (++diskWrites % 20 == 1) {
-            trimDisk(dir, maxBytes);
+            trimDisk(dir, known, maxBytes);
         }
     }
 
     /** Oldest files out until the folder is under its cap. Runs on the disk writer. */
-    private static void trimDisk(File dir, long maxBytes) {
+    private static void trimDisk(File dir, Set<String> known, long maxBytes) {
         final File[] files = dir.listFiles((d, n) -> n.endsWith(".pcm"));
         if (files == null) {
             return;
@@ -435,6 +512,7 @@ public final class PiperPhraseCache {
                 break;
             }
             total -= f.length();
+            known.remove(f.getName());
             //noinspection ResultOfMethodCallIgnored
             f.delete();
         }
@@ -447,10 +525,16 @@ public final class PiperPhraseCache {
         if (dir == null) {
             return;
         }
-        final String prefix = SANITIZE.matcher(voiceKey).replaceAll("_") + "-";
+        final String prefix = sanitizePrefix(voiceKey) + "-";
+        final Set<String> known = diskFiles;
         final File[] files = dir.listFiles((d, n) -> n.startsWith(prefix));
         if (files == null || files.length == 0) {
             return;
+        }
+        if (known != null) {
+            for (File f : files) {
+                known.remove(f.getName());
+            }
         }
         DISK_WRITER.execute(() -> {
             for (File f : files) {

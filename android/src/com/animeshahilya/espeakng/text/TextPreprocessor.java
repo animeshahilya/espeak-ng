@@ -270,14 +270,21 @@ public final class TextPreprocessor {
             }
             if (naturalVoice || settings.isNormalizeTechWordsEnabled()) {
                 // Korean and Japanese name "-" by default: "You-Tube" was read "You dash Tube".
-                final boolean named = !"a-b".equals(processNvdaSymbols("a-b", settings, readingMode, lang, false));
-                track(named ? TechWordsNormalizer.processWithoutHyphens(text) : TechWordsNormalizer.process(text));
+                track(isHyphenNamed(settings, readingMode, lang)
+                        ? TechWordsNormalizer.processWithoutHyphens(text) : TechWordsNormalizer.process(text));
             }
             // Natural voices read "9876543210" as "nine billion ...".
             if (naturalVoice) {
                 track(NumberReading.spellLongNumbers(text));
-                if (java.util.Arrays.asList("zh", "zho", "cmn", "yue").contains(AsciiUtils.baseLanguage(lang))) {
-                    track(NumberReading.readChineseSigns(text));
+                switch (AsciiUtils.baseLanguage(lang)) {
+                    case "zh":
+                    case "zho":
+                    case "cmn":
+                    case "yue":
+                        track(NumberReading.readChineseSigns(text));
+                        break;
+                    default:
+                        break;
                 }
             }
             // Hinglish words become Devanagari, which eSpeak's own script
@@ -408,6 +415,33 @@ public final class TextPreprocessor {
      * characters (NVDA has no custom mode - its users edit symbols
      * individually, which is what the list approximates here).
      */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> HYPHEN_NAMED_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile int sHyphenCacheVersion = -1;
+
+    private static boolean isHyphenNamed(VoiceSettings settings, String readingMode, String lang) {
+        final String custom = customSymbols(settings, readingMode);
+        if (custom != null) {
+            return !"a-b".equals(NvdaSymbolProcessor.processCustom("a-b", custom, false, lang));
+        }
+        final int version = NvdaSymbolProcessor.dataVersion();
+        if (version != sHyphenCacheVersion) {
+            HYPHEN_NAMED_CACHE.clear();
+            sHyphenCacheVersion = version;
+        }
+        final int level = symbolLevel(settings, readingMode);
+        final String key = (lang != null ? lang : "") + '\u0001' + level;
+        Boolean cached = HYPHEN_NAMED_CACHE.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        final boolean named = !"a-b".equals(NvdaSymbolProcessor.processText("a-b", level, false, lang));
+        if (HYPHEN_NAMED_CACHE.size() < 256) {
+            HYPHEN_NAMED_CACHE.put(key, named);
+        }
+        return named;
+    }
+
     private static String processNvdaSymbols(String text, VoiceSettings settings, String readingMode,
             String lang, boolean collapse) {
         final String custom = customSymbols(settings, readingMode);

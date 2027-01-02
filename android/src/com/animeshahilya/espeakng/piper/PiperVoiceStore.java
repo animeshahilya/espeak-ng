@@ -190,7 +190,7 @@ public final class PiperVoiceStore {
         return bytes;
     }
 
-    /** Other installed voices on the same model file (Rasa speakers, Pocket voices). */
+    /** Other installed voices on the same model file (Rasa speakers, Phonon voices). */
     public static int sharedWith(Context storageContext, Installed voice) {
         final String md5 = ModelFiles.sourceMd5(voice.dir);
         if (md5 == null) {

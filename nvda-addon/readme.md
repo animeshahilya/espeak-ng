@@ -63,7 +63,7 @@ The first voice you download for a language is used for it, and natural voices t
 * **Voice engines**: turn off the kinds of voices you do not want, for a shorter list. Voices you already have keep speaking.
 * **Delete all voices**.
 
-**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2, Paradee and Pocket TTS, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked. A Pocket TTS voice is the .safetensors file its "export-voice" command makes, for its small English model.
+**Import voices** adds voices you downloaded elsewhere, several at once if you like, from the same files as the Android app: Piper, sherpa-onnx, MMS, Tiny Voca, Kitten TTS 2 and Paradee, as an archive or as the .onnx file picked together with its other files. If the files do not say which language it speaks, you are asked.
 
 Short phrases a voice has said once, such as "button" or a menu name, are spoken again at once without waiting for the voice.
 

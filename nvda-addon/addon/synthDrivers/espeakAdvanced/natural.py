@@ -5,7 +5,7 @@
 
 """Natural voices: text -> model inputs -> audio, for every voice kind the
 Android app offers (Piper and SYSPIN/Rasa letter voices, Kitten, tiny-voca,
-Pocket). A port of the Android app's piper package, kept to what a screen
+Phonon). A port of the Android app's piper package, kept to what a screen
 reader needs.
 
 The heavy parts live in the engine DLL (natural.c): ONNX Runtime, eSpeak's
@@ -33,10 +33,11 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from ctypes import POINTER, byref, c_char_p, c_double, c_float, c_int, c_int64, c_longlong, c_short, c_void_p, c_wchar_p
 
 try:
-	from . import naturalSplit, naturalText
+	from . import naturalPhonon, naturalSplit, naturalText
 	from .naturalCache import FLOAT, CachedAudio, PhraseCache
 	from .naturalRuns import digit_runs, family, script_runs  # noqa: F401 (used through this module)
 except ImportError:  # run outside NVDA (tests)
+	import naturalPhonon
 	import naturalSplit
 	import naturalText
 	from naturalCache import FLOAT, CachedAudio, PhraseCache
@@ -695,7 +696,7 @@ class Voice:
 
 	min_model_speed = 0.5
 	max_model_speed = 1.8
-	pocket = False
+	streams = False
 	uses_noise = False
 	uses_style = False  # its sound depends on the speaking style (self.noise)
 	split = False  # its model is in two halves, so a long chunk can be decoded in pieces
@@ -2237,188 +2238,75 @@ class TinyVocaVoice(Voice):
 		return self.audio_output(self.session.run(feeds, self.session.outputs[:1]))
 
 
-class _SentencePiece:
-	"""SentencePiece unigram encoding (Pocket.Tokenizer)."""
-
-	def __init__(self, path):
-		with open(path, encoding="utf-8") as f:
-			pieces = json.load(f)["pieces"]
-		self.ids, self.scores, self.bytes = {}, [], {}
-		self.unk, low, self.longest = 0, 0.0, 1
-		for i, (piece, score, kind) in enumerate(pieces):
-			self.scores.append(score)
-			if kind == 1:
-				self.ids[piece] = i
-				low = min(low, score)
-				self.longest = max(self.longest, len(piece))
-			elif kind == 2:
-				self.unk = i
-			elif kind == 6 and len(piece) == 6 and piece.startswith("<0x"):
-				self.bytes[int(piece[3:5], 16)] = i
-		self.unknown_score = low - 10.0
-
-	def encode(self, text):
-		s = "▁" + text.replace(" ", "▁")
-		n = len(s)
-		best = [float("-inf")] * (n + 1)
-		back = [(0, 0)] * (n + 1)
-		best[0] = 0.0
-		for i in range(n):
-			if best[i] == float("-inf"):
-				continue
-			single = False
-			for length in range(1, min(self.longest, n - i) + 1):
-				pid = self.ids.get(s[i: i + length])
-				if pid is None:
-					continue
-				single = single or length == 1
-				score = best[i] + self.scores[pid]
-				if score > best[i + length]:
-					best[i + length], back[i + length] = score, (i, pid)
-			if not single and best[i] + self.unknown_score > best[i + 1]:
-				best[i + 1], back[i + 1] = best[i] + self.unknown_score, (i, -1)
-		out, end = [], n
-		while end > 0:
-			start, pid = back[end]
-			if pid >= 0:
-				out.append(pid)
-			else:
-				out += [self.bytes.get(b, self.unk) for b in reversed(s[start:end].encode("utf-8"))]
-			end = start
-		return out[::-1]
+def _phonon_model_path(model_path):
+	"""ptts detects GGUF by extension (.gguf); shared store keeps model weights without extension."""
+	if model_path.lower().endswith(".gguf"):
+		return model_path
+	gguf = model_path + ".gguf"
+	if not os.path.exists(gguf):
+		try:
+			os.link(model_path, gguf)
+		except OSError:
+			import shutil
+			shutil.copy2(model_path, gguf)
+	return gguf
 
 
-def ascii_digits(text):
-	"""Digits of other scripts as 0-9, one for one: Pocket knows no others and passed over them."""
-	return text if text.isascii() else re.sub(r"[^\W0-9]", lambda m: str(int(m[0])) if m[0].isdecimal() else m[0], text)
+class PhononVoice(Voice):
+	"""Gradium's Phonon via optional phonon.dll: text goes in raw, 24 kHz frames stream out."""
 
-
-class PocketVoice(Voice):
-	"""Kyutai Pocket TTS 18M: a flow LM stepped frame by frame, Mimi decoding as it goes."""
-
-	# Pocket takes no model speed input (Android: modelSpeed 1f, libsonic
-	# does the rest): clamping to 1.0 leaves sonic to handle all rate scaling
-	# including slow speeds below 1.0.
 	min_model_speed = 1.0
 	max_model_speed = 1.0
-	pocket = True
-	takes_end_mark = True
-	decoder = None
-	FIRST_FRAMES = 2
+	streams = True  # shares _Utterance._say_stream and level learning
+	raw_frames = True
+	takes_end_mark = False
+	phonon = None
+	voice_path = None
 
 	def load(self, threads):
-		with open(self.files("pocket.json"), encoding="utf-8") as f:
-			self.meta = m = json.load(f)
-		self.tokenizer = _SentencePiece(self.files("tokenizer.json"))
-		super().load(threads)
-		self.decoder = self.open(self.files("decoder.onnx"), threads)
-		with open(self.files("voice.bin"), "rb") as f:
-			raw = f.read()
-		per_position = 2 * m["layers"] * m["kv_heads"] * m["head_dim"]
-		self.positions = len(raw) // 2 // per_position
-		cache = (c_float * (len(raw) // 2))(*struct.unpack(f"<{len(raw) // 2}e", raw))
-		self.past0 = Tensor.make(self.nv, FLOAT, cache,
-			[m["layers"], 2, 1, self.positions, m["kv_heads"], m["head_dim"]])
-		self.replace = {k: v for k, v in (m.get("replace_characters") or {}).items() if len(k) == 1}
+		dll_path = getattr(self, "phonon_dll", None)
+		if not dll_path:
+			raise NaturalError("Phonon requires phonon.dll, which is not installed")
+		lang = self.config.family or "en"
+		self.language = lang
+		self.voice_path = self.files("voice.bin")
+		self.phonon = naturalPhonon.PhononHandle(
+			dll_path, _phonon_model_path(self.files("model.onnx")), self.files("phonon.json"),
+			self.files("tokenizer.json"), lang, min(4, threads),
+		)
 
 	def warm_up(self):
 		self.render_stream("Hi.", lambda *a: None, lambda: False)
 
 	def close(self):
-		super().close()
-		if self.decoder is not None:
-			self.decoder.close()
-			self.decoder = None
+		if self.phonon is not None:
+			self.phonon.close()
+			self.phonon = None
 
 	def chunks(self, text, model_speed=1.0):
-		return sentence_chunks(ascii_digits(text), model_speed)
-
-	def prepare(self, text, end_mark="."):
-		m = self.meta
-		t = "".join(self.replace.get(ch, ch) for ch in text.strip())
-		t = re.sub(r"([.!?…])\s*[,;:]", r"\1", " ".join(t.split()))
-		if not t or not any(ch.isalnum() for ch in t):
-			return None, 0
-		if m.get("remove_semicolons"):
-			t = t.replace(";", ",")
-		guess = 3 if len(t.split()) <= 4 else 1
-		if m.get("capitalize_first_letter", True) and not t[0].isupper():
-			t = t[0].upper() + t[1:]
-		if m.get("append_terminal_punctuation", True):
-			core = t.rstrip("\"'”’)]» ")
-			if core and core[-1] not in ".!?…":
-				if core[-1] in ",;:-–—":
-					if end_mark != "," or core[-1] not in ",":
-						t = core.rstrip(",;:-–— ") + end_mark + t[len(core):].strip()
-				else:
-					t += end_mark
-		if m.get("pad_with_spaces_for_short_inputs") and len(t.split()) < 5:
-			t = "        " + t
-		after = m.get("frames_after_eos")
-		return t, (after if after is not None else guess + 2)
+		return sentence_chunks(text, model_speed)
 
 	def render_stream(self, chunk, emit, stopped, end_mark="."):
-		"""Audio of one chunk in growing pieces: emit(tensor) for each, as soon as it decodes."""
-		m = self.meta
-		text, stop_after = self.prepare(chunk, end_mark=end_mark)
-		if not text:
+		text = chunk.strip()
+		if not text or not any(ch.isalnum() for ch in text):
 			return
-		tokens = self.tokenizer.encode(text)
-		dim = m["latent_dim"]
-		rng = random.Random(zlib.crc32(text.encode()))
-		std = m["temperature"] ** 0.5
-		max_len = int(-(-((len(tokens) / m["tokens_per_second"] + m["gen_seconds_padding"]) * 12.5) // 1))
-		nv = self.nv
-		zero_text = Tensor.make(nv, INT64, [], [1, 0])
-		step = lambda tok, latent, noise, past, pos: self.session.run({  # noqa: E731
-			"tokens": tok, "latent": latent, "noise": noise, "past": past,
-			"offset": Tensor.make(nv, INT64, [pos], [1])}, ["present", "eos", "next"])
-		outs = step(Tensor.make(nv, INT64, tokens, [1, len(tokens)]), Tensor.make(nv, FLOAT, [], [1, 0, dim]),
-			Tensor.make(nv, FLOAT, [0.0] * dim, [1, dim]), self.past0, self.positions)
-		latent = [float("nan")] * dim
-		latents, eos_step, decoded, next_decode = [], -1, 0, self.FIRST_FRAMES
-		state = Tensor.make(nv, FLOAT, bytes(4 * m["stream_decoder"]["state_size"]), [1, m["stream_decoder"]["state_size"]])
-		offset = 0
 		first = True
 
-		def decode():
-			nonlocal state, decoded, offset, first
-			new = latents[decoded:]
-			if not new:
-				return
-			flat = [x for frame in new for x in frame]
-			res = self.decoder.run({
-				"latents": Tensor.make(nv, FLOAT, flat, [1, len(new), dim]),
-				"state": state,
-				"offset": Tensor.make(nv, INT64, [offset], [1])}, ["audio", "state_out"])
-			state = res["state_out"]
-			decoded += len(new)
-			offset += len(new) * m["stream_decoder"]["steps_per_frame"]
-			emit(res["audio"], first)
-			first = False
-
-		for i in range(max_len):
+		def on_frame(ptr, count):
+			nonlocal first
 			if stopped():
-				raise Stopped()
-			past = outs["present"]
-			positions = past.info()[0][3]
-			noise = [rng.gauss(0.0, std) for _ in range(dim)]
-			outs = step(zero_text, Tensor.make(nv, FLOAT, latent, [1, 1, dim]), Tensor.make(nv, FLOAT, noise, [1, dim]),
-				past, positions)
-			if outs["eos"].floats()[0] > m["eos_threshold"] and eos_step < 0 and i >= m["min_frames_before_eos"]:
-				eos_step = i
-			if eos_step >= 0 and i >= eos_step + stop_after:
-				break
-			latent = outs["next"].floats()
-			latents.append(latent)
-			if len(latents) >= next_decode:
-				decode()
-				next_decode *= 2
-		decode()
+				return False
+			emit(_PtrSpan(ptr, count), first)
+			first = False
+			return True
+
+		ok = self.phonon.speak(self.voice_path or self.files("voice.bin"), self.language, text, on_frame)
+		if not ok and stopped():
+			raise Stopped()
 
 
 KINDS = {"espeak": PiperVoice, "text": PiperVoice, "lithuanian": PiperVoice, "kitten": KittenVoice,
-	"paradee": ParadeeVoice, "tiny_voca": TinyVocaVoice, "pocket": PocketVoice}
+	"paradee": ParadeeVoice, "tiny_voca": TinyVocaVoice, "phonon": PhononVoice}
 
 
 def plenty_of_memory():
@@ -2433,6 +2321,15 @@ def optimized_copy(model):
 
 
 ORT_TAG = "1.32.0"
+
+
+class _PtrSpan:
+	"""Raw float32 frame from phonon.dll: zero Python copy into libsonic."""
+
+	def __init__(self, ptr, count):
+		self.ptr = ptr
+		self.count = count
+		self.lead = 0
 
 
 class _Span:
@@ -2466,7 +2363,7 @@ class _Reading:
 		more words follow. Only voices that add the closing mark themselves are
 		told: the others' chunks already carry their punctuation."""
 		voice = self.voice
-		chunks = voice.chunks(text, self.speed) if voice.pocket else voice.chunks(text)
+		chunks = voice.chunks(text, self.speed) if voice.streams else voice.chunks(text)
 		if not voice.takes_end_mark:
 			return [(chunk, ".", ends) for chunk, ends in chunks]
 		open_end = continuation and not text.rstrip().endswith((".", "!", "?", "…", ";", ":"))
@@ -2572,10 +2469,10 @@ class _Utterance(_Reading):
 
 	def run(self, text, continuation):
 		voice = self.voice
-		if voice.pocket and voice.level is None:
-			self.engine._learn_pocket_level(voice, self.stopped)
+		if voice.streams and voice.level is None:
+			self.engine._learn_stream_level(voice, self.stopped)
 		chunks = self.chunks(text, continuation)
-		say = self._say_stream if voice.pocket else self._say_pieces if voice.split else self._say_whole
+		say = self._say_stream if voice.streams else self._say_pieces if voice.split else self._say_whole
 		for i, (chunk, mark, ends) in enumerate(chunks):
 			if self.stopped():
 				raise Stopped()
@@ -2603,14 +2500,15 @@ class _Utterance(_Reading):
 	# One way to say a chunk per way a voice renders
 
 	def _say_stream(self, chunk, mark, _following):
-		"""Pocket: pieces as they decode, at the level learnt for the voice."""
+		"""Streaming voice: pieces as they decode, at the level learnt for the voice."""
 		target = self.engine.TARGET_RMS
 		self.gain = max(0.3, min(30.0, target / (self.voice.level or target)))
 		self.nv.nv_sonic_volume(self.sonic, self.volume * self.gain)
 		self.tone_state = (c_double * 13)()
 
 		def emit(tensor, _first):
-			self._push(_Span(tensor, self.rate), trim_start=False, trim_end=False)
+			span = tensor if isinstance(tensor, _PtrSpan) else _Span(tensor, self.rate)
+			self._push(span, trim_start=False, trim_end=False)
 
 		self.voice.render_stream(chunk, emit, self.stopped, end_mark=mark)
 		self._push(None, flush=True)
@@ -2900,7 +2798,6 @@ class Engine:
 				load.voice.set_exception(error)
 
 	def _open_voice(self, key):
-		self.load_runtime()
 		config = Config(key, self.store.config_path(key))
 		cls = KINDS.get(config.kind)
 		if cls is None:
@@ -2911,6 +2808,15 @@ class Engine:
 			find = self.store.optional_path if name == naturalText.Tashkeel.MODEL_FILE else self.store.path
 			return find(key, name)
 
+		phonon_dll = self.store.find_phonon_runtime() if hasattr(self.store, "find_phonon_runtime") else None
+		uses_phonon = config.kind == "phonon"
+		if not uses_phonon:
+			self.load_runtime()
+		if uses_phonon:
+			voice = cls.__new__(cls)
+			voice.phonon_dll = phonon_dll
+			Voice.__init__(voice, self.nv, config, files, self.threads, opener=self._open_session)
+			return voice
 		return cls(self.nv, config, files, self.threads, opener=self._open_session)
 
 	def _keep(self, key, voice):
@@ -3012,7 +2918,7 @@ class Engine:
 		work = object()
 		with self.lock:
 			voice = self.voices.get(key)
-			if voice is None or voice.pocket:
+			if voice is None or voice.streams:
 				return
 			manner = self._manner(voice, noise, speaker)
 			if voice is self._speaking and manner != (voice.noise, voice.config.speaker):
@@ -3126,8 +3032,8 @@ class Engine:
 		finally:
 			utterance.close()
 
-	def _learn_pocket_level(self, voice, stopped=lambda: False):
-		"""Pocket streams from its first frames, so its level is learnt once from a sentence."""
+	def _learn_stream_level(self, voice, stopped=lambda: False):
+		"""Streaming voices emit from their first frames, so their level is learnt once from a sentence."""
 		path = voice.files("model.onnx") + f".{voice.config.key}.speech-level"
 		try:
 			with open(path) as f:
@@ -3139,7 +3045,10 @@ class Engine:
 
 		def emit(tensor, first):
 			nonlocal total, count
-			_s, _t, ptr, n = tensor.info()
+			if isinstance(tensor, _PtrSpan):
+				ptr, n = tensor.ptr, tensor.count
+			else:
+				_s, _t, ptr, n = tensor.info()
 			rms, peak = c_float(), c_float()
 			self.nv.nv_level(ptr, n, byref(rms), byref(peak))
 			total += rms.value ** 2 * n

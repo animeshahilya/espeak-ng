@@ -5,13 +5,14 @@ import ai.onnxruntime.OrtException;
 import ai.onnxruntime.OrtSession;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * A small model that reads the text for a voice ({@link JaYomi}, {@link HebrewReader}, {@link WordStress}), over its
- * optimized copy, written at the first load and memory-mapped after ({@link Pocket#optimizedCopy}).
+ * optimized copy, written at the first load and memory-mapped after ({@link #optimizedCopy}).
  */
 final class ReaderModel implements AutoCloseable {
     final OrtSession session;
@@ -32,8 +33,27 @@ final class ReaderModel implements AutoCloseable {
         return Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors() / 2));
     }
 
+    /**
+     * Where a graph's optimized copy goes: beside the real file, which for an installed voice is
+     * the shared store's {@code <md5>.onnx}, so {@code <md5>.<runtime version>.ort}. Null when the
+     * name is not an .onnx one.
+     */
+    static File optimizedCopy(File model) {
+        try {
+            final File real = model.getCanonicalFile();
+            final String name = real.getName();
+            if (!name.endsWith(".onnx")) {
+                return null;
+            }
+            return new File(real.getParentFile(),
+                    name.substring(0, name.length() - ".onnx".length()) + "." + PiperModel.env().getVersion() + ".ort");
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     static ReaderModel open(File model, int threads) throws OrtException {
-        final File ort = Pocket.optimizedCopy(model);
+        final File ort = optimizedCopy(model);
         if (ort != null && !ort.isFile()) {
             ModelFiles.saveOptimized(model, ort, threads);
         }

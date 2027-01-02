@@ -659,7 +659,7 @@ public final class PiperDownloads {
 
     /**
      * Gives installed voices the extra files they use: the Arabic vowel-mark
-     * model ({@link Tashkeel}) and companion files (Pocket, Phonon, Kitten).
+     * model ({@link Tashkeel}) and companion files (Phonon, Kitten).
      * Cheap when all are present. Blocking; off the main thread.
      */
     public static void fetchVoiceExtras(Context appContext, Context storageContext) {
@@ -744,8 +744,8 @@ public final class PiperDownloads {
     }
 
     /**
-     * Each installed voice's companion files (Pocket's decoder, tokenizer,
-     * metadata and voice state; Kitten's style pack; the Japanese dictionary), listed with their MD5s
+     * Each installed voice's companion files (Phonon's voice state, Kitten's
+     * style pack, the Japanese dictionary), listed with their MD5s
      * in its catalog-pinned config: fetched once into the shared store (any
      * network, MD5-checked) and linked into the voice folder, so a second
      * voice on the same model downloads only its own files. A voice with a
@@ -767,7 +767,7 @@ public final class PiperDownloads {
                         continue;
                     }
                     if (!PiperCatalog.isMd5(md5) || !PiperCatalog.isSafePath(path)
-                            || !(path.startsWith(PiperCatalog.POCKET_RELEASE_PREFIX) || path.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)
+                            || !(path.startsWith(PiperCatalog.KITTEN_RELEASE_PREFIX)
                             || path.startsWith(PiperCatalog.COMMUNITY_RELEASE_PREFIX)
                             || path.startsWith(PiperCatalog.PHONON_PREFIX))
                             || !PiperCatalog.isSafeKey(e.getKey()) || e.getKey().indexOf('.') < 0) {

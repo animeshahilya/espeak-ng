@@ -34,16 +34,12 @@
     java.nio.ByteBuffer mapped;
     java.nio.ByteBuffer mappedDecoder;
 }
-# Pocket's optimized-copy mappings, for the same reason.
--keepclassmembers class com.animeshahilya.espeakng.piper.Pocket {
-    java.nio.ByteBuffer[] mapped;
-}
 # And those of the models that read the text for a voice (Japanese, Hebrew, Belarusian).
 -keepclassmembers class com.animeshahilya.espeakng.piper.ReaderModel {
     java.nio.ByteBuffer mapped;
 }
 
-# Phonon's and Pocket's engine (tools/phonon/src) calls Frames.frame by name, with no Java call site R8
+# Phonon's engine (tools/phonon/src) calls Frames.frame by name, with no Java call site R8
 # can tie to it. Every implementation is a lambda: the rule names the interface, which holds for
 # all of them, merged or not (renamed, every request aborted: Galaxy S25, 2026-10-24).
 -keep interface com.animeshahilya.espeakng.piper.PiperModel$Frames { boolean frame(float[]); }

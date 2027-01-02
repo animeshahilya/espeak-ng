@@ -14,7 +14,7 @@
  * ONNX Runtime is loaded at run time (LoadLibrary + OrtGetApiBase) from the
  * path the add-on downloaded it to, so the DLL loads and eSpeak speaks without
  * it. Tensors are opaque handles: the driver makes inputs, runs a session and
- * reads outputs in place, so a voice's audio and Pocket's key/value cache never
+ * reads outputs in place, so a voice's audio never
  * pass through Python as numbers. Audio goes float -> libsonic (rate, pitch,
  * volume and the sample-rate change to eSpeak's player) -> 16-bit PCM.
  */

@@ -9,7 +9,7 @@ import java.util.List;
 
 import static org.junit.Assert.*;
 
-/** {@link SentenceChunks}: how Pocket's text is cut into model runs (cases from the old SupertonicTest). */
+/** {@link SentenceChunks}: how a text-in voice's text is cut into model runs (cases from the old SupertonicTest). */
 public class SentenceChunksTest {
 
     private static List<String> said(String text, float speed) {
@@ -85,29 +85,5 @@ public class SentenceChunksTest {
         assertEquals(Collections.singletonList("Settings"), said("Settings", 1f));
         assertEquals(Collections.singletonList("Wi-Fi, on"), said("  Wi-Fi, on ", 1f));
         assertTrue(said("   ", 1f).isEmpty());
-    }
-
-    /** Pocket voices share the model and its companions: a second voice downloads only its own state. */
-    @Test
-    public void pocketDownloadSizeCountsOnlyWhatThePhoneLacks() throws Exception {
-        final String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get("assets", PiperCatalog.POCKET_CATALOG_ASSET)), StandardCharsets.UTF_8);
-        final List<PiperCatalog.CatalogVoice> all = PiperCatalog.parseCatalog(json, true);
-        assertEquals(7, all.size());
-        final PiperCatalog.CatalogVoice v = all.get(0);
-        assertEquals(new java.util.HashSet<>(Pocket.FILES), v.extraFiles.keySet());
-        final long first = v.downloadBytes(new java.util.HashMap<>());
-        // Model, tokenizer, metadata and the voice state: about 27 MB.
-        assertTrue(first + " bytes", first > 25_000_000L && first < 28_000_000L);
-        final java.util.Map<String, Long> shared = new java.util.HashMap<>();
-        shared.put(v.modelMd5 + ".onnx", v.modelSize);
-        for (java.util.Map.Entry<String, String[]> e : v.extraFiles.entrySet()) {
-            if (!e.getKey().equals(Pocket.VOICE)) {
-                final String name = e.getKey();
-                shared.put(e.getValue()[1] + name.substring(name.lastIndexOf('.')), Long.parseLong(e.getValue()[0]));
-            }
-        }
-        final long second = v.downloadBytes(shared);
-        assertTrue(second + " bytes", second < 2_500_000L);
     }
 }

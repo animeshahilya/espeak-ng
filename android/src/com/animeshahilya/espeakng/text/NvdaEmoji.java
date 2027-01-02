@@ -149,7 +149,8 @@ public final class NvdaEmoji {
             } catch (Exception e) {
                 names = MISSING;
             }
-            sNames.put(locale, names);
+            final String[] raced = sNames.putIfAbsent(locale, names);
+            return raced != null ? raced : names;
         }
         return names;
     }

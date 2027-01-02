@@ -109,6 +109,7 @@ public final class RunPlan {
                                            boolean espeakLetters, boolean mayPreload) {
         final String ownKey = readers.naturalFor(own);
         final List<Segment<V>> out = new ArrayList<>();
+        StringBuilder pendingText = null;
         for (int i = 0; i < runs.size(); i++) {
             final LanguageRuns.Run run = runs.get(i);
             String language = run.language;
@@ -142,12 +143,26 @@ public final class RunPlan {
             if (last >= 0 && out.get(last).sameReader(key, voice)) {
                 final Segment<V> prev = out.get(last);
                 prev.runs.add(read);
-                out.set(last, new Segment<>(prev.start, prev.text + run.text, key, voice, prev.runs));
+                if (pendingText == null) {
+                    pendingText = new StringBuilder(prev.text.length() + run.text.length());
+                    pendingText.append(prev.text);
+                }
+                pendingText.append(run.text);
             } else {
+                if (pendingText != null) {
+                    final Segment<V> prev = out.get(last);
+                    out.set(last, new Segment<>(prev.start, pendingText.toString(), prev.naturalKey, prev.espeakVoice, prev.runs));
+                    pendingText = null;
+                }
                 final List<LanguageRuns.Run> read1 = new ArrayList<>();
                 read1.add(read);
                 out.add(new Segment<>(run.start, run.text, key, voice, read1));
             }
+        }
+        if (pendingText != null) {
+            final int last = out.size() - 1;
+            final Segment<V> prev = out.get(last);
+            out.set(last, new Segment<>(prev.start, pendingText.toString(), prev.naturalKey, prev.espeakVoice, prev.runs));
         }
         return out;
     }
@@ -181,7 +196,7 @@ public final class RunPlan {
     private static boolean touchesWord(String text, int i, int step) {
         for (int k = step < 0 ? i - 1 : i; k >= 0 && k < text.length(); k += step) {
             if (!Character.isWhitespace(text.charAt(k))) {
-                return Character.isLetterOrDigit(text.charAt(k)) || isLetterOrMark(text.charAt(k));
+                return isLetterOrMark(text.charAt(k));
             }
         }
         return false;

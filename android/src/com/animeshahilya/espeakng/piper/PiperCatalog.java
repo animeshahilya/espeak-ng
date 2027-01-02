@@ -97,7 +97,7 @@ public final class PiperCatalog {
         /** True for voices from {@link #PERSONAL_CATALOG_ASSET} and {@link #PHONON_LANGUAGES_ASSET} (off by default, Android only). */
         public boolean personal;
         /**
-         * Files fetched beside model and config (Pocket's, Kitten's companions), name
+         * Files fetched beside model and config (Phonon's, Kitten's companions), name
          * -> {size, md5}: part of the download where the phone lacks them.
          */
         public final Map<String, String[]> extraFiles = new java.util.LinkedHashMap<>();
@@ -105,7 +105,7 @@ public final class PiperCatalog {
         /**
          * What downloading this voice adds to the phone: its config, plus the
          * model and companion files the shared store does not already hold.
-         * A second Rasa or Pocket voice downloads almost nothing; its row
+         * A second Rasa or Phonon voice downloads almost nothing; its row
          * used to say the whole model.
          */
         public long downloadBytes(Map<String, Long> shared) {
@@ -383,7 +383,7 @@ public final class PiperCatalog {
     /** "piper_engine_" + one of {@link #ENGINES}: whether its voices are offered for download (default on). */
     public static final String PREF_ENGINE = "piper_engine_";
     /** The kinds of natural voice, as {@link #engine} names them; res/values/arrays.xml lists the same. */
-    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "kale", "paradee", "pocket", "phonon", "letters"};
+    static final String[] ENGINES = {"piper", "tiny_voca", "kitten", "kokoro", "kale", "paradee", "phonon", "letters"};
 
     /** Which of {@link #ENGINES} a voice belongs to: the voice names say it, SYSPIN and Rasa models are vits-*. */
     static String engine(CatalogVoice v) {
@@ -394,7 +394,6 @@ public final class PiperCatalog {
                 : name.startsWith("kokoro_") ? "kokoro"
                 : name.startsWith("kale_") ? "kale"
                 : name.startsWith("paradee_") || name.startsWith("glas_") ? "paradee"
-                : name.startsWith("pocket_") ? "pocket"
                 : name.startsWith("phonon_") ? "phonon"
                 : isLetterVoice(v) ? "letters" : "piper";
     }
@@ -492,11 +491,6 @@ public final class PiperCatalog {
         } catch (IOException | JSONException e) {
             Log.w(TAG, "Personal voices unavailable", e);
         }
-        try {
-            out.addAll(parseCatalog(readAsset(context, POCKET_CATALOG_ASSET), true));
-        } catch (IOException | JSONException e) {
-            Log.w(TAG, "Pocket voices unavailable", e);
-        }
         if (Phonon.isAvailable()) {
             try {
                 out.addAll(parseCatalog(readAsset(context, PHONON_CATALOG_ASSET), true));
@@ -512,13 +506,6 @@ public final class PiperCatalog {
         return out;
     }
 
-    /**
-     * Kyutai Pocket TTS English 18M voices (pocket-v2, sherpa-onnx-respin-syspin
-     * build_pocket.py): every phone, on the CPU. One shared model and decoder, a
-     * ~2 MB voice state each.
-     */
-    public static final String POCKET_CATALOG_ASSET = "piper/pocket_voices.json";
-    static final String POCKET_RELEASE_PREFIX = "pocket-v";
     /**
      * Gradium Phonon 31M (tools/phonon/catalog.py): model, voices and recordings straight from
      * their makers' repositories, each pinned to a commit.

@@ -141,14 +141,21 @@ final class HebrewReader {
         final List<Part> parts = new ArrayList<>();
         final StringBuilder sentence = new StringBuilder();
         final String even = evenSigns(all);
+        int lastIdx = 0;
+        int cpPos = 0;
+        final int letterEndCp = letter ? text.codePointCount(0, text.length()) : 0;
         for (int[] piece : pieces(even)) {
             final int at = piece[0];
             final String raw = even.substring(at, piece[1]);
             if (raw.trim().isEmpty()) {
                 continue;
             }
-            final int start = letter ? 0 : text.codePointCount(0, at);
-            final int end = letter ? text.codePointCount(0, text.length()) : start + raw.codePointCount(0, raw.length());
+            if (!letter) {
+                cpPos += even.codePointCount(lastIdx, at);
+                lastIdx = at;
+            }
+            final int start = letter ? 0 : cpPos;
+            final int end = letter ? letterEndCp : start + raw.codePointCount(0, raw.length());
             String said = plain(raw);
             if (said.isEmpty()) {
                 continue;
@@ -262,7 +269,7 @@ final class HebrewReader {
 
     /** Numbers, times, percentages and money in words. */
     private static String numbers(String text) {
-        String t = Pocket.asciiDigits(text);
+        String t = SentenceChunks.asciiDigits(text);
         t = PREFIX.matcher(t).replaceAll(""); // a prefix letter stays with the number's first word
         t = MINUS.matcher(t).replaceAll("מינוס ");
         t = AsciiUtils.replaceMatches(CLOCK, t, m -> "00".equals(m.group(2)) ? m.group(1) : m.group(1) + " ו " + m.group(2));

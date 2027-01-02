@@ -65,7 +65,7 @@ _TASHKEEL_MD5 = "033b87bc4a549108779506a424ca5e24"
 # cap its download at a generous bound so a broken endpoint cannot fill the
 # disk (its MD5 is only checked at an EOF that may never come).
 _TASHKEEL_MAX_BYTES = 32 * 1024 * 1024
-SUPPORTED_KINDS = frozenset({"espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "pocket"})
+SUPPORTED_KINDS = frozenset({"espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "phonon"})
 # A voice key is one path component under voices/: it must never be a dot
 # segment or carry a separator (imported file names are user-controlled).
 _VOICE_KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -356,7 +356,7 @@ def _abandoned(path):
 # The kinds of natural voice, as the app's PiperCatalog.ENGINES.
 ENGINES = {
 	"piper": "Piper", "tiny_voca": "Tiny Voca", "kitten": "Kitten", "kokoro": "Kokoro",
-	"kale": "Kale", "paradee": "Paradee", "pocket": "Pocket", "letters": "SYSPIN and Rasa",
+	"kale": "Kale", "paradee": "Paradee", "letters": "SYSPIN and Rasa",
 }
 
 
@@ -366,7 +366,6 @@ def engine(key, entry):
 	for prefix, kind in (
 		("tiny_", "tiny_voca"), ("emma", "tiny_voca"), ("kitten_", "kitten"),
 		("kokoro_", "kokoro"), ("kale_", "kale"), ("paradee_", "paradee"), ("glas_", "paradee"),
-		("pocket_", "pocket"),
 	):
 		if name.startswith(prefix):
 			return kind
@@ -402,6 +401,7 @@ class Store:
 		# never touched by a download that fails.
 		self.incoming_dir = os.path.join(root, "incoming")
 		self.runtime = os.path.join(root, f"onnxruntime-{ORT_VERSION}.dll")
+		self.phonon_runtime = os.path.join(root, "phonon.dll")
 		with open(CATALOG, encoding="utf-8") as f:
 			data = json.load(f)
 		self.languages = data["languages"]  # language code -> [keys], best first
@@ -620,6 +620,13 @@ class Store:
 			os.replace(part, dest)
 		return dest
 
+	def find_phonon_runtime(self):
+		"""Path to phonon.dll: downloaded in store root, or bundled beside x64/espeak-ng.dll."""
+		for candidate in (getattr(self, "phonon_runtime", ""), os.path.join(_HERE, "x64", "phonon.dll")):
+			if candidate and os.path.isfile(candidate):
+				return candidate
+		return None
+
 	def ensure_runtime(self, progress=None, cancel=None):
 		if os.path.isfile(self.runtime):
 			# As with shared models: verify the pinned SHA-256 on reuse, and
@@ -685,8 +692,8 @@ class Store:
 	def _download(self, key, config_path, progress, cancel):
 		"""Every file of a voice into shared/, its config also to config_path; returns {name: path}.
 
-		Catalog files come first, then the companions its config names (Pocket's
-		decoder, tokenizer and voice; Kitten's style), each MD5 once."""
+		Catalog files come first, then the companions its config names (Kitten's
+		style, Phonon's voice state, dictionaries), each MD5 once."""
 		entry = self.voices[key]
 		plan = [(url, md5, size or 0, "model.onnx.json" if name.endswith(".onnx.json") else "model.onnx")
 			for url, md5, size, name in self.files_of(key)]
@@ -842,8 +849,6 @@ class Store:
 		if kind in ("espeak", "text", "lithuanian", "tiny_voca", "paradee") \
 				and not isinstance(cfg.get("phoneme_id_map"), dict):
 			raise naturalImport.Problem("unsupported", "no phoneme_id_map")
-		if kind == "pocket" and not isinstance(cfg.get("pocket"), dict):
-			raise naturalImport.Problem("unsupported", "no pocket block")
 		if kind == "kitten" and not isinstance(cfg.get("kitten"), dict):
 			raise naturalImport.Problem("unsupported", "no kitten block")
 		if kind == "tiny_voca" and (cfg.get("espeak") or {}).get("voice") == "ja":
@@ -1003,7 +1008,7 @@ class Store:
 			for name in os.listdir(self.root) if os.path.isdir(self.root) else ():
 				path = os.path.join(self.root, name)
 				if name.startswith("onnxruntime-") and (_abandoned(path) if name.endswith(".part") else
-						name.endswith(".dll") and not (anything and path == self.runtime)):
+						name.endswith(".dll") and not (anything and path in (self.runtime, self.phonon_runtime))):
 					with contextlib.suppress(OSError):
 						os.remove(path)
 

@@ -91,7 +91,7 @@ public class NaturalVoiceSetupDeviceTest {
             assertNotNull(key + " did not install", PiperVoiceStore.find(storage, key));
             PiperVoiceStore.assign(prefs, voice.languageKey(), key);
         }
-        // Companion files (Pocket's decoder and voice state, Kitten's style)
+        // Companion files (Phonon's voice state, Kitten's style)
         // arrive after the install: without them the voice loads as eSpeak.
         PiperDownloads.fetchVoiceExtras(app, storage);
         // assign() applies asynchronously; the process ends with the test, so flush.

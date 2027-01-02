@@ -524,7 +524,7 @@ public final class PiperEngine {
     private PiperModel loadModel(String key, File onnx, PiperVoiceConfig config) throws OrtException {
         enterNative(key);
         try {
-            // One session per model file. Outside the lock: a Pocket voice reads its state and
+            // One session per model file. Outside the lock: a voice reads its state and
             // says a sentence here, and every request asks getLoaded(), which waited for that.
             final PiperModel existing = loadedFrom(onnx);
             final PiperModel sharing = existing == null ? null : existing.withConfig(config, onnx);
@@ -916,7 +916,7 @@ public final class PiperEngine {
         // A sound of the Korean and Chinese readers takes twice the room of one of IPA.
         final int room = config.tinyVocaReader != null ? 2 : 1;
         final List<PiperPhonemes.Chunk> chunks = kind.readsText()
-                ? SentenceChunks.chunks(Pocket.asciiDigits(text), speed)
+                ? SentenceChunks.chunks(SentenceChunks.asciiDigits(text), speed)
                 : PiperPhonemes.chunk(clauses, room * PiperPhonemes.FIRST_CHUNK_PHONEMES,
                 room * (config.shortChunks ? PiperPhonemes.SHORT_CHUNK : PiperPhonemes.CHUNK_PHONEMES),
                 config.finalStop, room * kind.maxChunkPhonemes);
@@ -1172,7 +1172,6 @@ public final class PiperEngine {
     /**
      * A streamed chunk's first piece ({@code Pass.renderStream}): this much
      * speech, then each piece twice the one before, up to the last value.
-     * Pocket's prefix decodes double too (Pocket.FIRST_STREAM_FRAMES).
      */
     static final float STREAM_FIRST_PIECE_S = 0.15f;
     static final float STREAM_MAX_PIECE_S = 2.4f;
@@ -1505,7 +1504,7 @@ public final class PiperEngine {
                         }
                         raws.add(audio);
                         final double at = level > 0 ? level
-                                : PiperAudio.speechPower(PiperAudio.concat(raws), model.config.sampleRate);
+                                : PiperAudio.speechPower(raws, model.config.sampleRate);
                         final Rendered r = piece(job, e, wordAt, idAt, i, audio, at, passage, fx);
                         if (i + 1 < n) {
                             r.rest = next.get(i);
@@ -1608,6 +1607,10 @@ public final class PiperEngine {
             long onset = -1;
             int pieces;
             int wordAt;
+            /** Incremental speech-span state over {@link #pending} (avoids rescanning from 0). */
+            int scannedFrames;
+            int firstFrame = -1;
+            int lastFrame = -1;
             /** Where the next piece goes. */
             CompletableFuture<Rendered> slot;
 
@@ -1629,15 +1632,52 @@ public final class PiperEngine {
                 System.arraycopy(audio, 0, pending, length, audio.length);
                 length += audio.length;
                 final int rate = model.config.sampleRate;
-                final int[] span = PiperAudio.speechSpan(pending, length, rate, level);
-                if (span != null) {
+                final int frame = PiperAudio.speechFrameSize(rate);
+                final double silence = PiperAudio.silenceThreshold(level);
+                final int fullFrames = length / frame;
+                for (int f = scannedFrames; f < fullFrames; f++) {
+                    final int s = f * frame;
+                    final int e = s + frame;
+                    double sum = 0;
+                    for (int i = s; i < e; i++) {
+                        final float v = pending[i];
+                        sum += v * (double) v;
+                    }
+                    if (sum / frame >= silence) {
+                        if (firstFrame < 0) {
+                            firstFrame = f;
+                        }
+                        lastFrame = f;
+                    }
+                }
+                scannedFrames = fullFrames;
+                int spanFirst = firstFrame;
+                int spanLast = lastFrame;
+                final int tailStart = fullFrames * frame;
+                if (tailStart < length) {
+                    double sum = 0;
+                    for (int i = tailStart; i < length; i++) {
+                        final float v = pending[i];
+                        sum += v * (double) v;
+                    }
+                    if (sum / (length - tailStart) >= silence) {
+                        if (spanFirst < 0) {
+                            spanFirst = fullFrames;
+                        }
+                        spanLast = fullFrames;
+                    }
+                }
+                if (spanFirst >= 0) {
+                    final int spanStart = spanFirst * frame;
+                    final int spanEnd = Math.min(length,
+                            (spanLast + 1) * frame + rate * PiperAudio.TRIM_MARGIN_MS / 1000);
                     if (onset < 0) {
-                        onset = before + span[0];
+                        onset = before + spanStart;
                     }
                     final double target = Math.min(STREAM_MAX_PIECE_S,
                             STREAM_FIRST_PIECE_S * (1 << Math.min(pieces, 8)));
-                    if (span[1] - (pieces == 0 ? span[0] : 0) >= target * rate) {
-                        emit(span[1], false);
+                    if (spanEnd - (pieces == 0 ? spanStart : 0) >= target * rate) {
+                        emit(spanEnd, false);
                     }
                 }
                 return !handle.isCancelled();
@@ -1649,6 +1689,9 @@ public final class PiperEngine {
                 System.arraycopy(pending, end, pending, 0, length - end);
                 length -= end;
                 before += end;
+                scannedFrames = 0;
+                firstFrame = -1;
+                lastFrame = -1;
                 final int words = job.words.length / 2;
                 int wordTo = wordAt;
                 if (last) {

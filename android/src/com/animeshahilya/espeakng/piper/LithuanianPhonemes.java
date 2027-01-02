@@ -43,14 +43,14 @@ final class LithuanianPhonemes {
     private static final String VOCATIVE_OPENERS = ",:-–—";
     private static final String VOCATIVE_CLOSERS = ",.!?…";
 
-    /** word -> {vowel group index, mark} */
-    private final Map<String, int[]> dictionary;
+    /** word -> packed (vowel group index << 16) | (mark & 0xFFFF) */
+    private final Map<String, Integer> dictionary;
     /** letter -> IPA, and the next-word prefixes that make it an abbreviation */
     private final Map<String, String> letters;
     private final Map<String, String[]> letterPrefixes;
     private final Set<String> vocatives;
 
-    LithuanianPhonemes(Map<String, int[]> dictionary, Map<String, String> letters,
+    LithuanianPhonemes(Map<String, Integer> dictionary, Map<String, String> letters,
                        Map<String, String[]> letterPrefixes, Set<String> vocatives) {
         this.dictionary = dictionary;
         this.letters = letters;
@@ -121,17 +121,39 @@ final class LithuanianPhonemes {
     /** The data a voice's files name, read from its three TSVs. */
     static LithuanianPhonemes load(BufferedReader kirciai, BufferedReader raides, BufferedReader kreipiniai)
             throws IOException {
-        final Map<String, int[]> dictionary = new HashMap<>(250_000);
+        final Map<String, Integer> dictionary = new HashMap<>(250_000);
         for (String line; (line = kirciai.readLine()) != null; ) {
             if (line.startsWith("#")) {
                 continue;
             }
-            final String[] p = line.split("\t", -1);
-            if ((p.length != 3 && p.length != 4) || p[2].length() != 1 || STRESS_MARKS.indexOf(p[2].charAt(0)) < 0) {
+            final int t1 = line.indexOf('\t');
+            if (t1 < 0) {
                 continue;
             }
+            final int t2 = line.indexOf('\t', t1 + 1);
+            if (t2 < 0) {
+                continue;
+            }
+            final int t3 = line.indexOf('\t', t2 + 1);
+            final int col2End = t3 < 0 ? line.length() : t3;
+            if (col2End - (t2 + 1) != 1) {
+                continue;
+            }
+            final char mark = line.charAt(t2 + 1);
+            if (STRESS_MARKS.indexOf(mark) < 0) {
+                continue;
+            }
+            final String groupField;
+            if (t3 >= 0) {
+                if (line.indexOf('\t', t3 + 1) >= 0) {
+                    continue; // more than 4 columns
+                }
+                groupField = line.substring(t3 + 1);
+            } else {
+                groupField = line.substring(t1 + 1, t2);
+            }
             try {
-                dictionary.put(p[0], new int[] {Integer.parseInt(p.length == 4 ? p[3] : p[1]), p[2].charAt(0)});
+                dictionary.put(line.substring(0, t1), (Integer.parseInt(groupField) << 16) | (mark & 0xFFFF));
             } catch (NumberFormatException ignored) {
                 // a line that does not fit is skipped, as piper skips it
             }
@@ -210,7 +232,7 @@ final class LithuanianPhonemes {
     String word(String word, UnaryOperator<String> espeakWord) {
         // ʂ never occurs in the training data; ɭ (eSpeak's soft l) is kept on purpose.
         String ipa = espeakWord.apply(word).trim().replace('ʂ', 's');
-        final int[] entry = dictionary.get(word.toLowerCase(Locale.ROOT));
+        final Integer entry = dictionary.get(word.toLowerCase(Locale.ROOT));
         if (entry == null) {
             // eSpeak's own stress; a monosyllable it left unmarked gets one, as its CLI does
             if (!hasStress(ipa)) {
@@ -222,7 +244,8 @@ final class LithuanianPhonemes {
             }
             return ipa;
         }
-        return placeAccent(ipa, entry[0], (char) entry[1]);
+        final int packed = entry;
+        return placeAccent(ipa, packed >> 16, (char) (packed & 0xFFFF));
     }
 
     String letterIpa(String word, String nextWord) {

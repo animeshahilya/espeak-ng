@@ -49,8 +49,6 @@ public enum VoiceKind {
             (ipa, config, missing, starts) -> Kitten.ids(ipa, config, starts)),
     PARADEE("paradee", Kitten.MAX_SPEED, VoiceKind.POSITIONS, TinyIndic::pace,
             (ipa, config, missing, starts) -> Kitten.ids(ipa, config, starts)),
-    /** Kyutai Pocket TTS: text in, its own runtime and tokens ({@link Pocket}). */
-    POCKET("pocket", Pocket::load),
     /** Gradium Phonon: text in, its own native engine ({@link Phonon}). */
     PHONON("phonon", Phonon::load),
     /** Phonemizers this app does not have (pinyin, OpenJTalk...): refused before the model is downloaded. */
@@ -121,7 +119,6 @@ public enum VoiceKind {
             case TINY_VOCA, TINY_INDIC -> "Tiny Voca";
             case KITTEN -> "Kitten";
             case PARADEE -> "Paradee";
-            case POCKET -> "Pocket";
             case PHONON -> "Phonon";
             case TEXT, UNKNOWN -> null;
         };

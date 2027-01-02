@@ -714,11 +714,18 @@ public final class NvdaSymbolProcessor {
     // ---- Per-language tables --------------------------------------------
 
     /** Where the per-language data comes from (EspeakApp: data/symbols/). */
+    private static volatile int sDataVersion;
+
+    static int dataVersion() {
+        return sDataVersion;
+    }
+
     public static void setDataSource(DataSource data) {
         sData = data;
         TABLES.clear();
         TABLES_BY_LANG.clear();
         SOURCES.clear();
+        sDataVersion++;
     }
 
     private static Source load(String file, boolean allowComplex) {

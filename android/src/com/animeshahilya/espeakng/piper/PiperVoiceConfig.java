@@ -172,8 +172,6 @@ public final class PiperVoiceConfig {
     public final boolean tashkeel;
     /** Today's IPA -> the spelling the voice was trained on (PiperPhonemes.trainedSpellings). */
     public final PiperPhonemes.Spelling[] trainedSpellings;
-    /** Pocket TTS: Kyutai's name for this voice ("alba"); null for other voices. */
-    public final String pocketVoice;
     /**
      * eSpeak IPA rewritten to the phonemes the voice was trained on before
      * matching ({from, to}, longest first; "replace" in its "tiny_voca" or
@@ -217,8 +215,8 @@ public final class PiperVoiceConfig {
     /** The RL10x Indic model's front end ("indic" in the "tiny_voca" block), else null ({@link TinyIndic}). */
     final TinyIndic.Frontend tinyIndic;
     /**
-     * Pocket, Phonon and Kitten: the files that go beside model.onnx, by name in
-     * the voice folder ("decoder.onnx", "tokenizer.json"...), each {path,
+     * Phonon and Kitten: the files that go beside model.onnx, by name in
+     * the voice folder ("style.bin", "voice.bin"...), each {path,
      * size, md5} ({@link PiperDownloads#sharedUrl}). Fetched into the
      * shared store by PiperDownloads.fetchVoiceExtras.
      */
@@ -268,7 +266,6 @@ public final class PiperVoiceConfig {
         trainedSpellings = PiperPhonemes.trainedSpellings(kind.usesEspeak() ? espeakVoice : null,
                 oldEspeak);
         companionFiles = Collections.unmodifiableMap(b.companionFiles);
-        pocketVoice = b.pocketVoice;
         ipaReplace = Collections.unmodifiableList(b.ipaReplace);
         tinyVocaFallback = b.tinyVocaFallback == null ? null : Collections.unmodifiableMap(b.tinyVocaFallback);
         tinyVocaStress = b.tinyVocaStress;
@@ -321,7 +318,6 @@ public final class PiperVoiceConfig {
             // Kitten.ids(): every map lookup is null-checked there.
             case KITTEN -> has(PAD) && espeakVoice != null && companionFiles.containsKey(Kitten.STYLE);
             case PARADEE -> has(PAD) && espeakVoice != null;
-            case POCKET -> pocketVoice != null && companionFiles.keySet().containsAll(Pocket.FILES);
             case PHONON -> Phonon.isAvailable() && companionFiles.keySet().containsAll(Phonon.FILES);
             case UNKNOWN -> false;
         };
@@ -548,11 +544,6 @@ public final class PiperVoiceConfig {
             // Longest first, so a greedy scan prefers the longest match.
             Collections.sort(b.vowelClusters, (x, y) -> y.length - x.length);
         }
-        final JSONObject pocket = root.optJSONObject("pocket");
-        if (pocket != null) {
-            b.pocketVoice = pocket.optString("voice", null);
-            putFiles(b, pocket.optJSONObject("files"));
-        }
         final JSONObject phonon = root.optJSONObject("phonon");
         if (phonon != null) {
             putFiles(b, phonon.optJSONObject("files"));
@@ -657,7 +648,6 @@ public final class PiperVoiceConfig {
         final Map<String, int[]> phonemeIdMap = new HashMap<>();
         final List<String[]> vowelClusters = new ArrayList<>();
         final Map<String, String[]> companionFiles = new HashMap<>();
-        String pocketVoice;
         final List<String[]> ipaReplace = new ArrayList<>();
         Map<Character, String> tinyVocaFallback;
         boolean tinyVocaStress = true;

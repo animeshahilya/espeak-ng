@@ -146,7 +146,7 @@ public class PiperLatencyDeviceTest {
      */
     @Test
     public void stopDuringFirstChunkPieces() throws Exception {
-        // -e stoplang en: the English voice (a streaming one like Pocket stops mid-stream)
+        // -e stoplang en: the English voice (a streaming one stops mid-stream)
         final boolean en = "en".equals(InstrumentationRegistry.getArguments().getString("stoplang"));
         final String text = en ? EN : HI;
         assertTrue(mTts.setLanguage(en ? Locale.US : new Locale("hi", "IN")) >= TextToSpeech.LANG_AVAILABLE);
@@ -238,48 +238,6 @@ public class PiperLatencyDeviceTest {
             "The museum opens at nine in the morning, and children under twelve enter free.",
             "Natural voices should start speaking quickly and keep going without any gaps.",
             "Guided tours start every hour, and the last one leaves at four in the afternoon."};
-
-    /**
-     * Pocket on English text said once each, through the installed Pocket
-     * voice (skipped without one), plus the process's memory after.
-     */
-    @Test
-    public void pocketFirstAudio() throws Exception {
-        final Context ctx = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        final Context storage = ctx.createDeviceProtectedStorageContext();
-        String key = null;
-        for (com.animeshahilya.espeakng.piper.PiperVoiceStore.Installed v
-                : com.animeshahilya.espeakng.piper.PiperVoiceStore.list(storage)) {
-            if (v.config.kind == com.animeshahilya.espeakng.piper.VoiceKind.POCKET) {
-                key = v.key;
-            }
-        }
-        org.junit.Assume.assumeTrue("no Pocket voice", key != null);
-        final android.content.SharedPreferences prefs =
-                androidx.preference.PreferenceManager.getDefaultSharedPreferences(storage);
-        prefs.edit().putBoolean("piper_enabled", true).putString("espeak_rate", "175").commit();
-        com.animeshahilya.espeakng.piper.PiperVoiceStore.assign(prefs, "eng", key);
-        Thread.sleep(500);
-        assertTrue(mTts.setLanguage(Locale.US) >= TextToSpeech.LANG_AVAILABLE);
-        for (int i = 0; i < 3; i++) {
-            synth("pk_warm" + i, "This sentence is only here to warm the voice up.");
-            Thread.sleep(2000);
-        }
-        measureFresh("pocket_phrase", Locale.US, EN_PHRASES);
-        logPss("after phrases");
-        measureFresh("pocket_sentence", Locale.US, EN_SENTENCES);
-        logPss("after sentences");
-        final long[] r = synth("pocket_long", String.join(" ", EN_SENTENCES) + " " + EN);
-        Log.i(TAG, String.format(Locale.ROOT, "pocket long: first audio %d ms, wall %d ms for %.1f s of audio",
-                r[0], r[1], r[3] / (double) r[2]));
-        logPss("after long text");
-    }
-
-    private static void logPss(String when) {
-        final android.os.Debug.MemoryInfo mem = new android.os.Debug.MemoryInfo();
-        android.os.Debug.getMemoryInfo(mem);
-        Log.i(TAG, "process PSS " + when + " " + mem.getTotalPss() / 1024 + " MB");
-    }
 
     @Test
     public void firstAudioLatency() throws Exception {

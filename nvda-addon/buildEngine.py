@@ -154,7 +154,7 @@ def build_dll(vcvarsall, arch, ort_include=None):
 PIPER_ASSETS = os.path.join(REPO, "android", "assets", "piper")
 # Beside the kept voices, as in the Android app: English tiny-voca.
 EXTRA_KEYS = {"en": ["en_US-tiny_voca_f2-medium", "en_US-tiny_voca_m2-medium"]}
-KINDS = ("espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca", "pocket")
+KINDS = ("espeak", "text", "lithuanian", "kitten", "paradee", "tiny_voca")
 ONLY_KEPT = {"ur"}
 
 
@@ -250,8 +250,7 @@ def write_catalog():
 		with open(os.path.join(folder, name), encoding="utf-8") as f:
 			return json.load(f)
 
-	# Pocket has a list of its own here: the app's names the files for an engine the add-on does not have.
-	entries = {**load("extra_voices.json"), **load("pocket_voices.json", os.path.dirname(os.path.abspath(__file__)))}
+	entries = load("extra_voices.json")
 	tones = load("voice_tone.json")
 	kept = load("kept_voices.json")
 	kept_set = {k for keys in kept.values() for k in keys}

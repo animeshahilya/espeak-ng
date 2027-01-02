@@ -55,6 +55,25 @@ public final class IndianText {
      * abbreviations ("ఎన్.టి.ఆర్", "डॉ.राम") have one syllable and stay.
      */
     static String separateIndicSentences(String text) {
+        if (text == null || text.length() < 3) {
+            return text;
+        }
+        boolean hasIndic = false;
+        boolean hasPunct = false;
+        for (int i = 0, n = text.length(); i < n; i++) {
+            final char c = text.charAt(i);
+            if (c >= '\u0900' && c <= '\u0DFF') {
+                hasIndic = true;
+            } else if (c == '.' || c == '!' || c == '?') {
+                hasPunct = true;
+            }
+            if (hasIndic && hasPunct) {
+                break;
+            }
+        }
+        if (!hasIndic || !hasPunct) {
+            return text;
+        }
         final Matcher m = INDIC_SENTENCE_JOIN.matcher(text);
         StringBuilder out = null;
         int copied = 0;

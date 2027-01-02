@@ -36,7 +36,7 @@ SAMPLES = {
 }
 DEFAULT = [
 	"en_US-amy-medium", "en_IN-rahul-medium", "en_US-kitten_vincent-medium", "en_US-tiny_voca_f2-medium",
-	"en_US-pocket_alba-medium", "hi_IN-priyamvada-medium", "hi_IN-kitten_ananya-medium", "ur_PK-tiny_urdu-medium",
+	"hi_IN-priyamvada-medium", "hi_IN-kitten_ananya-medium", "ur_PK-tiny_urdu-medium",
 	"de_DE-kitten_lukas-medium", "kn_IN-chetan-medium",
 ]
 
