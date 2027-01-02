@@ -324,6 +324,8 @@
   <string name="about_view_github">Voir sur GitHub</string>
   <string name="about_feedback">Donner votre avis</string>
   <string name="about_feedback_description">Donner votre avis : rejoignez le groupe adev ally sur WhatsApp</string>
+  <string name="about_telegram">Canal Telegram</string>
+  <string name="about_telegram_description">Canal Telegram : rejoignez-le pour suivre l\'actualité des applications</string>
   <string name="no_link_app">Aucune application ne peut ouvrir ce lien.</string>
   <string name="about_features_header">Ce que fait l\'application</string>
   <string name="about_feature_offline">Parle hors ligne, même avant le déverrouillage du téléphone. Internet ne sert qu\'à télécharger les voix que vous demandez et à chercher des mises à jour.</string>

@@ -331,6 +331,8 @@
   <string name="about_view_github">Открыть на GitHub</string>
   <string name="about_feedback">Оставить отзыв</string>
   <string name="about_feedback_description">Оставить отзыв: вступите в группу adev ally в WhatsApp</string>
+  <string name="about_telegram">Канал в Telegram</string>
+  <string name="about_telegram_description">Канал в Telegram: подпишитесь на новости приложений</string>
   <string name="no_link_app">Нет приложения, которое откроет эту ссылку.</string>
   <string name="about_features_header">Что умеет приложение</string>
   <string name="about_feature_offline">Говорит без интернета, даже до разблокировки телефона. Интернет нужен только для загрузки выбранных вами голосов и проверки обновлений.</string>

@@ -317,6 +317,8 @@
   <string name="about_view_github">GitHub\'da görüntüle</string>
   <string name="about_feedback">Geri bildirim gönder</string>
   <string name="about_feedback_description">Geri bildirim gönder: WhatsApp\'taki adev ally grubuna katılın</string>
+  <string name="about_telegram">Telegram kanalı</string>
+  <string name="about_telegram_description">Telegram kanalı: uygulama haberleri için katılın</string>
   <string name="no_link_app">Bu bağlantıyı açacak uygulama bulunamadı.</string>
   <string name="about_features_header">Neler yapar</string>
   <string name="about_feature_offline">Telefon kilidi açılmadan önce bile çevrimdışı konuşur. İnternet yalnızca istediğiniz sesleri indirmek ve güncellemeleri denetlemek için kullanılır.</string>

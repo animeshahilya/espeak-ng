@@ -317,6 +317,8 @@
   <string name="about_view_github">Auf GitHub ansehen</string>
   <string name="about_feedback">Feedback geben</string>
   <string name="about_feedback_description">Feedback geben: der Gruppe adev ally auf WhatsApp beitreten</string>
+  <string name="about_telegram">Telegram-Kanal</string>
+  <string name="about_telegram_description">Telegram-Kanal: beitreten für Neuigkeiten zu den Apps</string>
   <string name="no_link_app">Keine App gefunden, die diesen Link öffnen kann.</string>
   <string name="about_features_header">Was die App kann</string>
   <string name="about_feature_offline">Spricht offline, sogar bevor das Telefon entsperrt ist. Das Internet wird nur genutzt, um gewünschte Stimmen herunterzuladen und nach Updates zu suchen.</string>

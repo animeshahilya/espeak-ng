@@ -404,6 +404,8 @@
   <string name="about_view_github">View on GitHub</string>
   <string name="about_feedback">Give feedback</string>
   <string name="about_feedback_description">Give feedback: join the adev ally group on WhatsApp</string>
+  <string name="about_telegram">Telegram channel</string>
+  <string name="about_telegram_description">Telegram channel: join for app news</string>
   <string name="no_link_app">No app found to open this link.</string>
   <string name="about_features_header">What it does</string>
   <string name="about_feature_offline" tools:ignore="PluralsCandidate">Speaks offline, even before the phone is unlocked. The internet is only for downloading voices you ask for and checking for updates.</string>

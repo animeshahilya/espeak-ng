@@ -7,6 +7,11 @@
 
 The espeak-ng project is a fork of the espeak project.
 
+### Unreleased (Android and NVDA add-on)
+
+*  **About**:
+   *  New button in the Android app to join the Telegram channel for app news.
+
 ### 2.24 (Android and NVDA add-on)
 
 *  **Natural voices**:

@@ -324,6 +324,8 @@
   <string name="about_view_github">Ver no GitHub</string>
   <string name="about_feedback">Enviar feedback</string>
   <string name="about_feedback_description">Envie feedback: entre no grupo adev ally no WhatsApp</string>
+  <string name="about_telegram">Canal do Telegram</string>
+  <string name="about_telegram_description">Canal do Telegram: entre para receber novidades dos apps</string>
   <string name="no_link_app">Nenhum app encontrado para abrir este link.</string>
   <string name="about_features_header">O que ele faz</string>
   <string name="about_feature_offline">Fala sem internet, mesmo antes de desbloquear o telefone. A internet só é usada para baixar as vozes que você pedir e procurar atualizações.</string>

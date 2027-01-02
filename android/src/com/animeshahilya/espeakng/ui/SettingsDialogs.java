@@ -213,6 +213,7 @@ public final class SettingsDialogs {
                 .create();
 
         openOnClick(context, aboutView.findViewById(R.id.btn_about_feedback), FEEDBACK_GROUP_URL);
+        openOnClick(context, aboutView.findViewById(R.id.btn_about_telegram), TELEGRAM_CHANNEL_URL);
         openOnClick(context, aboutView.findViewById(R.id.btn_about_github),
                 "https://github.com/animeshahilya/espeak-ng");
 
@@ -230,6 +231,7 @@ public final class SettingsDialogs {
 
     private static final String FEEDBACK_GROUP_URL =
             "https://chat.whatsapp.com/HKVrT3hFRsjER9mE2Jogax";
+    private static final String TELEGRAM_CHANNEL_URL = "https://t.me/devanimesh";
 
     private static void openOnClick(final Context context, View button, final String url) {
         if (button == null) return;

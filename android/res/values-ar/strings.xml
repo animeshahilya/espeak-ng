@@ -345,6 +345,8 @@
   <string name="about_view_github">العرض على GitHub</string>
   <string name="about_feedback">إرسال ملاحظات</string>
   <string name="about_feedback_description">إرسال ملاحظات: انضم إلى مجموعة adev ally على واتساب</string>
+  <string name="about_telegram">قناة تيليجرام</string>
+  <string name="about_telegram_description">قناة تيليجرام: انضم لمعرفة أخبار التطبيقات</string>
   <string name="no_link_app">لا يوجد تطبيق لفتح هذا الرابط.</string>
   <string name="about_features_header">ما الذي يفعله التطبيق</string>
   <string name="about_feature_offline">يتكلم دون إنترنت، حتى قبل فتح قفل الهاتف. لا يُستخدم الإنترنت إلا لتنزيل الأصوات التي تطلبها والتحقق من التحديثات.</string>

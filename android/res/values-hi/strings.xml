@@ -318,6 +318,8 @@
   <string name="about_view_github">GitHub पर देखें</string>
   <string name="about_feedback">सुझाव दें</string>
   <string name="about_feedback_description">सुझाव दें: WhatsApp पर adev ally ग्रुप से जुड़ें</string>
+  <string name="about_telegram">Telegram चैनल</string>
+  <string name="about_telegram_description">Telegram चैनल: ऐप की खबरों के लिए जुड़ें</string>
   <string name="no_link_app">यह लिंक खोलने के लिए कोई ऐप नहीं मिला।</string>
   <string name="about_features_header">यह क्या करता है</string>
   <string name="about_feature_offline" tools:ignore="PluralsCandidate">ऑफ़लाइन बोलता है, फ़ोन अनलॉक होने से पहले भी। इंटरनेट केवल आपकी माँगी हुई आवाज़ें डाउनलोड करने और अपडेट जाँचने में लगता है।</string>
